@@ -1,4 +1,4 @@
-import { dailyDeficit, type Goal, isSuspended } from './goal';
+import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
 import { seedMaintenance } from './maintenance';
 import type { Profile } from './profile';
 import { trendWeight } from './trend';
@@ -76,14 +76,19 @@ export function newReview(
   const trendKg = trendWeight(weighIns);
   if (trendKg === undefined) throw new Error('A review needs a weigh-in');
   const maintenanceKcal = seedMaintenance(profile, trendKg, day);
-  // A deficit maintenance no longer carries is suspended: no budget is set at 0 or below.
-  const deficit =
-    goal === undefined || isSuspended(goal, maintenanceKcal) ? 0 : dailyDeficit(goal.rateKgPerWeek);
+  // A Goal never takes the budget under the Budget Floor, nor under maintenance where that is lower.
+  const budgetKcal =
+    goal === undefined
+      ? maintenanceKcal
+      : Math.max(
+          maintenanceKcal - dailyDeficit(goal.rateKgPerWeek),
+          Math.min(BUDGET_FLOOR_KCAL, maintenanceKcal),
+        );
   return {
     day,
     trendKg,
     maintenanceKcal,
-    budgetKcal: maintenanceKcal - deficit,
+    budgetKcal,
     proteinFloorG: PROTEIN_G_PER_KG * trendKg,
   };
 }

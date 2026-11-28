@@ -22,7 +22,9 @@ export function newGoal(
     throw new Error(`A rate is from ${MIN_RATE_KG_A_WEEK} to ${MAX_RATE_KG_A_WEEK} kg a week`);
   }
   if (!leavesFood(said.rateKgPerWeek, now.maintenanceKcal)) {
-    throw new Error('A rate whose deficit reaches maintenance leaves nothing to eat');
+    throw new Error(
+      `A rate whose deficit would take the budget under ${BUDGET_FLOOR_KCAL} kcal a day`,
+    );
   }
   return {
     setOn: day,
@@ -54,15 +56,31 @@ export const ratePast = (rateKgPerWeek: number): 'least' | 'most' | undefined =>
 export const isTargetWeight = (targetKg: number, trendKg: number) =>
   targetKg > 0 && targetKg < trendKg;
 
-/** Whether a rate, in kg a week, leaves anything of a maintenance, in kcal a day, to eat. */
-export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
-  dailyDeficit(rateKgPerWeek) < maintenanceKcal;
+/** In kcal a day: the least a Goal may leave of maintenance (ADR 0013). */
+export const BUDGET_FLOOR_KCAL = 1000;
 
 /**
- * Whether a running Goal's deficit is a Suspended Deficit at a maintenance, in kcal a day: there is a
- * Goal, and the maintenance cannot carry its deficit. No Goal, nothing suspended.
+ * Whether a rate, in kg a week, leaves of a maintenance, in kcal a day, at least the Budget Floor.
  */
-export const isSuspended = (goal: Goal | undefined, maintenanceKcal: number) =>
+export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
+  dailyDeficit(rateKgPerWeek) <= maintenanceKcal - BUDGET_FLOOR_KCAL;
+
+/** Whether a maintenance, in kcal a day, leaves room for any Goal: the slowest rate keeps the floor. */
+export const roomForGoal = (maintenanceKcal: number) =>
+  leavesFood(MIN_RATE_KG_A_WEEK, maintenanceKcal);
+
+/**
+ * In kg a week: the fastest rate whose deficit keeps the Budget Floor at a maintenance, in kcal a
+ * day, rounded down to two places so that it is itself accepted.
+ */
+export const fastestRate = (maintenanceKcal: number) =>
+  Math.floor((((maintenanceKcal - BUDGET_FLOOR_KCAL) * DAYS_A_WEEK) / KCAL_PER_KG) * 100) / 100;
+
+/**
+ * Whether a running Goal's deficit is a Reduced Deficit at a maintenance, in kcal a day: there is a
+ * Goal, and its whole deficit would take the budget under the Budget Floor. No Goal, nothing reduced.
+ */
+export const isReduced = (goal: Goal | undefined, maintenanceKcal: number) =>
   goal !== undefined && !leavesFood(goal.rateKgPerWeek, maintenanceKcal);
 
 /** The kcal a day a rate of loss takes, in kg a week. */
