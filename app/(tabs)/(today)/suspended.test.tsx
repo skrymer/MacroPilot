@@ -20,16 +20,15 @@ const atNoon = () => {
 
 /**
  * Today's review of a maintenance of 1535 kcal, and a Goal of `rate` kg a week: at 1.4 (1540 kcal a
- * day) the deficit is suspended and the budget is the maintenance; at 0.5 (550) it is taken.
+ * day) the deficit is reduced and the budget is the 1000 kcal floor; at 0.4 (440) it is taken whole.
  */
 const aDay = async (rate: number) => {
   const reviews = new InMemoryReviewStore();
-  const suspended = rate * 1100 >= 1535;
   await reviews.save({
     day: '2026-11-28',
     trendKg: 47,
     maintenanceKcal: 1535,
-    budgetKcal: suspended ? 1535 : 1535 - rate * 1100,
+    budgetKcal: Math.max(1535 - rate * 1100, 1000),
     proteinFloorG: 94,
   });
   const goals = new InMemoryGoalStore();
@@ -55,9 +54,9 @@ const openToday = (stores: Awaited<ReturnType<typeof aDay>>) =>
     },
   );
 
-describe('Today, while the Goal’s deficit is suspended', () => {
-  it('says no deficit is being applied, above the ring', async () => {
-    // Given a Goal of 1.4 kg a week, a deficit today's maintenance of 1535 kcal cannot carry
+describe('Today, while the Goal’s deficit is reduced', () => {
+  it('says the deficit is reduced, above the ring', async () => {
+    // Given a Goal of 1.4 kg a week, a deficit today's maintenance of 1535 kcal cannot carry whole
     const stores = await aDay(1.4);
 
     // When the user opens Today
@@ -88,7 +87,7 @@ describe('Today, while the Goal’s deficit is suspended', () => {
   });
 
   it('says nothing of the budget below when there is no ring, the day unread', async () => {
-    // Given the Goal's deficit suspended, and today's entries that cannot be read
+    // Given the Goal's deficit reduced, and today's entries that cannot be read
     const stores = await aDay(1.4);
     stores.entries.unreadable = true;
 
@@ -101,7 +100,7 @@ describe('Today, while the Goal’s deficit is suspended', () => {
   });
 
   it('opens Profile from Ease your goal', async () => {
-    // Given the card on Today, the Goal's deficit suspended
+    // Given the card on Today, the Goal's deficit reduced
     await openToday(await aDay(1.4));
     const user = userEvent.setup();
 
@@ -110,5 +109,17 @@ describe('Today, while the Goal’s deficit is suspended', () => {
 
     // Then Profile is showing
     expect(await screen.findByText('Profile, as the tab shows it')).toBeOnTheScreen();
+  });
+
+  it('shows no card while the whole deficit is taken', async () => {
+    // Given a Goal of 0.4 kg a week, 440 kcal a day, which leaves 1095 kcal above the floor
+    const stores = await aDay(0.4);
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the ring shows, and no card speaks of a reduced deficit
+    expect(await screen.findByText('kcal left')).toBeOnTheScreen();
+    expect(screen.queryByText('Your deficit is reduced')).not.toBeOnTheScreen();
   });
 });

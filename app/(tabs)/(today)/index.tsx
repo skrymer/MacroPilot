@@ -19,7 +19,7 @@ import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
-import { SuspendedCard } from '@/components/SuspendedCard';
+import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
 import { isReduced } from '@/domain/goal';
@@ -253,7 +253,7 @@ export default function Today() {
   const { goal } = useGoal();
   // A running Goal whose deficit the maintenance today is held to cannot carry: none is taken.
   const running = Array.isArray(goal) ? goal[0] : undefined;
-  const suspended = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
+  const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
   // An entry can be written after the user has come here from its form.
   const [logged] = useLogged();
@@ -349,8 +349,8 @@ export default function Today() {
             />
           ) : null}
           {/* It speaks of the budget below, so it stands only where the ring does. */}
-          {suspended && Array.isArray(found) ? (
-            <SuspendedCard onEase={() => router.navigate('/profile')} />
+          {reduced && Array.isArray(found) ? (
+            <ReducedCard onEase={() => router.navigate('/profile')} />
           ) : null}
           {/* Not before the targets are read, or a day held to one shows first as one without. */}
           {Array.isArray(found) && reviews !== 'unread' ? (
