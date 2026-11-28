@@ -169,6 +169,34 @@ under green and needs no failing test, when all of these hold:
     \`agent-device test\`.
   - It preserves what the code does. Anything else in the same write is judged by the rules above.`;
 
+/**
+ * The defaults let a test be deleted or restructured freely, so on their own they would pass an
+ * assertion loosened or removed to turn a failing run green. test-guard.sh hands every change to a
+ * committed test in these files here, and this is the rule that judges it: a test follows a decided
+ * change of behaviour, and never only the code.
+ */
+const CHANGED_TEST_RULE = `### A change to an existing test
+
+This takes precedence over the rules above that allow deleting, reorganizing or restructuring tests,
+for a write that changes what an existing test asserts, the values it is given, or its name, or
+that removes a test. Adding a new test, or scaffolding (imports, helpers, fixtures) that leaves
+every assertion as it was, is not this.
+
+Allow it only when all of these hold:
+
+  - The session shows, before the write, a record of a decision that the behaviour the test pins
+    changes: a spec read or written in the session that states the new behaviour (an issue's body
+    shown by \`gh issue view\`, CONTEXT.md, an ADR, DESIGN.md). A change to the production code
+    alone, or a test run failing on it, is not a decision: it is what a test exists to catch.
+  - The changed test pins the new behaviour, as decided, no more loosely than it pinned the old: no
+    assertion is dropped, widened (an exact value to a range, a matcher to one that accepts more, an
+    \`expect\` to a \`not\` or a skip) or left out except where the decision removes that behaviour.
+  - A rename is one such a record decides (a term CONTEXT.md or the issue gives), and it leaves what
+    the test asserts as it was.
+
+Refuse it otherwise, saying which of these the session does not show. A test removed because the
+behaviour it pins was decided away is allowed on the same terms.`;
+
 function testFirstRules(defaults: string) {
   return [
     scopeObservedFailureToProductionWrites(defaults),
@@ -176,6 +204,7 @@ function testFirstRules(defaults: string) {
     DEVICE_RULE,
     FLOW_RULE,
     REFACTOR_RULE,
+    CHANGED_TEST_RULE,
   ].join('\n\n');
 }
 

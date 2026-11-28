@@ -170,4 +170,23 @@ describe('test-guard.sh', () => {
     // Then it goes through
     expect(status).toBe(0);
   });
+
+  it('leaves a change to a committed test in a file probity judges to probity', () => {
+    // Given the repo, with a probity config whose files take in src
+    const root = repo();
+    writeFileSync(
+      path.join(root, 'probity.config.ts'),
+      "export default defineConfig({ rules: [{ files: ['src/**/*.{ts,tsx}', '!src/skip.ts'], rules: [] }] });\n",
+    );
+
+    // When an Edit changes what a committed test in src asserts
+    const { status } = guard(root, 'Edit', {
+      file_path: path.join(root, 'src/a.test.ts'),
+      old_string: 'expect(value).toBe(1);',
+      new_string: 'expect(value).toBe(2);',
+    });
+
+    // Then it goes through, for probity to judge
+    expect(status).toBe(0);
+  });
 });
