@@ -81,11 +81,16 @@ The dated decision of what a day's targets are: a **Calorie Budget** and a **Pro
 _Avoid_: recalculation, check-in
 
 **Calorie Budget**:
-The kcal a day may take: maintenance less the **Goal**'s daily deficit. A Goal is refused when its deficit would reach today's maintenance; when a later review's maintenance falls to or under a running Goal's deficit, the deficit is a **Suspended Deficit** and the budget is maintenance, never 0 or less.
+The kcal a day may take: maintenance less the **Goal**'s daily deficit, never under the **Budget Floor**. A Goal is refused when its deficit would take today's budget under the floor; when a later review's maintenance leaves a running Goal's deficit too little room, the deficit is a **Reduced Deficit**.
 _Avoid_: limit, allowance, target calories
 
-**Suspended Deficit**:
-A running **Goal**'s daily deficit that a **Weekly Review**'s maintenance no longer carries. It is not taken, so that review's **Calorie Budget** is maintenance; it applies again at a review whose maintenance carries it.
+**Budget Floor**:
+1000 kcal a day: the least a **Goal** may leave of maintenance. A Goal never takes the **Calorie Budget** under it; where maintenance is already 1000 kcal or less, a Goal takes nothing and the budget is maintenance. Maintenance itself is never refused for being low.
+_Avoid_: minimum calories, safe minimum
+
+**Reduced Deficit**:
+The part of a running **Goal**'s daily deficit a **Weekly Review** can take without passing the **Budget Floor**, when that is less than the whole: maintenance less 1000 kcal, or none where maintenance is 1000 kcal or less. The whole deficit applies again at a review whose maintenance carries it.
+_Avoid_: suspended deficit, paused deficit
 
 **Protein Floor**:
 The protein a day should reach at least: 2 g per kg of **Trend Weight**.
