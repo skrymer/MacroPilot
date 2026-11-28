@@ -22,9 +22,9 @@ import { useDelete } from '@/components/useDelete';
 import { SuspendedCard } from '@/components/SuspendedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
-import { isSuspended } from '@/domain/goal';
+import { isReduced } from '@/domain/goal';
 import { reviewFor, type Review } from '@/domain/review';
-import { missingForSetup } from '@/domain/setup';
+import { givesNoBudget, missingForSetup } from '@/domain/setup';
 import { shownName } from '@/domain/shownName';
 import { againstBudget, againstFloor, dayVerdict, type Verdict } from '@/domain/verdict';
 import { weighInOn, type WeighIn } from '@/domain/weighIn';
@@ -153,13 +153,25 @@ function RingCard({
  */
 function SetupLine({
   missing,
+  noBudget,
   onProfile,
   onWeighIn,
 }: {
   missing: readonly ('details' | 'weigh-in')[];
+  /** Setup is complete, and its details give no calorie budget. */
+  noBudget: boolean;
   onProfile: () => void;
   onWeighIn: () => void;
 }) {
+  if (noBudget) {
+    return (
+      <EmptyLine
+        words="Your details don’t give a calorie budget. Check your height and weight."
+        action="Profile"
+        onAction={onProfile}
+      />
+    );
+  }
   if (missing.length === 0) return null;
   const hasWeighIn = !missing.includes('weigh-in');
   if (!missing.includes('details')) {
@@ -241,7 +253,7 @@ export default function Today() {
   const { goal } = useGoal();
   // A running Goal whose deficit the maintenance today is held to cannot carry: none is taken.
   const running = Array.isArray(goal) ? goal[0] : undefined;
-  const suspended = heldTo !== undefined && isSuspended(running, heldTo.maintenanceKcal);
+  const suspended = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
   // An entry can be written after the user has come here from its form.
   const [logged] = useLogged();
@@ -331,6 +343,7 @@ export default function Today() {
           {Array.isArray(profile) && Array.isArray(weighIns) ? (
             <SetupLine
               missing={missingForSetup(profile[0], weighIns)}
+              noBudget={profile[0] !== undefined && givesNoBudget(profile[0], weighIns, day)}
               onProfile={() => router.navigate('/profile')}
               onWeighIn={() => router.navigate('/log-weight')}
             />

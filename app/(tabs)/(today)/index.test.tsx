@@ -104,6 +104,27 @@ describe('Today before Setup', () => {
   );
 });
 
+describe('Today when the details give no budget', () => {
+  it('says so in the setup line’s place, with the way to Profile', async () => {
+    // Given a woman of 30 at 1 cm, weighed at 20 kg: a maintenance not above 0, so no review
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 20 });
+
+    // When the user opens Today
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile);
+
+    // Then a line names the cause, with Profile
+    expect(
+      await screen.findByText(
+        'Your details don’t give a calorie budget. Check your height and weight.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+  });
+});
+
 describe('Today’s setup line', () => {
   it('takes the user to Profile for the details', async () => {
     // Given Today with nothing set up

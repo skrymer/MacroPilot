@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import {
+  BUDGET_FLOOR_KCAL,
+  fastestRate,
   isTargetWeight,
   leavesFood,
   MAX_RATE_KG_A_WEEK,
@@ -40,6 +42,6 @@ export const goalForm = ({
       )
       .refine((rate) => leavesFood(rate, maintenanceKcal), {
         error: ({ input }) =>
-          `At your current maintenance of ${Math.round(maintenanceKcal)} kcal a day, ${input} kg a week would leave you nothing to eat — choose a slower rate`,
+          `At your maintenance of ${Math.round(maintenanceKcal)} kcal a day, ${input} kg a week would take your budget under ${BUDGET_FLOOR_KCAL} kcal. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`,
       }),
   });

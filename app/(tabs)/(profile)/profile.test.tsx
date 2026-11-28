@@ -148,26 +148,45 @@ describe('Profile’s goal card', () => {
     ).toBeOnTheScreen();
   });
 
-  it('says no deficit is applied while maintenance cannot carry the goal’s rate', async () => {
+  it('says nothing of a reduced deficit: the goal’s rate and deficit as ever', async () => {
     // Given today's review of a maintenance of 1535 kcal, and a goal of 1.4 kg a week (1540 a day)
     const profile = new InMemoryProfileStore();
     await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 150, countsCalories: true });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 47 });
     const reviews = new InMemoryReviewStore();
-    await reviews.save({ ...REVIEW, trendKg: 47, maintenanceKcal: 1535, budgetKcal: 1535 });
+    await reviews.save({ ...REVIEW, trendKg: 47, maintenanceKcal: 1535, budgetKcal: 1000 });
     const goals = new InMemoryGoalStore();
     await goals.save({ setOn: '2026-11-20', startKg: 50, targetKg: 45, rateKgPerWeek: 1.4 });
 
     // When the user opens Profile
     await openProfile(profile, weighIns, reviews, goals);
 
-    // Then the card says what the rate asks against maintenance, and that no deficit is applied
+    // Then the card says the goal's rate and deficit, as for any goal
+    expect(
+      await screen.findByText(/^1\.4\skg a week, 1540\skcal a day under maintenance$/),
+    ).toBeOnTheScreen();
+  });
+
+  it('says there is no room for a goal where maintenance leaves none above the floor', async () => {
+    // Given today's review of a maintenance of 1020 kcal, and no goal
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 40 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({ ...REVIEW, trendKg: 40, maintenanceKcal: 1020, budgetKcal: 1020 });
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+
+    // Then the card says why no goal can be set, and offers none
     expect(
       await screen.findByText(
-        /^1\.4\skg a week asks 1540\skcal a day, more than your maintenance of 1535\skcal: no deficit is applied$/,
+        /^At your maintenance of 1020\skcal a day there’s no room for a deficit above the 1000\skcal floor\.$/,
       ),
     ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
   it('reads the goal again on Retry, and shows the card once it can be read', async () => {

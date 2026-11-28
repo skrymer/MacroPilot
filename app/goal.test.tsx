@@ -301,16 +301,17 @@ describe('The goal form', () => {
     await openApp('/goal', stores);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
-    await user.type(screen.getByLabelText('Rate (kg a week)'), '1,5');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '1,3');
 
-    // When the user sets 1.5 kg a week, a deficit of 1650 kcal a day
+    // When the user sets 1.3 kg a week, a deficit of 1430 kcal a day, which today's maintenance
+    // leaves above the 1000 kcal floor and the older one would not
     await user.press(screen.getByRole('button', { name: 'Set goal' }));
 
     // Then it is kept, and today's budget is today's maintenance less it
-    await waitFor(async () => expect((await stores.goals.read())?.rateKgPerWeek).toBe(1.5));
+    await waitFor(async () => expect((await stores.goals.read())?.rateKgPerWeek).toBe(1.3));
     await waitFor(async () => {
       const [today] = await stores.reviews.list();
-      expect(today?.budgetKcal).toBeCloseTo(2534.35 - 1650, 6);
+      expect(today?.budgetKcal).toBeCloseTo(2534.35 - 1430, 6);
     });
   });
 

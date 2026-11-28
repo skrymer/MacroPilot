@@ -64,12 +64,10 @@ describe('Today, while the Goal’s deficit is suspended', () => {
     await openToday(stores);
 
     // Then a card says so, in the reference app's words
-    await waitFor(() =>
-      expect(screen.queryByText('No deficit is being applied')).toBeOnTheScreen(),
-    );
+    await waitFor(() => expect(screen.queryByText('Your deficit is reduced')).toBeOnTheScreen());
     expect(
       screen.getByText(
-        'Your goal’s rate needs more of a daily deficit than your maintenance can give, so MacroPilot isn’t applying one. Your calorie budget below is your full maintenance — you’re holding steady, not losing.',
+        'Your goal’s rate needs more of a deficit than your maintenance can give without taking your budget under 1000 kcal a day, so MacroPilot applies only what fits. You’ll lose more slowly than your goal asks, or not at all.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Ease your goal' })).toBeOnTheScreen();
@@ -86,7 +84,7 @@ describe('Today, while the Goal’s deficit is suspended', () => {
     release();
 
     // Then the card is shown, and nothing broke before it
-    expect(await screen.findByText('No deficit is being applied')).toBeOnTheScreen();
+    expect(await screen.findByText('Your deficit is reduced')).toBeOnTheScreen();
   });
 
   it('says nothing of the budget below when there is no ring, the day unread', async () => {
@@ -99,7 +97,7 @@ describe('Today, while the Goal’s deficit is suspended', () => {
 
     // Then the day's failure is said, and no card speaks of a budget below
     await screen.findByText('Couldn’t load today’s summary');
-    expect(screen.queryByText('No deficit is being applied')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Your deficit is reduced')).not.toBeOnTheScreen();
   });
 
   it('opens Profile from Ease your goal', async () => {

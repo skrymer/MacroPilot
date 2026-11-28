@@ -9,7 +9,7 @@ import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { dailyDeficit, isSuspended } from '@/domain/goal';
+import { BUDGET_FLOOR_KCAL, dailyDeficit, roomForGoal } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
 import { reviewFor } from '@/domain/review';
 import { useToday } from '@/lifecycle/useToday';
@@ -68,13 +68,15 @@ function GoalCard() {
                 {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
               </Text>
               <Text className="font-language text-label text-ink-mid">
-                {isSuspended(goal, heldTo.maintenanceKcal)
-                  ? `${kgAWeek(goal.rateKgPerWeek)} asks ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day, more than your maintenance of ${kcal(heldTo.maintenanceKcal)}: no deficit is applied`
-                  : `${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}
+                {`${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}
               </Text>
             </View>
             <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
           </>
+        ) : !roomForGoal(heldTo.maintenanceKcal) ? (
+          <Text className="font-language text-body text-ink-mid">
+            {`At your maintenance of ${kcal(heldTo.maintenanceKcal)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`}
+          </Text>
         ) : (
           <>
             <Text className="font-language text-body text-ink-mid">

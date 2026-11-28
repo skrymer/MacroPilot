@@ -20,12 +20,12 @@ export function SuspendedCard({ onEase }: { onEase: () => void }) {
         tintColor={tint['ink-mid']}
       />
       <Text className="text-center font-language-bold text-body text-ink">
-        No deficit is being applied
+        Your deficit is reduced
       </Text>
       <Text className="text-center font-language text-label text-ink-mid">
-        Your goal’s rate needs more of a daily deficit than your maintenance can give, so MacroPilot
-        isn’t applying one. Your calorie budget below is your full maintenance — you’re holding
-        steady, not losing.
+        Your goal’s rate needs more of a deficit than your maintenance can give without taking your
+        budget under 1000 kcal a day, so MacroPilot applies only what fits. You’ll lose more slowly
+        than your goal asks, or not at all.
       </Text>
       <Button label="Ease your goal" onPress={onEase} secondary />
     </View>

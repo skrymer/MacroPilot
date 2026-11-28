@@ -1,4 +1,4 @@
-import { missingForSetup } from './setup';
+import { givesNoBudget, missingForSetup } from './setup';
 
 const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
 const WEIGH_IN = { day: '2026-11-27', kg: 82 };
@@ -17,5 +17,24 @@ describe('missingForSetup', () => {
 
     // Then what is missing is named, and nothing once it is complete
     expect(judged).toEqual(missing);
+  });
+});
+
+describe('givesNoBudget', () => {
+  it('is so when Setup is complete and its maintenance is 0 or less, and not otherwise', () => {
+    // Given a woman of 30 at 1 cm and 20 kg (a maintenance of -146.65 kcal), a man of 181 cm at
+    // 82 kg, and the woman with no weigh-in yet
+    const tiny = { sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true } as const;
+    const light = [{ day: '2026-11-28', kg: 20 }];
+
+    // When each is judged on 28 November 2026
+    const judged = [
+      givesNoBudget(tiny, light, '2026-11-28'),
+      givesNoBudget(PROFILE, [WEIGH_IN], '2026-11-28'),
+      givesNoBudget(tiny, [], '2026-11-28'),
+    ];
+
+    // Then only the complete Setup whose maintenance is not above 0 gives no budget
+    expect(judged).toEqual([true, false, false]);
   });
 });
