@@ -13,7 +13,6 @@ import { goalForm } from '@/components/goalForm';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useFirstFault } from '@/components/useFirstFault';
-import { useRunReview } from '@/components/useRunReview';
 import { useSave } from '@/components/useSave';
 import { type Goal, newGoal } from '@/domain/goal';
 import { newReview, reviewFor } from '@/domain/review';
@@ -21,7 +20,7 @@ import { trendWeight } from '@/domain/trend';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
 import { useToday } from '@/lifecycle/useToday';
-import { useGoalStore } from '@/storage/GoalStoreContext';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
@@ -41,8 +40,7 @@ function GoalForm({
   set?: Goal;
 }) {
   const router = useRouter();
-  const goals = useGoalStore();
-  const runReview = useRunReview();
+  const reviewing = useReviewingStore();
   const clock = useClock();
   const {
     control,
@@ -65,8 +63,7 @@ function GoalForm({
       // The day the Goal is set is the day it is pressed, which midnight may have passed since the
       // screen last looked at the clock.
       const today = dayAt(clock, clock.now());
-      await goals.save(newGoal(said, { trendKg, maintenanceKcal }, today));
-      await runReview(today, false, true);
+      await reviewing.saveGoal(newGoal(said, { trendKg, maintenanceKcal }, today));
     },
     failed: 'Could not set goal. What you typed is still here.',
     leave,

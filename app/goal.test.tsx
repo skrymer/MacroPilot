@@ -128,6 +128,25 @@ describe('The goal form', () => {
     expect(screen.getByLabelText('Rate (kg a week)')).toHaveDisplayValue('0,5');
   });
 
+  it('keeps no goal when today’s review cannot be written, and says it was not set', async () => {
+    // Given the form filled over a reviews store that cannot be written
+    const stores = await setUp();
+    stores.reviews.unwritable = true;
+    await openApp('/goal', stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '0,5');
+
+    // When the user sets it
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // Then the form says it was not set, and indeed no goal is kept
+    expect(
+      await screen.findByText('Could not set goal. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(await stores.goals.read()).toBeUndefined();
+  });
+
   it('says what Setup needs when it is opened before there can be a goal', async () => {
     // Given details saved but no weight logged, so no review
     const stores = {

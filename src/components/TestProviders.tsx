@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ClockProvider } from '@/lifecycle/ClockContext';
@@ -10,9 +10,11 @@ import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
+import { InMemoryReviewingStore } from '@/storage/InMemoryReviewingStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
+import { ReviewingStoreProvider } from '@/storage/ReviewingStoreContext';
 import { ReviewStoreProvider } from '@/storage/ReviewStoreContext';
 import { WeighInStoreProvider } from '@/storage/WeighInStoreContext';
 
@@ -56,22 +58,36 @@ export function TestProviders({
   const [unanswered] = useState(() => new ScriptedAsk());
   // The phone's two stores are tables of one database.
   useEffect(() => (foods ?? noFoods).loggedIn(entries ?? noEntries));
+  const tables = {
+    profile: profile ?? noProfile,
+    weighIns: weighIns ?? noWeighIns,
+    reviews: reviews ?? noReviews,
+    goals: goals ?? noGoal,
+  };
+  // The saves that make a review due write to those same stores, as the phone's do.
+  const reviewing = useMemo(
+    () => new InMemoryReviewingStore(tables),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the stores, not the object round them
+    [tables.profile, tables.weighIns, tables.reviews, tables.goals],
+  );
   return (
     <ClockProvider clock={clock ?? quietClock}>
       <FoodStoreProvider store={foods ?? noFoods}>
         <EntryStoreProvider store={entries ?? noEntries}>
-          <ProfileStoreProvider store={profile ?? noProfile}>
-            <WeighInStoreProvider store={weighIns ?? noWeighIns}>
-              <ReviewStoreProvider store={reviews ?? noReviews}>
-                <GoalStoreProvider store={goals ?? noGoal}>
-                  <AskProvider ask={ask ?? unanswered}>
-                    <LoggedProvider>
-                      {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
-                      <GestureHandlerRootView style={{ flex: 1 }}>
-                        {children}
-                      </GestureHandlerRootView>
-                    </LoggedProvider>
-                  </AskProvider>
+          <ProfileStoreProvider store={tables.profile}>
+            <WeighInStoreProvider store={tables.weighIns}>
+              <ReviewStoreProvider store={tables.reviews}>
+                <GoalStoreProvider store={tables.goals}>
+                  <ReviewingStoreProvider store={reviewing}>
+                    <AskProvider ask={ask ?? unanswered}>
+                      <LoggedProvider>
+                        {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
+                        <GestureHandlerRootView style={{ flex: 1 }}>
+                          {children}
+                        </GestureHandlerRootView>
+                      </LoggedProvider>
+                    </AskProvider>
+                  </ReviewingStoreProvider>
                 </GoalStoreProvider>
               </ReviewStoreProvider>
             </WeighInStoreProvider>

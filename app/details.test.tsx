@@ -146,6 +146,29 @@ describe('Your details', () => {
     expect(screen.getByRole('radio', { name: 'Male' })).toBeChecked();
   });
 
+  it('keeps no details when the first review they complete cannot be written', async () => {
+    // Given a weigh-in and no details, and a reviews store that cannot be written
+    const profile = new InMemoryProfileStore();
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    reviews.unwritable = true;
+    await openApp('/details', profile, undefined, weighIns, reviews);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('radio', { name: 'Male' }));
+    await pickDate(user, '1990-01-02');
+    await user.type(screen.getByLabelText('Height (cm)'), '181');
+
+    // When the user saves them, which would complete Setup
+    await user.press(screen.getByRole('button', { name: 'Save profile' }));
+
+    // Then the form says they were not saved, and indeed none are kept
+    expect(
+      await screen.findByText('Could not save profile. What you gave is still here.'),
+    ).toBeOnTheScreen();
+    expect(await profile.read()).toBeUndefined();
+  });
+
   it.each([
     ['300', 'Height must be less than 300'],
     ['0', 'Height must be greater than 0'],

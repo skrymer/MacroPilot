@@ -15,12 +15,11 @@ import { Segments } from '@/components/Segments';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { Unreadable } from '@/components/Unreadable';
-import { useRunReview } from '@/components/useRunReview';
 import { useSave } from '@/components/useSave';
 import { yearsBefore } from '@/domain/day';
 import { MAX_AGE_YEARS, newProfile, type Profile } from '@/domain/profile';
 import { useToday } from '@/lifecycle/useToday';
-import { useProfileStore } from '@/storage/ProfileStoreContext';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useProfile } from '@/storage/useProfile';
 
 type Typed = z.input<ReturnType<typeof detailsForm>>;
@@ -30,8 +29,7 @@ const FIELDS = ['sex', 'born', 'heightCm'] as const;
 
 /** The form, given the details saved before, to be changed, or none. */
 function DetailsForm({ saved }: { saved?: Profile }) {
-  const store = useProfileStore();
-  const runReview = useRunReview();
+  const reviewing = useReviewingStore();
   const router = useRouter();
   const today = useToday();
   const {
@@ -54,8 +52,7 @@ function DetailsForm({ saved }: { saved?: Profile }) {
   const save = useSave({
     form: { handleSubmit, setError },
     write: async (said) => {
-      await store.save(newProfile(said, today));
-      await runReview(today);
+      await reviewing.saveProfile(newProfile(said, today), today);
     },
     failed: 'Could not save profile. What you gave is still here.',
     leave: () => {
