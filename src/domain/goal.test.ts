@@ -1,4 +1,12 @@
-import { dailyDeficit, isRate, isSuspended, isTarget, leavesFood, newGoal, ratePast } from './goal';
+import {
+  dailyDeficit,
+  isRate,
+  isSuspended,
+  isTargetWeight,
+  leavesFood,
+  newGoal,
+  ratePast,
+} from './goal';
 
 describe('newGoal', () => {
   it('starts from the trend weight on the day it is set', () => {
@@ -27,7 +35,7 @@ describe('newGoal', () => {
       );
 
     // Then it is refused
-    expect(setting).toThrow('A Goal needs a target above 0 and below the Trend Weight');
+    expect(setting).toThrow('A Goal needs a target weight above 0 and below the Trend Weight');
   });
 
   it('refuses a rate faster than 1.5 kg a week', () => {
@@ -88,14 +96,14 @@ describe('leavesFood', () => {
   });
 });
 
-describe('isTarget', () => {
-  it('takes a target above 0 and below the trend weight, neither end included', () => {
-    // Given a trend weight of 82.4 kg, and targets either side of 0 and of it
+describe('isTargetWeight', () => {
+  it('takes a target weight above 0 and below the trend weight, neither end included', () => {
+    // Given a trend weight of 82.4 kg, and target weights either side of 0 and of it
 
     // When each is judged
-    const judged = [0, 0.1, 82.3, 82.4].map((target) => isTarget(target, 82.4));
+    const judged = [0, 0.1, 82.3, 82.4].map((targetKg) => isTargetWeight(targetKg, 82.4));
 
-    // Then only those strictly between are targets
+    // Then only those strictly between are target weights
     expect(judged).toEqual([false, true, true, false]);
   });
 });

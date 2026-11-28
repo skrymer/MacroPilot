@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import {
-  isTarget,
+  isTargetWeight,
   leavesFood,
   MAX_RATE_KG_A_WEEK,
   MIN_RATE_KG_A_WEEK,
@@ -25,7 +25,7 @@ export const goalForm = ({
     targetKg: optionalFigure
       .pipe(z.number('Enter a target weight'))
       .refine(
-        (targetKg) => isTarget(targetKg, trendKg),
+        (targetKg) => isTargetWeight(targetKg, trendKg),
         `A weight-loss goal needs a target below your current trend weight (${trendKg.toFixed(1)} kg)`,
       ),
     rateKgPerWeek: optionalFigure

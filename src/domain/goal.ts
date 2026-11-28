@@ -15,8 +15,8 @@ export function newGoal(
   now: { trendKg: number; maintenanceKcal: number },
   day: string,
 ): Goal {
-  if (!isTarget(said.targetKg, now.trendKg)) {
-    throw new Error('A Goal needs a target above 0 and below the Trend Weight');
+  if (!isTargetWeight(said.targetKg, now.trendKg)) {
+    throw new Error('A Goal needs a target weight above 0 and below the Trend Weight');
   }
   if (!isRate(said.rateKgPerWeek)) {
     throw new Error(`A rate is from ${MIN_RATE_KG_A_WEEK} to ${MAX_RATE_KG_A_WEEK} kg a week`);
@@ -51,7 +51,8 @@ export const ratePast = (rateKgPerWeek: number): 'least' | 'most' | undefined =>
       : undefined;
 
 /** In kg: a weight to lose down to, from the Trend Weight. */
-export const isTarget = (targetKg: number, trendKg: number) => targetKg > 0 && targetKg < trendKg;
+export const isTargetWeight = (targetKg: number, trendKg: number) =>
+  targetKg > 0 && targetKg < trendKg;
 
 /** Whether a rate, in kg a week, leaves anything of a maintenance, in kcal a day, to eat. */
 export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
