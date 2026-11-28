@@ -1,6 +1,8 @@
-// PreToolUse on Write and Edit, run by test-guard.sh: a committed test is the user's (CLAUDE.md), so a
-// write that would change or remove one is refused. A test not yet committed stays the agent's to
-// change, and adding a test beside the committed ones is always let through.
+// PreToolUse on Write and Edit, run by test-guard.sh: a write that would change or remove a committed
+// test is refused, unless probity judges the file: then probity decides whether the change follows a
+// decided change of behaviour or only weakens the test (probity.config.ts, *A change to an existing
+// test*). A test not yet committed stays the agent's to change, and adding a test beside the
+// committed ones is always let through.
 //
 // Tests are found by the TypeScript parser, not by pattern: each `it`/`test` call (with `.each`,
 // `.only`, `.skip`), named by its describes and its own name, compared by its whole text.
@@ -8,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import picomatch from 'picomatch';
 import ts from 'typescript';
 
 const call = JSON.parse(readFileSync(0, 'utf8') || '{}');
@@ -101,6 +104,25 @@ const changed = [...before].flatMap(([key, texts]) => {
     ? [key]
     : [];
 });
+
+/**
+ * Whether probity judges `file`: its config's `files` globs, read as the quoted strings of each
+ * `files: [...]`, take it in and no negation among them leaves it out. Probity then decides whether a
+ * changed test follows a decided change of behaviour or only weakens it (probity.config.ts).
+ */
+const probityJudges = () => {
+  const config = path.join(top, 'probity.config.ts');
+  if (!existsSync(config)) return false;
+  const relative = path.relative(top, file);
+  return [...readFileSync(config, 'utf8').matchAll(/files:\s*\[([^\]]*)\]/g)].some(([, list]) => {
+    const globs = [...list.matchAll(/'([^']+)'|"([^"]+)"/g)].map(([, one, two]) => one ?? two);
+    const taken = globs.filter((glob) => !glob.startsWith('!'));
+    const left = globs.filter((glob) => glob.startsWith('!')).map((glob) => glob.slice(1));
+    return picomatch(taken)(relative) && !(left.length > 0 && picomatch(left)(relative));
+  });
+};
+
+if (changed.length > 0 && probityJudges()) process.exit(0);
 
 if (changed.length > 0) {
   process.stderr.write(
