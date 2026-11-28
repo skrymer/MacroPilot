@@ -1,19 +1,27 @@
 import type { WeighIn } from '@/domain/weighIn';
 
 import { withSchema } from './schema';
-import type { SqlDatabase } from './SqlDatabase';
+import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 import type { WeighInStore } from './WeighInStore';
+
+/** Keeps `weighIn` in place of any on its day. */
+export async function writeWeighIn(db: SqlStatements, { day, kg }: WeighIn): Promise<void> {
+  await db.runAsync('INSERT OR REPLACE INTO weigh_ins (day, kg) VALUES (?, ?)', [day, kg]);
+}
+
+/** Every weigh-in kept, oldest first. */
+export function listWeighIns(db: SqlStatements): Promise<WeighIn[]> {
+  return db.getAllAsync<WeighIn>('SELECT day, kg FROM weigh_ins ORDER BY day', []);
+}
 
 export class SqliteWeighInStore implements WeighInStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async save({ day, kg }: WeighIn): Promise<void> {
-    const db = await withSchema(this.db);
-    await db.runAsync('INSERT OR REPLACE INTO weigh_ins (day, kg) VALUES (?, ?)', [day, kg]);
+  async save(weighIn: WeighIn): Promise<void> {
+    await writeWeighIn(await withSchema(this.db), weighIn);
   }
 
   async list(): Promise<WeighIn[]> {
-    const db = await withSchema(this.db);
-    return db.getAllAsync<WeighIn>('SELECT day, kg FROM weigh_ins ORDER BY day', []);
+    return listWeighIns(await withSchema(this.db));
   }
 }
