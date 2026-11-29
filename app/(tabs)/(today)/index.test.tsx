@@ -104,6 +104,98 @@ describe('Today before Setup', () => {
   );
 });
 
+describe('Today when the details give no budget', () => {
+  it('says so in the setup line’s place, with the way to Profile', async () => {
+    // Given a woman of 30 at 1 cm, weighed at 20 kg: a maintenance not above 0, so no review
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 20 });
+
+    // When the user opens Today
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile);
+
+    // Then a line names the cause, with Profile
+    expect(
+      await screen.findByText(
+        'Your details don’t give a calorie budget. Check your height and weight.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+  });
+});
+
+describe('Today when the details give no budget, a weight among them', () => {
+  it('offers Log weight beside Profile, since Profile cannot change a weight', async () => {
+    // Given a woman of 30 at 1 cm, weighed at 20 kg today: a maintenance not above 0, so no review
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-24', kg: 20 });
+
+    // When the user opens Today, whose weight row offers Edit, not Log weight
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile);
+
+    // Then the no-budget line offers both ways on
+    await screen.findByText(
+      'Your details don’t give a calorie budget. Check your height and weight.',
+    );
+    expect(screen.getByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+});
+
+describe('Today when the reviews cannot be read', () => {
+  it('still names what Setup lacks, with its way on', async () => {
+    // Given no details, no weigh-in, and reviews that cannot be read
+    const reviews = new InMemoryReviewStore();
+    reviews.unreadable = true;
+
+    // When the user opens Today
+    await openToday(
+      new InMemoryEntryStore(),
+      atNoon(),
+      undefined,
+      new InMemoryWeighInStore(),
+      new InMemoryProfileStore(),
+      reviews,
+    );
+
+    // Then the setup line still says what is missing, beside the targets' failure
+    expect(
+      await screen.findByText('Add your details and log your weight to see your calorie budget'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Couldn’t load your targets')).toBeOnTheScreen();
+  });
+});
+
+describe('Today when details changed since a review give no budget', () => {
+  it('keeps the held review’s ring, and says nothing of no budget', async () => {
+    // Given a review held from before, and details changed since to 1 cm, which give none
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-24', kg: 20 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-24',
+      trendKg: 20,
+      maintenanceKcal: 1800,
+      budgetKcal: 1800,
+      proteinFloorG: 40,
+    });
+
+    // When the user opens Today
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile, reviews);
+
+    // Then the ring stands, and no line says the details give no budget
+    expect(await screen.findByText('kcal left')).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Your details don’t give a calorie budget. Check your height and weight.'),
+    ).not.toBeOnTheScreen();
+  });
+});
+
 describe('Today’s setup line', () => {
   it('takes the user to Profile for the details', async () => {
     // Given Today with nothing set up

@@ -1,5 +1,5 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -126,6 +126,45 @@ describe('The goal form', () => {
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Target weight (kg)')).toHaveDisplayValue('75');
     expect(screen.getByLabelText('Rate (kg a week)')).toHaveDisplayValue('0,5');
+  });
+
+  it('keeps no goal when today’s review cannot be written, and says it was not set', async () => {
+    // Given the form filled over a reviews store that cannot be written
+    const stores = await setUp();
+    stores.reviews.unwritable = true;
+    await openApp('/goal', stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '0,5');
+
+    // When the user sets it
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // Then the form says it was not set, and indeed no goal is kept
+    expect(
+      await screen.findByText('Could not set goal. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(await stores.goals.read()).toBeUndefined();
+  });
+
+  it('shows the goal on Profile though the user left before it landed', async () => {
+    // Given the form over Profile, filled, over a goal store slow to write
+    const stores = await setUp();
+    const release = stores.goals.holdWrites();
+    await openApp('/profile', stores);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Set a goal' }));
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '0,5');
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // When the user goes back to Profile at once, and then the goal lands
+    await act(() => router.back());
+    await screen.findByRole('button', { name: 'Set a goal' });
+    await act(async () => release());
+
+    // Then Profile shows it
+    expect(await screen.findByText(/^82\.4 → 75\.0\skg$/)).toBeOnTheScreen();
   });
 
   it('says what Setup needs when it is opened before there can be a goal', async () => {
@@ -301,16 +340,17 @@ describe('The goal form', () => {
     await openApp('/goal', stores);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
-    await user.type(screen.getByLabelText('Rate (kg a week)'), '1,5');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '1,3');
 
-    // When the user sets 1.5 kg a week, a deficit of 1650 kcal a day
+    // When the user sets 1.3 kg a week, a deficit of 1430 kcal a day, which today's maintenance
+    // leaves above the 1000 kcal floor and the older one would not
     await user.press(screen.getByRole('button', { name: 'Set goal' }));
 
     // Then it is kept, and today's budget is today's maintenance less it
-    await waitFor(async () => expect((await stores.goals.read())?.rateKgPerWeek).toBe(1.5));
+    await waitFor(async () => expect((await stores.goals.read())?.rateKgPerWeek).toBe(1.3));
     await waitFor(async () => {
       const [today] = await stores.reviews.list();
-      expect(today?.budgetKcal).toBeCloseTo(2534.35 - 1650, 6);
+      expect(today?.budgetKcal).toBeCloseTo(2534.35 - 1430, 6);
     });
   });
 

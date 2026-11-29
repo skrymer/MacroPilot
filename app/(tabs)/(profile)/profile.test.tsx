@@ -148,25 +148,128 @@ describe('Profile’s goal card', () => {
     ).toBeOnTheScreen();
   });
 
-  it('says no deficit is applied while maintenance cannot carry the goal’s rate', async () => {
+  it('says nothing of a reduced deficit: the goal’s rate and deficit as ever', async () => {
     // Given today's review of a maintenance of 1535 kcal, and a goal of 1.4 kg a week (1540 a day)
     const profile = new InMemoryProfileStore();
     await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 150, countsCalories: true });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 47 });
     const reviews = new InMemoryReviewStore();
-    await reviews.save({ ...REVIEW, trendKg: 47, maintenanceKcal: 1535, budgetKcal: 1535 });
+    await reviews.save({ ...REVIEW, trendKg: 47, maintenanceKcal: 1535, budgetKcal: 1000 });
     const goals = new InMemoryGoalStore();
     await goals.save({ setOn: '2026-11-20', startKg: 50, targetKg: 45, rateKgPerWeek: 1.4 });
 
     // When the user opens Profile
     await openProfile(profile, weighIns, reviews, goals);
 
-    // Then the card says what the rate asks against maintenance, and that no deficit is applied
+    // Then the card says the goal's rate and deficit, as for any goal
+    expect(
+      await screen.findByText(/^1\.4\skg a week, 1540\skcal a day under maintenance$/),
+    ).toBeOnTheScreen();
+  });
+
+  it('says there is no room for a goal where today’s maintenance leaves none above the floor', async () => {
+    // Given a woman of 80 at 150 cm weighed at 36 kg, whose maintenance today is 1031.1 kcal, a
+    // review held from before at 1120, and no goal
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 36 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({ ...REVIEW, trendKg: 38, maintenanceKcal: 1120, budgetKcal: 1120 });
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+
+    // Then the card says why no goal can be set, on today's maintenance, as the form judges it
     expect(
       await screen.findByText(
-        /^1\.4\skg a week asks 1540\skcal a day, more than your maintenance of 1535\skcal: no deficit is applied$/,
+        /^At your maintenance of 1031\skcal a day there’s no room for a deficit above the 1000\skcal floor\.$/,
       ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
+  });
+
+  it('says the details give no budget where today’s maintenance is not above 0, stating no figure', async () => {
+    // Given a review held from before, details changed since to 1 cm and a weigh-in of 20 kg, and no
+    // goal: a maintenance today not above 0
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 20 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+
+    // Then the card says so, as Today would, and offers no goal
+    expect(
+      await screen.findByText(
+        'Your details don’t give a calorie budget. Check your height and weight.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/^At your maintenance of/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the goal card once the reviews are read, the goal read before them', async () => {
+    // Given Setup complete and a goal, and reviews slow to be read
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const release = reviews.holdReads();
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 });
+
+    // When the user opens Profile, and then the reviews come in
+    await openProfile(profile, weighIns, reviews, goals);
+    await screen.findByLabelText('Sex, Male');
+    await act(async () => release());
+
+    // Then the card shows the goal, nothing having broken before it
+    expect(await screen.findByText(/^82\.0 → 75\.0\skg$/)).toBeOnTheScreen();
+  });
+
+  it('offers no goal before the weigh-ins are read, where they leave no room for one', async () => {
+    // Given a woman whose maintenance today leaves no room, and weigh-ins slow to be read
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 36 });
+    const release = weighIns.holdReads();
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({ ...REVIEW, trendKg: 38, maintenanceKcal: 1120, budgetKcal: 1120 });
+
+    // When the user opens Profile, the weigh-ins not yet read
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+    await screen.findByLabelText('Sex, Female');
+
+    // Then no goal is offered on the way to the card saying there is no room
+    expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
+    await act(async () => release());
+    expect(await screen.findByText(/there’s no room for a deficit/)).toBeOnTheScreen();
+  });
+
+  it('still offers a goal when the weigh-ins cannot be read, today’s maintenance unknown', async () => {
+    // Given details, today's review of 2529 kcal, no Goal, and weigh-ins that cannot be read
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.unreadable = true;
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews);
+
+    // Then the card says the budget is maintenance, and offers a goal, whose form judges the rate
+    expect(await screen.findByRole('button', { name: 'Set a goal' })).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^You’re maintaining: your budget is your maintenance, 2529\skcal a day\.$/),
     ).toBeOnTheScreen();
   });
 

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
 import { dateWords } from '@/components/DateField';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
@@ -9,13 +10,14 @@ import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { dailyDeficit, isSuspended } from '@/domain/goal';
+import { dailyDeficit, goalRoom } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
-import { reviewFor } from '@/domain/review';
+import { maintenanceOn, reviewFor } from '@/domain/review';
 import { useToday } from '@/lifecycle/useToday';
 import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
+import { useWeighIns } from '@/storage/useWeighIns';
 
 /** A label and what it holds, read out as one row of a card. */
 function Detail({ label, value, spoken }: { label: string; value: string; spoken?: string }) {
@@ -32,10 +34,11 @@ function Detail({ label, value, spoken }: { label: string; value: string; spoken
 }
 
 /** The Goal, above the details: what Setup needs before there can be one, or the way to set one. */
-function GoalCard() {
+function GoalCard({ details }: { details: Details }) {
   const router = useRouter();
   const today = useToday();
   const { reviews } = useReviews();
+  const { weighIns } = useWeighIns();
   const { goal: found, readAgain } = useGoal();
   if (found === 'unreadable') {
     return (
@@ -47,7 +50,12 @@ function GoalCard() {
       </>
     );
   }
-  if (!Array.isArray(reviews) || !Array.isArray(found)) return null;
+  if (!Array.isArray(reviews) || !Array.isArray(found) || weighIns === 'unread') return null;
+  // Today's maintenance, which the goal form judges a rate against, and so whether one would fit:
+  // unknown when the weigh-ins cannot be read. The budget today stands at is the held review's, which
+  // a change of details since does not move.
+  const maintenance = Array.isArray(weighIns) ? maintenanceOn(details, weighIns, today) : undefined;
+  const room = maintenance === undefined ? undefined : goalRoom(maintenance);
   // The review today is held to, which there is only once Setup is complete.
   const heldTo = reviewFor(reviews, today);
   const [goal] = found;
@@ -68,13 +76,16 @@ function GoalCard() {
                 {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
               </Text>
               <Text className="font-language text-label text-ink-mid">
-                {isSuspended(goal, heldTo.maintenanceKcal)
-                  ? `${kgAWeek(goal.rateKgPerWeek)} asks ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day, more than your maintenance of ${kcal(heldTo.maintenanceKcal)}: no deficit is applied`
-                  : `${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}
+                {`${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}
               </Text>
             </View>
             <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
           </>
+        ) : room === 'no budget' ? (
+          <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
+        ) : room === 'no room' && maintenance !== undefined ? (
+          // The second test only narrows the type: a room is judged only of a maintenance.
+          <Text className="font-language text-body text-ink-mid">{noRoom(maintenance)}</Text>
         ) : (
           <>
             <Text className="font-language text-body text-ink-mid">
@@ -92,7 +103,7 @@ function Saved({ details }: { details: Details }) {
   const router = useRouter();
   return (
     <>
-      <GoalCard />
+      <GoalCard details={details} />
       <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
         Your details
       </Text>

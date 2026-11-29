@@ -1,14 +1,19 @@
 import { z } from 'zod';
 
 import {
-  isTarget,
+  BUDGET_FLOOR_KCAL,
+  fastestRate,
+  goalRoom,
+  isTargetWeight,
   leavesFood,
   MAX_RATE_KG_A_WEEK,
   MIN_RATE_KG_A_WEEK,
   ratePast,
 } from '@/domain/goal';
 
+import { NO_BUDGET, noRoom } from './budgetWords';
 import { optionalFigure } from './figureText';
+import { kcal } from './figures';
 
 /**
  * A Goal as it is typed: a target weight in kg and a rate in kg a week, judged against today's Trend
@@ -25,7 +30,7 @@ export const goalForm = ({
     targetKg: optionalFigure
       .pipe(z.number('Enter a target weight'))
       .refine(
-        (targetKg) => isTarget(targetKg, trendKg),
+        (targetKg) => isTargetWeight(targetKg, trendKg),
         `A weight-loss goal needs a target below your current trend weight (${trendKg.toFixed(1)} kg)`,
       ),
     rateKgPerWeek: optionalFigure
@@ -40,6 +45,10 @@ export const goalForm = ({
       )
       .refine((rate) => leavesFood(rate, maintenanceKcal), {
         error: ({ input }) =>
-          `At your current maintenance of ${Math.round(maintenanceKcal)} kcal a day, ${input} kg a week would leave you nothing to eat — choose a slower rate`,
+          ({
+            room: `At your maintenance of ${kcal(maintenanceKcal)} a day, ${input} kg a week would take your budget under ${kcal(BUDGET_FLOOR_KCAL)}. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`,
+            'no room': noRoom(maintenanceKcal),
+            'no budget': NO_BUDGET,
+          })[goalRoom(maintenanceKcal)],
       }),
   });

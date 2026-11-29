@@ -23,3 +23,4 @@ The app exists to discover, from what the user logs and weighs, how much they re
 
 - A user whose real maintenance is far from the seed sees a budget change at epic 3's first adaptive review. The budget-change banner is how that is told.
 - Changing height or birth date does not re-run the review. They are set once, and the seed matters only until the log replaces it.
+- Setting a Goal runs today's review again, and that re-seeds maintenance from today's Profile. So a change of height or birth date does reach the budget, at the next Goal set, though it runs no review of its own (the user's word, 29 November 2026).

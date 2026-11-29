@@ -46,17 +46,38 @@ jest.mock('@/storage/SqliteEntryStore', () => ({
 jest.mock('@/storage/SqliteFoodStore', () => ({
   SqliteFoodStore: jest.requireActual('@/storage/InMemoryFoodStore').InMemoryFoodStore,
 }));
-jest.mock('@/storage/SqliteGoalStore', () => ({
-  SqliteGoalStore: jest.requireActual('@/storage/InMemoryGoalStore').InMemoryGoalStore,
-}));
-jest.mock('@/storage/SqliteReviewStore', () => ({
-  SqliteReviewStore: jest.requireActual('@/storage/InMemoryReviewStore').InMemoryReviewStore,
-}));
-jest.mock('@/storage/SqliteWeighInStore', () => ({
-  SqliteWeighInStore: jest.requireActual('@/storage/InMemoryWeighInStore').InMemoryWeighInStore,
-}));
-jest.mock('@/storage/SqliteProfileStore', () => ({
-  SqliteProfileStore: jest.requireActual('@/storage/InMemoryProfileStore').InMemoryProfileStore,
+/** The in-memory store a mocked module's class made last: the one the layout made. */
+const lastMade = (store: string) => {
+  const Made = class extends jest.requireActual(`@/storage/InMemory${store}`)[`InMemory${store}`] {
+    static last: unknown;
+    constructor() {
+      super();
+      Made.last = this;
+    }
+  };
+  return Made;
+};
+jest.mock('@/storage/SqliteGoalStore', () => ({ SqliteGoalStore: lastMade('GoalStore') }));
+jest.mock('@/storage/SqliteReviewStore', () => ({ SqliteReviewStore: lastMade('ReviewStore') }));
+jest.mock('@/storage/SqliteWeighInStore', () => ({ SqliteWeighInStore: lastMade('WeighInStore') }));
+jest.mock('@/storage/SqliteProfileStore', () => ({ SqliteProfileStore: lastMade('ProfileStore') }));
+// The saves that write a review with them are tables of the same database on the phone, so here
+// they write to the stores the layout made just before.
+jest.mock('@/storage/SqliteReviewingStore', () => ({
+  SqliteReviewingStore: class
+    extends jest.requireActual('@/storage/InMemoryReviewingStore').InMemoryReviewingStore
+  {
+    constructor() {
+      const made = (module: string) =>
+        jest.requireMock(`@/storage/Sqlite${module}`)[`Sqlite${module}`].last;
+      super({
+        profile: made('ProfileStore'),
+        weighIns: made('WeighInStore'),
+        reviews: made('ReviewStore'),
+        goals: made('GoalStore'),
+      });
+    }
+  },
 }));
 
 /** React Native's development flag, which a test sets to stand for a release build. */

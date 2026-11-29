@@ -11,6 +11,9 @@ import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 
 import Today from './index';
 
+/** The space DESIGN.md joins a figure to its unit with. */
+const NBSP = String.fromCharCode(0xa0);
+
 /** Noon on 28 November 2026, on a phone in UTC. */
 const atNoon = () => {
   const clock = new ScriptedClock();
@@ -20,16 +23,15 @@ const atNoon = () => {
 
 /**
  * Today's review of a maintenance of 1535 kcal, and a Goal of `rate` kg a week: at 1.4 (1540 kcal a
- * day) the deficit is suspended and the budget is the maintenance; at 0.5 (550) it is taken.
+ * day) the deficit is reduced and the budget is the 1000 kcal floor; at 0.4 (440) it is taken whole.
  */
 const aDay = async (rate: number) => {
   const reviews = new InMemoryReviewStore();
-  const suspended = rate * 1100 >= 1535;
   await reviews.save({
     day: '2026-11-28',
     trendKg: 47,
     maintenanceKcal: 1535,
-    budgetKcal: suspended ? 1535 : 1535 - rate * 1100,
+    budgetKcal: Math.max(1535 - rate * 1100, 1000),
     proteinFloorG: 94,
   });
   const goals = new InMemoryGoalStore();
@@ -55,21 +57,19 @@ const openToday = (stores: Awaited<ReturnType<typeof aDay>>) =>
     },
   );
 
-describe('Today, while the Goal’s deficit is suspended', () => {
-  it('says no deficit is being applied, above the ring', async () => {
-    // Given a Goal of 1.4 kg a week, a deficit today's maintenance of 1535 kcal cannot carry
+describe('Today, while the Goal’s deficit is reduced', () => {
+  it('says the deficit is reduced, above the ring', async () => {
+    // Given a Goal of 1.4 kg a week, a deficit today's maintenance of 1535 kcal cannot carry whole
     const stores = await aDay(1.4);
 
     // When the user opens Today
     await openToday(stores);
 
     // Then a card says so, in the reference app's words
-    await waitFor(() =>
-      expect(screen.queryByText('No deficit is being applied')).toBeOnTheScreen(),
-    );
+    await waitFor(() => expect(screen.queryByText('Your deficit is reduced')).toBeOnTheScreen());
     expect(
       screen.getByText(
-        'Your goal’s rate needs more of a daily deficit than your maintenance can give, so MacroPilot isn’t applying one. Your calorie budget below is your full maintenance — you’re holding steady, not losing.',
+        'Your goal’s rate needs more of a deficit than your maintenance can give without taking your budget under 1000 kcal a day, so MacroPilot applies only what fits. You’ll lose more slowly than your goal asks, or not at all.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Ease your goal' })).toBeOnTheScreen();
@@ -86,11 +86,11 @@ describe('Today, while the Goal’s deficit is suspended', () => {
     release();
 
     // Then the card is shown, and nothing broke before it
-    expect(await screen.findByText('No deficit is being applied')).toBeOnTheScreen();
+    expect(await screen.findByText('Your deficit is reduced')).toBeOnTheScreen();
   });
 
   it('says nothing of the budget below when there is no ring, the day unread', async () => {
-    // Given the Goal's deficit suspended, and today's entries that cannot be read
+    // Given the Goal's deficit reduced, and today's entries that cannot be read
     const stores = await aDay(1.4);
     stores.entries.unreadable = true;
 
@@ -99,11 +99,11 @@ describe('Today, while the Goal’s deficit is suspended', () => {
 
     // Then the day's failure is said, and no card speaks of a budget below
     await screen.findByText('Couldn’t load today’s summary');
-    expect(screen.queryByText('No deficit is being applied')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Your deficit is reduced')).not.toBeOnTheScreen();
   });
 
   it('opens Profile from Ease your goal', async () => {
-    // Given the card on Today, the Goal's deficit suspended
+    // Given the card on Today, the Goal's deficit reduced
     await openToday(await aDay(1.4));
     const user = userEvent.setup();
 
@@ -112,5 +112,32 @@ describe('Today, while the Goal’s deficit is suspended', () => {
 
     // Then Profile is showing
     expect(await screen.findByText('Profile, as the tab shows it')).toBeOnTheScreen();
+  });
+
+  it('joins the floor’s figure to its unit, so the line never parts them', async () => {
+    // Given a Goal of 1.4 kg a week, a deficit today's maintenance of 1535 kcal cannot carry whole
+    const stores = await aDay(1.4);
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the card's words carry 1000 and kcal joined by a no-break space, matched exactly
+    expect(
+      await screen.findByText(new RegExp(`under 1000${NBSP}kcal a day`), {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows no card while the whole deficit is taken', async () => {
+    // Given a Goal of 0.4 kg a week, 440 kcal a day, which leaves 1095 kcal above the floor
+    const stores = await aDay(0.4);
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the ring shows, and no card speaks of a reduced deficit
+    expect(await screen.findByText('kcal left')).toBeOnTheScreen();
+    expect(screen.queryByText('Your deficit is reduced')).not.toBeOnTheScreen();
   });
 });

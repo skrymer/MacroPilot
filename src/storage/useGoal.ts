@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
 
 import { useGoalStore } from './GoalStoreContext';
-import { useReading } from './useReading';
+import { useSavedReading } from './useSavedReading';
 
 /**
- * The user's Goal, read each time the screen is come to and again when asked: a list of the one set,
- * empty before there is one.
+ * The user's Goal, read each time the screen is come to, again when asked, and again when a save
+ * lands: a list of the one set, empty before there is one.
  */
 export function useGoal() {
   const store = useGoalStore();
@@ -13,6 +13,6 @@ export function useGoal() {
     () => store.read().then((set) => (set === undefined ? [] : [set])),
     [store],
   );
-  const { found: goal, ...reading } = useReading(list);
+  const { found: goal, ...reading } = useSavedReading(list);
   return { goal, ...reading };
 }

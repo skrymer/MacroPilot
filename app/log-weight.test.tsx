@@ -275,6 +275,27 @@ describe('Log weight', () => {
     expect(screen.getByLabelText('Weight (kg)')).toHaveDisplayValue('82');
   });
 
+  it('keeps no weight when the review it completes cannot be written, and says it was not saved', async () => {
+    // Given details saved, no weigh-in yet, and a reviews store that cannot be written
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const reviews = new InMemoryReviewStore();
+    reviews.unwritable = true;
+    const weighIns = new InMemoryWeighInStore();
+    await openApp('/log-weight', weighIns, onTheDay(), profile, reviews);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Weight (kg)'), '82');
+
+    // When the user saves it, which would complete Setup
+    await user.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then the form says it was not saved, and indeed no weight is kept
+    expect(
+      await screen.findByText('Could not save weight. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(await weighIns.list()).toEqual([]);
+  });
+
   it('logs today’s weight from Today, and Today shows it', async () => {
     // Given Today with no weigh-in, and the form opened from its row with a weight typed
     const weighIns = new InMemoryWeighInStore();

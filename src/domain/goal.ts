@@ -1,3 +1,5 @@
+import { setsTargets } from './maintenance';
+
 /** The energy in a kg of body fat, which a rate of loss is reckoned in. */
 const KCAL_PER_KG = 7700;
 
@@ -15,14 +17,16 @@ export function newGoal(
   now: { trendKg: number; maintenanceKcal: number },
   day: string,
 ): Goal {
-  if (!isTarget(said.targetKg, now.trendKg)) {
-    throw new Error('A Goal needs a target above 0 and below the Trend Weight');
+  if (!isTargetWeight(said.targetKg, now.trendKg)) {
+    throw new Error('A Goal needs a target weight above 0 and below the Trend Weight');
   }
   if (!isRate(said.rateKgPerWeek)) {
     throw new Error(`A rate is from ${MIN_RATE_KG_A_WEEK} to ${MAX_RATE_KG_A_WEEK} kg a week`);
   }
   if (!leavesFood(said.rateKgPerWeek, now.maintenanceKcal)) {
-    throw new Error('A rate whose deficit reaches maintenance leaves nothing to eat');
+    throw new Error(
+      `A rate whose deficit would take the budget under ${BUDGET_FLOOR_KCAL} kcal a day`,
+    );
   }
   return {
     setOn: day,
@@ -51,17 +55,47 @@ export const ratePast = (rateKgPerWeek: number): 'least' | 'most' | undefined =>
       : undefined;
 
 /** In kg: a weight to lose down to, from the Trend Weight. */
-export const isTarget = (targetKg: number, trendKg: number) => targetKg > 0 && targetKg < trendKg;
+export const isTargetWeight = (targetKg: number, trendKg: number) =>
+  targetKg > 0 && targetKg < trendKg;
 
-/** Whether a rate, in kg a week, leaves anything of a maintenance, in kcal a day, to eat. */
-export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
-  dailyDeficit(rateKgPerWeek) < maintenanceKcal;
+/** In kcal a day: the least a Goal may leave of maintenance (ADR 0013). */
+export const BUDGET_FLOOR_KCAL = 1000;
 
 /**
- * Whether a running Goal's deficit is a Suspended Deficit at a maintenance, in kcal a day: there is a
- * Goal, and the maintenance cannot carry its deficit. No Goal, nothing suspended.
+ * Whether a rate, in kg a week, leaves of a maintenance, in kcal a day, at least the Budget Floor.
  */
-export const isSuspended = (goal: Goal | undefined, maintenanceKcal: number) =>
+export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
+  dailyDeficit(rateKgPerWeek) <= maintenanceKcal - BUDGET_FLOOR_KCAL;
+
+/**
+ * What a maintenance, in kcal a day, leaves for a Goal: no budget at all where it is not above 0, no
+ * room where even the slowest rate would pass the floor, or room.
+ */
+export const goalRoom = (maintenanceKcal: number): 'no budget' | 'no room' | 'room' =>
+  !setsTargets(maintenanceKcal) ? 'no budget' : roomForGoal(maintenanceKcal) ? 'room' : 'no room';
+
+/** Whether a maintenance, in kcal a day, leaves room for any Goal: the slowest rate keeps the floor. */
+export const roomForGoal = (maintenanceKcal: number) =>
+  leavesFood(MIN_RATE_KG_A_WEEK, maintenanceKcal);
+
+/**
+ * In kg a week: the fastest rate whose deficit keeps the Budget Floor at a maintenance, in kcal a
+ * day, rounded down to two places so that it is itself accepted.
+ */
+export function fastestRate(maintenanceKcal: number): number {
+  const hundredths = Math.floor(
+    (((maintenanceKcal - BUDGET_FLOOR_KCAL) * DAYS_A_WEEK) / KCAL_PER_KG) * 100,
+  );
+  // Float noise can leave the quotient a hair under a rate that is exactly accepted.
+  const next = (hundredths + 1) / 100;
+  return leavesFood(next, maintenanceKcal) ? next : hundredths / 100;
+}
+
+/**
+ * Whether a running Goal's deficit is a Reduced Deficit at a maintenance, in kcal a day: there is a
+ * Goal, and its whole deficit would take the budget under the Budget Floor. No Goal, nothing reduced.
+ */
+export const isReduced = (goal: Goal | undefined, maintenanceKcal: number) =>
   goal !== undefined && !leavesFood(goal.rateKgPerWeek, maintenanceKcal);
 
 /** The kcal a day a rate of loss takes, in kg a week. */

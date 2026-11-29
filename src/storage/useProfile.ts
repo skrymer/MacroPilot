@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
 
 import { useProfileStore } from './ProfileStoreContext';
-import { useReading } from './useReading';
+import { useSavedReading } from './useSavedReading';
 
 /**
- * The user's profile, read each time the screen is come to and again when asked: a list of the one
- * saved, empty before there is one.
+ * The user's profile, read each time the screen is come to, again when asked, and again when a save
+ * lands: a list of the one saved, empty before there is one.
  */
 export function useProfile() {
   const store = useProfileStore();
@@ -13,6 +13,6 @@ export function useProfile() {
     () => store.read().then((saved) => (saved === undefined ? [] : [saved])),
     [store],
   );
-  const { found: profile, ...reading } = useReading(list);
+  const { found: profile, ...reading } = useSavedReading(list);
   return { profile, ...reading };
 }

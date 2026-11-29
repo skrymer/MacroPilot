@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from
 import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
+import { NO_BUDGET } from '@/components/budgetWords';
 import { CardSlice } from '@/components/CardSlice';
 import { DayRing, type Standing } from '@/components/DayRing';
 import { DeletableRow } from '@/components/DeletableRow';
@@ -19,12 +20,12 @@ import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
-import { SuspendedCard } from '@/components/SuspendedCard';
+import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
-import { isSuspended } from '@/domain/goal';
+import { isReduced } from '@/domain/goal';
 import { reviewFor, type Review } from '@/domain/review';
-import { missingForSetup } from '@/domain/setup';
+import { givesNoBudget, missingForSetup } from '@/domain/setup';
 import { shownName } from '@/domain/shownName';
 import { againstBudget, againstFloor, dayVerdict, type Verdict } from '@/domain/verdict';
 import { weighInOn, type WeighIn } from '@/domain/weighIn';
@@ -153,13 +154,26 @@ function RingCard({
  */
 function SetupLine({
   missing,
+  noBudget,
   onProfile,
   onWeighIn,
 }: {
   missing: readonly ('details' | 'weigh-in')[];
+  /** Setup is complete, and its details give no calorie budget. */
+  noBudget: boolean;
   onProfile: () => void;
   onWeighIn: () => void;
 }) {
+  if (noBudget) {
+    return (
+      <EmptyLine
+        words={NO_BUDGET}
+        action="Profile"
+        onAction={onProfile}
+        also={{ action: 'Log weight', onAction: onWeighIn }}
+      />
+    );
+  }
   if (missing.length === 0) return null;
   const hasWeighIn = !missing.includes('weigh-in');
   if (!missing.includes('details')) {
@@ -239,9 +253,9 @@ export default function Today() {
   // The review this day is held to: the latest dated on or before it.
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   const { goal } = useGoal();
-  // A running Goal whose deficit the maintenance today is held to cannot carry: none is taken.
+  // A running Goal whose whole deficit would take today's budget under the floor: it is reduced.
   const running = Array.isArray(goal) ? goal[0] : undefined;
-  const suspended = heldTo !== undefined && isSuspended(running, heldTo.maintenanceKcal);
+  const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
   // An entry can be written after the user has come here from its form.
   const [logged] = useLogged();
@@ -331,13 +345,14 @@ export default function Today() {
           {Array.isArray(profile) && Array.isArray(weighIns) ? (
             <SetupLine
               missing={missingForSetup(profile[0], weighIns)}
+              noBudget={Array.isArray(reviews) && givesNoBudget(profile[0], weighIns, day, reviews)}
               onProfile={() => router.navigate('/profile')}
               onWeighIn={() => router.navigate('/log-weight')}
             />
           ) : null}
           {/* It speaks of the budget below, so it stands only where the ring does. */}
-          {suspended && Array.isArray(found) ? (
-            <SuspendedCard onEase={() => router.navigate('/profile')} />
+          {reduced && Array.isArray(found) ? (
+            <ReducedCard onEase={() => router.navigate('/profile')} />
           ) : null}
           {/* Not before the targets are read, or a day held to one shows first as one without. */}
           {Array.isArray(found) && reviews !== 'unread' ? (

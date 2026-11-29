@@ -8,6 +8,7 @@ export class InMemoryProfileStore implements ProfileStore {
   unreadable = false;
   unwritable = false;
   private readable: Promise<void> = Promise.resolve();
+  private writable: Promise<void> = Promise.resolve();
   private profile?: Profile;
 
   /** The next read waits until what this gives back is called, and then says what it would have. */
@@ -25,7 +26,15 @@ export class InMemoryProfileStore implements ProfileStore {
     return profile;
   }
 
+  /** Every write waits from here until what this gives back is called. */
+  holdWrites(): () => void {
+    const { until, release } = held();
+    this.writable = until;
+    return release;
+  }
+
   async save(profile: Profile): Promise<void> {
+    await this.writable;
     if (this.unwritable) throw new Error('The profile cannot be written');
     this.profile = profile;
   }

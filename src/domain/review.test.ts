@@ -1,4 +1,4 @@
-import { newReview, reviewDue, reviewFor } from './review';
+import { maintenanceOn, newReview, reviewDue, reviewFor } from './review';
 
 describe('reviewDue', () => {
   it('runs nothing before Setup, and the first review once both are there', () => {
@@ -125,6 +125,21 @@ describe('reviewFor', () => {
 
 const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
 
+describe('maintenanceOn', () => {
+  it('is the seed on a day from the trend of the weigh-ins, and nothing without one', () => {
+    // Given a man of 181 cm born on 28 November 1996, weighed at 82 kg
+    const man = { sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true } as const;
+
+    // When his maintenance on 28 November 2026 is asked, and with no weigh-ins
+    const seeded = maintenanceOn(man, [{ day: '2026-11-28', kg: 82 }], '2026-11-28');
+    const none = maintenanceOn(man, [], '2026-11-28');
+
+    // Then it is 2528.75 kcal, and there is none without a weigh-in
+    expect(seeded).toBe(2528.75);
+    expect(none).toBeUndefined();
+  });
+});
+
 describe('newReview', () => {
   it('sets the budget at the seeded maintenance and the floor at 2 g a kilo of trend, unrounded', () => {
     // Given a man of 181 cm, 42, with weigh-ins of 82 kg and 80 kg a day apart (a trend of 81.8 kg)
@@ -168,7 +183,7 @@ describe('newReview', () => {
     expect(review.budgetKcal).toBeCloseTo(review.maintenanceKcal - 550, 10);
   });
 
-  it('suspends the Goal’s deficit when maintenance no longer carries it: the budget is maintenance', () => {
+  it('reduces the Goal’s deficit at the 1000 kcal floor when maintenance cannot carry it all', () => {
     // Given a woman of 150 cm, 86, weighed at 40 kg (maintenance 1045.1 kcal), and a Goal of
     // 1.5 kg a week, a deficit of 1650 kcal a day
     const profile = {
@@ -183,8 +198,28 @@ describe('newReview', () => {
     // When the review is run on 28 November 2026
     const review = newReview(profile, weighIns, '2026-11-28', goal);
 
-    // Then no deficit is taken, and the budget is maintenance, never 0 or less
+    // Then only 45.1 kcal of the deficit is taken, and the budget is the floor
     expect(review.maintenanceKcal).toBeCloseTo(1045.1, 10);
+    expect(review.budgetKcal).toBe(1000);
+  });
+
+  it('takes no deficit where maintenance is already under the floor: the budget is maintenance', () => {
+    // Given a woman of 145 cm, 90, weighed at 38 kg (maintenance 945.35 kcal), and a Goal of
+    // 0.5 kg a week
+    const profile = {
+      sex: 'female',
+      born: '1936-11-28',
+      heightCm: 145,
+      countsCalories: true,
+    } as const;
+    const weighIns = [{ day: '2026-11-28', kg: 38 }];
+    const goal = { setOn: '2026-11-01', startKg: 42, targetKg: 36, rateKgPerWeek: 0.5 };
+
+    // When the review is run on 28 November 2026
+    const review = newReview(profile, weighIns, '2026-11-28', goal);
+
+    // Then the budget is maintenance, under the floor but never under maintenance
+    expect(review.maintenanceKcal).toBeCloseTo(945.35, 10);
     expect(review.budgetKcal).toBe(review.maintenanceKcal);
   });
 });

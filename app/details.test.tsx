@@ -146,6 +146,50 @@ describe('Your details', () => {
     expect(screen.getByRole('radio', { name: 'Male' })).toBeChecked();
   });
 
+  it('shows the details on Profile though the user left before they landed', async () => {
+    // Given the form over Profile, filled, over a profile store slow to write
+    const profile = new InMemoryProfileStore();
+    const release = profile.holdWrites();
+    await openApp('/profile', profile);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your details' }));
+    await user.press(await screen.findByRole('radio', { name: 'Male' }));
+    await pickDate(user, '1990-01-02');
+    await user.type(screen.getByLabelText('Height (cm)'), '181');
+    await user.press(screen.getByRole('button', { name: 'Save profile' }));
+
+    // When the user goes back to Profile at once, and then the details land
+    await act(() => router.back());
+    await screen.findByText('No details yet');
+    await act(async () => release());
+
+    // Then Profile shows them
+    expect(await screen.findByLabelText('Sex, Male')).toBeOnTheScreen();
+  });
+
+  it('keeps no details when the first review they complete cannot be written', async () => {
+    // Given a weigh-in and no details, and a reviews store that cannot be written
+    const profile = new InMemoryProfileStore();
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    reviews.unwritable = true;
+    await openApp('/details', profile, undefined, weighIns, reviews);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('radio', { name: 'Male' }));
+    await pickDate(user, '1990-01-02');
+    await user.type(screen.getByLabelText('Height (cm)'), '181');
+
+    // When the user saves them, which would complete Setup
+    await user.press(screen.getByRole('button', { name: 'Save profile' }));
+
+    // Then the form says they were not saved, and indeed none are kept
+    expect(
+      await screen.findByText('Could not save profile. What you gave is still here.'),
+    ).toBeOnTheScreen();
+    expect(await profile.read()).toBeUndefined();
+  });
+
   it.each([
     ['300', 'Height must be less than 300'],
     ['0', 'Height must be greater than 0'],
