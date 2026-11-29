@@ -44,7 +44,7 @@ const openToday = (stores: Awaited<ReturnType<typeof aDay>>) =>
   renderRouter(
     {
       '(tabs)/(today)/index': Today,
-      '(tabs)/(log)/log': () => null,
+      log: () => null,
       '(tabs)/(profile)/profile': () => <Text>Profile, as the tab shows it</Text>,
     },
     {

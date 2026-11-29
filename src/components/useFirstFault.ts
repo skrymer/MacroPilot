@@ -1,6 +1,7 @@
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, type ComponentRef } from 'react';
-import { Platform, type LayoutChangeEvent, type ScrollView } from 'react-native';
+import type { LayoutChangeEvent, ScrollView } from 'react-native';
+
+import { useUnderBar } from './useUnderBar';
 
 /**
  * Brings a refused form's first fault into view, with its label: the system keeps the focused field in
@@ -11,10 +12,8 @@ export function useFirstFault(names: readonly string[]) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const tops = useRef<Record<string, number>>({});
   // On iOS what scrolls runs under the glass bar, inset by its height, so a field scrolled to the top
-  // stood behind it (the user's word, 27 November 2026, recorded on #87). Android's bar is above the
-  // page.
-  const header = useHeaderHeight();
-  const under = Platform.OS === 'ios' ? header : 0;
+  // stood behind it (the user's word, 27 November 2026, recorded on #87).
+  const under = useUnderBar();
   const onLayoutOf =
     (name: string) =>
     ({ nativeEvent }: LayoutChangeEvent) => {

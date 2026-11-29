@@ -40,7 +40,7 @@ const openProfile = (
     {
       '(tabs)/_layout': TabsLayout,
       '(tabs)/(today)/index': () => null,
-      '(tabs)/(log)/log': () => null,
+      log: () => null,
       '(tabs)/(foods)/foods': () => null,
       '(tabs)/(profile)/_layout': ProfileStack,
       '(tabs)/(profile)/profile': Profile,

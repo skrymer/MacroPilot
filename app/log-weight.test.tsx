@@ -31,7 +31,7 @@ const openApp = (
     {
       _layout: () => <Stack />,
       '(tabs)/(today)/index': Today,
-      '(tabs)/(log)/log': () => null,
+      log: () => null,
       'log-weight': LogWeight,
     },
     {

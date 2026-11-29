@@ -8,17 +8,16 @@ import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
-import AddFood from '../../add-food';
-import LogEstimate from '../../log-estimate';
-import LogFood from '../../log-food';
-import FoodsStack from '../(foods)/_layout';
-import Foods from '../(foods)/foods';
-import TodayStack from '../(today)/_layout';
-import Today from '../(today)/index';
-import TabsLayout from '../_layout';
-import Developer from '../developer';
-import LogStack from './_layout';
+import FoodsStack from './(tabs)/(foods)/_layout';
+import Foods from './(tabs)/(foods)/foods';
+import TodayStack from './(tabs)/(today)/_layout';
+import Today from './(tabs)/(today)/index';
+import TabsLayout from './(tabs)/_layout';
+import Developer from './(tabs)/developer';
+import AddFood from './add-food';
 import Log from './log';
+import LogEstimate from './log-estimate';
+import LogFood from './log-food';
 
 const OATS = { name: 'rolled OATS', macros: { protein: 13, carbohydrate: 20, fat: 18 } };
 const COFFEE = { name: 'coffee', macros: { protein: 0, carbohydrate: 0, fat: 0 } };
@@ -48,8 +47,8 @@ const openLog = (
       '(tabs)/_layout': TabsLayout,
       '(tabs)/(today)/_layout': TodayStack,
       '(tabs)/(today)/index': Today,
-      '(tabs)/(log)/_layout': LogStack,
-      '(tabs)/(log)/log': Log,
+      // A sheet over the tabs, not a tab (DESIGN.md, Navigation).
+      log: Log,
       '(tabs)/(foods)/_layout': FoodsStack,
       '(tabs)/(foods)/foods': Foods,
       '(tabs)/developer': Developer,
@@ -449,8 +448,8 @@ describe('Log', () => {
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('');
   });
 
-  it('clears what it said was logged when Log is left from a food’s form', async () => {
-    // Given an entry logged and said so, and a form over Log left by a link to another tab
+  it('clears what it said was logged when Log is left after a food’s form', async () => {
+    // Given an entry logged and said so, a form opened over Log and left, and the sheet closed by its X
     await openLog(await storesOf(OATS, COFFEE));
     const user = userEvent.setup();
     await weigh(user, /^Log Rolled oats/, '80');
@@ -458,8 +457,10 @@ describe('Log', () => {
     await screen.findByText('Logged: Rolled oats');
     await user.press(await screen.findByRole('button', { name: /^Log Coffee/ }));
     await screen.findByRole('header', { name: 'Coffee' });
-    await act(() => router.navigate('/foods'));
-    await screen.findByRole('header', { name: 'Foods' });
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByText('Logged: Rolled oats');
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('header', { name: 'Today' });
 
     // When the user comes back to Log
     await act(() => router.navigate('/log'));
@@ -523,14 +524,14 @@ describe('Log', () => {
   });
 
   it('clears what it said was logged once Log is left', async () => {
-    // Given an entry logged, and said so
+    // Given an entry logged and said so, and the sheet closed by its X
     await openLog(await storesOf(OATS));
     const user = userEvent.setup();
     await weigh(user, /^Log Rolled oats/, '80');
     await user.press(screen.getByRole('button', { name: 'Log entry' }));
     await screen.findByText('Logged: Rolled oats');
-    await act(() => router.navigate('/foods'));
-    await screen.findByRole('header', { name: 'Foods' });
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('header', { name: 'Today' });
 
     // When the user comes back to Log
     await act(() => router.navigate('/log'));
