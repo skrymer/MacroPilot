@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
+import { CardHeading } from '@/components/CardHeading';
 import { dateWords } from '@/components/DateField';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
@@ -33,6 +34,9 @@ function Detail({ label, value, spoken }: { label: string; value: string; spoken
   );
 }
 
+const GOAL_ICON = { ios: 'flag.fill', android: 'flag' } as const;
+const DETAILS_ICON = { ios: 'person.fill', android: 'person' } as const;
+
 /** The Goal, above the details: what Setup needs before there can be one, or the way to set one. */
 function GoalCard({ details }: { details: Details }) {
   const router = useRouter();
@@ -42,12 +46,10 @@ function GoalCard({ details }: { details: Details }) {
   const { goal: found, readAgain } = useGoal();
   if (found === 'unreadable') {
     return (
-      <>
-        <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-          Goal
-        </Text>
+      <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
+        <CardHeading title="Goal" icon={GOAL_ICON} />
         <Unreadable words="Couldn’t load your goal" onRetry={() => void readAgain()} />
-      </>
+      </View>
     );
   }
   if (!Array.isArray(reviews) || !Array.isArray(found) || weighIns === 'unread') return null;
@@ -61,10 +63,8 @@ function GoalCard({ details }: { details: Details }) {
   const [goal] = found;
   return (
     <>
-      <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-        Goal
-      </Text>
       <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
+        <CardHeading title="Goal" icon={GOAL_ICON} />
         {heldTo === undefined ? (
           <Text className="font-language text-body text-ink-mid">
             Save your details and log your weight on Today to set a goal.
@@ -104,10 +104,10 @@ function Saved({ details }: { details: Details }) {
   return (
     <>
       <GoalCard details={details} />
-      <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-        Your details
-      </Text>
       <View className="overflow-hidden rounded-card bg-surface">
+        <View className="px-grid-2 pb-grid-1 pt-grid-2">
+          <CardHeading title="Your details" icon={DETAILS_ICON} />
+        </View>
         <Detail label="Sex" value={wordsOf(SEXES, details.sex)} />
         <Hairline />
         <Detail label="Birth date" value={dateWords(details.born)} />

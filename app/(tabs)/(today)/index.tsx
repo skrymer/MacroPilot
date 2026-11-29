@@ -4,6 +4,7 @@ import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
+import { CardHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
 import { DayRing, type Standing } from '@/components/DayRing';
 import { DeletableRow } from '@/components/DeletableRow';
@@ -223,18 +224,20 @@ function WeightRow({ weighIn, onLog }: { weighIn?: WeighIn; onLog: () => void })
   );
 }
 
+const DAY_ICON = { ios: 'sun.max.fill', android: 'wb_sunny' } as const;
+
 function DayHeading({ day, count, totals }: { day: string; count: number; totals: DayTotals }) {
   const { count: entries, calories, caloriesKind, spoken } = tallyWords(count, totals);
   return (
-    <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2 pt-grid-1">
-      <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-        {`Today · ${dayWords(day)}`}
-      </Text>
-      <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
-        {`${entries} · `}
-        <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
-      </Text>
-    </View>
+    <CardSlice first last={false}>
+      <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 px-grid-2 pb-grid-1 pt-grid-2">
+        <CardHeading title={`Today · ${dayWords(day)}`} icon={DAY_ICON} />
+        <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
+          {`${entries} · `}
+          <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
+        </Text>
+      </View>
+    </CardSlice>
   );
 }
 
@@ -312,7 +315,8 @@ export default function Today() {
         const name = shownName(item.name);
         const words = entryWords(name, item);
         return (
-          <CardSlice first={index === 0} last={index === shown.length - 1 && !asksForRest}>
+          // The day's heading begins the card.
+          <CardSlice first={false} last={index === shown.length - 1 && !asksForRest}>
             <DeletableRow
               ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
               onDelete={() => void deletion.begin(item)}
@@ -366,8 +370,11 @@ export default function Today() {
               </Totals>
             )
           ) : null}
+          {/* The entries' card's first row: nothing stands between it and them. */}
           {listed.length > 0 ? (
-            <DayHeading day={day} count={listed.length} totals={totals} />
+            <View className="-mb-grid-1">
+              <DayHeading day={day} count={listed.length} totals={totals} />
+            </View>
           ) : null}
         </View>
       }
