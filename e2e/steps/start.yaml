@@ -20,6 +20,15 @@ env:
     visible: 'Continue'
     timeout: 60000
 - tapOn: 'Continue'
+# The menu's round Tools button floats at the top right, over Today's +, and takes its taps: it is
+# turned off here, in the menu the introduction leaves open. A release build has none.
+- repeat:
+    times: 3
+    while:
+      notVisible: 'Tools button'
+    commands:
+      - scroll
+- tapOn: 'Tools button'
 - back
 - extendedWaitUntil:
     visible: 'Nothing logged yet'
