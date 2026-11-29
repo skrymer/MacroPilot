@@ -33,6 +33,8 @@ module.exports = {
     'try-green-edge': '#007A45',
     'try-orange-edge': '#A85600',
     'try-navy-edge': '#0B3150',
+    'try-within-bright': '#00A862',
+    'try-within-icon': '#00C16A',
   },
   dark: {
     ground: '#111614',
@@ -58,5 +60,7 @@ module.exports = {
     'try-green-edge': '#00C16A',
     'try-orange-edge': '#F7931E',
     'try-navy-edge': '#8DB8E8',
+    'try-within-bright': '#4ADE99',
+    'try-within-icon': '#4ADE99',
   },
 };

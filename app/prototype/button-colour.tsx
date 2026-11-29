@@ -6,7 +6,9 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DayRing } from '@/components/DayRing';
+import Svg, { Circle } from 'react-native-svg';
+
+import { arcDash } from '@/components/arcDash';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
@@ -15,6 +17,65 @@ import { useTint } from '@/components/useTint';
 type Variant = 'A' | 'B' | 'C' | 'D';
 type Heading = 'plain' | 'icon' | 'hue';
 type Placement = 'above' | 'inside';
+type Green = 'today' | 'bright' | 'icon';
+
+const GREENS: { value: Green; label: string }[] = [
+  { value: 'today', label: 'Green today' },
+  { value: 'bright', label: 'Brighter 3.1:1' },
+  { value: 'icon', label: 'Icon green 2.4:1' },
+];
+
+/** The light green each choice draws the ring in; dark keeps `within` for all three. */
+const GREEN_TOKEN: Record<Green, string> = {
+  today: 'within',
+  bright: 'try-within-bright',
+  icon: 'try-within-icon',
+};
+
+const RING = 240;
+
+/** The day ring's arc, as DayRing draws it, in a green the prototype chooses. */
+function Arc({
+  radius,
+  width,
+  share,
+  stroke,
+}: {
+  radius: number;
+  width: number;
+  share: number;
+  stroke?: string;
+}) {
+  const tint = useTint();
+  const { around, flat, drawn, start } = arcDash(share, radius, width);
+  const shape = { cx: RING / 2, cy: RING / 2, r: radius, strokeWidth: width, fill: 'none' };
+  return (
+    <>
+      <Circle {...shape} stroke={tint.line} />
+      <Circle
+        {...shape}
+        stroke={stroke}
+        strokeLinecap={flat ? 'butt' : 'round'}
+        strokeDasharray={`${drawn} ${around}`}
+        rotation={start}
+        origin={`${RING / 2}, ${RING / 2}`}
+      />
+    </>
+  );
+}
+
+function Ring({ green, children }: { green: Green; children: ReactNode }) {
+  const stroke = useTint()[GREEN_TOKEN[green]];
+  return (
+    <View className="items-center justify-center">
+      <Svg width={RING} height={RING}>
+        <Arc radius={110} width={14} share={0.62} stroke={stroke} />
+        <Arc radius={88} width={8} share={0.48} stroke={stroke} />
+      </Svg>
+      <View className="absolute items-center">{children}</View>
+    </View>
+  );
+}
 
 const VARIANTS: { value: Variant; label: string }[] = [
   { value: 'A', label: 'A ink' },
@@ -191,7 +252,13 @@ export default function ButtonColour() {
     variant: asked,
     heading: askedHeading,
     placement: askedPlacement,
-  } = useLocalSearchParams<{ variant?: string; heading?: string; placement?: string }>();
+    green: askedGreen,
+  } = useLocalSearchParams<{
+    variant?: string;
+    heading?: string;
+    placement?: string;
+    green?: string;
+  }>();
   const [variant, setVariant] = useState<Variant>(
     VARIANTS.some((v) => v.value === asked) ? (asked as Variant) : 'A',
   );
@@ -200,6 +267,9 @@ export default function ButtonColour() {
   );
   const [placement, setPlacement] = useState<Placement>(
     PLACEMENTS.some((p) => p.value === askedPlacement) ? (askedPlacement as Placement) : 'inside',
+  );
+  const [green, setGreen] = useState<Green>(
+    GREENS.some((g) => g.value === askedGreen) ? (askedGreen as Green) : 'today',
   );
   const look = { heading, variant, placement };
   const { top } = useSafeAreaInsets();
@@ -214,14 +284,15 @@ export default function ButtonColour() {
         <Chips chips={VARIANTS} chosen={variant} onChoose={setVariant} />
         <Chips chips={HEADINGS} chosen={heading} onChoose={setHeading} />
         <Chips chips={PLACEMENTS} chosen={placement} onChoose={setPlacement} />
+        <Chips chips={GREENS} chosen={green} onChoose={setGreen} />
       </View>
 
       {/* Today: the ring's green beside a green button is what B is judged against. */}
       <Section title="Today" icon={{ ios: 'sun.max.fill', android: 'sunny' }} look={look}>
-        <DayRing share={0.62} proteinShare={0.48} standing="within">
+        <Ring green={green}>
           <Text className="font-weighed text-figure text-ink">1,284</Text>
           <Text className="font-language text-label text-ink-mid">kcal left</Text>
-        </DayRing>
+        </Ring>
         <Text className="text-center font-language-bold text-body text-within">
           Within your budget
         </Text>
