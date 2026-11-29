@@ -23,6 +23,16 @@ module.exports = {
     over: '#B3261E',
     valid: '#2E7D5B',
     fault: '#B3261E',
+    // THROWAWAY: the button colour prototype's candidates (app/prototype/NOTES.md).
+    'try-green': '#00C16A',
+    'on-try-green': '#0B1F16',
+    'try-orange': '#F7931E',
+    'on-try-orange': '#1F1405',
+    'try-navy': '#0B3150',
+    'on-try-navy': '#FFFFFF',
+    'try-green-edge': '#007A45',
+    'try-orange-edge': '#A85600',
+    'try-navy-edge': '#0B3150',
   },
   dark: {
     ground: '#111614',
@@ -38,5 +48,15 @@ module.exports = {
     over: '#FF5A4F',
     valid: '#4ADE99',
     fault: '#FF5A4F',
+    // THROWAWAY: the button colour prototype's candidates (app/prototype/NOTES.md).
+    'try-green': '#00C16A',
+    'on-try-green': '#0B1F16',
+    'try-orange': '#F7931E',
+    'on-try-orange': '#1F1405',
+    'try-navy': '#8DB8E8',
+    'on-try-navy': '#0B1F33',
+    'try-green-edge': '#00C16A',
+    'try-orange-edge': '#F7931E',
+    'try-navy-edge': '#8DB8E8',
   },
 };
