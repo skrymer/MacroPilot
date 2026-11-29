@@ -8,6 +8,7 @@ export class InMemoryWeighInStore implements WeighInStore {
   unreadable = false;
   unwritable = false;
   private writable: Promise<void> = Promise.resolve();
+  private readable: Promise<void> = Promise.resolve();
   private weighIns = new Map<string, WeighIn>();
 
   /** Every write waits from here until what this gives back is called. */
@@ -23,7 +24,15 @@ export class InMemoryWeighInStore implements WeighInStore {
     this.weighIns.set(weighIn.day, weighIn);
   }
 
+  /** Every read waits from here until what this gives back is called. */
+  holdReads(): () => void {
+    const { until, release } = held();
+    this.readable = until;
+    return release;
+  }
+
   async list(): Promise<WeighIn[]> {
+    await this.readable;
     if (this.unreadable) throw new Error('The weigh-ins cannot be read');
     return [...this.weighIns.values()].sort((a, b) => a.day.localeCompare(b.day));
   }

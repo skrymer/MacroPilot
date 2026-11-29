@@ -190,6 +190,26 @@ describe('Profile’s goal card', () => {
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
+  it('offers no goal before the weigh-ins are read, where they leave no room for one', async () => {
+    // Given a woman whose maintenance today leaves no room, and weigh-ins slow to be read
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 36 });
+    const release = weighIns.holdReads();
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({ ...REVIEW, trendKg: 38, maintenanceKcal: 1120, budgetKcal: 1120 });
+
+    // When the user opens Profile, the weigh-ins not yet read
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+    await screen.findByLabelText('Sex, Female');
+
+    // Then no goal is offered on the way to the card saying there is no room
+    expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
+    await act(async () => release());
+    expect(await screen.findByText(/there’s no room for a deficit/)).toBeOnTheScreen();
+  });
+
   it('still offers a goal when the weigh-ins cannot be read, today’s maintenance unknown', async () => {
     // Given details, today's review of 2529 kcal, no Goal, and weigh-ins that cannot be read
     const profile = new InMemoryProfileStore();
