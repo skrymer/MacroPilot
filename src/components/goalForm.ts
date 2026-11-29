@@ -3,14 +3,15 @@ import { z } from 'zod';
 import {
   BUDGET_FLOOR_KCAL,
   fastestRate,
+  goalRoom,
   isTargetWeight,
   leavesFood,
   MAX_RATE_KG_A_WEEK,
   MIN_RATE_KG_A_WEEK,
   ratePast,
-  roomForGoal,
 } from '@/domain/goal';
 
+import { NO_BUDGET } from './budgetWords';
 import { optionalFigure } from './figureText';
 import { kcal } from './figures';
 
@@ -44,8 +45,10 @@ export const goalForm = ({
       )
       .refine((rate) => leavesFood(rate, maintenanceKcal), {
         error: ({ input }) =>
-          roomForGoal(maintenanceKcal)
-            ? `At your maintenance of ${kcal(maintenanceKcal)} a day, ${input} kg a week would take your budget under ${kcal(BUDGET_FLOOR_KCAL)}. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`
-            : `At your maintenance of ${kcal(maintenanceKcal)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`,
+          ({
+            room: `At your maintenance of ${kcal(maintenanceKcal)} a day, ${input} kg a week would take your budget under ${kcal(BUDGET_FLOOR_KCAL)}. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`,
+            'no room': `At your maintenance of ${kcal(maintenanceKcal)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`,
+            'no budget': NO_BUDGET,
+          })[goalRoom(maintenanceKcal)],
       }),
   });

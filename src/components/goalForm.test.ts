@@ -74,6 +74,19 @@ describe('goalForm', () => {
     expect(translated.data).toEqual({ targetKg: 75, rateKgPerWeek: Number(typed) });
   });
 
+  it('says the details give no budget where today’s maintenance is not above 0, stating no figure', () => {
+    // Given a maintenance today of -40 kcal a day, from details changed since a goal was set
+    const form = { targetKg: '75', rateKgPerWeek: '0,5' };
+
+    // When it is translated
+    const translated = goalForm({ trendKg: 82.4, maintenanceKcal: -40 }).safeParse(form);
+
+    // Then the rate is told what Today and Profile say
+    expect(translated.error?.issues.map(({ message }) => message)).toEqual([
+      'Your details don’t give a calorie budget. Check your height and weight.',
+    ]);
+  });
+
   it('says there is no room when no rate keeps the floor, naming no fastest rate', () => {
     // Given a maintenance of 1050 kcal a day, which even 0.05 kg a week takes under the floor
     const form = { targetKg: '75', rateKgPerWeek: '0,05' };
