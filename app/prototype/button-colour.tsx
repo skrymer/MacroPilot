@@ -275,9 +275,10 @@ export default function ButtonColour() {
   const { top } = useSafeAreaInsets();
   return (
     <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
+      // The page's own ground, so it follows the app's appearance as the cards on it do.
+      className="flex-1 bg-ground"
       contentContainerClassName="gap-grid-2 px-page pb-16"
-      // Opened by a link with no header over it, so it keeps clear of the status bar itself.
+      // No header stands over it, so it keeps clear of the status bar itself, once.
       contentContainerStyle={{ paddingTop: top + 16 }}
     >
       <View className="gap-1 rounded-2xl border border-line bg-surface p-2">
