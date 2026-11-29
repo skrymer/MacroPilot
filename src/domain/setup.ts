@@ -13,8 +13,9 @@ export function givesNoBudget(
   day: string,
   reviews: readonly Review[],
 ) {
-  const maintenance = profile && maintenanceOn(profile, weighIns, day);
-  return reviews.length === 0 && maintenance !== undefined && !setsTargets(maintenance);
+  if (reviews.length > 0 || profile === undefined) return false;
+  const maintenance = maintenanceOn(profile, weighIns, day);
+  return maintenance !== undefined && !setsTargets(maintenance);
 }
 
 /** What Setup still lacks: details (a Profile), a weigh-in, both, or nothing once it is complete. */

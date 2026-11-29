@@ -50,7 +50,8 @@ function GoalCard({ details }: { details: Details }) {
     );
   }
   if (!Array.isArray(reviews) || !Array.isArray(found) || !Array.isArray(weighIns)) return null;
-  // Today's maintenance, which the goal form judges a rate against.
+  // Today's maintenance, which the goal form judges a rate against, and so whether one would fit. The
+  // budget today stands at is the held review's, which a change of details since does not move.
   const maintenance = maintenanceOn(details, weighIns, today);
   // The review today is held to, which there is only once Setup is complete.
   const heldTo = reviewFor(reviews, today);
