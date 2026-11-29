@@ -12,7 +12,8 @@
  *
  * A size in an inline style is not reported: a size computed from data — a bar
  * as tall as the effort it records — has no token to be, and is exactly what
- * `style` is for.
+ * `style` is for. A number of ours added to one is reported (`bottom + 16`,
+ * grid-2 written as a value): the token stays a class beside the computed part.
  *
  * @type {import('eslint').Rule.RuleModule}
  */
@@ -24,6 +25,12 @@ const STYLE_PROP = /^(?:style|\w+Style)$/;
 const COLOUR_KEY = /colou?r$/i;
 
 const isTransparent = (node) => node.type === 'Literal' && node.value === 'transparent';
+
+/** Whether a computed size has a number of ours in it (`bottom + 16`), which is a token's to be. */
+const hasDesignValue = (node) =>
+  node.type === 'BinaryExpression'
+    ? hasDesignValue(node.left) || hasDesignValue(node.right)
+    : node.type === 'Literal' && typeof node.value === 'number' && node.value !== 0;
 
 const keyName = (property) =>
   property.key.type === 'Identifier' ? property.key.name : String(property.key.value);
@@ -43,6 +50,8 @@ module.exports = {
         'An arbitrary Tailwind value. Use a design token; a missing token goes in DESIGN.md first, then design-tokens.js or tailwind.config.js.',
       inlineColour:
         'A colour in an inline style or a colour prop. Colour comes from a design token class, never a value.',
+      designValue:
+        'A number of ours in a computed size. Keep the token as a class (py-grid-2) and compute only what has no token, such as an inset.',
     },
   },
 
@@ -52,6 +61,8 @@ module.exports = {
         if (property.type !== 'Property' || property.computed) continue;
         if (COLOUR_KEY.test(keyName(property)) && !isTransparent(property.value)) {
           context.report({ node: property, messageId: 'inlineColour' });
+        } else if (property.value.type === 'BinaryExpression' && hasDesignValue(property.value)) {
+          context.report({ node: property, messageId: 'designValue' });
         }
       }
     };
