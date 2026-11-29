@@ -9,7 +9,7 @@
 
 Not in question: the ring, the type, the grounds and inks, the standing and outcome hues.
 
-**Run:** design page › **Button colour prototype**, or `macropilot://prototype/button-colour?variant=B&heading=icon&placement=inside`. `variant` is `A` | `B` | `C` | `D`; `heading` is `plain` | `icon` | `hue`; `placement` is `above` | `inside`; `green` is `today` | `bright` | `icon`.
+**Run:** design page › **Button colour prototype**, or `macropilot://prototype/button-colour?variant=B&heading=icon&placement=inside`. `variant` is `A` to `F`; `heading` is `plain` | `icon` | `hue`; `placement` is `above` | `inside`; `green` is `today` | `bright` | `icon`.
 
 **Variants (button colour):**
 - **A — ink**, today's buttons, as the control.
@@ -17,7 +17,11 @@ Not in question: the ring, the type, the grounds and inks, the standing and outc
 - **C — pit orange**, the avocado's pit, `#F7931E`, with a dark label, the nearest to Strava's orange the icon gives. Light: the outline and its words darken to `#A85600`. Judge it beside `slightly-over`'s amber.
 - **D — outline navy**, the icon's outline, `#0B3150` with a white label in light; in dark a light blue, `#8DB8E8`, with a dark label, since navy disappears on the dark ground.
 
-Measured, label on fill: B 7.2:1, C 7.9:1, D 13.4:1 (light) and 8.1:1 (dark). A green or orange fill on the light ground is 2.2:1 to 2.3:1, under the 3:1 a control's edge needs; its label still says what it is.
+- **E — indigo**, `#4F46E5` with a white label in light, `#A5B4FC` with a dark label in dark: the one hue far from every standing and outcome colour, and cool beside the pine.
+- **F — avocado lime**, the fruit's flesh, `#C5E063` with a dark label in both; in light the outline and its words darken to `#5A7300`, and the fill is 1.4:1 on the ground. Yellow-green, against `within`'s blue-green.
+- Coral, the icon's cheeks, was left out: it reads as `over`.
+
+Measured, label on fill: B 7.2:1, C 7.9:1, D 13.4:1 (light) and 8.1:1 (dark), E 6.3:1 and 8.6:1, F 11.0:1. A green or orange fill on the light ground is 2.2:1 to 2.3:1, under the 3:1 a control's edge needs; its label still says what it is.
 
 **Light green (the ring's arcs; dark keeps `#4ADE99` throughout):** **today**, `#2E7D5B`, 5.0:1 on a card; **brighter**, `#00A862`, 3.1:1, which clears the 3:1 a graphic needs but not the 4.5:1 of words, so *Within your budget* and any green words keep a darker green; **icon green**, `#00C16A`, 2.4:1, under even a graphic's floor. The verdict words stay `within` in all three.
 

@@ -14,7 +14,7 @@ import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
 
-type Variant = 'A' | 'B' | 'C' | 'D';
+type Variant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 type Heading = 'plain' | 'icon' | 'hue';
 type Placement = 'above' | 'inside';
 type Green = 'today' | 'bright' | 'icon';
@@ -82,6 +82,8 @@ const VARIANTS: { value: Variant; label: string }[] = [
   { value: 'B', label: 'B green' },
   { value: 'C', label: 'C orange' },
   { value: 'D', label: 'D navy' },
+  { value: 'E', label: 'E indigo' },
+  { value: 'F', label: 'F lime' },
 ];
 
 const HEADINGS: { value: Heading; label: string }[] = [
@@ -127,6 +129,20 @@ const CLASSES: Record<
     outline: 'border-try-navy-edge',
     onOutline: 'text-try-navy-edge',
     tint: 'try-navy-edge',
+  },
+  E: {
+    fill: 'bg-try-indigo border-try-indigo',
+    onFill: 'text-on-try-indigo',
+    outline: 'border-try-indigo-edge',
+    onOutline: 'text-try-indigo-edge',
+    tint: 'try-indigo-edge',
+  },
+  F: {
+    fill: 'bg-try-lime border-try-lime',
+    onFill: 'text-on-try-lime',
+    outline: 'border-try-lime-edge',
+    onOutline: 'text-try-lime-edge',
+    tint: 'try-lime-edge',
   },
 };
 
