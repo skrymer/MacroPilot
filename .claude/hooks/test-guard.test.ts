@@ -171,6 +171,26 @@ describe('test-guard.sh', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses an Edit that removes a row from the table a committed it.each reads', () => {
+    // Given a committed test that runs once for each row of a table declared above it
+    const root = repo();
+    const table = `const ROWS = [\n  [1, 1],\n  [2, 2],\n];\n\nit.each(ROWS)('keeps %s', (a, b) => {\n  // Given a row\n\n  // When it is compared\n  const same = a === b;\n\n  // Then it is the same\n  expect(same).toBe(true);\n});\n`;
+    writeFileSync(path.join(root, 'src/rows.test.ts'), table);
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'rows');
+
+    // When an Edit removes a row from the table
+    const { status, stderr } = guard(root, 'Edit', {
+      file_path: path.join(root, 'src/rows.test.ts'),
+      old_string: '  [2, 2],\n',
+      new_string: '',
+    });
+
+    // Then it is refused, naming the test whose cases it would change
+    expect(status).toBe(2);
+    expect(stderr).toContain('keeps %s');
+  });
+
   it('leaves a change to a committed test in a file probity judges to probity', () => {
     // Given the repo, with a probity config whose files take in src
     const root = repo();
