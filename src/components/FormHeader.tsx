@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 
 import { barHeader } from './barHeader';
-import { CancelButton } from './CancelButton';
+import { barButton, CANCEL_SIGN } from './BarButton';
 import { useTint } from './useTint';
 
 /**
@@ -24,24 +24,14 @@ export function useFormPresentation() {
 
 /**
  * A form's title and its way out at the top left, set by the page that owns them: on iOS the
- * system's own round glass X, heard as *Cancel*, since a button of ours is wrapped in a glass pill
- * that does not fit it; on Android Material's close X. Both take the bar's ink, which it hands them.
+ * system's own round glass X, on Android Material's close X, each heard as *Cancel*.
  */
 export function FormHeader({ title, onCancel }: { title: string; onCancel: () => void }) {
   return (
     <Stack.Screen
       options={{
         title,
-        headerLeft: ({ tintColor }) => <CancelButton onPress={onCancel} tint={tintColor} />,
-        unstable_headerLeftItems: ({ tintColor }) => [
-          {
-            type: 'button',
-            label: 'Cancel',
-            icon: { type: 'sfSymbol', name: 'xmark' },
-            onPress: onCancel,
-            tintColor,
-          },
-        ],
+        ...barButton('left', { label: 'Cancel', sign: CANCEL_SIGN, onPress: onCancel }),
       }}
     />
   );

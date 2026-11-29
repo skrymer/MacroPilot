@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
 import { barHeader, TITLE_FACE } from './barHeader';
@@ -30,8 +31,11 @@ export function usePagePresentation() {
   } as const;
 }
 
-/** A tab's pages, each presented as a page under the given title. */
-export function PageStack({ title }: { title: string }) {
+/**
+ * A tab's pages, each presented as a page under the given title. `children` are its `Stack.Screen`s,
+ * for what is fixed for one route, such as a button in its bar.
+ */
+export function PageStack({ title, children }: { title: string; children?: ReactNode }) {
   const page = usePagePresentation();
-  return <Stack screenOptions={{ ...page, title }} />;
+  return <Stack screenOptions={{ ...page, title }}>{children}</Stack>;
 }

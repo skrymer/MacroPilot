@@ -79,6 +79,8 @@ Photographs each route, top to bottom, at the two sizes ADR 0007 fixes. **It set
 ## Traps
 
 - **`ad close` sends the app to the launcher**: measure and photograph before it.
+- **A press on Today's + opens the dev menu**: the dev client's round *Tools* button floats at the top right, over it. `e2e/steps/start.yaml` turns it off; by hand, open the dev menu and press *Tools button*. A cleared app shows it again. A release build has none.
+- **The keyboard's top** is the `touchable region` of `adb shell dumpsys window InputMethod`, already in screen pixels: compare a button's bounds from `ad snapshot --json` with it, under the real keyboard (*Moves*).
 - **The manifest comes from the installed build**, not from Metro. A change to `app.json` or a plugin needs a prebuild, a Gradle build and a reinstall, and so does going back.
 - **A development load shows an `ImageBackground` warning toast over the tab bar.** It has stayed over 12 s, and catches a press on a tab, which opens the LogBox. Open pages by link instead (`ad open macropilot://developer --platform android`). If the LogBox opens: `ad press 'role=group label="Dismiss"' --settle`; `label="Dismiss"` alone is ambiguous.
 - **Selectors match exactly.** There is no `text*=`, which is refused as invalid.

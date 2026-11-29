@@ -1,5 +1,6 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Dimensions, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import type { ComponentRef, ReactNode, Ref } from 'react';
+import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
@@ -32,21 +33,14 @@ export function FormPage({
   scroll?: Ref<ComponentRef<typeof ScrollView>>;
   children: ReactNode;
 }) {
-  // Where the page starts on the screen, below Android's bar or in iOS's sheet. The keyboard is
-  // measured on the screen and the page from its parent, so without it the button stays under the
-  // keyboard by the distance between them. It is the screen less the page, which reaches the bottom
-  // of the screen on both platforms: `measureInWindow` does not see where iOS's sheet stands, and
-  // left the button under the keyboard there (the user's word, 27 November 2026, recorded on #87).
-  const [top, setTop] = useState(0);
   return (
     // The header keeps the top inset.
-    <SafeAreaView
-      onLayout={(e) => setTop(Dimensions.get('screen').height - e.nativeEvent.layout.height)}
-      edges={['bottom', 'left', 'right']}
-      className="flex-1 bg-ground"
-    >
+    <SafeAreaView edges={['bottom', 'left', 'right']} className="flex-1 bg-ground">
       <FormHeader title={title} onCancel={onCancel} />
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} className="flex-1">
+      {/* The platform measures where the page stands on the screen, below Android's bar or in iOS's
+      sheet, against the keyboard: our own sum of it left the button under the keyboard in iOS's
+      sheet, about 80 pt short on Log entry (the user, on the iPhone, 29 November 2026, on #6). */}
+      <KeyboardAvoidingView behavior="padding" automaticOffset className="flex-1">
         <ScrollView
           ref={scroll}
           // iOS's bar is glass over the sheet: what scrolls starts under it unless inset for it, which

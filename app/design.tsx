@@ -5,11 +5,11 @@ import { Appearance, Pressable, ScrollView, useColorScheme, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
+import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
-import { Link } from '@/components/Link';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
@@ -379,7 +379,7 @@ const AppearanceSwitch = () => {
   );
 };
 
-const TABS = ['Today', 'Log', 'Review', 'Foods', 'Profile'];
+const TABS = ['Today', 'Review', 'Foods', 'Profile'];
 
 const ASKING = [
   ['Grams, an estimate, a food', 'iOS\u2019s page sheet, or a full page on Android, with an X'],
@@ -395,6 +395,7 @@ const GROUNDS = [
 
 export default function Design() {
   const { bottom } = useSafeAreaInsets();
+  const tint = useTint();
   return (
     // The system's header stands over it, and iOS's large title collapses into its bar as it scrolls.
     <ScrollView
@@ -407,14 +408,6 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
-      {__DEV__ ? (
-        <Link
-          href="/prototype/log-modal"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Log sheet prototype
-        </Link>
-      ) : null}
 
       <Section
         title="The day ring"
@@ -551,13 +544,23 @@ export default function Design() {
         <Action solid label="Log estimated entry" />
       </Section>
 
-      <Section title="Navigation" note="The system's bar. A tab goes to a page. There is no More.">
+      <Section
+        title="Navigation"
+        note="The system's bar. A tab goes to a page. There is no More. Log is a sheet, opened by the + at the top right of Today's bar: iOS's round glass button, Android's top app bar action, heard as Log. A logged entry keeps it open; its X closes it."
+      >
         <Card>
           {TABS.map((tab) => (
             <Text key={tab} className="py-1 font-language text-body text-ink">
               {tab}
             </Text>
           ))}
+        </Card>
+        <Card>
+          <View className="flex-row items-center justify-between">
+            <Text className="font-language-bold text-body text-ink">Today</Text>
+            {/* Android's + as the bar draws it; iOS draws its own glass one from the bar's items. */}
+            <BarButton label="Log" sign={LOG_SIGN} onPress={() => {}} tint={tint.ink} />
+          </View>
         </Card>
       </Section>
 

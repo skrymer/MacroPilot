@@ -6,10 +6,8 @@ import { Text } from '@/components/Text';
 
 import FoodsStack from './(tabs)/(foods)/_layout';
 import Foods from './(tabs)/(foods)/foods';
-import LogStack from './(tabs)/(log)/_layout';
 import ProfileStack from './(tabs)/(profile)/_layout';
 import Profile from './(tabs)/(profile)/profile';
-import Log from './(tabs)/(log)/log';
 import TodayStack from './(tabs)/(today)/_layout';
 import Today from './(tabs)/(today)/index';
 import TabsLayout from './(tabs)/_layout';
@@ -19,6 +17,7 @@ import RootLayout from './_layout';
 import AddFood from './add-food';
 import Design from './design';
 import Details from './details';
+import Log from './log';
 import LogFood from './log-food';
 import LogWeight from './log-weight';
 
@@ -90,8 +89,7 @@ const openAt = (initialUrl: string) =>
       '(tabs)/_layout': TabsLayout,
       '(tabs)/(today)/_layout': TodayStack,
       '(tabs)/(today)/index': Today,
-      '(tabs)/(log)/_layout': LogStack,
-      '(tabs)/(log)/log': Log,
+      log: Log,
       '(tabs)/(foods)/_layout': FoodsStack,
       '(tabs)/(foods)/foods': Foods,
       '(tabs)/(profile)/_layout': ProfileStack,

@@ -19,7 +19,7 @@ const openFoods = (foods: InMemoryFoodStore, ask?: ScriptedAsk, entries?: InMemo
     {
       '(tabs)/_layout': TabsLayout,
       '(tabs)/(today)/index': () => null,
-      '(tabs)/(log)/log': () => null,
+      log: () => null,
       '(tabs)/(foods)/_layout': FoodsStack,
       '(tabs)/(foods)/foods': Foods,
       '(tabs)/developer': () => null,

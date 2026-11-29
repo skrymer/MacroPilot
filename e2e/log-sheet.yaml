@@ -1,0 +1,49 @@
+# Log is a sheet over Today, not a tab: opened by Today's + (on Android an action in the top app bar,
+# heard as Log) or by the empty day's Log, presented as a form is, under its title beside the X. A
+# logged entry keeps it open for the next, and the X closes it to Today, which has both (DESIGN.md,
+# *Navigation*). Jest cannot see how a page is presented, nor Android's bar (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+
+# The empty day's way on opens the sheet: its Log, below the totals, not the + above them.
+- tapOn:
+    text: 'Log'
+    below: 'Nothing logged yet'
+- extendedWaitUntil:
+    visible: 'Log an estimate instead'
+    timeout: 10000
+- assertVisible:
+    text: 'Log'
+    rightOf: 'Cancel'
+- runFlow:
+    file: steps/log-estimate.yaml
+    env:
+      LABEL: Porridge
+      CALORIES: '300'
+
+# Logged, the sheet stays for a second entry.
+- runFlow:
+    file: steps/log-estimate.yaml
+    env:
+      LABEL: Coffee
+      CALORIES: '40'
+
+# The X closes it to Today, which has both.
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible: 'Porridge, estimate, about 300 calories, protein not stated'
+    timeout: 10000
+- assertVisible: 'Coffee, estimate, about 40 calories, protein not stated'
+
+# With the day no longer empty, the + is Today's one Log, and opens the sheet anew, saying nothing
+# was logged yet.
+- tapOn: 'Log'
+- extendedWaitUntil:
+    visible: 'Log an estimate instead'
+    timeout: 10000
+- assertNotVisible: 'Logged: .*'
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible: 'Coffee, estimate, about 40 calories, protein not stated'
+    timeout: 10000

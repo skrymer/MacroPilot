@@ -45,7 +45,11 @@ module.exports = {
       preset: 'jest-expo',
       // Reanimated's own, which loads its web code where its native code needs a phone.
       resolver: require.resolve('react-native-reanimated/jest/resolver'),
-      setupFiles: ['<rootDir>/tests/systemHeader.ts', '<rootDir>/tests/gestures.ts'],
+      setupFiles: [
+        '<rootDir>/tests/systemHeader.ts',
+        '<rootDir>/tests/gestures.ts',
+        '<rootDir>/tests/keyboard.ts',
+      ],
       testMatch: [
         '<rootDir>/app/**/*.test.tsx',
         '<rootDir>/src/components/**/*.test.{ts,tsx}',

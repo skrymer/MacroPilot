@@ -12,6 +12,7 @@ import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
+import TodayStack from './_layout';
 import Today from './index';
 
 const OATS = { id: 1, name: 'rolled OATS', macros: { protein: 13, carbohydrate: 20, fat: 18 } };
@@ -44,8 +45,9 @@ const openToday = (
 ) =>
   renderRouter(
     {
+      '(tabs)/(today)/_layout': TodayStack,
       '(tabs)/(today)/index': Today,
-      '(tabs)/(log)/log': () => null,
+      log: () => null,
       '(tabs)/(profile)/profile': () => <Text>Profile, as the tab shows it</Text>,
     },
     {
@@ -960,7 +962,9 @@ describe('Today', () => {
     expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
     expect(screen.getByText('0 kcal')).toBeOnTheScreen();
     expect(screen.getByText('0 g protein')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Log' })).toBeOnTheScreen();
+    // The empty line's way to log, beside the + in the bar.
+    expect(screen.getAllByRole('button', { name: 'Log' })).toHaveLength(2);
+    expect(screen.getByText('Log')).toBeOnTheScreen();
     expect(screen.queryByText('Couldn’t load today’s summary')).not.toBeOnTheScreen();
   });
 
@@ -992,13 +996,40 @@ describe('Today', () => {
   it('goes to Log from an empty day', async () => {
     // Given Today open with nothing logged
     await openToday(new InMemoryEntryStore([OATS]));
-    const log = await screen.findByRole('button', { name: 'Log' });
+    // The empty line's, drawn as words; the + beside the bar's title is a sign.
+    const log = await screen.findByText('Log');
 
     // When the user takes the way on
     await userEvent.press(log);
 
     // Then Log is open
     expect(screen).toHavePathname('/log');
+  });
+
+  it('opens Log from its +, heard as Log', async () => {
+    // Given Today open on a day with an entry
+    await openToday(await withLunches('lunch'));
+    const plus = await screen.findByRole('button', { name: 'Log' });
+
+    // When the user presses the +
+    await userEvent.press(plus);
+
+    // Then Log is open
+    expect(screen).toHavePathname('/log');
+  });
+
+  it('has its +, heard as Log, after the page title, at the bar right', async () => {
+    // Given a day with an entry
+
+    // When the user opens Today
+    await openToday(await withLunches('lunch'));
+
+    // Then the title is met before the +
+    const met = await screen.findAllByRole(/^(button|header)$/, { name: /^(Log|Today)$/ });
+    expect(met).toEqual([
+      screen.getByRole('header', { name: 'Today' }),
+      screen.getByRole('button', { name: 'Log' }),
+    ]);
   });
 
   it('announces that it could not read the day', async () => {
