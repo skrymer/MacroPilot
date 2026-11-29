@@ -18,7 +18,8 @@
 #   built in a variable gets past this; the guard catches slipped discipline, not an adversary.
 # - Written and put back within the command (a mutant copied in, the suite run, the original copied
 #   back) is refused though nothing is left to roll back: content alone cannot tell it from a file
-#   left alone, so `post` also asks which guarded files are newer than the snapshot.
+#   left alone, so `post` also asks which guarded files are newer than the snapshot. Not when HEAD
+#   moved in the command: a switch then a pull writes files and can end where it began.
 # - Allowed through: a file left as HEAD has it (`git checkout`/`git restore` is a revert, and
 #   `git pull`/`switch` move HEAD with the files); a lone `prettier --write` or `eslint --fix`,
 #   which reformat but add no behaviour, and only when nothing is chained onto them; and, while a
@@ -99,8 +100,12 @@ roots() {
 # was written since: a mutant copied in, a suite run, the original copied back. Content alone, as
 # the rollback compares it, cannot tell that from a file left alone.
 touched() {
-  local file="$1" root p blob
+  local file="$1" root p blob moved
   root="$(head -1 "$file")"
+  # A branch move writes the files it changes, and a switch then a pull can end where it began:
+  # HEAD's reflog grown since `pre` counted it is a move, not a write.
+  moved="$(git -C "$root" reflog HEAD 2>/dev/null | wc -l)"
+  [ "$moved" != "$(cat "${file%/*}/.${file##*/}.reflog" 2>/dev/null)" ] && return
   while IFS=$'\t' read -r p blob; do
     [ -f "$root/$p" ] && [ "$root/$p" -nt "$file" ] || continue
     [ "$(git -C "$root" hash-object "$root/$p")" = "$blob" ] && echo "$root/$p"
@@ -209,6 +214,8 @@ case "$mode" in
     mkdir -p "$snapshot"
     while read -r root; do
       { echo "$root" && hashes "$root" -w; } >"$snapshot/${root//\//%}"
+      # A dotfile, which the loops over the snapshots pass by: how far HEAD has moved, for `touched`.
+      git -C "$root" reflog HEAD 2>/dev/null | wc -l >"$snapshot/.${root//\//%}.reflog"
     done < <(roots)
     ;;
   post)

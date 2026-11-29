@@ -578,6 +578,22 @@ describe('bash-write-guard.sh', () => {
     expect(stderr).toContain('put back');
   });
 
+  it('lets a branch move rewrite a guarded file to what it held', () => {
+    // Given a checkout on main, and a branch where src/a.ts differs
+    const root = guardedCheckout();
+    git(root, 'switch', '-q', '-c', 'other');
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+    git(root, 'commit', '-qam', 'other');
+    git(root, 'switch', '-q', '-');
+
+    // When one command switches to it and back, as a switch then a pull can
+    const { status } = guarded('git switch -q other && git switch -q -', root);
+
+    // Then the move stands, written though the file was
+    expect(srcA(root)).toBe(ORIGINAL);
+    expect(status).toBe(0);
+  });
+
   it('leaves alone what probity does not guard', () => {
     // Given a checkout
     const root = guardedCheckout();
