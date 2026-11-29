@@ -37,4 +37,14 @@ describe('givesNoBudget', () => {
     // Then only the complete Setup whose maintenance is not above 0 gives no budget
     expect(judged).toEqual([true, false, false]);
   });
+
+  it('is not so before there are details', () => {
+    // Given a weigh-in of 20 kg, and no details
+
+    // When it is judged on 28 November 2026
+    const judged = givesNoBudget(undefined, [{ day: '2026-11-28', kg: 20 }], '2026-11-28');
+
+    // Then Setup is not complete, so it is not so
+    expect(judged).toBe(false);
+  });
 });
