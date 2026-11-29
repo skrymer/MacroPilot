@@ -55,6 +55,7 @@ function GoalCard({ details }: { details: Details }) {
   // unknown when the weigh-ins cannot be read. The budget today stands at is the held review's, which
   // a change of details since does not move.
   const maintenance = Array.isArray(weighIns) ? maintenanceOn(details, weighIns, today) : undefined;
+  const room = maintenance === undefined ? undefined : goalRoom(maintenance);
   // The review today is held to, which there is only once Setup is complete.
   const heldTo = reviewFor(reviews, today);
   const [goal] = found;
@@ -80,9 +81,9 @@ function GoalCard({ details }: { details: Details }) {
             </View>
             <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
           </>
-        ) : maintenance !== undefined && goalRoom(maintenance) === 'no budget' ? (
+        ) : room === 'no budget' ? (
           <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
-        ) : maintenance !== undefined && goalRoom(maintenance) === 'no room' ? (
+        ) : room === 'no room' && maintenance !== undefined ? (
           <Text className="font-language text-body text-ink-mid">
             {`At your maintenance of ${kcal(maintenance)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`}
           </Text>
