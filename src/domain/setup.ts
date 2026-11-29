@@ -1,5 +1,6 @@
 import { seedMaintenance } from './maintenance';
 import type { Profile } from './profile';
+import { setsTargets } from './review';
 import { trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
 
@@ -14,7 +15,9 @@ export function givesNoBudget(
 ) {
   const trendKg = trendWeight(weighIns);
   return (
-    profile !== undefined && trendKg !== undefined && seedMaintenance(profile, trendKg, day) <= 0
+    profile !== undefined &&
+    trendKg !== undefined &&
+    !setsTargets(seedMaintenance(profile, trendKg, day))
   );
 }
 

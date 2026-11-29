@@ -251,7 +251,7 @@ export default function Today() {
   // The review this day is held to: the latest dated on or before it.
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   const { goal } = useGoal();
-  // A running Goal whose deficit the maintenance today is held to cannot carry: none is taken.
+  // A running Goal whose whole deficit would take today's budget under the floor: it is reduced.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
@@ -343,7 +343,7 @@ export default function Today() {
           {Array.isArray(profile) && Array.isArray(weighIns) ? (
             <SetupLine
               missing={missingForSetup(profile[0], weighIns)}
-              noBudget={profile[0] !== undefined && givesNoBudget(profile[0], weighIns, day)}
+              noBudget={givesNoBudget(profile[0], weighIns, day)}
               onProfile={() => router.navigate('/profile')}
               onWeighIn={() => router.navigate('/log-weight')}
             />

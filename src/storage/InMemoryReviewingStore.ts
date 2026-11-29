@@ -26,9 +26,7 @@ export class InMemoryReviewingStore implements ReviewingStore {
 
   async saveGoal(goal: Goal): Promise<void> {
     const due = await this.due(goal.setOn, { goal, goalSet: true });
-    await this.refused(due);
-    await this.stores.goals.save(goal);
-    if (due) await this.stores.reviews.save(due);
+    await this.keep(due, () => this.stores.goals.save(goal));
   }
 
   async saveWeighIn(weighIn: WeighIn): Promise<void> {
@@ -38,15 +36,21 @@ export class InMemoryReviewingStore implements ReviewingStore {
     );
     const replacedToday = before.some(({ day }) => day === weighIn.day);
     const due = await this.due(weighIn.day, { weighIns, replacedToday });
-    await this.refused(due);
-    await this.stores.weighIns.save(weighIn);
-    if (due) await this.stores.reviews.save(due);
+    await this.keep(due, () => this.stores.weighIns.save(weighIn));
   }
 
   async saveProfile(profile: Profile, today: string): Promise<void> {
     const due = await this.due(today, { profile });
-    await this.refused(due);
-    await this.stores.profile.save(profile);
+    await this.keep(due, () => this.stores.profile.save(profile));
+  }
+
+  /**
+   * Makes `save`, then keeps `due`. When the review's store would refuse it, fails first, having
+   * written nothing.
+   */
+  private async keep(due: Review | undefined, save: () => Promise<void>): Promise<void> {
+    if (due && this.stores.reviews.unwritable) await this.stores.reviews.save(due);
+    await save();
     if (due) await this.stores.reviews.save(due);
   }
 
@@ -63,10 +67,5 @@ export class InMemoryReviewingStore implements ReviewingStore {
       today,
       ...saving,
     });
-  }
-
-  /** Fails, having written nothing, when the review's store would refuse it. */
-  private async refused(due: Review | undefined): Promise<void> {
-    if (due && this.stores.reviews.unwritable) await this.stores.reviews.save(due);
   }
 }

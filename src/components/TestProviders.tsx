@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ClockProvider } from '@/lifecycle/ClockContext';
@@ -65,11 +65,7 @@ export function TestProviders({
     goals: goals ?? noGoal,
   };
   // The saves that make a review due write to those same stores, as the phone's do.
-  const reviewing = useMemo(
-    () => new InMemoryReviewingStore(tables),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the stores, not the object round them
-    [tables.profile, tables.weighIns, tables.reviews, tables.goals],
-  );
+  const [reviewing] = useState(() => new InMemoryReviewingStore(tables));
   return (
     <ClockProvider clock={clock ?? quietClock}>
       <FoodStoreProvider store={foods ?? noFoods}>

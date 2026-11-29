@@ -54,10 +54,15 @@ export function reviewDue({
 }): Review | undefined {
   if (profile === undefined || weighIns.length === 0) return undefined;
   if (reviews.length > 0 && !replacedToday && !goalSet) return undefined;
-  // A maintenance not above 0 is no measurement of anyone: no targets are set from it.
   const review = newReview(profile, weighIns, today, goal);
-  return review.maintenanceKcal > 0 ? review : undefined;
+  return setsTargets(review.maintenanceKcal) ? review : undefined;
 }
+
+/**
+ * Whether a maintenance, in kcal a day, is one targets are set from: above 0. One not above 0 is no
+ * measurement of anyone.
+ */
+export const setsTargets = (maintenanceKcal: number) => maintenanceKcal > 0;
 
 /** The protein a day should reach at least, per kg of Trend Weight. */
 const PROTEIN_G_PER_KG = 2;

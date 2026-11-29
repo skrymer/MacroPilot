@@ -44,12 +44,16 @@ export function ReviewingStoreProvider({
 }
 
 export function useReviewingStore(): ReviewingStore {
-  const context = useContext(ReviewingStoreContext);
-  if (context === null) throw new Error('useReviewingStore needs a ReviewingStoreProvider');
-  return context.store;
+  return useReviewingContext().store;
 }
 
-/** How many of its writes have landed, or none where there is no provider to write. */
+/** How many of its writes have landed: a reading keyed on it reads again after each. */
 export function useReviewingWritten(): number {
-  return useContext(ReviewingStoreContext)?.written ?? 0;
+  return useReviewingContext().written;
+}
+
+function useReviewingContext() {
+  const context = useContext(ReviewingStoreContext);
+  if (context === null) throw new Error('useReviewingStore needs a ReviewingStoreProvider');
+  return context;
 }
