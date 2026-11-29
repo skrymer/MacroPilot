@@ -1,21 +1,12 @@
-import { useCallback, useEffect, useEffectEvent } from 'react';
+import { useCallback } from 'react';
 
-import { useReviewingWritten } from './ReviewingStoreContext';
 import { useReviewStore } from './ReviewStoreContext';
-import { useReading } from './useReading';
+import { useSavedReading } from './useSavedReading';
 
-/**
- * The reviews, oldest first, read each time the screen is come to, and again when a save with the
- * review it made lands, which can be after the screen was come back to from the form that ran it.
- */
+/** The reviews, oldest first, read each time the screen is come to, and again when a save lands. */
 export function useReviews() {
   const store = useReviewStore();
-  const written = useReviewingWritten();
   const list = useCallback(() => store.list(), [store]);
-  const { found: reviews, readAgain } = useReading(list);
-  const readItAgain = useEffectEvent(() => void readAgain());
-  useEffect(() => {
-    if (written > 0) readItAgain();
-  }, [written]);
+  const { found: reviews, readAgain } = useSavedReading(list);
   return { reviews, readAgain };
 }
