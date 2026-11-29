@@ -416,12 +416,20 @@ export default function Design() {
       </Text>
       <AppearanceSwitch />
       {__DEV__ ? (
-        <Link
-          href="/prototype/button-colour"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Button colour prototype
-        </Link>
+        <>
+          <Link
+            href="/prototype/button-colour"
+            className="font-language-bold text-body text-ink underline"
+          >
+            Button colour prototype
+          </Link>
+          <Link
+            href="/prototype/log-modal"
+            className="font-language-bold text-body text-ink underline"
+          >
+            Log sheet prototype
+          </Link>
+        </>
       ) : null}
 
       <Section
