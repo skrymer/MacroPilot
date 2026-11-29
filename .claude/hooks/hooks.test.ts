@@ -561,6 +561,23 @@ describe('bash-write-guard.sh', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses a guarded file written and put back within one command', () => {
+    // Given a checkout whose src/a.ts probity guards
+    const root = guardedCheckout();
+
+    // When one command writes a mutant into it, could run the suite, and copies the original back
+    const { status, stderr } = guarded(
+      "cp src/a.ts kept.ts && echo 'export const a = 3;' > src/a.ts && cp kept.ts src/a.ts",
+      root,
+    );
+
+    // Then the file holds what it did, and Claude is told it was written all the same
+    expect(srcA(root)).toBe(ORIGINAL);
+    expect(status).toBe(2);
+    expect(stderr).toContain('src/a.ts');
+    expect(stderr).toContain('put back');
+  });
+
   it('leaves alone what probity does not guard', () => {
     // Given a checkout
     const root = guardedCheckout();

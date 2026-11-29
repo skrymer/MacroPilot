@@ -15,6 +15,10 @@ describe('design/tokens-only', () => {
       'a colour in a style prop of another name',
       `const c = <ScrollView contentContainerStyle={{ backgroundColor: x }} />;`,
     ],
+    [
+      'a design value added to a computed size',
+      `const c = <FlatList contentContainerStyle={{ paddingBottom: bottom + 16 }} />;`,
+    ],
   ])('reports %s', (_, code) => {
     // Given a screen that styles around the tokens
     const source = code;

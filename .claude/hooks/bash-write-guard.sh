@@ -16,6 +16,9 @@
 #   command names by path or directory, each against its own config, so a command that cd's or
 #   names a path into another checkout is covered (follow the checkout, not the session). Unnamed worktrees are left out because other sessions edit them concurrently. A path
 #   built in a variable gets past this; the guard catches slipped discipline, not an adversary.
+# - Written and put back within the command (a mutant copied in, the suite run, the original copied
+#   back) is refused though nothing is left to roll back: content alone cannot tell it from a file
+#   left alone, so `post` also asks which guarded files are newer than the snapshot.
 # - Allowed through: a file left as HEAD has it (`git checkout`/`git restore` is a revert, and
 #   `git pull`/`switch` move HEAD with the files); a lone `prettier --write` or `eslint --fix`,
 #   which reformat but add no behaviour, and only when nothing is chained onto them; and, while a
@@ -90,6 +93,18 @@ roots() {
     [[ -n "${own[$root]:-}" || "$command" =~ (^|[^[:alnum:]_.-])"$name"($|[^[:alnum:]_.-]) ]] &&
       echo "$root"
   done
+}
+
+# Names every guarded file in a snapshot's checkout that holds what it held before the command but
+# was written since: a mutant copied in, a suite run, the original copied back. Content alone, as
+# the rollback compares it, cannot tell that from a file left alone.
+touched() {
+  local file="$1" root p blob
+  root="$(head -1 "$file")"
+  while IFS=$'\t' read -r p blob; do
+    [ -f "$root/$p" ] && [ "$root/$p" -nt "$file" ] || continue
+    [ "$(git -C "$root" hash-object "$root/$p")" = "$blob" ] && echo "$root/$p"
+  done < <(tail -n +2 "$file")
 }
 
 # Puts back every guarded file in a snapshot's checkout that changed, and names each one.
@@ -198,15 +213,28 @@ case "$mode" in
     ;;
   post)
     [ -d "$snapshot" ] || exit 0
+    # Before the rollback, which writes what it puts back and would look the same.
+    restored="$(for file in "$snapshot"/*; do touched "$file"; done)"
     changed="$(for file in "$snapshot"/*; do rollback "$file"; done)"
     rm -rf "$snapshot"
+    if [ -n "$restored" ] && [ -z "$changed" ]; then
+      {
+        echo "Written through Bash and put back, which probity never sees:"
+        sed 's/^/  /' <<<"$restored"
+        echo "Production code is not edited by Bash even for a moment: a mutant's red runs from a copy"
+        echo "(rn-dev, Test strategy), and a change goes in with Edit or Write."
+      } >&2
+      exit 2
+    fi
     [ -n "$changed" ] || exit 0
     {
       echo "Rolled back production code written through Bash, which probity never sees:"
       sed 's/^/  /' <<<"$changed"
       echo "Change these with Edit or Write, so probity can judge the change."
       if grep -q ' (deleted)$' <<<"$changed"; then
-        echo "Edit and Write cannot delete. Stop and ask the user to run this, before building on it:"
+        echo "Edit and Write cannot delete. Stop and ask the user to run this, before building on it: print"
+        echo "it as \`! <command>\` for them to type, end your turn, and check \`git status\` when they come back"
+        echo "(an answer of 'done' to a question is not the command run):"
         sed -n 's/^\(.*\) (deleted)$/  rm \1/p' <<<"$changed"
       fi
     } >&2

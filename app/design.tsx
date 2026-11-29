@@ -400,9 +400,7 @@ export default function Design() {
     // The system's header stands over it, and iOS's large title collapses into its bar as it scrolls.
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="px-page pt-grid-2"
-      // Content scrolls under the home indicator, and stops clear of it.
-      contentContainerStyle={{ paddingBottom: bottom + 64 }}
+      contentContainerClassName="px-page pt-grid-2 pb-grid-3"
     >
       <Text className="font-language text-body text-ink-mid">
         Food has no colour. Colour is only where your day stands against its targets.
@@ -604,6 +602,8 @@ export default function Design() {
           </View>
         ))}
       </Section>
+      {/* Content scrolls under the home indicator, and stops clear of it by grid-3. */}
+      <View style={{ height: bottom }} />
     </ScrollView>
   );
 }
