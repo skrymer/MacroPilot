@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { BUDGET_FLOOR_KCAL } from '@/domain/goal';
 
 import { Button } from './Button';
+import { kcal } from './figures';
 import { Text } from './Text';
 import { useTint } from './useTint';
 
@@ -25,7 +26,7 @@ export function ReducedCard({ onEase }: { onEase: () => void }) {
         Your deficit is reduced
       </Text>
       <Text className="text-center font-language text-label text-ink-mid">
-        {`Your goal’s rate needs more of a deficit than your maintenance can give without taking your budget under ${BUDGET_FLOOR_KCAL} kcal a day, so MacroPilot applies only what fits. You’ll lose more slowly than your goal asks, or not at all.`}
+        {`Your goal’s rate needs more of a deficit than your maintenance can give without taking your budget under ${kcal(BUDGET_FLOOR_KCAL)} a day, so MacroPilot applies only what fits. You’ll lose more slowly than your goal asks, or not at all.`}
       </Text>
       <Button label="Ease your goal" onPress={onEase} secondary />
     </View>

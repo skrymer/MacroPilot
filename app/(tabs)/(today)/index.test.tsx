@@ -125,6 +125,30 @@ describe('Today when the details give no budget', () => {
   });
 });
 
+describe('Today when the reviews cannot be read', () => {
+  it('still names what Setup lacks, with its way on', async () => {
+    // Given no details, no weigh-in, and reviews that cannot be read
+    const reviews = new InMemoryReviewStore();
+    reviews.unreadable = true;
+
+    // When the user opens Today
+    await openToday(
+      new InMemoryEntryStore(),
+      atNoon(),
+      undefined,
+      new InMemoryWeighInStore(),
+      new InMemoryProfileStore(),
+      reviews,
+    );
+
+    // Then the setup line still says what is missing, beside the targets' failure
+    expect(
+      await screen.findByText('Add your details and log your weight to see your calorie budget'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Couldn’t load your targets')).toBeOnTheScreen();
+  });
+});
+
 describe('Today when details changed since a review give no budget', () => {
   it('keeps the held review’s ring, and says nothing of no budget', async () => {
     // Given a review held from before, and details changed since to 1 cm, which give none

@@ -12,6 +12,7 @@ import {
 } from '@/domain/goal';
 
 import { optionalFigure } from './figureText';
+import { kcal } from './figures';
 
 /**
  * A Goal as it is typed: a target weight in kg and a rate in kg a week, judged against today's Trend
@@ -44,7 +45,7 @@ export const goalForm = ({
       .refine((rate) => leavesFood(rate, maintenanceKcal), {
         error: ({ input }) =>
           roomForGoal(maintenanceKcal)
-            ? `At your maintenance of ${Math.round(maintenanceKcal)} kcal a day, ${input} kg a week would take your budget under ${BUDGET_FLOOR_KCAL} kcal. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`
-            : `At your maintenance of ${Math.round(maintenanceKcal)} kcal a day there’s no room for a deficit above the ${BUDGET_FLOOR_KCAL} kcal floor.`,
+            ? `At your maintenance of ${kcal(maintenanceKcal)} a day, ${input} kg a week would take your budget under ${kcal(BUDGET_FLOOR_KCAL)}. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`
+            : `At your maintenance of ${kcal(maintenanceKcal)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`,
       }),
   });

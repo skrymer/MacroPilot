@@ -1,5 +1,8 @@
 import { goalForm } from './goalForm';
 
+/** The space DESIGN.md joins a figure to its unit with. */
+const NBSP = String.fromCharCode(0xa0);
+
 /**
  * Today's figures the form judges against: a trend of 82.4 kg and a maintenance of 2700 kcal, which
  * the fastest rate (1650 kcal a day) leaves above the 1000 kcal floor.
@@ -78,9 +81,9 @@ describe('goalForm', () => {
     // When it is translated
     const translated = goalForm({ trendKg: 82.4, maintenanceKcal: 1050 }).safeParse(form);
 
-    // Then the rate is told there is no room for a deficit
+    // Then the rate is told there is no room for a deficit, each figure joined to its unit
     expect(translated.error?.issues.map(({ message }) => message)).toEqual([
-      'At your maintenance of 1050 kcal a day there’s no room for a deficit above the 1000 kcal floor.',
+      `At your maintenance of 1050${NBSP}kcal a day there’s no room for a deficit above the 1000${NBSP}kcal floor.`,
     ]);
   });
 
@@ -93,7 +96,7 @@ describe('goalForm', () => {
 
     // Then the rate is told it passes the floor, and the fastest rate that keeps it
     expect(translated.error?.issues.map(({ message }) => message)).toEqual([
-      'At your maintenance of 1980 kcal a day, 1.5 kg a week would take your budget under 1000 kcal. The fastest is 0.89 kg a week.',
+      `At your maintenance of 1980${NBSP}kcal a day, 1.5 kg a week would take your budget under 1000${NBSP}kcal. The fastest is 0.89 kg a week.`,
     ]);
   });
 });

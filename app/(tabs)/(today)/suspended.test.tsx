@@ -11,6 +11,9 @@ import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 
 import Today from './index';
 
+/** The space DESIGN.md joins a figure to its unit with. */
+const NBSP = String.fromCharCode(0xa0);
+
 /** Noon on 28 November 2026, on a phone in UTC. */
 const atNoon = () => {
   const clock = new ScriptedClock();
@@ -109,6 +112,21 @@ describe('Today, while the Goal’s deficit is reduced', () => {
 
     // Then Profile is showing
     expect(await screen.findByText('Profile, as the tab shows it')).toBeOnTheScreen();
+  });
+
+  it('joins the floor’s figure to its unit, so the line never parts them', async () => {
+    // Given a Goal of 1.4 kg a week, a deficit today's maintenance of 1535 kcal cannot carry whole
+    const stores = await aDay(1.4);
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the card's words carry 1000 and kcal joined by a no-break space, matched exactly
+    expect(
+      await screen.findByText(new RegExp(`under 1000${NBSP}kcal a day`), {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
   });
 
   it('shows no card while the whole deficit is taken', async () => {
