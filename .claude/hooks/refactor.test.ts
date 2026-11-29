@@ -100,6 +100,19 @@ describe('refactor.mjs open', () => {
     expect(stderr).toContain('Name the tests');
   });
 
+  it('refuses a path that is not a test file, which Jest would run nothing of', () => {
+    // Given a clean checkout
+    const root = checkout();
+
+    // When a window is opened on a directory beside a test file
+    const { status, stderr } = refactor(root, ['open', 'src', 'src/a.test.ts']);
+
+    // Then it is refused, naming the path, and no window is open
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('src');
+    expect(refactor(root, ['status']).stdout).toContain('No refactor window');
+  });
+
   it('refuses when the named tests fail', () => {
     // Given a checkout whose tests fail
     const root = checkout();

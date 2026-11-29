@@ -116,6 +116,12 @@ const open = (tests) => {
     refuse(
       'Name the tests that cover the code: node .claude/hooks/refactor.mjs open <test path>...',
     );
+  // Jest takes a directory by path and runs nothing of it, so the window would open and close on no test.
+  const notTests = tests.filter((p) => !TEST.test(p));
+  if (notTests.length > 0)
+    refuse(
+      `Refused: name test files, not directories or other paths:\n${notTests.map((p) => `  ${p}`).join('\n')}`,
+    );
   const changed = changedTests();
   if (changed.length > 0)
     refuse(

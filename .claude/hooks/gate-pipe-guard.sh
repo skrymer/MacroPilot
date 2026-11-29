@@ -7,7 +7,11 @@
 # It catches slipped discipline, not an adversary.
 set -uo pipefail
 
-command="$(jq -r '.tool_input.command // empty')"
+input="$(cat)"
+# Every Bash call passes here, so the guard against a pattern that matches its own shell runs from here.
+"$(dirname "${BASH_SOURCE[0]}")/self-match-guard.sh" <<<"$input" || exit 2
+
+command="$(jq -r '.tool_input.command // empty' <<<"$input")"
 [[ "$command" =~ git[[:space:]]+(commit|push) ]] || exit 0
 
 code="$(perl -0pe '
