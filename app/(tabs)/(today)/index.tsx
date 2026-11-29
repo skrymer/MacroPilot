@@ -169,6 +169,7 @@ function SetupLine({
         words="Your details don’t give a calorie budget. Check your height and weight."
         action="Profile"
         onAction={onProfile}
+        also={{ action: 'Log weight', onAction: onWeighIn }}
       />
     );
   }

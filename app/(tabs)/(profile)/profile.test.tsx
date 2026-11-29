@@ -190,6 +190,29 @@ describe('Profile’s goal card', () => {
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
+  it('says the details give no budget where today’s maintenance is not above 0, stating no figure', async () => {
+    // Given a review held from before, details changed since to 1 cm and a weigh-in of 20 kg, and no
+    // goal: a maintenance today not above 0
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 20 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+
+    // Then the card says so, as Today would, and offers no goal
+    expect(
+      await screen.findByText(
+        'Your details don’t give a calorie budget. Check your height and weight.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/^At your maintenance of/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
+  });
+
   it('shows the goal card once the reviews are read, the goal read before them', async () => {
     // Given Setup complete and a goal, and reviews slow to be read
     const profile = new InMemoryProfileStore();

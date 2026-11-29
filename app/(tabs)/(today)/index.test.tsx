@@ -125,6 +125,26 @@ describe('Today when the details give no budget', () => {
   });
 });
 
+describe('Today when the details give no budget, a weight among them', () => {
+  it('offers Log weight beside Profile, since Profile cannot change a weight', async () => {
+    // Given a woman of 30 at 1 cm, weighed at 20 kg today: a maintenance not above 0, so no review
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-24', kg: 20 });
+
+    // When the user opens Today, whose weight row offers Edit, not Log weight
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile);
+
+    // Then the no-budget line offers both ways on
+    await screen.findByText(
+      'Your details don’t give a calorie budget. Check your height and weight.',
+    );
+    expect(screen.getByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+});
+
 describe('Today when the reviews cannot be read', () => {
   it('still names what Setup lacks, with its way on', async () => {
     // Given no details, no weigh-in, and reviews that cannot be read
