@@ -4,6 +4,7 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import { AccessibilityInfo, FlatList, Platform, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
 import { entryFigures } from '@/components/entryWords';
 import { FoodRow } from '@/components/FoodRow';
@@ -75,7 +76,8 @@ export default function Log() {
       data={listed}
       keyExtractor={({ id }) => String(id)}
       renderItem={({ item, index }) => (
-        <CardSlice first={index === 0} last={index === listed.length - 1}>
+        // The heading begins the card.
+        <CardSlice first={false} last={index === listed.length - 1}>
           <FoodRow food={item} onLog={() => openForm(item.id)} />
         </CardSlice>
       )}
@@ -94,11 +96,7 @@ export default function Log() {
             onPress={() => router.navigate('/log-estimate')}
             secondary
           />
-          {listed.length > 0 ? (
-            <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-              All foods
-            </Text>
-          ) : null}
+          {listed.length > 0 ? <ListHeading title="All foods" icon={HEADING_ICON.foods} /> : null}
         </View>
       }
     />

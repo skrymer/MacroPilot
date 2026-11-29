@@ -4,9 +4,11 @@
  * and no component writes `dark:`. `tests/tokenContrast.test.ts` holds both appearances to WCAG.
  *
  * Trim (DESIGN.md): the pine-tinted neutrals carry everything, food included. `within`,
- * `slightly-over` and `over` say only where a day stands against its targets; `valid` and `fault`
- * only how a field or an action fared. The two pairs share their values for now and are kept apart
- * so that a field and a day can part later.
+ * `slightly-over` and `over` say only where a day stands against its targets: `within` is what is
+ * drawn (the rings' arcs) and `within-words` what is said. `valid` and `fault` say only how a field
+ * or an action fared, and share their values with the standing for now, kept apart so that a field
+ * and a day can part later. `accent`, `on-accent` and `accent-edge` are the app's own colour, on a
+ * button and a heading's icon: another accent is these three changed, and nothing else.
  */
 module.exports = {
   light: {
@@ -18,29 +20,15 @@ module.exports = {
     'ink-dim': '#5F6E68',
     'ink-mid': '#48564F',
     ink: '#16211D',
-    within: '#2E7D5B',
+    within: '#00C16A',
+    'within-words': '#2E7D5B',
     'slightly-over': '#8F5400',
     over: '#B3261E',
     valid: '#2E7D5B',
     fault: '#B3261E',
-    // THROWAWAY: the button colour prototype's candidates (app/prototype/NOTES.md).
-    'try-green': '#00C16A',
-    'on-try-green': '#0B1F16',
-    'try-orange': '#F7931E',
-    'on-try-orange': '#1F1405',
-    'try-navy': '#0B3150',
-    'on-try-navy': '#FFFFFF',
-    'try-green-edge': '#007A45',
-    'try-orange-edge': '#A85600',
-    'try-navy-edge': '#0B3150',
-    'try-within-bright': '#00A862',
-    'try-indigo': '#4F46E5',
-    'on-try-indigo': '#FFFFFF',
-    'try-indigo-edge': '#4F46E5',
-    'try-lime': '#C5E063',
-    'on-try-lime': '#1A2405',
-    'try-lime-edge': '#5A7300',
-    'try-within-icon': '#00C16A',
+    accent: '#C5E063',
+    'on-accent': '#1A2405',
+    'accent-edge': '#5A7300',
   },
   dark: {
     ground: '#111614',
@@ -52,27 +40,13 @@ module.exports = {
     'ink-mid': '#AEBDB6',
     ink: '#F0F5F2',
     within: '#4ADE99',
+    'within-words': '#4ADE99',
     'slightly-over': '#E5A84B',
     over: '#FF5A4F',
     valid: '#4ADE99',
     fault: '#FF5A4F',
-    // THROWAWAY: the button colour prototype's candidates (app/prototype/NOTES.md).
-    'try-green': '#00C16A',
-    'on-try-green': '#0B1F16',
-    'try-orange': '#F7931E',
-    'on-try-orange': '#1F1405',
-    'try-navy': '#8DB8E8',
-    'on-try-navy': '#0B1F33',
-    'try-green-edge': '#00C16A',
-    'try-orange-edge': '#F7931E',
-    'try-navy-edge': '#8DB8E8',
-    'try-within-bright': '#4ADE99',
-    'try-indigo': '#A5B4FC',
-    'on-try-indigo': '#14183A',
-    'try-indigo-edge': '#A5B4FC',
-    'try-lime': '#C5E063',
-    'on-try-lime': '#1A2405',
-    'try-lime-edge': '#C5E063',
-    'try-within-icon': '#4ADE99',
+    accent: '#C5E063',
+    'on-accent': '#1A2405',
+    'accent-edge': '#C5E063',
   },
 };

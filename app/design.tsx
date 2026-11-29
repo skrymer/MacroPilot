@@ -5,6 +5,8 @@ import { Appearance, Pressable, ScrollView, useColorScheme, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
+import { Button } from '@/components/Button';
+import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
 import { Link } from '@/components/Link';
@@ -270,7 +272,7 @@ const DAYS: Day[] = [
     calories: 0.98,
     protein: 1,
     standing: 'within',
-    text: 'text-within',
+    text: 'text-within-words',
   },
   {
     state: 'Slightly over',
@@ -337,21 +339,11 @@ const Entry = ({ name, detail, first = false, children }: EntrySpecimen) => (
   </View>
 );
 
-/** Every button shows the platform's press: iOS dims it, Android ripples. */
+/** The app's own button, which shows the platform's press: iOS dims it, Android ripples. */
 const Action = ({ label, solid = false }: { label: string; solid?: boolean }) => (
-  <Pressable
-    accessibilityRole="button"
-    android_ripple={useRipple(solid ? 'ink' : 'page')}
-    className={`mb-3 min-h-target min-w-target items-center justify-center overflow-hidden rounded-full px-5 ios:active:opacity-60 ${
-      solid ? 'bg-ink' : 'border border-ink'
-    }`}
-  >
-    <Text
-      className={`text-center font-language-bold text-body ${solid ? 'text-ground' : 'text-ink'}`}
-    >
-      {label}
-    </Text>
-  </Pressable>
+  <View className="mb-3">
+    <Button label={label} onPress={() => {}} secondary={!solid} />
+  </View>
 );
 
 const APPEARANCES = [
@@ -416,20 +408,12 @@ export default function Design() {
       </Text>
       <AppearanceSwitch />
       {__DEV__ ? (
-        <>
-          <Link
-            href="/prototype/button-colour"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Button colour prototype
-          </Link>
-          <Link
-            href="/prototype/log-modal"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Log sheet prototype
-          </Link>
-        </>
+        <Link
+          href="/prototype/log-modal"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Log sheet prototype
+        </Link>
       ) : null}
 
       <Section
@@ -498,7 +482,7 @@ export default function Design() {
 
       <Section
         title="Actions"
-        note="Ink, never a hue: a button expresses no verdict. A secondary is outlined. A press dims on iOS and ripples on Android."
+        note="The accent, avocado lime, never a standing's hue: a button expresses no verdict. A primary is filled, a secondary outlined. A press dims on iOS and ripples on Android, in the colour the button holds."
       >
         <Action solid label={'Log 180\u00A0g'} />
         <Action label="Log an estimate instead" />
@@ -506,18 +490,16 @@ export default function Design() {
 
       <Section
         title="A list"
-        note="Its rows in one card. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row."
+        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row."
       >
-        <View className="mb-1 flex-row flex-wrap items-baseline justify-between gap-x-4">
-          <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-            Today · Thu 26 Nov
-          </Text>
-          <Text className="font-language text-label text-ink-mid">
-            {'5 entries · '}
-            <Text className="font-weighed text-ink">{`2,610${NBSP}kcal`}</Text>
-          </Text>
-        </View>
         <View className="mb-3 rounded-card bg-surface px-page">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 pb-grid-1 pt-grid-2">
+            <CardHeading title="Today · Thu 26 Nov" icon={HEADING_ICON.day} />
+            <Text className="font-language text-label text-ink-mid">
+              {'5 entries · '}
+              <Text className="font-weighed text-ink">{`2,610${NBSP}kcal`}</Text>
+            </Text>
+          </View>
           <ListRow
             name="Lunch at the canteen"
             detail="Estimate, protein not stated"

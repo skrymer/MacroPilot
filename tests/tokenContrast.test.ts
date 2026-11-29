@@ -34,7 +34,6 @@ const PAIRS: { text: string; on: string; size: 'body' | 'large' }[] = [
   { text: 'ink', on: 'surface-lift', size: 'body' },
   { text: 'ink-dim', on: 'surface', size: 'body' },
   { text: 'ground', on: 'ink', size: 'body' },
-  { text: 'within', on: 'surface', size: 'body' },
   { text: 'slightly-over', on: 'surface', size: 'body' },
   { text: 'over', on: 'surface', size: 'body' },
   // A fault is said on a card, and above a form's button on the ground.
@@ -47,10 +46,46 @@ const PAIRS: { text: string; on: string; size: 'body' | 'large' }[] = [
   // A field's edge at rest, between the card and the field: a control's edge, 3:1 to both.
   { text: 'edge', on: 'surface', size: 'large' },
   { text: 'edge', on: 'surface-lift', size: 'large' },
+  // A verdict's words, apart from the arc drawn beside them.
+  { text: 'within-words', on: 'surface', size: 'body' },
+  // A primary button's label on its fill, and a secondary button's outline and words on a card and on
+  // the ground.
+  { text: 'on-accent', on: 'accent', size: 'body' },
+  { text: 'accent-edge', on: 'surface', size: 'body' },
+  { text: 'accent-edge', on: 'ground', size: 'body' },
 ];
 
-/** Tokens drawn only as a graphic (a tint, an outline), which no `text-` class names. */
-const GRAPHICS = ['valid', 'edge'];
+/**
+ * Graphics the user chose on the iPhone under WCAG's 3:1 in light, knowing the ratio (DESIGN.md, *The
+ * axes*). Dark is held to 3:1; light is held at the ratio the user saw, so that it never slips further
+ * unseen.
+ */
+const SHORTFALLS: { graphic: string; on: string; light: number; word: string }[] = [
+  // The rings' arcs; every verdict is also words, in `within-words`.
+  {
+    graphic: 'within',
+    on: 'surface',
+    light: 2.38,
+    word: 'the icon green on the ring, the user, 29 November 2026: "make the green 2 4 1"',
+  },
+  // A primary button's fill, a control's edge to the ground and the card it stands on; its label
+  // still says what it is.
+  {
+    graphic: 'accent',
+    on: 'ground',
+    light: 1.41,
+    word: 'the lime buttons in light, the user, 29 November 2026: "Looks ok to me"',
+  },
+  {
+    graphic: 'accent',
+    on: 'surface',
+    light: 1.48,
+    word: 'the lime buttons in light, the user, 29 November 2026: "Looks ok to me"',
+  },
+];
+
+/** Tokens drawn only as a graphic (a tint, an outline, a fill), which no `text-` class names. */
+const GRAPHICS = ['valid', 'edge', 'within', 'accent'];
 
 const FLOOR = { body: 4.5, large: 3 };
 
@@ -100,6 +135,31 @@ describe('token contrast', () => {
       expect(ratio).toBeGreaterThanOrEqual(FLOOR[size]);
     });
   });
+
+  it.each(SHORTFALLS)('$graphic on bg-$on clears 3:1 in dark', ({ graphic, on }) => {
+    // Given a graphic the user accepted under its floor in light, as dark defines it
+    const [foreground, background] = [tokens.dark[graphic], tokens.dark[on]];
+
+    // When their contrast is measured
+    const ratio = contrast(foreground!, background!);
+
+    // Then dark still clears a graphic's floor
+    expect(ratio).toBeGreaterThanOrEqual(FLOOR.large);
+  });
+
+  it.each(SHORTFALLS)(
+    '$graphic on bg-$on stays at the $light:1 the user accepted in light',
+    ({ graphic, on, light }) => {
+      // Given a graphic the user chose under its floor in light, knowing its ratio
+      const [foreground, background] = [tokens.light[graphic], tokens.light[on]];
+
+      // When their contrast is measured
+      const ratio = contrast(foreground!, background!);
+
+      // Then it is the ratio the user accepted, and has not slipped
+      expect(ratio).toBeCloseTo(light, 2);
+    },
+  );
 
   it('covers every text colour the design reference uses', () => {
     // Given the design reference's source, and the shared components it draws through

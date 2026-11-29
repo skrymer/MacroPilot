@@ -20,6 +20,7 @@ Each decision is carried by a component in `src/components/`, so a screen gets i
 | Leaving a form with something typed | `useDiscard` | Screen test | [*Asking and telling*](../../../DESIGN.md#asking-and-telling) |
 | A button, with the platform's press | `Button` (`useRipple`) | `design/no-bare-pressable`, `a11y/*` | [*Controls*](../../../DESIGN.md#controls) |
 | A list in one card | `CardSlice` per row, `Hairline` between, `Row` | Review | [*Pages*](../../../DESIGN.md#pages), [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
+| A section's heading, as its card's first row | `CardHeading` | Review | [*Pages*](../../../DESIGN.md#pages) |
 | A row deleted by a swipe, asked first | `DeletableRow`, `useDelete`, `useFailedInView` | Screen test | [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
 | The rest of a long list | `ShowAll` | `design/no-bare-pressable` | [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
 | An empty list under a summary | `EmptyLine` | Review | [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |

@@ -4,6 +4,7 @@ import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
+import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
 import { DayRing, type Standing } from '@/components/DayRing';
 import { DeletableRow } from '@/components/DeletableRow';
@@ -76,7 +77,7 @@ function Totals({
 const VERDICT = {
   'over budget': { words: 'Over budget', ink: 'text-over', standing: 'over' },
   'slightly over': { words: 'Slightly over', ink: 'text-slightly-over', standing: 'slightly-over' },
-  'on target': { words: 'On target', ink: 'text-within', standing: 'within' },
+  'on target': { words: 'On target', ink: 'text-within-words', standing: 'within' },
   'in progress': { words: 'In progress', ink: 'text-ink-mid', standing: 'within' },
 } as const satisfies Record<Verdict, { words: string; ink: string; standing: Standing }>;
 
@@ -226,15 +227,12 @@ function WeightRow({ weighIn, onLog }: { weighIn?: WeighIn; onLog: () => void })
 function DayHeading({ day, count, totals }: { day: string; count: number; totals: DayTotals }) {
   const { count: entries, calories, caloriesKind, spoken } = tallyWords(count, totals);
   return (
-    <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2 pt-grid-1">
-      <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-        {`Today · ${dayWords(day)}`}
-      </Text>
+    <ListHeading title={`Today · ${dayWords(day)}`} icon={HEADING_ICON.day}>
       <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
         {`${entries} · `}
         <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
       </Text>
-    </View>
+    </ListHeading>
   );
 }
 
@@ -312,7 +310,8 @@ export default function Today() {
         const name = shownName(item.name);
         const words = entryWords(name, item);
         return (
-          <CardSlice first={index === 0} last={index === shown.length - 1 && !asksForRest}>
+          // The day's heading begins the card.
+          <CardSlice first={false} last={index === shown.length - 1 && !asksForRest}>
             <DeletableRow
               ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
               onDelete={() => void deletion.begin(item)}
@@ -335,7 +334,8 @@ export default function Today() {
         ) : undefined
       }
       ListHeaderComponent={
-        <View className="gap-grid-2 pb-grid-1">
+        // The day's heading is the entries' card's first row, so the room below is only for an empty day.
+        <View className={`gap-grid-2 ${listed.length > 0 ? '' : 'pb-grid-1'}`}>
           {found === 'unreadable' ? (
             <Unreadable words="Couldn’t load today’s summary" onRetry={readAgain} />
           ) : null}
