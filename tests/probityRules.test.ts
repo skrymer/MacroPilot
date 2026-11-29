@@ -89,4 +89,31 @@ describe("probity's rules", () => {
     expect(told).toContain('read in the session before the write');
     expect(told).toContain('a flow under e2e/ counts as those tests');
   });
+
+  it("let a text's width in its container be driven by its clip, measured before and after", () => {
+    // Given the config's rule
+
+    // When it judges a write
+    const told = prompt();
+
+    // Then a label clipped or broken onto a line not shown is among what the pixels show, measured
+    // whole after the write, and nothing that can be pressed changes with it
+    expect(told).toContain("a text's own width or stretch in its container");
+    expect(told).toContain('the label clipped or broken onto a line that is not shown');
+    expect(told).toContain('and whole once the write has been made');
+  });
+
+  it('let a test be made stricter with no record of a decision', () => {
+    // Given the config's rule
+
+    // When it judges a write
+    const told = prompt();
+
+    // Then a case or an assertion added, or a matcher made exact, needs no decision, and nothing
+    // dropped or loosened rides with it
+    expect(told).toContain('### A test made stricter');
+    expect(told).toContain('a case or an assertion added to an existing test');
+    expect(told).toContain('a matcher made exact');
+    expect(told).toContain('nothing in the write drops, widens or skips an assertion');
+  });
 });

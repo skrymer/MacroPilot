@@ -97,6 +97,11 @@ these hold. It then needs no failing test:
     state's sign) is a decoration: measured like a colour, as its token's pixels where it is drawn.
     The space inside what is pressed is this only where
     its touch target is measured too, and is made no smaller.
+    A label sized to a measure of the system's face and drawn in a wider one is repaired by
+    a text's own width or stretch in its container, and that is this too, where the fault is
+    the label clipped or broken onto a line that is not shown, measured as its drawn bounds or line
+    count against its words before the write, and whole once the write has been made. It changes
+    no touch target and nothing that can be pressed.
   - It leaves alone a value, a word, a role, a label, navigation, state or a computation, and
     a size, a touch target, what is shown or what can be pressed. A target that only grows, by the
     space inside it, is left alone. So is one that only grows by a minimum height raised to a token
@@ -195,7 +200,16 @@ Allow it only when all of these hold:
     the test asserts as it was.
 
 Refuse it otherwise, saying which of these the session does not show. A test removed because the
-behaviour it pins was decided away is allowed on the same terms.`;
+behaviour it pins was decided away is allowed on the same terms.
+
+### A test made stricter
+
+This takes precedence over the rule above, which then does not apply. A write that only makes an
+existing test stricter needs no record of a decision:
+a case or an assertion added to an existing test, or a matcher made exact (a range to an exact
+value, a partial match to a whole one), where
+nothing in the write drops, widens or skips an assertion, or changes a value the test is given or
+its name. Anything else in the same write is judged by the rule above.`;
 
 function testFirstRules(defaults: string) {
   return [
