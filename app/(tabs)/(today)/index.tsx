@@ -4,7 +4,7 @@ import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
-import { CardHeading } from '@/components/CardHeading';
+import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
 import { DayRing, type Standing } from '@/components/DayRing';
 import { DeletableRow } from '@/components/DeletableRow';
@@ -224,20 +224,15 @@ function WeightRow({ weighIn, onLog }: { weighIn?: WeighIn; onLog: () => void })
   );
 }
 
-const DAY_ICON = { ios: 'sun.max.fill', android: 'wb_sunny' } as const;
-
 function DayHeading({ day, count, totals }: { day: string; count: number; totals: DayTotals }) {
   const { count: entries, calories, caloriesKind, spoken } = tallyWords(count, totals);
   return (
-    <CardSlice first last={false}>
-      <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 px-grid-2 pb-grid-1 pt-grid-2">
-        <CardHeading title={`Today · ${dayWords(day)}`} icon={DAY_ICON} />
-        <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
-          {`${entries} · `}
-          <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
-        </Text>
-      </View>
-    </CardSlice>
+    <ListHeading title={`Today · ${dayWords(day)}`} icon={HEADING_ICON.day}>
+      <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
+        {`${entries} · `}
+        <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
+      </Text>
+    </ListHeading>
   );
 }
 
@@ -339,7 +334,8 @@ export default function Today() {
         ) : undefined
       }
       ListHeaderComponent={
-        <View className="gap-grid-2 pb-grid-1">
+        // The day's heading is the entries' card's first row, so the room below is only for an empty day.
+        <View className={`gap-grid-2 ${listed.length > 0 ? '' : 'pb-grid-1'}`}>
           {found === 'unreadable' ? (
             <Unreadable words="Couldn’t load today’s summary" onRetry={readAgain} />
           ) : null}
@@ -370,11 +366,8 @@ export default function Today() {
               </Totals>
             )
           ) : null}
-          {/* The entries' card's first row: nothing stands between it and them. */}
           {listed.length > 0 ? (
-            <View className="-mb-grid-1">
-              <DayHeading day={day} count={listed.length} totals={totals} />
-            </View>
+            <DayHeading day={day} count={listed.length} totals={totals} />
           ) : null}
         </View>
       }

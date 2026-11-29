@@ -5,7 +5,8 @@ import { Appearance, Pressable, ScrollView, useColorScheme, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { CardHeading } from '@/components/CardHeading';
+import { Button } from '@/components/Button';
+import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
 import { Link } from '@/components/Link';
@@ -338,21 +339,11 @@ const Entry = ({ name, detail, first = false, children }: EntrySpecimen) => (
   </View>
 );
 
-/** Every button shows the platform's press: iOS dims it, Android ripples. */
+/** The app's own button, which shows the platform's press: iOS dims it, Android ripples. */
 const Action = ({ label, solid = false }: { label: string; solid?: boolean }) => (
-  <Pressable
-    accessibilityRole="button"
-    android_ripple={useRipple(solid ? 'accent' : 'outline')}
-    className={`mb-3 min-h-target min-w-target items-center justify-center overflow-hidden rounded-full border px-5 ios:active:opacity-60 ${
-      solid ? 'border-accent bg-accent' : 'border-accent-edge'
-    }`}
-  >
-    <Text
-      className={`text-center font-language-bold text-body ${solid ? 'text-on-accent' : 'text-accent-edge'}`}
-    >
-      {label}
-    </Text>
-  </Pressable>
+  <View className="mb-3">
+    <Button label={label} onPress={() => {}} secondary={!solid} />
+  </View>
 );
 
 const APPEARANCES = [
@@ -503,10 +494,7 @@ export default function Design() {
       >
         <View className="mb-3 rounded-card bg-surface px-page">
           <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 pb-grid-1 pt-grid-2">
-            <CardHeading
-              title="Today · Thu 26 Nov"
-              icon={{ ios: 'sun.max.fill', android: 'wb_sunny' }}
-            />
+            <CardHeading title="Today · Thu 26 Nov" icon={HEADING_ICON.day} />
             <Text className="font-language text-label text-ink-mid">
               {'5 entries · '}
               <Text className="font-weighed text-ink">{`2,610${NBSP}kcal`}</Text>

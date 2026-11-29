@@ -4,7 +4,7 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import { AccessibilityInfo, FlatList, Platform, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { CardHeading } from '@/components/CardHeading';
+import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
 import { entryFigures } from '@/components/entryWords';
 import { FoodRow } from '@/components/FoodRow';
@@ -17,8 +17,6 @@ import { useTint } from '@/components/useTint';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
 import { useFoods } from '@/storage/useFoods';
-
-const FOODS_ICON = { ios: 'fork.knife', android: 'restaurant' } as const;
 
 function LoggedLine({ logged: { name, entry } }: { logged: Logged }) {
   const title = `Logged: ${shownName(name)}`;
@@ -98,13 +96,7 @@ export default function Log() {
             onPress={() => router.navigate('/log-estimate')}
             secondary
           />
-          {listed.length > 0 ? (
-            <CardSlice first last={false}>
-              <View className="px-grid-2 pb-grid-1 pt-grid-2">
-                <CardHeading title="All foods" icon={FOODS_ICON} />
-              </View>
-            </CardSlice>
-          ) : null}
+          {listed.length > 0 ? <ListHeading title="All foods" icon={HEADING_ICON.foods} /> : null}
         </View>
       }
     />

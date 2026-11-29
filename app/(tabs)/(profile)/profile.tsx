@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
-import { CardHeading } from '@/components/CardHeading';
+import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { dateWords } from '@/components/DateField';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
@@ -34,8 +35,15 @@ function Detail({ label, value, spoken }: { label: string; value: string; spoken
   );
 }
 
-const GOAL_ICON = { ios: 'flag.fill', android: 'flag' } as const;
-const DETAILS_ICON = { ios: 'person.fill', android: 'person' } as const;
+/** The Goal's card, its heading first, around whatever it says. */
+function GoalFrame({ children }: { children: ReactNode }) {
+  return (
+    <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
+      <CardHeading title="Goal" icon={HEADING_ICON.goal} />
+      {children}
+    </View>
+  );
+}
 
 /** The Goal, above the details: what Setup needs before there can be one, or the way to set one. */
 function GoalCard({ details }: { details: Details }) {
@@ -46,10 +54,9 @@ function GoalCard({ details }: { details: Details }) {
   const { goal: found, readAgain } = useGoal();
   if (found === 'unreadable') {
     return (
-      <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
-        <CardHeading title="Goal" icon={GOAL_ICON} />
+      <GoalFrame>
         <Unreadable words="Couldn’t load your goal" onRetry={() => void readAgain()} />
-      </View>
+      </GoalFrame>
     );
   }
   if (!Array.isArray(reviews) || !Array.isArray(found) || weighIns === 'unread') return null;
@@ -62,40 +69,37 @@ function GoalCard({ details }: { details: Details }) {
   const heldTo = reviewFor(reviews, today);
   const [goal] = found;
   return (
-    <>
-      <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
-        <CardHeading title="Goal" icon={GOAL_ICON} />
-        {heldTo === undefined ? (
-          <Text className="font-language text-body text-ink-mid">
-            Save your details and log your weight on Today to set a goal.
-          </Text>
-        ) : goal ? (
-          <>
-            <View>
-              <Text className="font-weighed text-title text-ink">
-                {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
-              </Text>
-              <Text className="font-language text-label text-ink-mid">
-                {`${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}
-              </Text>
-            </View>
-            <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
-          </>
-        ) : room === 'no budget' ? (
-          <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
-        ) : room === 'no room' && maintenance !== undefined ? (
-          // The second test only narrows the type: a room is judged only of a maintenance.
-          <Text className="font-language text-body text-ink-mid">{noRoom(maintenance)}</Text>
-        ) : (
-          <>
-            <Text className="font-language text-body text-ink-mid">
-              {`You’re maintaining: your budget is your maintenance, ${kcal(heldTo.maintenanceKcal)} a day.`}
+    <GoalFrame>
+      {heldTo === undefined ? (
+        <Text className="font-language text-body text-ink-mid">
+          Save your details and log your weight on Today to set a goal.
+        </Text>
+      ) : goal ? (
+        <>
+          <View>
+            <Text className="font-weighed text-title text-ink">
+              {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
             </Text>
-            <Button label="Set a goal" onPress={() => router.navigate('/goal')} secondary />
-          </>
-        )}
-      </View>
-    </>
+            <Text className="font-language text-label text-ink-mid">
+              {`${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}
+            </Text>
+          </View>
+          <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
+        </>
+      ) : room === 'no budget' ? (
+        <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
+      ) : room === 'no room' && maintenance !== undefined ? (
+        // The second test only narrows the type: a room is judged only of a maintenance.
+        <Text className="font-language text-body text-ink-mid">{noRoom(maintenance)}</Text>
+      ) : (
+        <>
+          <Text className="font-language text-body text-ink-mid">
+            {`You’re maintaining: your budget is your maintenance, ${kcal(heldTo.maintenanceKcal)} a day.`}
+          </Text>
+          <Button label="Set a goal" onPress={() => router.navigate('/goal')} secondary />
+        </>
+      )}
+    </GoalFrame>
   );
 }
 
@@ -105,9 +109,7 @@ function Saved({ details }: { details: Details }) {
     <>
       <GoalCard details={details} />
       <View className="overflow-hidden rounded-card bg-surface">
-        <View className="px-grid-2 pb-grid-1 pt-grid-2">
-          <CardHeading title="Your details" icon={DETAILS_ICON} />
-        </View>
+        <ListHeading title="Your details" icon={HEADING_ICON.details} />
         <Detail label="Sex" value={wordsOf(SEXES, details.sex)} />
         <Hairline />
         <Detail label="Birth date" value={dateWords(details.born)} />
