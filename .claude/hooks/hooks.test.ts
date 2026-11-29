@@ -833,6 +833,61 @@ const conflict = (root: string) => {
 /** Installs, as `node_modules/.bin/<name>`, a stand-in formatter that rewrites src/a.ts. */
 const formatter = (root: string, name: string) => standIn(root, name, 'echo formatted > src/a.ts');
 
+describe('self-match-guard.sh', () => {
+  const SELF_MATCH = path.join(__dirname, 'self-match-guard.sh');
+  const guard = (command: string) => runHook(SELF_MATCH, [], bashCall(command, '/tmp'), '/tmp');
+
+  it.each([
+    [
+      'a wait on a pattern',
+      'while pgrep -f "skrymer-bike/node_modules/@stryker" >/dev/null; do sleep 30; done',
+    ],
+    ['a kill by pattern', 'pkill -f "while pgrep -f"; npx stryker run'],
+    ['a listing by pattern', 'pgrep -af "stryker run"'],
+  ])('refuses %s, which matches the shell running it', (_, command) => {
+    // Given a command whose pattern appears in its own command line
+
+    // When it is about to run
+    const { status, stderr } = guard(command);
+
+    // Then it is refused, and told the bracket form
+    expect(status).toBe(2);
+    expect(stderr).toContain('[s]tryker');
+  });
+
+  it.each([
+    ['a bracketed pattern', 'pgrep -f "[s]kipped/node_modules/@stryker"'],
+    ['a match on the process name', 'pgrep stryker; pkill node'],
+    ['ps through a bracketed grep', "ps -eo pid,args | grep '[s]tryker'"],
+    ['a heredoc that talks of it', "git commit -q -F - <<'EOF'\nno pgrep -f stryker any more\nEOF"],
+    ['a quoted message that talks of it', 'git commit -m "refuse pkill -f node"'],
+  ])('lets through %s', (_, command) => {
+    // Given a command whose pattern cannot match its own command line
+
+    // When it is about to run
+    const { status } = guard(command);
+
+    // Then it runs
+    expect(status).toBe(0);
+  });
+
+  it('runs on every Bash call, through the registered gate-pipe-guard.sh', () => {
+    // Given a command that waits on a pattern, and no commit in it
+
+    // When the registered Bash guard sees it
+    const { status, stderr } = runHook(
+      GATE,
+      [],
+      bashCall('while pgrep -f "stryker run"; do sleep 30; done', '/tmp'),
+      '/tmp',
+    );
+
+    // Then the self-match refusal stands
+    expect(status).toBe(2);
+    expect(stderr).toContain('[s]tryker');
+  });
+});
+
 describe('gate-pipe-guard.sh', () => {
   const gate = (command: string) => runHook(GATE, [], bashCall(command, '/tmp'), '/tmp');
 
