@@ -44,7 +44,8 @@ describe('goalForm', () => {
 
       // Then the target is told why, with the trend it must be below
       expect(said).toEqual({
-        targetKg: 'A weight-loss goal needs a target below your current trend weight (82.4 kg)',
+        targetKg:
+          'A weight-loss goal needs a target weight below your current trend weight (82.4 kg)',
       });
     },
   );

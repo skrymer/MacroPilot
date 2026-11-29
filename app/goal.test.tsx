@@ -322,7 +322,7 @@ describe('The goal form', () => {
     // Then the target says why, before anything is set
     expect(
       await screen.findByText(
-        'A weight-loss goal needs a target below your current trend weight (82.4 kg)',
+        'A weight-loss goal needs a target weight below your current trend weight (82.4 kg)',
       ),
     ).toBeOnTheScreen();
   });

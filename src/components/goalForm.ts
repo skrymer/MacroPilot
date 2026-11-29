@@ -31,7 +31,7 @@ export const goalForm = ({
       .pipe(z.number('Enter a target weight'))
       .refine(
         (targetKg) => isTargetWeight(targetKg, trendKg),
-        `A weight-loss goal needs a target below your current trend weight (${trendKg.toFixed(1)} kg)`,
+        `A weight-loss goal needs a target weight below your current trend weight (${trendKg.toFixed(1)} kg)`,
       ),
     rateKgPerWeek: optionalFigure
       .pipe(z.number('Enter a weekly rate'))
