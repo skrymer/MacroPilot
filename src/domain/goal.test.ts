@@ -1,6 +1,7 @@
 import {
   dailyDeficit,
   fastestRate,
+  goalRoom,
   isRate,
   isReduced,
   isTargetWeight,
@@ -120,6 +121,18 @@ describe('fastestRate, at a maintenance float noise would slow', () => {
     // Then it is 0.29, which is accepted
     expect(fastest).toBe(0.29);
     expect(leavesFood(fastest, 1319)).toBe(true);
+  });
+});
+
+describe('goalRoom', () => {
+  it('says whether a maintenance gives no budget, no room for a Goal, or room', () => {
+    // Given maintenances of 0, of 1054 (under the slowest rate's 55 above the floor) and of 1055
+
+    // When each is judged
+    const judged = [0, 1054, 1055].map(goalRoom);
+
+    // Then the first gives no budget, the second no room, the third room
+    expect(judged).toEqual(['no budget', 'no room', 'room']);
   });
 });
 

@@ -65,6 +65,13 @@ export const BUDGET_FLOOR_KCAL = 1000;
 export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
   dailyDeficit(rateKgPerWeek) <= maintenanceKcal - BUDGET_FLOOR_KCAL;
 
+/**
+ * What a maintenance, in kcal a day, leaves for a Goal: no budget at all where it is not above 0, no
+ * room where even the slowest rate would pass the floor, or room.
+ */
+export const goalRoom = (maintenanceKcal: number): 'no budget' | 'no room' | 'room' =>
+  maintenanceKcal <= 0 ? 'no budget' : roomForGoal(maintenanceKcal) ? 'room' : 'no room';
+
 /** Whether a maintenance, in kcal a day, leaves room for any Goal: the slowest rate keeps the floor. */
 export const roomForGoal = (maintenanceKcal: number) =>
   leavesFood(MIN_RATE_KG_A_WEEK, maintenanceKcal);
