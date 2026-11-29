@@ -29,6 +29,6 @@ Measured, label on fill: B 7.2:1, C 7.9:1, D 13.4:1 (light) and 8.1:1 (dark), E 
 
 **Settled while grilling:** nothing; these came as requests. The candidate colours are `try-*` tokens in `design-tokens.js`, marked throwaway.
 
-**Verdict (<date>):**
+**Verdict (29 November 2026, on the iPhone in dark):** **F, avocado lime** buttons; each heading with an **icon in the button's hue**; the heading **inside its card**, as its first row; and, in light, the ring's arcs in the **icon green**, `#00C16A`, with the verdict's words kept in today's `#2E7D5B` as the prototype showed them. Light looked at the same day: the lime as it is (*"Looks ok to me"*), though its fill is 1.4:1 on the ground; and the icon green chosen over the brighter (*"make the green 2 4 1"*), though at 2.4:1 it is under the 3:1 a graphic needs. Every verdict is also words, so the arc is never the only sign.
 
 **Teardown:** `app/prototype/button-colour.tsx`, this section (and `app/prototype/` with `exempt.sh off` once empty), the link in `app/design.tsx`, and the `try-*` tokens in `design-tokens.js` not carried by the verdict.

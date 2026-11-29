@@ -18,13 +18,18 @@ The reading condition: a kitchen, one hand, a few seconds, about ten times a day
 
 | Axis | Owns | Never |
 | --- | --- | --- |
-| **Identity: ink and ground** | Text, figures, food, controls, navigation | Expresses a verdict |
+| **Identity: ink and ground** | Text, figures, food, navigation | Expresses a verdict |
+| **Accent: `accent`, `accent-edge`** | A button's fill and outline, a heading's icon | A verdict, a figure, a food, a field's state |
 | **Standing: `within`, `slightly-over`, `over`** | The rings' arcs, a day's verdict, what is drawn against a target | A button, a link, a heading, a food, a macro |
 | **Outcome: `valid`, `fault`** | A field's state, a failure's words and sign, the tick of something done | A button, a heading, a food, a day |
 
 **Grounds** are neutral with a cool pine tint: `ground`, `surface` (a card), `surface-lift` (a thing on a card, such as a field), `line` (a hairline between rows), and `edge`, a control's edge at rest, held 3:1 to the card and to the field so that an empty field is seen in bright light. `line` was refused for it at 1.24:1, and `ink-dim` itself (over 5:1) as too heavy on every field. **Inks** are `ink`, `ink-mid`, and `ink-dim` for a stated absence. The tint is the palette's character: it was chosen over epic 1's warm greys, over a neutral grey after the iOS Health app, and over a teal tuned to the pine.
 
 **The standing hues are a ladder**: `within` (emerald), `slightly-over` (amber), `over` (red). In dark the red is clearly darker than the other two, so *over* is seen without its hue. Emerald was chosen over teal though green beside red is the pair most often confused: red stays the darkest in dark, and **every verdict is also words**.
+
+**The accent is avocado lime**, the fruit's flesh in the app's icon: `accent` (`#C5E063` in both appearances) fills a primary button under a label in `on-accent`, and `accent-edge` outlines a secondary one, colours its words and colours a heading's icon (`#5A7300` in light, so that its words clear 4.5:1 on a card; the fill itself in dark). Yellow-green, it is kept apart from `within`'s blue-green, and from `slightly-over`'s amber. In light the fill is 1.4:1 on the ground, under the 3:1 a control's edge needs; its label still says what it is, and the user chose it on the iPhone in both appearances (29 November 2026, the button colour prototype, over ink, the icon's green, the pit's orange, the outline's navy and indigo).
+
+**In light, the ring's arcs are the icon's green**, `#00C16A`, brighter than the `within` that a verdict's words keep (`#2E7D5B`, 5.0:1 on a card): the user's word, 29 November 2026, *it should pop more, like it does in dark*, chosen over `#00A862` at 3.1:1. At 2.4:1 the arc is under the 3:1 a graphic needs, which every verdict's words cover. So `within` is two tokens, `within` for what is drawn and `within-words` for what is said; in dark both are `#4ADE99`.
 
 **The outcome hues** share their values with `within` and `over` for now. They are separate tokens so that a field and a day can part later without touching either.
 
@@ -48,7 +53,7 @@ The figure in the centre is `ink` while the day is within its budget, `slightly-
 
 **Margins are 16 and spacing keeps an 8 grid** (`px-page`, `gap-grid-1`, `gap-grid-2`, `gap-grid-3`). They are px tokens, as the touch target is, because NativeWind's rem is 14 on a phone: `px-4` measured 14.1dp and put every gap off the grid.
 
-**A section's heading** is bold body in `ink`, and a tally beside it in `ink-mid` with its calories set as a figure: *4 entries · **1,320 kcal***. The calories take the surest kind in them, as any total does (*Figures*).
+**A section's heading stands inside its card, as the card's first row**: an icon in `accent-edge`, then the title in bold body `ink`, and a tally beside it in `ink-mid` with its calories set as a figure: *4 entries · **1,320 kcal***. The calories take the surest kind in them, as any total does (*Figures*). Not an eyebrow above the card: the user's word, 29 November 2026, chosen on the iPhone over the heading above (*"I'm not a fan of the eyebrows"*) and over an icon in `ink-mid` or none.
 
 ## Figures
 
@@ -81,7 +86,7 @@ Figure sizes never scale with the user's text size; everything else scales to do
 
 ## Controls
 
-A primary action is `ink` filled, a secondary one **outlined in `ink`**. No hue. A tonal secondary, filled with `surface-lift`, was tried and refused: on the ground in light it is barely told from the page, short of the 3:1 a control's edge needs. The platform's own component comes first ([`0005`](./docs/adr/0005-styling-is-nativewind-and-components-are-copied-in.md)). A button names what it does: *Log entry*, *Save food*, *Delete*, never *OK* or *Done*.
+A primary action is **filled with `accent`**, its label in `on-accent`; a secondary one is **outlined in `accent-edge`**, its label in it too. Until 29 November 2026 both were `ink`, with no hue; the user asked for the app's own colour on its buttons, as other apps carry theirs, and chose the avocado lime on the iPhone (*The axes*). The accent is three tokens in `design-tokens.js`, and nothing names its hue: another colour later is those values changed, in both appearances, and nothing else. A tonal secondary, filled with `surface-lift`, was tried and refused: on the ground in light it is barely told from the page, short of the 3:1 a control's edge needs. The platform's own component comes first ([`0005`](./docs/adr/0005-styling-is-nativewind-and-components-are-copied-in.md)). A button names what it does: *Log entry*, *Save food*, *Delete*, never *OK* or *Done*.
 
 **Every button shows the platform's press**: iOS dims it, Android ripples. A press that shows nothing leaves a person unsure the tap landed. Android's ripple is Material 3's pressed state layer, the colour of what the control holds at 10% over its label: `ground` on a filled button, `ink` on the page or a card (`useRipple`). The system's own is dark over a filled button in light and shows nothing, and at full strength one hides the label.
 
