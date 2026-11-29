@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from
 import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
+import { NO_BUDGET } from '@/components/budgetWords';
 import { CardSlice } from '@/components/CardSlice';
 import { DayRing, type Standing } from '@/components/DayRing';
 import { DeletableRow } from '@/components/DeletableRow';
@@ -166,7 +167,7 @@ function SetupLine({
   if (noBudget) {
     return (
       <EmptyLine
-        words="Your details don’t give a calorie budget. Check your height and weight."
+        words={NO_BUDGET}
         action="Profile"
         onAction={onProfile}
         also={{ action: 'Log weight', onAction: onWeighIn }}

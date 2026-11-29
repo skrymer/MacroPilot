@@ -1,3 +1,5 @@
+import { setsTargets } from './maintenance';
+
 /** The energy in a kg of body fat, which a rate of loss is reckoned in. */
 const KCAL_PER_KG = 7700;
 
@@ -70,7 +72,7 @@ export const leavesFood = (rateKgPerWeek: number, maintenanceKcal: number) =>
  * room where even the slowest rate would pass the floor, or room.
  */
 export const goalRoom = (maintenanceKcal: number): 'no budget' | 'no room' | 'room' =>
-  maintenanceKcal <= 0 ? 'no budget' : roomForGoal(maintenanceKcal) ? 'room' : 'no room';
+  !setsTargets(maintenanceKcal) ? 'no budget' : roomForGoal(maintenanceKcal) ? 'room' : 'no room';
 
 /** Whether a maintenance, in kcal a day, leaves room for any Goal: the slowest rate keeps the floor. */
 export const roomForGoal = (maintenanceKcal: number) =>

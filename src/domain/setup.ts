@@ -1,5 +1,6 @@
 import type { Profile } from './profile';
-import { maintenanceOn, type Review, setsTargets } from './review';
+import { setsTargets } from './maintenance';
+import { maintenanceOn, type Review } from './review';
 import type { WeighIn } from './weighIn';
 
 /**

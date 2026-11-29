@@ -1,5 +1,5 @@
 import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
-import { seedMaintenance } from './maintenance';
+import { seedMaintenance, setsTargets } from './maintenance';
 import type { Profile } from './profile';
 import { trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
@@ -57,12 +57,6 @@ export function reviewDue({
   const review = newReview(profile, weighIns, today, goal);
   return setsTargets(review.maintenanceKcal) ? review : undefined;
 }
-
-/**
- * Whether a maintenance, in kcal a day, is one targets are set from: above 0. One not above 0 is no
- * measurement of anyone.
- */
-export const setsTargets = (maintenanceKcal: number) => maintenanceKcal > 0;
 
 /**
  * The maintenance on `day`, as `2026-11-24`, in kcal a day, unrounded: the seed from the Profile and

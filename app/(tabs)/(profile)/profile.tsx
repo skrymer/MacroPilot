@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { NO_BUDGET } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
 import { dateWords } from '@/components/DateField';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
@@ -9,9 +10,9 @@ import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { BUDGET_FLOOR_KCAL, dailyDeficit, roomForGoal } from '@/domain/goal';
+import { BUDGET_FLOOR_KCAL, dailyDeficit, goalRoom } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
-import { maintenanceOn, reviewFor, setsTargets } from '@/domain/review';
+import { maintenanceOn, reviewFor } from '@/domain/review';
 import { useToday } from '@/lifecycle/useToday';
 import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
@@ -79,11 +80,9 @@ function GoalCard({ details }: { details: Details }) {
             </View>
             <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
           </>
-        ) : maintenance !== undefined && !setsTargets(maintenance) ? (
-          <Text className="font-language text-body text-ink-mid">
-            Your details don’t give a calorie budget. Check your height and weight.
-          </Text>
-        ) : maintenance !== undefined && !roomForGoal(maintenance) ? (
+        ) : maintenance !== undefined && goalRoom(maintenance) === 'no budget' ? (
+          <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
+        ) : maintenance !== undefined && goalRoom(maintenance) === 'no room' ? (
           <Text className="font-language text-body text-ink-mid">
             {`At your maintenance of ${kcal(maintenance)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`}
           </Text>
