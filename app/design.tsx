@@ -270,7 +270,7 @@ const DAYS: Day[] = [
     calories: 0.98,
     protein: 1,
     standing: 'within',
-    text: 'text-within',
+    text: 'text-within-words',
   },
   {
     state: 'Slightly over',
@@ -341,13 +341,13 @@ const Entry = ({ name, detail, first = false, children }: EntrySpecimen) => (
 const Action = ({ label, solid = false }: { label: string; solid?: boolean }) => (
   <Pressable
     accessibilityRole="button"
-    android_ripple={useRipple(solid ? 'ink' : 'page')}
-    className={`mb-3 min-h-target min-w-target items-center justify-center overflow-hidden rounded-full px-5 ios:active:opacity-60 ${
-      solid ? 'bg-ink' : 'border border-ink'
+    android_ripple={useRipple(solid ? 'accent' : 'outline')}
+    className={`mb-3 min-h-target min-w-target items-center justify-center overflow-hidden rounded-full border px-5 ios:active:opacity-60 ${
+      solid ? 'border-accent bg-accent' : 'border-accent-edge'
     }`}
   >
     <Text
-      className={`text-center font-language-bold text-body ${solid ? 'text-ground' : 'text-ink'}`}
+      className={`text-center font-language-bold text-body ${solid ? 'text-on-accent' : 'text-accent-edge'}`}
     >
       {label}
     </Text>

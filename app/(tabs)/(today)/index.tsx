@@ -76,7 +76,7 @@ function Totals({
 const VERDICT = {
   'over budget': { words: 'Over budget', ink: 'text-over', standing: 'over' },
   'slightly over': { words: 'Slightly over', ink: 'text-slightly-over', standing: 'slightly-over' },
-  'on target': { words: 'On target', ink: 'text-within', standing: 'within' },
+  'on target': { words: 'On target', ink: 'text-within-words', standing: 'within' },
   'in progress': { words: 'In progress', ink: 'text-ink-mid', standing: 'within' },
 } as const satisfies Record<Verdict, { words: string; ink: string; standing: Standing }>;
 
