@@ -149,7 +149,9 @@ if (changed.length > 0) {
       `This write would change or remove ${changed.length === 1 ? 'a committed test' : 'committed tests'}:`,
       ...changed.map((key) => `  - ${key}`),
       "A committed test is the user's to change (CLAUDE.md). Add a test with Edit, beside the others",
-      'and leaving them as they are; to change a committed one, ask the user first.',
+      'and leaving them as they are; to change a committed one, ask the user first. One only they can',
+      'make (a `git mv`) is printed as `! <command>` for them to type, the turn ended, and `git status`',
+      'checked when they come back.',
       '',
     ].join('\n'),
   );
