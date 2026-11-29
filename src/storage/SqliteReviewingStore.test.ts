@@ -122,6 +122,48 @@ describe('SqliteReviewingStore', () => {
     ]);
   });
 
+  it('keeps changed details and runs no review, a change of details being none (ADR 0012)', async () => {
+    // Given Setup complete, with today's review
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+
+    // When the details are changed to 150 cm
+    await new SqliteReviewingStore(db).saveProfile({ ...PROFILE, heightCm: 150 }, '2026-11-28');
+
+    // Then they are kept, and the review stands as it was
+    expect((await new SqliteProfileStore(db).read())?.heightCm).toBe(150);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('keeps a weigh-in on a new day and runs no review, only today’s replaced running one', async () => {
+    // Given Setup complete on the 28th, with that day's review
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+
+    // When a weigh-in of 90 kg is saved for the 29th
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 90 });
+
+    // Then it is kept, and the review stands as it was
+    expect((await new SqliteWeighInStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-11-29',
+    ]);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('runs today’s review again when today’s weigh-in is replaced, an earlier day weighed too', async () => {
+    // Given Setup complete on the 28th, and a weigh-in on the 27th as well
+    const db = await setUp();
+    await new SqliteWeighInStore(db).save({ day: '2026-11-27', kg: 82 });
+
+    // When today's weigh-in is saved again at 90 kg
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 });
+
+    // Then today's review is run again, from a trend moved toward 90 kg
+    const [today] = await new SqliteReviewStore(db).list();
+    expect(today?.trendKg).toBeGreaterThan(82);
+  });
+
   it('keeps neither details nor review when the review cannot be written', async () => {
     // Given a weigh-in, no details, and a reviews table that refuses a new row
     const db = new BetterSqliteDatabase();

@@ -1,5 +1,5 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -145,6 +145,26 @@ describe('The goal form', () => {
       await screen.findByText('Could not set goal. What you typed is still here.'),
     ).toBeOnTheScreen();
     expect(await stores.goals.read()).toBeUndefined();
+  });
+
+  it('shows the goal on Profile though the user left before it landed', async () => {
+    // Given the form over Profile, filled, over a goal store slow to write
+    const stores = await setUp();
+    const release = stores.goals.holdWrites();
+    await openApp('/profile', stores);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Set a goal' }));
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '0,5');
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // When the user goes back to Profile at once, and then the goal lands
+    await act(() => router.back());
+    await screen.findByRole('button', { name: 'Set a goal' });
+    await act(async () => release());
+
+    // Then Profile shows it
+    expect(await screen.findByText(/^82\.4 → 75\.0\skg$/)).toBeOnTheScreen();
   });
 
   it('says what Setup needs when it is opened before there can be a goal', async () => {
