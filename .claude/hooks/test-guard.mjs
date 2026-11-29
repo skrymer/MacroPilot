@@ -68,6 +68,24 @@ const titleOf = (node) => {
     : (first?.getText() ?? '');
 };
 
+/**
+ * The declarations of the module's own names an `.each` reads its cases from, as text: a row taken out
+ * of `PAIRS` changes `it.each(PAIRS)` though the call's own text stays the same.
+ */
+const tablesOf = (node, tree) => {
+  const each = node.expression;
+  if (!ts.isCallExpression(each)) return '';
+  const names = each.arguments.filter(ts.isIdentifier).map((id) => id.text);
+  return tree.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => statement.declarationList.declarations)
+    .filter(
+      (declaration) => ts.isIdentifier(declaration.name) && names.includes(declaration.name.text),
+    )
+    .map((declaration) => declaration.getText())
+    .join('\n');
+};
+
 /** Each test in `source`: its describes and name joined by ›, to the texts of the tests so named. */
 const testsIn = (source, name) => {
   const tree = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -77,7 +95,8 @@ const testsIn = (source, name) => {
       const callee = calleeName(node.expression);
       if (TEST.has(callee)) {
         const key = [...describes, titleOf(node)].join(' › ');
-        found.set(key, [...(found.get(key) ?? []), node.getText()]);
+        const text = `${tablesOf(node, tree)}\n${node.getText()}`;
+        found.set(key, [...(found.get(key) ?? []), text]);
         return;
       }
       if (DESCRIBE.has(callee)) {
