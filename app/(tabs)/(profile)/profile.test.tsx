@@ -190,6 +190,27 @@ describe('Profile’s goal card', () => {
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
+  it('shows the goal card once the reviews are read, the goal read before them', async () => {
+    // Given Setup complete and a goal, and reviews slow to be read
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const release = reviews.holdReads();
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 });
+
+    // When the user opens Profile, and then the reviews come in
+    await openProfile(profile, weighIns, reviews, goals);
+    await screen.findByLabelText('Sex, Male');
+    await act(async () => release());
+
+    // Then the card shows the goal, nothing having broken before it
+    expect(await screen.findByText(/^82\.0 → 75\.0\skg$/)).toBeOnTheScreen();
+  });
+
   it('offers no goal before the weigh-ins are read, where they leave no room for one', async () => {
     // Given a woman whose maintenance today leaves no room, and weigh-ins slow to be read
     const profile = new InMemoryProfileStore();
