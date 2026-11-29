@@ -190,6 +190,25 @@ describe('Profile’s goal card', () => {
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
+  it('still offers a goal when the weigh-ins cannot be read, today’s maintenance unknown', async () => {
+    // Given details, today's review of 2529 kcal, no Goal, and weigh-ins that cannot be read
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.unreadable = true;
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews);
+
+    // Then the card says the budget is maintenance, and offers a goal, whose form judges the rate
+    expect(await screen.findByRole('button', { name: 'Set a goal' })).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^You’re maintaining: your budget is your maintenance, 2529\skcal a day\.$/),
+    ).toBeOnTheScreen();
+  });
+
   it('reads the goal again on Retry, and shows the card once it can be read', async () => {
     // Given Profile opened over a goal store that could not be read, and since can be
     const profile = new InMemoryProfileStore();
