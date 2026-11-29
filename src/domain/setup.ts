@@ -1,7 +1,5 @@
-import { seedMaintenance } from './maintenance';
 import type { Profile } from './profile';
-import { type Review, setsTargets } from './review';
-import { trendWeight } from './trend';
+import { maintenanceOn, type Review, setsTargets } from './review';
 import type { WeighIn } from './weighIn';
 
 /**
@@ -15,13 +13,8 @@ export function givesNoBudget(
   day: string,
   reviews: readonly Review[],
 ) {
-  const trendKg = trendWeight(weighIns);
-  return (
-    reviews.length === 0 &&
-    profile !== undefined &&
-    trendKg !== undefined &&
-    !setsTargets(seedMaintenance(profile, trendKg, day))
-  );
+  const maintenance = profile && maintenanceOn(profile, weighIns, day);
+  return reviews.length === 0 && maintenance !== undefined && !setsTargets(maintenance);
 }
 
 /** What Setup still lacks: details (a Profile), a weigh-in, both, or nothing once it is complete. */
