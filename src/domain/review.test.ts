@@ -1,4 +1,4 @@
-import { newReview, reviewDue, reviewFor } from './review';
+import { maintenanceOn, newReview, reviewDue, reviewFor } from './review';
 
 describe('reviewDue', () => {
   it('runs nothing before Setup, and the first review once both are there', () => {
@@ -124,6 +124,21 @@ describe('reviewFor', () => {
 });
 
 const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+
+describe('maintenanceOn', () => {
+  it('is the seed on a day from the trend of the weigh-ins, and nothing without one', () => {
+    // Given a man of 181 cm born on 28 November 1996, weighed at 82 kg
+    const man = { sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true } as const;
+
+    // When his maintenance on 28 November 2026 is asked, and with no weigh-ins
+    const seeded = maintenanceOn(man, [{ day: '2026-11-28', kg: 82 }], '2026-11-28');
+    const none = maintenanceOn(man, [], '2026-11-28');
+
+    // Then it is 2528.75 kcal, and there is none without a weigh-in
+    expect(seeded).toBe(2528.75);
+    expect(none).toBeUndefined();
+  });
+});
 
 describe('newReview', () => {
   it('sets the budget at the seeded maintenance and the floor at 2 g a kilo of trend, unrounded', () => {

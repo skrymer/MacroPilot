@@ -71,6 +71,19 @@ describe('goalForm', () => {
     expect(translated.data).toEqual({ targetKg: 75, rateKgPerWeek: Number(typed) });
   });
 
+  it('says there is no room when no rate keeps the floor, naming no fastest rate', () => {
+    // Given a maintenance of 1050 kcal a day, which even 0.05 kg a week takes under the floor
+    const form = { targetKg: '75', rateKgPerWeek: '0,05' };
+
+    // When it is translated
+    const translated = goalForm({ trendKg: 82.4, maintenanceKcal: 1050 }).safeParse(form);
+
+    // Then the rate is told there is no room for a deficit
+    expect(translated.error?.issues.map(({ message }) => message)).toEqual([
+      'At your maintenance of 1050 kcal a day there’s no room for a deficit above the 1000 kcal floor.',
+    ]);
+  });
+
   it('refuses a rate that would take the budget under the floor, naming the fastest that fits', () => {
     // Given a maintenance of 1980 kcal a day, and 1.5 kg a week typed (1650 kcal a day)
     const form = { targetKg: '75', rateKgPerWeek: '1,5' };

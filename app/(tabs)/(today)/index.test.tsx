@@ -125,6 +125,33 @@ describe('Today when the details give no budget', () => {
   });
 });
 
+describe('Today when details changed since a review give no budget', () => {
+  it('keeps the held review’s ring, and says nothing of no budget', async () => {
+    // Given a review held from before, and details changed since to 1 cm, which give none
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-24', kg: 20 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-24',
+      trendKg: 20,
+      maintenanceKcal: 1800,
+      budgetKcal: 1800,
+      proteinFloorG: 40,
+    });
+
+    // When the user opens Today
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile, reviews);
+
+    // Then the ring stands, and no line says the details give no budget
+    expect(await screen.findByText('kcal left')).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Your details don’t give a calorie budget. Check your height and weight.'),
+    ).not.toBeOnTheScreen();
+  });
+});
+
 describe('Today’s setup line', () => {
   it('takes the user to Profile for the details', async () => {
     // Given Today with nothing set up

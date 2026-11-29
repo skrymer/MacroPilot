@@ -73,8 +73,14 @@ export const roomForGoal = (maintenanceKcal: number) =>
  * In kg a week: the fastest rate whose deficit keeps the Budget Floor at a maintenance, in kcal a
  * day, rounded down to two places so that it is itself accepted.
  */
-export const fastestRate = (maintenanceKcal: number) =>
-  Math.floor((((maintenanceKcal - BUDGET_FLOOR_KCAL) * DAYS_A_WEEK) / KCAL_PER_KG) * 100) / 100;
+export function fastestRate(maintenanceKcal: number): number {
+  const hundredths = Math.floor(
+    (((maintenanceKcal - BUDGET_FLOOR_KCAL) * DAYS_A_WEEK) / KCAL_PER_KG) * 100,
+  );
+  // Float noise can leave the quotient a hair under a rate that is exactly accepted.
+  const next = (hundredths + 1) / 100;
+  return leavesFood(next, maintenanceKcal) ? next : hundredths / 100;
+}
 
 /**
  * Whether a running Goal's deficit is a Reduced Deficit at a maintenance, in kcal a day: there is a

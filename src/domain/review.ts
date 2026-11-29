@@ -64,6 +64,19 @@ export function reviewDue({
  */
 export const setsTargets = (maintenanceKcal: number) => maintenanceKcal > 0;
 
+/**
+ * The maintenance on `day`, as `2026-11-24`, in kcal a day, unrounded: the seed from the Profile and
+ * the Trend Weight of the weigh-ins, oldest first. Undefined without a weigh-in.
+ */
+export function maintenanceOn(
+  profile: Profile,
+  weighIns: readonly WeighIn[],
+  day: string,
+): number | undefined {
+  const trendKg = trendWeight(weighIns);
+  return trendKg === undefined ? undefined : seedMaintenance(profile, trendKg, day);
+}
+
 /** The protein a day should reach at least, per kg of Trend Weight. */
 const PROTEIN_G_PER_KG = 2;
 

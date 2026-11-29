@@ -8,6 +8,7 @@ import {
   MAX_RATE_KG_A_WEEK,
   MIN_RATE_KG_A_WEEK,
   ratePast,
+  roomForGoal,
 } from '@/domain/goal';
 
 import { optionalFigure } from './figureText';
@@ -42,6 +43,8 @@ export const goalForm = ({
       )
       .refine((rate) => leavesFood(rate, maintenanceKcal), {
         error: ({ input }) =>
-          `At your maintenance of ${Math.round(maintenanceKcal)} kcal a day, ${input} kg a week would take your budget under ${BUDGET_FLOOR_KCAL} kcal. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`,
+          roomForGoal(maintenanceKcal)
+            ? `At your maintenance of ${Math.round(maintenanceKcal)} kcal a day, ${input} kg a week would take your budget under ${BUDGET_FLOOR_KCAL} kcal. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`
+            : `At your maintenance of ${Math.round(maintenanceKcal)} kcal a day there’s no room for a deficit above the ${BUDGET_FLOOR_KCAL} kcal floor.`,
       }),
   });

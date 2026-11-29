@@ -168,22 +168,23 @@ describe('Profile’s goal card', () => {
     ).toBeOnTheScreen();
   });
 
-  it('says there is no room for a goal where maintenance leaves none above the floor', async () => {
-    // Given today's review of a maintenance of 1020 kcal, and no goal
+  it('says there is no room for a goal where today’s maintenance leaves none above the floor', async () => {
+    // Given a woman of 80 at 150 cm weighed at 36 kg, whose maintenance today is 1031.1 kcal, a
+    // review held from before at 1120, and no goal
     const profile = new InMemoryProfileStore();
     await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
     const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-28', kg: 40 });
+    await weighIns.save({ day: '2026-11-28', kg: 36 });
     const reviews = new InMemoryReviewStore();
-    await reviews.save({ ...REVIEW, trendKg: 40, maintenanceKcal: 1020, budgetKcal: 1020 });
+    await reviews.save({ ...REVIEW, trendKg: 38, maintenanceKcal: 1120, budgetKcal: 1120 });
 
     // When the user opens Profile
     await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
 
-    // Then the card says why no goal can be set, and offers none
+    // Then the card says why no goal can be set, on today's maintenance, as the form judges it
     expect(
       await screen.findByText(
-        /^At your maintenance of 1020\skcal a day there’s no room for a deficit above the 1000\skcal floor\.$/,
+        /^At your maintenance of 1031\skcal a day there’s no room for a deficit above the 1000\skcal floor\.$/,
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();

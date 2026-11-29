@@ -340,10 +340,10 @@ export default function Today() {
           {reviews === 'unreadable' ? (
             <Unreadable words="Couldn’t load your targets" onRetry={readReviewsAgain} />
           ) : null}
-          {Array.isArray(profile) && Array.isArray(weighIns) ? (
+          {Array.isArray(profile) && Array.isArray(weighIns) && Array.isArray(reviews) ? (
             <SetupLine
               missing={missingForSetup(profile[0], weighIns)}
-              noBudget={givesNoBudget(profile[0], weighIns, day)}
+              noBudget={givesNoBudget(profile[0], weighIns, day, reviews)}
               onProfile={() => router.navigate('/profile')}
               onWeighIn={() => router.navigate('/log-weight')}
             />

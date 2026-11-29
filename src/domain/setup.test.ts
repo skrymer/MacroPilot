@@ -29,20 +29,40 @@ describe('givesNoBudget', () => {
 
     // When each is judged on 28 November 2026
     const judged = [
-      givesNoBudget(tiny, light, '2026-11-28'),
-      givesNoBudget(PROFILE, [WEIGH_IN], '2026-11-28'),
-      givesNoBudget(tiny, [], '2026-11-28'),
+      givesNoBudget(tiny, light, '2026-11-28', []),
+      givesNoBudget(PROFILE, [WEIGH_IN], '2026-11-28', []),
+      givesNoBudget(tiny, [], '2026-11-28', []),
     ];
 
     // Then only the complete Setup whose maintenance is not above 0 gives no budget
     expect(judged).toEqual([true, false, false]);
   });
 
+  it('is not so while a review is held, which details changed since cannot undo (ADR 0012)', () => {
+    // Given details whose maintenance is not above 0, changed after a review was run
+    const tiny = { sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true } as const;
+    const held = [
+      {
+        day: '2026-11-27',
+        trendKg: 20,
+        maintenanceKcal: 1800,
+        budgetKcal: 1800,
+        proteinFloorG: 40,
+      },
+    ];
+
+    // When it is judged on 28 November 2026
+    const judged = givesNoBudget(tiny, [{ day: '2026-11-27', kg: 20 }], '2026-11-28', held);
+
+    // Then the held review's budget stands, so it is not so
+    expect(judged).toBe(false);
+  });
+
   it('is not so before there are details', () => {
     // Given a weigh-in of 20 kg, and no details
 
     // When it is judged on 28 November 2026
-    const judged = givesNoBudget(undefined, [{ day: '2026-11-28', kg: 20 }], '2026-11-28');
+    const judged = givesNoBudget(undefined, [{ day: '2026-11-28', kg: 20 }], '2026-11-28', []);
 
     // Then Setup is not complete, so it is not so
     expect(judged).toBe(false);

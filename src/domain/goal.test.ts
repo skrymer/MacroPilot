@@ -110,6 +110,19 @@ describe('fastestRate', () => {
   });
 });
 
+describe('fastestRate, at a maintenance float noise would slow', () => {
+  it('names the fastest rate accepted, not one a hundredth slower', () => {
+    // Given a maintenance of 1319 kcal, at which 0.29 kg a week leaves exactly 1000
+
+    // When the fastest rate is asked
+    const fastest = fastestRate(1319);
+
+    // Then it is 0.29, which is accepted
+    expect(fastest).toBe(0.29);
+    expect(leavesFood(fastest, 1319)).toBe(true);
+  });
+});
+
 describe('roomForGoal', () => {
   it('has room where the slowest rate keeps the 1000 kcal floor, exactly at it included', () => {
     // Given the slowest rate, 0.05 kg a week, asks 55 kcal a day
