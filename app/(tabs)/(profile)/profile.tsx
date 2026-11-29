@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { NO_BUDGET } from '@/components/budgetWords';
+import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
 import { dateWords } from '@/components/DateField';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
@@ -10,7 +10,7 @@ import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { BUDGET_FLOOR_KCAL, dailyDeficit, goalRoom } from '@/domain/goal';
+import { dailyDeficit, goalRoom } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
 import { maintenanceOn, reviewFor } from '@/domain/review';
 import { useToday } from '@/lifecycle/useToday';
@@ -84,9 +84,8 @@ function GoalCard({ details }: { details: Details }) {
         ) : room === 'no budget' ? (
           <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
         ) : room === 'no room' && maintenance !== undefined ? (
-          <Text className="font-language text-body text-ink-mid">
-            {`At your maintenance of ${kcal(maintenance)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`}
-          </Text>
+          // The second test only narrows the type: a room is judged only of a maintenance.
+          <Text className="font-language text-body text-ink-mid">{noRoom(maintenance)}</Text>
         ) : (
           <>
             <Text className="font-language text-body text-ink-mid">

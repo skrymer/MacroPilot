@@ -11,7 +11,7 @@ import {
   ratePast,
 } from '@/domain/goal';
 
-import { NO_BUDGET } from './budgetWords';
+import { NO_BUDGET, noRoom } from './budgetWords';
 import { optionalFigure } from './figureText';
 import { kcal } from './figures';
 
@@ -47,7 +47,7 @@ export const goalForm = ({
         error: ({ input }) =>
           ({
             room: `At your maintenance of ${kcal(maintenanceKcal)} a day, ${input} kg a week would take your budget under ${kcal(BUDGET_FLOOR_KCAL)}. The fastest is ${fastestRate(maintenanceKcal)} kg a week.`,
-            'no room': `At your maintenance of ${kcal(maintenanceKcal)} a day there’s no room for a deficit above the ${kcal(BUDGET_FLOOR_KCAL)} floor.`,
+            'no room': noRoom(maintenanceKcal),
             'no budget': NO_BUDGET,
           })[goalRoom(maintenanceKcal)],
       }),
