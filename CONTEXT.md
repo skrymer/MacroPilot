@@ -6,6 +6,12 @@ This is the ubiquitous language: use these words in code, tests, issues and on s
 
 ## Language
 
+### People
+
+**Intended User**:
+The person the app is built and tested for: an adult of 18 to 80, 140 to 230 cm, at BMI 18.5 to 45, losing weight to a **Goal** and then holding it. Nobody outside it is turned away; a state only someone outside it meets is not built ([`0014`](./docs/adr/0014-the-app-is-built-and-tested-for-a-defined-range-of-users.md)).
+_Avoid_: target user, real user
+
 ### Food
 
 **Food**:
