@@ -12,6 +12,7 @@ import { DayRing } from '@/components/DayRing';
 import { FoodRow } from '@/components/FoodRow';
 import { Input } from '@/components/Input';
 import { Hairline } from '@/components/Hairline';
+import { usePagePresentation } from '@/components/PageStack';
 import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
@@ -267,19 +268,22 @@ export default function LogModal() {
   const [open, setOpen] = useState(false);
   const [logged, setLogged] = useState(false);
   const openSheet = () => setOpen(true);
+  const page = usePagePresentation();
   return (
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
+          // Today's own bar: its colours, its face and its large title, as a tab's page has them.
+          ...page,
           title: 'Today',
           headerRight: () => (Platform.OS === 'ios' ? null : <PlusButton onPress={openSheet} />),
-          unstable_headerRightItems: () => [
+          unstable_headerRightItems: ({ tintColor }) => [
             {
               type: 'button',
               label: 'Log',
               icon: { type: 'sfSymbol', name: 'plus' },
               onPress: openSheet,
+              tintColor,
             },
           ],
         }}
