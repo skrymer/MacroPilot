@@ -10,6 +10,9 @@ const MIN_CAPTURED = 0.5;
 /** The days back the Observed Rate reads from. */
 const OBSERVED_WINDOW_DAYS = 28;
 
+/** The days the first weigh-in must be old before there is an Observed Rate. */
+const MIN_HISTORY_DAYS = 14;
+
 const DAYS_A_WEEK = 7;
 
 /**
@@ -41,6 +44,8 @@ export function trendWeight(weighIns: readonly WeighIn[]): number | undefined {
  * The Observed Rate on `today`, as `2026-12-01`, in kg a week, a loss above 0 (CONTEXT.md).
  */
 export function observedRate(weighIns: readonly WeighIn[], today: string): number | undefined {
+  const first = weighIns[0];
+  if (first === undefined || daysBetween(first.day, today) < MIN_HISTORY_DAYS) return undefined;
   // The latest on or before 28 days back, or the first there is.
   const opened = daysBefore(today, OBSERVED_WINDOW_DAYS);
   const anchor = Math.max(

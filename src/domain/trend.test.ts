@@ -118,4 +118,19 @@ describe('observedRate', () => {
     // Then 0.1 kg a day across the 26 days from the 3rd, spread over the 28 to today: 0.65 kg a week
     expect(rate).toBeCloseTo(0.65, 10);
   });
+
+  it('has none until the first weigh-in is 14 days old, never 0', () => {
+    // Given weigh-ins of 90 kg on 18 November and 89 kg on 30 November
+    const weighIns = [
+      { day: '2026-11-18', kg: 90 },
+      { day: '2026-11-30', kg: 89 },
+    ];
+
+    // When the rate is read on 1 December, 13 days after the first, and on the 2nd, 14 days after
+    const [early, due] = ['2026-12-01', '2026-12-02'].map((day) => observedRate(weighIns, day));
+
+    // Then there is none on the 1st, and one on the 2nd
+    expect(early).toBeUndefined();
+    expect(due).toBeGreaterThan(0);
+  });
 });
