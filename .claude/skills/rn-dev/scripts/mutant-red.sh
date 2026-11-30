@@ -8,7 +8,8 @@
 # once) and its relative imports made absolute, so the copy resolves its modules from inside the repo,
 # which a copy in the scratchpad does not (`Cannot find module 'react/compiler-runtime'`). Then runs a
 # throwaway copy of <test file> beside it, with the source mapped to the mutant by `jest.mock`, and
-# prints the run: the red is that test failing, read for the right reason. Both copies are removed on
+# prints the run: the red is that test failing, read for the right reason. The control runs first,
+# the same test against the copy left as it is, and a control that fails stops the run. Both copies are removed on
 # exit, however it ends. The throwaway test mocks the unit, which ADR 0001 refuses in a committed test:
 # it is never committed. Run it from the repo's root, with the new test already in <test file>, or as
 # the copy of it the probity refusal asks for.
@@ -27,17 +28,34 @@ if [ "$count" != 1 ]; then
   exit 1
 fi
 
-trap 'rm -f "$root/$mutant" "$root/$scratch"' EXIT
-FROM="$from" TO="$to" DIR="$root/$(dirname "$source")" node -e '
+trap 'rm -f "$root/$mutant" "$root/$mutant.out" "$root/$scratch"' EXIT
+# The copy of <source> with $1 in place of <from>.
+copy() {
+  FROM="$from" TO="$1" DIR="$root/$(dirname "$source")" node -e '
 const fs = require("fs");
 const s = fs.readFileSync(process.argv[1], "utf8").replace(process.env.FROM, process.env.TO);
 fs.writeFileSync(process.argv[2], s.replace(/from (["\x27])(\.\.?\/)/g, (_, q, rel) => `from ${q}${process.env.DIR}/${rel}`));
 ' "$source" "$root/$mutant"
+}
 {
   echo "jest.mock('$root/${source%.*}', () => jest.requireActual('$root/$mutant'));"
   cat "$test"
 } >"$root/$scratch"
-
-echo "== $name, against $source with: $from -> $to"
 # Jest takes the path as a pattern, and a route group's parentheses are a pattern's.
-npx jest -t "$name" -- "$(sed 's/[][()+.*?^$|]/\\&/g' <<<"$scratch")" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s+at |^\s*$' || true
+pattern="$(sed 's/[][()+.*?^$|]/\\&/g' <<<"$scratch")"
+clean() { sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s+at |^\s*$' || true; }
+
+# The control: the test against the copy left as it is. A control that fails says the test's figure
+# is wrong, and a mutant's red would say nothing.
+copy "$from"
+echo "== control: $name, against $source as it is"
+if ! npx jest -t "$name" -- "$pattern" >"$root/$mutant.out" 2>&1; then
+  clean <"$root/$mutant.out"; rm -f "$root/$mutant.out"
+  echo "control fails: the test's figure is wrong, work it out from the reference or by hand first" >&2
+  exit 1
+fi
+rm -f "$root/$mutant.out"
+
+copy "$to"
+echo "== $name, against $source with: $from -> $to"
+npx jest -t "$name" -- "$pattern" 2>&1 | clean || true

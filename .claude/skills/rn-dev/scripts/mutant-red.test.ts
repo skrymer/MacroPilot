@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -32,4 +40,54 @@ describe('mutant-red.sh', () => {
     expect(readdirSync(path.join(root, 'tests'))).toEqual([]);
     expect(existsSync(path.join(root, 'src/zzmutant.test.ts'))).toBe(false);
   });
+
+  it('runs the control first, and stops without the mutant when the control fails', () => {
+    // Given a checkout whose test fails against the unmutated source, with npx stood in for
+    const root = checkout();
+    const { env, calls } = jestStandIn(root, 'exit 1');
+
+    // When the script is asked for a mutant
+    const { status, stdout, stderr } = runWith(env, root, MUTANT);
+
+    // Then it says the figure is wrong, fails, and never runs the mutant
+    expect(status).toBe(1);
+    expect(stdout + stderr).toContain("control fails: the test's figure is wrong");
+    expect(calls()).toHaveLength(1);
+  });
+
+  it('runs the mutant after a control that passes', () => {
+    // Given a checkout whose test passes against the unmutated source
+    const root = checkout();
+    const { env, calls } = jestStandIn(root, 'exit 0');
+
+    // When the script is asked for a mutant
+    const { status } = runWith(env, root, MUTANT);
+
+    // Then the control and the mutant both run
+    expect(status).toBe(0);
+    expect(calls()).toHaveLength(2);
+  });
 });
+
+/** A mutant of `src/a.ts` that is found exactly once. */
+const MUTANT = ['src/a.ts', "=== 'left'", "=== 'right'", 'src/a.test.ts', 'x'];
+
+const runWith = (env: Record<string, string>, root: string, args: string[]) =>
+  spawnSync('bash', [SCRIPT, ...args], {
+    cwd: root,
+    env: { ...process.env, ...env },
+    encoding: 'utf8',
+  });
+
+/** A PATH whose npx logs each call and then runs `body`, in place of Jest. */
+const jestStandIn = (root: string, body: string) => {
+  const bin = path.join(root, 'bin');
+  const log = path.join(root, 'calls.log');
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'npx'), `#!/usr/bin/env bash\necho "npx $*" >>"${log}"\n${body}\n`);
+  chmodSync(path.join(bin, 'npx'), 0o755);
+  return {
+    env: { PATH: `${bin}:${process.env.PATH}` },
+    calls: () => (existsSync(log) ? readFileSync(log, 'utf8').trimEnd().split('\n') : []),
+  };
+};
