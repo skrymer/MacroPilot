@@ -1,4 +1,4 @@
-import { maintenanceOn, newReview, reviewDue, reviewFor } from './review';
+import { maintenanceOn, newReview, reviewDue, reviewFor, targetsChanged } from './review';
 
 describe('reviewDue', () => {
   it('runs nothing before Setup, and the first review once both are there', () => {
@@ -342,5 +342,75 @@ describe('newReview', () => {
     // Then the budget is maintenance, under the floor but never under maintenance
     expect(review.maintenanceKcal).toBeCloseTo(945.35, 10);
     expect(review.budgetKcal).toBe(review.maintenanceKcal);
+  });
+});
+
+describe('targetsChanged', () => {
+  it('gives the budget’s move, rounded to the whole, when the review today stands on moved it', () => {
+    // Given a review of the 21st at 2000.4 kcal, then the 28th's at 2050.6 kcal, both floors 164 g
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2000.4 },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2050.6 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then the budget moved from 2000 to 2051 kcal, and the floor not at all
+    expect(changed).toEqual({ day: '2026-11-28', budgetKcal: { from: 2000, to: 2051 } });
+  });
+
+  it('gives the floor’s move alone when the budget held', () => {
+    // Given floors of 164 g and then 160.4 g, the budget 2400 kcal both times
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21' },
+      { ...REVIEW, day: '2026-11-28', proteinFloorG: 160.4 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then the floor moved from 164 to 160 g, and the budget is not said
+    expect(changed).toEqual({ day: '2026-11-28', proteinFloorG: { from: 164, to: 160 } });
+  });
+
+  it('gives nothing when neither figure moved once rounded', () => {
+    // Given budgets of 2400 and 2400.4 kcal, and floors of 164 and 163.8 g
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21' },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2400.4, proteinFloorG: 163.8 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then there is nothing to tell
+    expect(changed).toBeUndefined();
+  });
+
+  it('reads the two reviews standing on today, leaving one dated after it alone', () => {
+    // Given reviews of the 21st at 2000 kcal, the 28th at 2050 kcal, and the 30th (clock set back)
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2000 },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2050 },
+      { ...REVIEW, day: '2026-11-30', budgetKcal: 2100 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then it is the 28th's move from the 21st's
+    expect(changed).toEqual({ day: '2026-11-28', budgetKcal: { from: 2000, to: 2050 } });
+  });
+
+  it('gives nothing after the first review, which has none before it', () => {
+    // Given the first review alone
+    const reviews = [{ ...REVIEW, day: '2026-11-28' }];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then there is nothing to tell
+    expect(changed).toBeUndefined();
   });
 });

@@ -86,6 +86,38 @@ export function maintenanceOn(
   return trendKg === undefined ? undefined : seedMaintenance(profile, trendKg, day);
 }
 
+/** A whole figure's move between two reviews. */
+type Move = { from: number; to: number };
+
+/**
+ * What the review `today` stands on changed from the one before it, each figure rounded to the whole:
+ * the budget, the floor, or both. Undefined with fewer than two reviews standing on today, or when
+ * neither moved. `day` is the review that changed them.
+ */
+export function targetsChanged(
+  reviews: readonly Review[],
+  today: string,
+): { day: string; budgetKcal?: Move; proteinFloorG?: Move } | undefined {
+  const standing = reviews.filter((review) => review.day <= today);
+  const latest = standing[standing.length - 1];
+  const before = standing[standing.length - 2];
+  if (latest === undefined || before === undefined) return undefined;
+  const budget = moved(before.budgetKcal, latest.budgetKcal);
+  const floor = moved(before.proteinFloorG, latest.proteinFloorG);
+  if (budget === undefined && floor === undefined) return undefined;
+  return {
+    day: latest.day,
+    ...(budget && { budgetKcal: budget }),
+    ...(floor && { proteinFloorG: floor }),
+  };
+}
+
+/** The move from one figure to another as both are shown, whole; undefined where they read the same. */
+function moved(from: number, to: number): Move | undefined {
+  const shown = { from: Math.round(from), to: Math.round(to) };
+  return shown.from === shown.to ? undefined : shown;
+}
+
 /** The protein a day should reach at least, per kg of Trend Weight. */
 const PROTEIN_G_PER_KG = 2;
 
