@@ -1,6 +1,19 @@
-import { seedMaintenance } from './maintenance';
+import { basalRate, seedMaintenance } from './maintenance';
 
 const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+
+describe('basalRate', () => {
+  it('is Mifflin-St Jeor on the trend and the age that day, unrounded', () => {
+    // Given a man of 181 cm, born 14 March 1984
+    const profile = PROFILE;
+
+    // When his basal rate at 82 kg on 24 November 2026 is asked for, aged 42
+    const basal = basalRate(profile, 82, '2026-11-24');
+
+    // Then it is 10 × 82 + 6.25 × 181 − 5 × 42 + 5
+    expect(basal).toBeCloseTo(1746.25, 10);
+  });
+});
 
 describe('seedMaintenance', () => {
   it('is a man’s basal rate by Mifflin-St Jeor on the trend and his age that day, times 1.4', () => {
