@@ -42,6 +42,91 @@ describe('reviewMaintenance', () => {
     expect(maintenance.kcal).toBeCloseTo(2550, 2);
   });
 
+  it('reads only the window’s entries, none from before it or from the review’s own day', () => {
+    // Given the learnt case, and 9000 kcal on the 14th, before the window, and on the 29th itself
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = [
+      ...eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24),
+      ...eaten(9000, 14, 29),
+    ];
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then it is the window's alone: 2550 kcal
+    expect(maintenance.kcal).toBeCloseTo(2550, 2);
+  });
+
+  it('reads no weigh-in dated after the review’s day', () => {
+    // Given the learnt case, and 90 kg on 1 December, after the review's day
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+      { day: '2026-12-01', kg: 90 },
+    ];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the later weigh-in moves nothing: 2550 kcal
+    expect(maintenance.kcal).toBeCloseTo(2550, 2);
+  });
+
+  it('takes a weigh-in on the window’s first day as its anchor, not as one inside it', () => {
+    // Given a weigh-in on the 15th alone, the window's first day, and ten logged days
+    const weighIns = [{ day: '2026-11-15', kg: 100 }];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then it is held for no weigh-in inside the window
+    expect(maintenance.heldReason).toBe('no weigh-in');
+  });
+
+  it('spreads the loss over the days it spans when more than 14', () => {
+    // Given 100 kg on the 9th, six days before the window, and 99 kg on the 29th: 20 days apart
+    const weighIns = [
+      { day: '2026-11-09', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the kilo's 7700 kcal is spread over 20 days: 2000 + 385
+    expect(maintenance.kcal).toBeCloseTo(2385, 2);
+  });
+
   it('holds the review before for a thin log: nine logged days', () => {
     // Given the same weigh-ins, and 2000 kcal on nine days of the window
     const weighIns = [
