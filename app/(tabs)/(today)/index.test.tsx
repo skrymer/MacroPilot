@@ -527,6 +527,36 @@ describe('Today’s catch-up', () => {
   });
 });
 
+describe('Today’s changed card', () => {
+  it('tells what the review changed: the budget, from what to what', async () => {
+    // Given reviews of the 17th at 2000 kcal and the 24th at 2050 kcal, the floor 164 g in both
+    const reviews = new InMemoryReviewStore();
+    for (const [day, budgetKcal] of [
+      ['2026-11-17', 2000],
+      ['2026-11-24', 2050],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: budgetKcal,
+        budgetKcal,
+        proteinFloorG: 164,
+      });
+    }
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the card tells the budget's move, and not the floor's, with its two actions
+    expect(await screen.findByText('Your weekly review changed your targets')).toBeOnTheScreen();
+    expect(screen.getByText('Calorie Budget: 2000 → 2050 kcal')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Protein Floor/)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'See your review' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
+  });
+});
+
 describe('Today after Setup', () => {
   it('says nothing about setup once there are details and a weigh-in', async () => {
     // Given a profile and a weigh-in yesterday

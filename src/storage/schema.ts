@@ -56,6 +56,9 @@ const SCHEMA = `
     budget_kcal REAL NOT NULL,
     protein_floor_g REAL NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS changed_card_closed (
+    day TEXT PRIMARY KEY
+  );
   CREATE TABLE IF NOT EXISTS goal (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     set_on TEXT NOT NULL,
