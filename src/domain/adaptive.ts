@@ -66,8 +66,9 @@ export function reviewMaintenance({
     const kcal =
       eaten / loggedDays +
       (-change.kg * KCAL_PER_KG) / Math.max(change.overDays, ADAPTIVE_WINDOW_DAYS);
-    // Under the basal rate no body burns: the log and the scale disagree, and it is refused.
-    if (kcal >= basalRate(profile, trendKg, day)) {
+    // Under the basal rate, or at 0 kcal or less, no body burns: the log and the scale disagree, and
+    // it is refused. The second is not the first where details give a basal rate under 0.
+    if (kcal >= basalRate(profile, trendKg, day) && kcal > 0) {
       return { kcal, basis: 'adaptive' };
     }
   }

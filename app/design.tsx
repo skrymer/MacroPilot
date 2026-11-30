@@ -11,6 +11,7 @@ import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
+import { HeldLine } from '@/components/HeldLine';
 import { Link } from '@/components/Link';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
@@ -622,6 +623,10 @@ export default function Design() {
           onSee={() => {}}
           onClose={() => {}}
         />
+        {/* Under Today's verdict while the budget is held: quiet, and no fault. */}
+        <Card>
+          <HeldLine reason="thin log" />
+        </Card>
         <Card>
           <Failed words="Could not save entry. What you typed is still here." />
           <Action solid label="Log entry" />

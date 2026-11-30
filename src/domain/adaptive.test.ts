@@ -194,6 +194,38 @@ describe('reviewMaintenance', () => {
     });
   });
 
+  it('holds the review before when the sum is 0 kcal or less, though over a basal rate under 0', () => {
+    // Given details whose basal rate is under 0 (a woman of 86 at 1 cm and 20 kg), 1 kcal on ten
+    // days, and a trend that rose a tenth of a kilo: a sum a little under 0 kcal
+    const profile = {
+      sex: 'female',
+      born: '1940-03-14',
+      heightCm: 1,
+      countsCalories: true,
+    } as const;
+    const weighIns = [
+      { day: '2026-11-15', kg: 20 },
+      { day: '2026-11-29', kg: 20.1 },
+    ];
+    const entries = eaten(1, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then no body burns that: the log and the scale disagree, and the 2400 kcal before is held
+    expect(maintenance).toEqual({
+      kcal: 2400,
+      basis: 'held',
+      heldReason: 'log and scale disagree',
+    });
+  });
+
   it('holds the review before with no weigh-in on or before the window’s first day: short history', () => {
     // Given weigh-ins only from the 20th, and 2000 kcal on ten days of the window
     const weighIns = [
