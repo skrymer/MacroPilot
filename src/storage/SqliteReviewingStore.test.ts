@@ -181,4 +181,71 @@ describe('SqliteReviewingStore', () => {
     expect(await new SqliteProfileStore(db).read()).toBeUndefined();
     expect(await new SqliteReviewStore(db).list()).toEqual([]);
   });
+
+  it('runs a review by hand dated today, after the one standing', async () => {
+    // Given Setup complete on the 28th, with that day's review
+    const db = await setUp();
+
+    // When a review is run by hand on 5 December
+    await new SqliteReviewingStore(db).runReviewByHand('2026-12-05');
+
+    // Then both reviews are kept, the new one dated that day
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-12-05',
+    ]);
+  });
+
+  it('keeps no review run by hand when its second statement fails, rejecting with its fault', async () => {
+    // Given the 28th's review, the clock set back to the 25th, and reviews that refuse a delete
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When a review is run by hand on the 25th
+    const running = new SqliteReviewingStore(db).runReviewByHand('2026-11-25');
+
+    // Then it fails with that fault, and the reviews are as they were
+    await expect(running).rejects.toThrow('refused');
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('keeps no review run by hand when its first statement fails, rejecting with its fault', async () => {
+    // Given the 28th's review, and reviews that refuse a new row
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When a review is run by hand on 5 December
+    const running = new SqliteReviewingStore(db).runReviewByHand('2026-12-05');
+
+    // Then it fails with that fault, and the reviews are as they were
+    await expect(running).rejects.toThrow('refused');
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('runs reviews by hand after one that failed, and overlapping ones both run', async () => {
+    // Given a review by hand that failed on a refused row, and the refusal since dropped
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+    await store.runReviewByHand('2026-12-05').catch(() => {});
+    await db.execAsync('DROP TRIGGER refuse');
+
+    // When reviews are run by hand on 5 and 12 December at once
+    await Promise.all([store.runReviewByHand('2026-12-05'), store.runReviewByHand('2026-12-12')]);
+
+    // Then both are kept after the 28th's
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-12-05',
+      '2026-12-12',
+    ]);
+  });
 });

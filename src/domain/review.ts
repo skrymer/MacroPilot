@@ -42,6 +42,7 @@ export function reviewDue({
   replacedToday = false,
   goal,
   goalSet = false,
+  byHand = false,
 }: {
   profile: Profile | undefined;
   weighIns: readonly WeighIn[];
@@ -53,9 +54,12 @@ export function reviewDue({
   goal?: Goal;
   /** A Goal was just set. */
   goalSet?: boolean;
+  /** The user asked for one, which runs unless today has one. */
+  byHand?: boolean;
 }): Review | undefined {
   if (profile === undefined || weighIns.length === 0) return undefined;
-  if (reviews.length > 0 && !replacedToday && !goalSet) return undefined;
+  const ranToday = reviews.some((review) => review.day === today);
+  if (reviews.length > 0 && !replacedToday && !goalSet && !(byHand && !ranToday)) return undefined;
   const review = newReview(profile, weighIns, today, goal);
   return setsTargets(review.maintenanceKcal) ? review : undefined;
 }

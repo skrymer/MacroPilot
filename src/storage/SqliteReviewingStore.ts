@@ -15,7 +15,7 @@ import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 async function runReview(
   tx: SqlStatements,
   today: string,
-  why: { replacedToday?: boolean; goalSet?: boolean },
+  why: { replacedToday?: boolean; goalSet?: boolean; byHand?: boolean },
 ): Promise<void> {
   const due = reviewDue({
     profile: await readProfile(tx),
@@ -54,5 +54,10 @@ export class SqliteReviewingStore implements ReviewingStore {
       await writeProfile(tx, profile);
       await runReview(tx, today, {});
     });
+  }
+
+  async runReviewByHand(today: string): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.withTransactionAsync((tx) => runReview(tx, today, { byHand: true }));
   }
 }

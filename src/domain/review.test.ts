@@ -38,6 +38,22 @@ describe('reviewDue', () => {
     expect(otherwise).toBeUndefined();
   });
 
+  it('runs one dated today by hand, and none by hand on a day that has one', () => {
+    // Given a review on the 21st, and one on the 28th
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+
+    // When a review is run by hand on the 25th, and on the 21st itself
+    const byHand = (today: string) =>
+      reviewDue({ profile: PROFILE, weighIns, reviews, today, byHand: true });
+    const later = byHand('2026-11-25');
+    const same = byHand('2026-11-21');
+
+    // Then the first runs one dated the 25th, and the second none
+    expect(later?.day).toBe('2026-11-25');
+    expect(same).toBeUndefined();
+  });
+
   it('runs none from details whose seeded maintenance is not above 0', () => {
     // Given a woman of 30 and 1 cm, weighed at 20 kg: a seed of 1.4 × (200 + 6.25 − 150 − 161)
     const profile = {
