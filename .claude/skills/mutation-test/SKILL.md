@@ -70,7 +70,7 @@ Add each one that costs a confusing run, symptom first.
 
 **`Cannot combine a glob expression with a mutation range in "app/foods/[id].tsx:1-78"`**, and Stryker exits before running anything. An Expo Router dynamic route's brackets are a glob character class to Stryker, and a glob takes no line range. Give the file whole, with each bracket as a `?` wildcard: `app/foods/?id?.tsx`. **Not** `app/foods/\[id\].tsx`: escaping matches nothing, Stryker only warns `Glob pattern … did not result in any files`, and the run reports the other files as if the screen had been mutated. Check the `Found N of … file(s)` line. `scope.sh` now does this itself. Never drop a file from the scope to get a run going. Mutating the file whole also reports its older survivors, and those are verdicted like any others.
 
-**Survivors in `InMemory…Store`, `ScriptedClock` and other test doubles.** `scope.sh` excludes tests by filename, and these are test doubles that live beside the code they stand in for. A survivor in one is not a gap in production code; verdict them as test doubles rather than writing tests for the fake.
+**Survivors in a test double or the design page.** `scope.sh` leaves out `InMemory…` and `Scripted…` files and `app/design.tsx` (the user's word, 1 December 2026): no test is owed for a fake, and the design page is judged by eye, so their survivors were verdicted *a test double* or *out of scope* at every run. A test double named otherwise still reaches the scope: verdict it so, and add its name to the script's pattern, test-first.
 
 **A score table and no survivors**, after a run whose output went through `tail`. The clear-text reporter prints survivors before the table. Read them with `survivors.mjs`, never from the console.
 

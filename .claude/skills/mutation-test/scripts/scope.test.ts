@@ -87,6 +87,28 @@ describe('scope.sh', () => {
     expect(ranges).toEqual(['app/untracked.tsx', 'src/committed.ts:1-3']);
   });
 
+  it('leaves out the design page and the test doubles, which no test is owed for', () => {
+    // Given the design page, an in-memory store and the scripted clock changed, beside a source file
+    const dir = repo({
+      'app/design.tsx': lines(2),
+      'src/storage/InMemoryEntryStore.ts': lines(2),
+      'src/lifecycle/ScriptedClock.ts': lines(2),
+      'src/a.ts': lines(2),
+    });
+    write(dir, {
+      'app/design.tsx': lines(2, 'changed'),
+      'src/storage/InMemoryEntryStore.ts': lines(2, 'changed'),
+      'src/lifecycle/ScriptedClock.ts': lines(2, 'changed'),
+      'src/a.ts': lines(2, 'changed'),
+    });
+
+    // When the scope is taken
+    const ranges = scope(dir);
+
+    // Then only the source file is in it
+    expect(ranges).toEqual(['src/a.ts:1-2']);
+  });
+
   it('names a dynamic route whole, its brackets as wildcards, since Stryker takes no range on a glob', () => {
     // Given an Expo Router dynamic route whose line 2 changed since main
     const dir = repo({ 'app/foods/[id].tsx': lines(3) });
