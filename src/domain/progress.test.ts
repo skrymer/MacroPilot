@@ -66,6 +66,25 @@ describe('goalProgress, observed', () => {
   });
 });
 
+describe('goalProgress, a weight that has not moved', () => {
+  it('is Stalled, with no finish and no throw, when the same weight is weighed on uneven days', () => {
+    // Given 40.1 kg on six days of November, three to seven apart, and a Goal for 38 kg
+    const weighIns = [1, 4, 9, 16, 22, 29].map((d) => ({
+      day: `2026-11-${String(d).padStart(2, '0')}`,
+      kg: 40.1,
+    }));
+    const goal = { setOn: '2026-11-01', startKg: 40.1, targetKg: 38, rateKgPerWeek: 0.25 };
+
+    // When its progress is read on 1 December
+    const progress = goalProgress(goal, weighIns, '2026-12-01');
+
+    // Then the trend has not moved: a rate of 0 kg a week, Stalled, and no finish at it
+    expect(progress?.observedRate).toBe(0);
+    expect(progress?.pace).toBe('stalled');
+    expect(progress?.observedFinish).toBeUndefined();
+  });
+});
+
 describe('pace', () => {
   it('is Stalled at 0 or less, Behind under 0.8 of the rate, Ahead over 1.2 of it, else On pace', () => {
     // Given a Goal's rate of 0.5 kg a week: its band runs from 0.4 to 0.6

@@ -23,7 +23,10 @@ function smoothed(points: readonly { day: string; value: number }[]): number[] {
     const held = trend[i - 1];
     if (before === undefined || held === undefined) return [value];
     const kept = KEPT_A_DAY ** daysBetween(before.day, day);
-    return [...trend, kept * held + (1 - kept) * value];
+    // `held + (1 - kept) × (value - held)` and not `kept × held + (1 - kept) × value`: the same sum,
+    // but exact when the value is what is held, so a weight that has not moved moves the trend not
+    // at all, and never by a residue that reads as a rate (#222).
+    return [...trend, held + (1 - kept) * (value - held)];
   }, []);
 }
 
