@@ -53,6 +53,11 @@ export class InMemoryEntryStore implements EntryStore {
     return release;
   }
 
+  /** For a fake's own use: every entry kept, as a review's window reads them. */
+  async listAll(): Promise<LoggedEntry[]> {
+    return [...this.entries];
+  }
+
   async listOn(day: string): Promise<LoggedEntry[]> {
     const { unreadable, readable } = this;
     const read = this.entries.filter((entry) => entry.day === day);

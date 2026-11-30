@@ -495,8 +495,13 @@ describe('Today’s catch-up', () => {
     // When Today opens on the 24th
     await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile, reviews);
 
-    // Then the ring holds the 24th's review: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
-    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+    // Then the 24th's review stands, holding the 17th's 2000 kcal for a short history
+    expect(
+      await screen.findByText(
+        'Your calorie budget is being held steady. Keep weighing in — MacroPilot needs a fortnight of readings to adapt it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Nothing logged yet, 2000 kcal left/)).toBeOnTheScreen();
   });
 
   it('catches up when midnight passes with Today open, the latest review turning a week old', async () => {
@@ -522,8 +527,12 @@ describe('Today’s catch-up', () => {
     // When midnight passes
     await act(async () => clock.advance(2 * 60_000));
 
-    // Then the 25th's review stands: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
-    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+    // Then the 25th's review stands, holding the 18th's 2000 kcal for a short history
+    expect(
+      await screen.findByText(
+        'Your calorie budget is being held steady. Keep weighing in — MacroPilot needs a fortnight of readings to adapt it.',
+      ),
+    ).toBeOnTheScreen();
   });
 });
 
