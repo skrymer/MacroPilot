@@ -1,4 +1,4 @@
-import { daysBetween } from './day';
+import { daysBefore, daysBetween } from './day';
 import type { WeighIn } from './weighIn';
 
 /** How much of the trend a day without a new weigh-in keeps: it takes a tenth of the way each day. */
@@ -6,6 +6,11 @@ const KEPT_A_DAY = 0.9;
 
 /** The least share of a real change the lag correction takes as shown: it at most doubles a move. */
 const MIN_CAPTURED = 0.5;
+
+/** The days back the Observed Rate reads from. */
+const OBSERVED_WINDOW_DAYS = 28;
+
+const DAYS_A_WEEK = 7;
 
 /**
  * Values on days oldest first, smoothed: the first, then moved toward each later one a tenth of the
@@ -30,6 +35,41 @@ const at = (values: readonly number[], index: number) => values[index] ?? Number
  */
 export function trendWeight(weighIns: readonly WeighIn[]): number | undefined {
   return smoothed(weighIns.map(({ day, kg }) => ({ day, value: kg }))).at(-1);
+}
+
+/**
+ * The Observed Rate on `today`, as `2026-12-01`, in kg a week, a loss above 0 (CONTEXT.md).
+ */
+export function observedRate(weighIns: readonly WeighIn[], today: string): number | undefined {
+  // The latest on or before 28 days back, or the first there is.
+  const opened = daysBefore(today, OBSERVED_WINDOW_DAYS);
+  const anchor = Math.max(
+    weighIns.reduce((found, { day }, i) => (day <= opened ? i : found), -1),
+    0,
+  );
+  const start = weighIns[anchor];
+  if (start === undefined) return undefined;
+  const moved = movedFrom(weighIns, anchor);
+  return (-moved / daysBetween(start.day, today)) * DAYS_A_WEEK;
+}
+
+/**
+ * The Trend Weight's move, in kg, from the weigh-in at `anchor` to the newest, divided by the share
+ * of a real change the smoothing has shown by then, at least half: the lag undone, at most doubled.
+ */
+function movedFrom(weighIns: readonly WeighIn[], anchor: number): number {
+  const start = weighIns[anchor];
+  const first = weighIns[0];
+  const end = weighIns[weighIns.length - 1];
+  if (start === undefined || first === undefined || end === undefined) return 0;
+  const overDays = daysBetween(start.day, end.day);
+  if (overDays === 0) return 0;
+  const trend = smoothed(weighIns.map(({ day, kg }) => ({ day, value: kg })));
+  // A real change of 1 kg a day through the same smoothing on the same days: how much of it shows.
+  const ramp = smoothed(weighIns.map(({ day }) => ({ day, value: daysBetween(first.day, day) })));
+  const last = weighIns.length - 1;
+  const captured = Math.max((at(ramp, last) - at(ramp, anchor)) / overDays, MIN_CAPTURED);
+  return (at(trend, last) - at(trend, anchor)) / captured;
 }
 
 /**

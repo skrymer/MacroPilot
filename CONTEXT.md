@@ -86,8 +86,18 @@ A **Goal** is reached once the **Trend Weight** is at or below its target, judge
 No **Goal** running: the **Calorie Budget** is maintenance, which keeps adapting, and the **Protein Floor** is unchanged. Entered by switching to it once a Goal is **Reached**, left by setting a Goal.
 _Avoid_: maintaining phase, hold mode
 
+**Observed Rate**:
+How fast the **Trend Weight** is actually falling, in kg a week: its move, the smoothing's lag undone, from the latest **Weigh-in** on or before 28 days ago (or the first) to the newest, over the days from that one to today. None until the first **Weigh-in** is 14 days old. A gain is a rate under 0.
+
+**Goal Progress**:
+Where the **Trend Weight** stands on a running **Goal**: kg to go (the trend above the target, never under 0), the percent of the way from the start to the target (0 to 100), and the planned finish, today plus the kg to go at the Goal's rate. With an **Observed Rate**, its **Pace** and the observed finish, today plus the kg to go at that rate.
+_Avoid_: completion, ETA
+
+**Pace**:
+The **Observed Rate** against the **Goal**'s rate: *Stalled* at 0 or less, *Behind* under 0.8 of it, *Ahead* over 1.2 of it, otherwise *On pace*. None without an **Observed Rate**. Stalled has no observed finish.
+
 **Drift**:
-Which way the **Trend Weight** is moving in **Maintenance Mode**, from its observed rate over the last 28 days: *Holding* within 0.1 kg a week either way, otherwise *Drifting up* or *Drifting down*, and *Gathering data* until the first **Weigh-in** is 14 days old. It is told, never acted on: maintenance learns what holds the current weight, and adds no deficit to undo a gain.
+Which way the **Trend Weight** is moving in **Maintenance Mode**, from its **Observed Rate**: *Holding* within 0.1 kg a week either way, otherwise *Drifting up* or *Drifting down*, and *Gathering data* until the first **Weigh-in** is 14 days old. It is told, never acted on: maintenance learns what holds the current weight, and adds no deficit to undo a gain.
 
 **Setup**:
 Complete once there is a **Profile** and at least one **Weigh-in**. Until then there is no **Weekly Review**, so no **Calorie Budget** and no **Protein Floor**.

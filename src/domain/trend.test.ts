@@ -1,4 +1,4 @@
-import { trendChangeSince, trendWeight } from './trend';
+import { observedRate, trendChangeSince, trendWeight } from './trend';
 
 describe('trendWeight', () => {
   it('has none before the first weigh-in, never 0 kg', () => {
@@ -101,5 +101,21 @@ describe('trendChangeSince', () => {
 
     // Then there is none to measure from
     expect(change).toBeUndefined();
+  });
+});
+
+describe('observedRate', () => {
+  it('is the lag-undone loss from 28 days back to the newest, over the days to today, a week', () => {
+    // Given a weigh-in every day from 1 to 29 November, 0.1 kg lighter each day
+    const weighIns = Array.from({ length: 29 }, (_, i) => ({
+      day: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      kg: 90 - 0.1 * i,
+    }));
+
+    // When the rate is read on 1 December, two days after the newest
+    const rate = observedRate(weighIns, '2026-12-01');
+
+    // Then 0.1 kg a day across the 26 days from the 3rd, spread over the 28 to today: 0.65 kg a week
+    expect(rate).toBeCloseTo(0.65, 10);
   });
 });
