@@ -20,6 +20,7 @@ import Details from './details';
 import Log from './log';
 import LogFood from './log-food';
 import LogWeight from './log-weight';
+import Seed from './seed';
 
 // NativeWind compiles the stylesheet in Metro; Jest has no CSS loader, and the classes reach the
 // rendered elements as `className` without it.
@@ -100,6 +101,7 @@ const openAt = (initialUrl: string) =>
       '(tabs)/developer': Developer,
       'add-food': AddFood,
       design: Design,
+      seed: Seed,
       '+not-found': NotFound,
       // A prototype, as the prototype skill puts one under app/prototype/: none is kept in the app.
       'prototype/x': () => <Text accessibilityRole="header">Prototype</Text>,
@@ -250,6 +252,20 @@ describe('RootLayout', () => {
     // Then Today is showing, and the prototype is not
     expect(await screen.findByRole('header', { name: 'Today' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Prototype' })).not.toBeOnTheScreen();
+  });
+
+  it('sends a release build that opens the seed link to Today, keeping no sample food', async () => {
+    // Given a release build
+    build.__DEV__ = false;
+
+    // When the app opens on the seed link, as a flow would
+    await openAt('/seed?foods=3');
+
+    // Then Today is showing, and Foods has no sample food
+    expect(await screen.findByRole('header', { name: 'Today' })).toBeOnTheScreen();
+    await act(() => router.navigate('/foods'));
+    expect(await screen.findByRole('header', { name: 'Foods' })).toBeOnTheScreen();
+    expect(screen.queryByText('Sample 01')).not.toBeOnTheScreen();
   });
 
   it('shows the router’s own page for a link to no page in a development build', async () => {
