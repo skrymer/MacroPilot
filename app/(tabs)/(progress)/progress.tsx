@@ -13,6 +13,7 @@ import { Notice } from '@/components/Notice';
 import { OpeningRow } from '@/components/OpeningRow';
 import { ShowAll } from '@/components/ShowAll';
 import { Text } from '@/components/Text';
+import { Unreadable } from '@/components/Unreadable';
 import { budgetChange } from '@/domain/ledger';
 import type { Review } from '@/domain/review';
 import { missingForSetup } from '@/domain/setup';
@@ -152,16 +153,19 @@ export default function Progress() {
   const router = useRouter();
   const { profile } = useProfile();
   const { weighIns } = useWeighIns();
-  const { reviews } = useReviews();
-  if (!Array.isArray(profile) || !Array.isArray(weighIns) || !Array.isArray(reviews)) return null;
-  const missing = missingForSetup(profile[0], weighIns);
+  const { reviews, readAgain } = useReviews();
+  if (reviews !== 'unreadable' && (!Array.isArray(profile) || !Array.isArray(weighIns))) return null;
+  if (reviews === 'unread') return null;
+  const missing = Array.isArray(profile) && Array.isArray(weighIns) ? missingForSetup(profile[0], weighIns) : [];
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
-      {reviews.length > 0 ? (
+      {reviews === 'unreadable' ? (
+        <Unreadable words="Couldn’t load your reviews" onRetry={() => void readAgain()} />
+      ) : reviews.length > 0 ? (
         <>
           <Ledger reviews={reviews} />
           <RunReview />

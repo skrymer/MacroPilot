@@ -253,6 +253,21 @@ describe('Progress’s ledger', () => {
     expect(within(chart).getByText('14 Nov')).toBeOnTheScreen();
     expect(within(chart).getByText('28 Nov')).toBeOnTheScreen();
   });
+
+  it('says the reviews could not be read, and reads them again on Retry', async () => {
+    // Given a review that cannot be read
+    const stores = await afterSetup(REVIEW);
+    stores.reviews.unreadable = true;
+    await openProgress(stores);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your reviews');
+
+    // When the reviews can be read again, and the user retries
+    stores.reviews.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the ledger stands
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s Run review now', () => {
