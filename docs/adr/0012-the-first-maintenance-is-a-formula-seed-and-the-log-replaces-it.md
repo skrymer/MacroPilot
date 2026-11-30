@@ -24,3 +24,7 @@ The app exists to discover, from what the user logs and weighs, how much they re
 - A user whose real maintenance is far from the seed sees a budget change at epic 3's first adaptive review. The budget-change banner is how that is told.
 - Changing height or birth date does not re-run the review. They are set once, and the seed matters only until the log replaces it.
 - Setting a Goal runs today's review again, and that re-seeds maintenance from today's Profile. So a change of height or birth date does reach the budget, at the next Goal set, though it runs no review of its own (the user's word, 29 November 2026).
+
+## Amended: a Goal set mid-week holds maintenance (epic 3's grill, 30 November 2026)
+
+The last consequence above described epic 2, whose maintenance was the seed alone, so a Goal set re-seeded from today's Profile and **Trend Weight**. From epic 3 a review's maintenance is adaptive where the **Adaptive Window** allows, otherwise **Held Maintenance**, and the seed only where there is no earlier review, as in the reference app. Setting a Goal re-runs today's review by that same order, so a Goal set mid-week holds the last review's maintenance rather than re-seeding it (the reference's behaviour; divergence row 25 returns to parity). A change of height or birth date therefore reaches the budget only while the seed is the maintenance, which is what the seed is for.
