@@ -35,6 +35,7 @@ import { useToday } from '@/lifecycle/useToday';
 import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
+import { useClosedCards } from '@/storage/useClosedCards';
 import { useGoal } from '@/storage/useGoal';
 import { useReading } from '@/storage/useReading';
 import { useProfile } from '@/storage/useProfile';
@@ -254,6 +255,7 @@ export default function Today() {
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   // What the review this day stands on changed, told above the day card.
   const changed = Array.isArray(reviews) ? targetsChanged(reviews, day) : undefined;
+  const { closed: closedCards, close: closeCard } = useClosedCards();
   const { goal } = useGoal();
   const reviewing = useReviewingStore();
   // Catch-up: Today reading its day runs the review due on it, if one is, once its reviews are read
@@ -364,11 +366,11 @@ export default function Today() {
               onWeighIn={() => router.navigate('/log-weight')}
             />
           ) : null}
-          {changed ? (
+          {changed && Array.isArray(closedCards) && !closedCards.includes(changed.day) ? (
             <ChangedCard
               changed={changed}
               onSee={() => router.navigate('/progress')}
-              onClose={() => undefined}
+              onClose={() => void closeCard(changed.day)}
             />
           ) : null}
           {/* It speaks of the budget below, so it stands only where the ring does. */}

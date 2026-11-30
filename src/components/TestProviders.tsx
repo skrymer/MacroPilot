@@ -3,7 +3,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ClockProvider } from '@/lifecycle/ClockContext';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { ChangedCardStoreProvider } from '@/storage/ChangedCardStoreContext';
 import { EntryStoreProvider } from '@/storage/EntryStoreContext';
+import { InMemoryChangedCardStore } from '@/storage/InMemoryChangedCardStore';
 import { FoodStoreProvider } from '@/storage/FoodStoreContext';
 import { GoalStoreProvider } from '@/storage/GoalStoreContext';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
@@ -35,6 +37,7 @@ export function TestProviders({
   weighIns,
   reviews,
   goals,
+  changedCards,
   ask,
   children,
 }: {
@@ -45,6 +48,7 @@ export function TestProviders({
   weighIns?: InMemoryWeighInStore;
   reviews?: InMemoryReviewStore;
   goals?: InMemoryGoalStore;
+  changedCards?: InMemoryChangedCardStore;
   ask?: ScriptedAsk;
   children: ReactNode;
 }) {
@@ -55,6 +59,7 @@ export function TestProviders({
   const [noWeighIns] = useState(() => new InMemoryWeighInStore());
   const [noReviews] = useState(() => new InMemoryReviewStore());
   const [noGoal] = useState(() => new InMemoryGoalStore());
+  const [noClosedCards] = useState(() => new InMemoryChangedCardStore());
   const [unanswered] = useState(() => new ScriptedAsk());
   // The phone's two stores are tables of one database.
   useEffect(() => (foods ?? noFoods).loggedIn(entries ?? noEntries));
@@ -75,14 +80,16 @@ export function TestProviders({
               <ReviewStoreProvider store={tables.reviews}>
                 <GoalStoreProvider store={tables.goals}>
                   <ReviewingStoreProvider store={reviewing}>
-                    <AskProvider ask={ask ?? unanswered}>
-                      <LoggedProvider>
-                        {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
-                        <GestureHandlerRootView style={{ flex: 1 }}>
-                          {children}
-                        </GestureHandlerRootView>
-                      </LoggedProvider>
-                    </AskProvider>
+                    <ChangedCardStoreProvider store={changedCards ?? noClosedCards}>
+                      <AskProvider ask={ask ?? unanswered}>
+                        <LoggedProvider>
+                          {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
+                          <GestureHandlerRootView style={{ flex: 1 }}>
+                            {children}
+                          </GestureHandlerRootView>
+                        </LoggedProvider>
+                      </AskProvider>
+                    </ChangedCardStoreProvider>
                   </ReviewingStoreProvider>
                 </GoalStoreProvider>
               </ReviewStoreProvider>

@@ -555,6 +555,56 @@ describe('Today’s changed card', () => {
     expect(screen.getByRole('button', { name: 'See your review' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
   });
+
+  it('tells the floor’s move when the floor moved', async () => {
+    // Given reviews of the 17th and the 24th, the floor 164 g and then 160 g, the budget the same
+    const reviews = new InMemoryReviewStore();
+    for (const [day, proteinFloorG] of [
+      ['2026-11-17', 164],
+      ['2026-11-24', 160],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: 2000,
+        budgetKcal: 2000,
+        proteinFloorG,
+      });
+    }
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the card tells the floor's move, and not the budget's
+    expect(await screen.findByText('Protein Floor: 164 → 160 g')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Calorie Budget/)).not.toBeOnTheScreen();
+  });
+
+  it('opens Progress on See your review', async () => {
+    // Given the card standing over a budget moved from 2000 to 2050 kcal
+    const reviews = new InMemoryReviewStore();
+    for (const [day, budgetKcal] of [
+      ['2026-11-17', 2000],
+      ['2026-11-24', 2050],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: budgetKcal,
+        budgetKcal,
+        proteinFloorG: 164,
+      });
+    }
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // When the user asks to see the review
+    await userEvent.press(await screen.findByRole('button', { name: 'See your review' }));
+
+    // Then Progress opens
+    expect(screen).toHavePathname('/progress');
+  });
 });
 
 describe('Today after Setup', () => {

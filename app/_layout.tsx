@@ -27,6 +27,8 @@ import { ReviewStoreProvider } from '@/storage/ReviewStoreContext';
 import { SerialDatabase } from '@/storage/SerialDatabase';
 import { SqliteEntryStore } from '@/storage/SqliteEntryStore';
 import { SqliteFoodStore } from '@/storage/SqliteFoodStore';
+import { ChangedCardStoreProvider } from '@/storage/ChangedCardStoreContext';
+import { SqliteChangedCardStore } from '@/storage/SqliteChangedCardStore';
 import { SqliteGoalStore } from '@/storage/SqliteGoalStore';
 import { SqliteProfileStore } from '@/storage/SqliteProfileStore';
 import { SqliteReviewingStore } from '@/storage/SqliteReviewingStore';
@@ -49,6 +51,7 @@ const weighInStore = new SqliteWeighInStore(database);
 const reviewStore = new SqliteReviewStore(database);
 const goalStore = new SqliteGoalStore(database);
 const reviewingStore = new SqliteReviewingStore(database);
+const changedCardStore = new SqliteChangedCardStore(database);
 const ask = new SystemAsk();
 
 /**
@@ -84,6 +87,7 @@ export default function RootLayout() {
               <ReviewStoreProvider store={reviewStore}>
                 <GoalStoreProvider store={goalStore}>
                   <ReviewingStoreProvider store={reviewingStore}>
+                    <ChangedCardStoreProvider store={changedCardStore}>
                     <AskProvider ask={ask}>
                       <LoggedProvider>
                         {/* Gestures are seen only under this root, the swipe on a row and the list's scroll as one. */}
@@ -124,6 +128,7 @@ export default function RootLayout() {
                         </GestureHandlerRootView>
                       </LoggedProvider>
                     </AskProvider>
+                    </ChangedCardStoreProvider>
                   </ReviewingStoreProvider>
                 </GoalStoreProvider>
               </ReviewStoreProvider>

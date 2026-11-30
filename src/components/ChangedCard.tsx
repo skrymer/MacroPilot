@@ -44,6 +44,11 @@ export function ChangedCard({
           {`Calorie Budget: ${changed.budgetKcal.from} → ${changed.budgetKcal.to} kcal`}
         </Text>
       ) : null}
+      {changed.proteinFloorG ? (
+        <Text className="text-center font-language text-label text-ink-mid">
+          {`Protein Floor: ${changed.proteinFloorG.from} → ${changed.proteinFloorG.to} g`}
+        </Text>
+      ) : null}
       <Button label="See your review" onPress={onSee} secondary />
     </View>
   );
