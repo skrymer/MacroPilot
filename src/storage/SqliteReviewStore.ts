@@ -13,10 +13,7 @@ type Row = {
   protein_floor_g: number;
 };
 
-/**
- * Keeps `review`, replacing those on or after its day. Two statements: the caller runs them in a
- * transaction, so a write that fails between them has changed nothing.
- */
+/** Keeps `review`, replacing the one on its day; one dated after it stands. */
 export async function writeReview(tx: SqlStatements, review: Review): Promise<void> {
   await tx.runAsync(
     'INSERT OR REPLACE INTO reviews (day, basis, trend_kg, maintenance_kcal, budget_kcal, protein_floor_g) VALUES (?, ?, ?, ?, ?, ?)',
@@ -29,7 +26,6 @@ export async function writeReview(tx: SqlStatements, review: Review): Promise<vo
       review.proteinFloorG,
     ],
   );
-  await tx.runAsync('DELETE FROM reviews WHERE day > ?', [review.day]);
 }
 
 /** Every review kept, oldest first. */

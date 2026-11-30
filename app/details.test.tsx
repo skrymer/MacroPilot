@@ -171,7 +171,7 @@ describe('Your details', () => {
     // Given a weigh-in and no details, and a reviews store that cannot be written
     const profile = new InMemoryProfileStore();
     const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    await weighIns.save({ day: '2026-11-27', kg: 82 });
     const reviews = new InMemoryReviewStore();
     reviews.unwritable = true;
     await openApp('/details', profile, undefined, weighIns, reviews);

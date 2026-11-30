@@ -1,3 +1,4 @@
+import { daysBetween } from './day';
 import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
 import { seedMaintenance, setsTargets } from './maintenance';
 import type { Profile } from './profile';
@@ -43,6 +44,7 @@ export function reviewDue({
   goal,
   goalSet = false,
   byHand = false,
+  catchUp = false,
 }: {
   profile: Profile | undefined;
   weighIns: readonly WeighIn[];
@@ -56,10 +58,16 @@ export function reviewDue({
   goalSet?: boolean;
   /** The user asked for one, which runs unless today has one. */
   byHand?: boolean;
+  /** The app was used: one runs when the review today is held to is a week old. */
+  catchUp?: boolean;
 }): Review | undefined {
-  if (profile === undefined || weighIns.length === 0) return undefined;
+  if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
+  const heldTo = reviewFor(reviews, today);
   const asked =
-    replacedToday || goalSet || (byHand && !reviews.some((review) => review.day === today));
+    replacedToday ||
+    goalSet ||
+    (catchUp && heldTo !== undefined && daysBetween(heldTo.day, today) >= 7) ||
+    (byHand && !reviews.some((review) => review.day === today));
   if (reviews.length > 0 && !asked) return undefined;
   const review = newReview(profile, weighIns, today, goal);
   return setsTargets(review.maintenanceKcal) ? review : undefined;
@@ -78,6 +86,42 @@ export function maintenanceOn(
   return trendKg === undefined ? undefined : seedMaintenance(profile, trendKg, day);
 }
 
+/** A whole figure's move between two reviews. */
+type Move = { from: number; to: number };
+
+/** What a review changed: `day` is that review's, and each figure that moved is given. */
+export type TargetsChanged = { day: string; budgetKcal?: Move; proteinFloorG?: Move };
+
+/**
+ * What the review `today` stands on changed from the one before it, each figure rounded to the whole:
+ * the budget, the floor, or both. Undefined with fewer than two reviews standing on today, when
+ * neither moved, or when that review's card is among `closed`, the days of those the user closed.
+ */
+export function targetsChanged(
+  reviews: readonly Review[],
+  today: string,
+  closed: readonly string[] = [],
+): TargetsChanged | undefined {
+  const standing = reviews.filter((review) => review.day <= today);
+  const latest = standing[standing.length - 1];
+  const before = standing[standing.length - 2];
+  if (latest === undefined || before === undefined || closed.includes(latest.day)) return undefined;
+  const budget = moved(before.budgetKcal, latest.budgetKcal);
+  const floor = moved(before.proteinFloorG, latest.proteinFloorG);
+  if (budget === undefined && floor === undefined) return undefined;
+  return {
+    day: latest.day,
+    ...(budget && { budgetKcal: budget }),
+    ...(floor && { proteinFloorG: floor }),
+  };
+}
+
+/** The move from one figure to another as both are shown, whole; undefined where they read the same. */
+function moved(from: number, to: number): Move | undefined {
+  const shown = { from: Math.round(from), to: Math.round(to) };
+  return shown.from === shown.to ? undefined : shown;
+}
+
 /** The protein a day should reach at least, per kg of Trend Weight. */
 const PROTEIN_G_PER_KG = 2;
 
@@ -92,7 +136,7 @@ export function newReview(
   day: string,
   goal?: Goal,
 ): Review {
-  const trendKg = trendWeight(weighIns);
+  const trendKg = trendWeight(weighIns.filter((weighIn) => weighIn.day <= day));
   if (trendKg === undefined) throw new Error('A review needs a weigh-in');
   const maintenanceKcal = seedMaintenance(profile, trendKg, day);
   // A Goal never takes the budget under the Budget Floor, nor under maintenance where that is lower.

@@ -38,6 +38,10 @@ export function ReviewingStoreProvider({
         await store.runReviewByHand(today);
         landed();
       },
+      catchUp: async (today) => {
+        await store.catchUp(today);
+        landed();
+      },
     };
   }, [store]);
   return (

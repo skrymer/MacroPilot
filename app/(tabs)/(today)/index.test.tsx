@@ -475,6 +475,138 @@ describe('Today before its reads', () => {
   });
 });
 
+describe('Today’s catch-up', () => {
+  it('runs a review dated today when the latest is a week old, and shows its budget', async () => {
+    // Given a man of 42 and 181 cm weighed at 82 kg on the 17th, with that day's review at 2000 kcal
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-17', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-17',
+      basis: 'seed',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile, reviews);
+
+    // Then the ring holds the 24th's review: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+  });
+
+  it('catches up when midnight passes with Today open, the latest review turning a week old', async () => {
+    // Given the 18th's review at 2000 kcal, and Today open at 23:59 on the 24th
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-18', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-18',
+      basis: 'seed',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 23, 59));
+    await openToday(new InMemoryEntryStore(), clock, undefined, weighIns, profile, reviews);
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2000 kcal left/)).toBeOnTheScreen();
+
+    // When midnight passes
+    await act(async () => clock.advance(2 * 60_000));
+
+    // Then the 25th's review stands: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+  });
+});
+
+describe('Today’s changed card', () => {
+  it('tells what the review changed: the budget, from what to what', async () => {
+    // Given reviews of the 17th at 2000 kcal and the 24th at 2050 kcal, the floor 164 g in both
+    const reviews = new InMemoryReviewStore();
+    for (const [day, budgetKcal] of [
+      ['2026-11-17', 2000],
+      ['2026-11-24', 2050],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: budgetKcal,
+        budgetKcal,
+        proteinFloorG: 164,
+      });
+    }
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the card tells the budget's move, and not the floor's, with its two actions
+    expect(await screen.findByText('Your weekly review changed your targets')).toBeOnTheScreen();
+    expect(screen.getByText('Calorie Budget: 2000 → 2050 kcal')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Protein Floor/)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'See your review' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
+  });
+
+  it('tells the floor’s move when the floor moved', async () => {
+    // Given reviews of the 17th and the 24th, the floor 164 g and then 160 g, the budget the same
+    const reviews = new InMemoryReviewStore();
+    for (const [day, proteinFloorG] of [
+      ['2026-11-17', 164],
+      ['2026-11-24', 160],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: 2000,
+        budgetKcal: 2000,
+        proteinFloorG,
+      });
+    }
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the card tells the floor's move, and not the budget's
+    expect(await screen.findByText('Protein Floor: 164 → 160 g')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Calorie Budget/)).not.toBeOnTheScreen();
+  });
+
+  it('opens Progress on See your review', async () => {
+    // Given the card standing over a budget moved from 2000 to 2050 kcal
+    const reviews = new InMemoryReviewStore();
+    for (const [day, budgetKcal] of [
+      ['2026-11-17', 2000],
+      ['2026-11-24', 2050],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: budgetKcal,
+        budgetKcal,
+        proteinFloorG: 164,
+      });
+    }
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // When the user asks to see the review
+    await userEvent.press(await screen.findByRole('button', { name: 'See your review' }));
+
+    // Then Progress opens
+    expect(screen).toHavePathname('/progress');
+  });
+});
+
 describe('Today after Setup', () => {
   it('says nothing about setup once there are details and a weigh-in', async () => {
     // Given a profile and a weigh-in yesterday

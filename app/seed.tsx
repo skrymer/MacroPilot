@@ -1,18 +1,34 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { daysBefore } from '@/domain/day';
+import { useClock } from '@/lifecycle/ClockContext';
+import { dayAt } from '@/lifecycle/dayAt';
 import { useFoodStore } from '@/storage/FoodStoreContext';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
+
+/** The details a seeded Setup is completed with: a man of 181 cm, born 14 March 1984. */
+const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
 
 /**
- * Test data for a flow or a walk-through, by a link in a development build:
- * `macropilot://seed?foods=12` keeps that many sample foods through the app's own store, named in
- * order (*Sample 01*, *Sample 02*, …), then shows Today. A release build sends the link to Today
- * (the root layout), so nothing here ships.
+ * Test data for a flow or a walk-through, by a link in a development build, kept through the app's own
+ * stores, then shows Today. A release build sends the link to Today (the root layout), so nothing here
+ * ships.
+ *
+ * - `foods=12`: that many sample foods, named in order (*Sample 01*, *Sample 02*, …).
+ * - `setupWeekAgo=82`: Setup completed seven days ago with a weigh-in of that many kg, so that day has
+ *   the first review; with `weighToday=90`, a weigh-in today as well.
  */
 export default function Seed() {
   const router = useRouter();
   const store = useFoodStore();
-  const { foods } = useLocalSearchParams<{ foods?: string }>();
+  const reviewing = useReviewingStore();
+  const clock = useClock();
+  const { foods, setupWeekAgo, weighToday } = useLocalSearchParams<{
+    foods?: string;
+    setupWeekAgo?: string;
+    weighToday?: string;
+  }>();
   useEffect(() => {
     void (async () => {
       for (let n = 1; n <= Number(foods); n++) {
@@ -21,8 +37,17 @@ export default function Seed() {
           macros: { protein: 10, carbohydrate: 20, fat: 5 },
         });
       }
+      if (setupWeekAgo !== undefined) {
+        const today = dayAt(clock, clock.now());
+        const weekAgo = daysBefore(today, 7);
+        await reviewing.saveProfile(DETAILS, weekAgo);
+        await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) });
+        if (weighToday !== undefined) {
+          await reviewing.saveWeighIn({ day: today, kg: Number(weighToday) });
+        }
+      }
       router.dismissTo('/');
     })();
-  }, [store, foods, router]);
+  }, [store, reviewing, clock, foods, setupWeekAgo, weighToday, router]);
   return null;
 }

@@ -6,6 +6,7 @@ import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
+import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing, type Standing } from '@/components/DayRing';
 import { DeletableRow } from '@/components/DeletableRow';
 import { EmptyLine } from '@/components/EmptyLine';
@@ -25,7 +26,7 @@ import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
 import { isReduced } from '@/domain/goal';
-import { reviewFor, type Review } from '@/domain/review';
+import { reviewFor, targetsChanged, type Review } from '@/domain/review';
 import { givesNoBudget, missingForSetup } from '@/domain/setup';
 import { shownName } from '@/domain/shownName';
 import { againstBudget, againstFloor, dayVerdict, type Verdict } from '@/domain/verdict';
@@ -33,6 +34,8 @@ import { weighInOn, type WeighIn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
+import { useClosedCards } from '@/storage/useClosedCards';
 import { useGoal } from '@/storage/useGoal';
 import { useReading } from '@/storage/useReading';
 import { useProfile } from '@/storage/useProfile';
@@ -250,7 +253,22 @@ export default function Today() {
   const { reviews, readAgain: readReviewsAgain } = useReviews();
   // The review this day is held to: the latest dated on or before it.
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
+  // What the review this day stands on changed, told above the day card.
+  const { closed: closedCards, close: closeCard } = useClosedCards();
+  // Not before the closings are read, or a closed card shows for a moment.
+  const changed =
+    Array.isArray(reviews) && Array.isArray(closedCards)
+      ? targetsChanged(reviews, day, closedCards)
+      : undefined;
   const { goal } = useGoal();
+  const reviewing = useReviewingStore();
+  // Catch-up: Today reading its day runs the review due on it, if one is, once its reviews are read
+  // and there is one to catch up from. One that fails has changed nothing, and is tried again when the
+  // app is next used; Today says what it could not read itself.
+  const reviewed = Array.isArray(reviews) && reviews.length > 0;
+  useEffect(() => {
+    if (reviewed) reviewing.catchUp(day).catch(() => {});
+  }, [reviewing, day, reviewed]);
   // A running Goal whose whole deficit would take today's budget under the floor: it is reduced.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
@@ -350,6 +368,13 @@ export default function Today() {
               noBudget={Array.isArray(reviews) && givesNoBudget(profile[0], weighIns, day, reviews)}
               onProfile={() => router.navigate('/profile')}
               onWeighIn={() => router.navigate('/log-weight')}
+            />
+          ) : null}
+          {changed ? (
+            <ChangedCard
+              changed={changed}
+              onSee={() => router.navigate('/progress')}
+              onClose={() => void closeCard(changed.day)}
             />
           ) : null}
           {/* It speaks of the budget below, so it stands only where the ring does. */}

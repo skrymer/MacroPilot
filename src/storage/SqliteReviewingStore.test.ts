@@ -197,20 +197,33 @@ describe('SqliteReviewingStore', () => {
     ]);
   });
 
-  it('keeps no review run by hand when its second statement fails, rejecting with its fault', async () => {
-    // Given the 28th's review, the clock set back to the 25th, and reviews that refuse a delete
+  it('catches up with a review dated today once the latest is a week old', async () => {
+    // Given Setup complete on the 28th, with that day's review
     const db = await setUp();
-    const before = await new SqliteReviewStore(db).list();
-    await db.execAsync(
-      "CREATE TRIGGER refuse BEFORE DELETE ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
-    );
+
+    // When the app is used on 5 December
+    await new SqliteReviewingStore(db).catchUp('2026-12-05');
+
+    // Then a review dated that day is kept after the 28th's
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-12-05',
+    ]);
+  });
+
+  it('removes no review dated after the day a review is run for', async () => {
+    // Given the 28th's review, a weigh-in on the 21st, and the clock set back to the 25th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-21', kg: 83 });
 
     // When a review is run by hand on the 25th
-    const running = new SqliteReviewingStore(db).runReviewByHand('2026-11-25');
+    await new SqliteReviewingStore(db).runReviewByHand('2026-11-25');
 
-    // Then it fails with that fault, and the reviews are as they were
-    await expect(running).rejects.toThrow('refused');
-    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+    // Then the 25th's is kept beside the 28th's, which stands
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-25',
+      '2026-11-28',
+    ]);
   });
 
   it('keeps no review run by hand when its first statement fails, rejecting with its fault', async () => {

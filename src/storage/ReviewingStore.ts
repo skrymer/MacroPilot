@@ -21,4 +21,9 @@ export interface ReviewingStore {
   saveProfile(profile: Profile, today: string): Promise<void>;
   /** Runs a review dated `today`, as `2026-11-28`, unless one is: the user asked for it. */
   runReviewByHand(today: string): Promise<void>;
+  /**
+   * Runs a review dated `today` when the app is used and the review today is held to is a week old
+   * (Catch-up). Missed weeks get none of their own.
+   */
+  catchUp(today: string): Promise<void>;
 }

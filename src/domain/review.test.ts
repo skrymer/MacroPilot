@@ -1,4 +1,4 @@
-import { maintenanceOn, newReview, reviewDue, reviewFor } from './review';
+import { maintenanceOn, newReview, reviewDue, reviewFor, targetsChanged } from './review';
 
 describe('reviewDue', () => {
   it('runs nothing before Setup, and the first review once both are there', () => {
@@ -39,9 +39,9 @@ describe('reviewDue', () => {
   });
 
   it('runs one dated today by hand, and none by hand on a day that has one', () => {
-    // Given a review on the 21st, and one on the 28th
+    // Given a review on the 21st, and a weigh-in that day
     const reviews = [{ ...REVIEW, day: '2026-11-21' }];
-    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+    const weighIns = [{ day: '2026-11-21', kg: 82 }];
 
     // When a review is run by hand on the 25th, and on the 21st itself
     const byHand = (today: string) =>
@@ -72,6 +72,87 @@ describe('reviewDue', () => {
 
     // Then none runs
     expect(due).toBeUndefined();
+  });
+
+  it('catches up with one dated today once the latest review is 7 days old', () => {
+    // Given a review on the 21st
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+
+    // When the catch-up asks on the 28th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-21', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+      catchUp: true,
+    });
+
+    // Then a review dated the 28th runs
+    expect(due?.day).toBe('2026-11-28');
+  });
+
+  it('runs none on a day with no weigh-in on or before it', () => {
+    // Given a profile, no review, and a weigh-in only on the 30th (the clock since set back)
+    const weighIns = [{ day: '2026-11-30', kg: 82 }];
+
+    // When it is asked on the 28th whether a review is due
+    const due = reviewDue({ profile: PROFILE, weighIns, reviews: [], today: '2026-11-28' });
+
+    // Then none is, rather than one set from no weight
+    expect(due).toBeUndefined();
+  });
+
+  it('runs none for a review a week old unless the catch-up asks', () => {
+    // Given a review on the 21st
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+
+    // When it is asked on the 28th whether a review is due, for no reason
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-21', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+    });
+
+    // Then none runs
+    expect(due).toBeUndefined();
+  });
+
+  it('catches up with none while the latest review is 6 days old', () => {
+    // Given a review on the 22nd
+    const reviews = [{ ...REVIEW, day: '2026-11-22' }];
+
+    // When the catch-up asks on the 28th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-22', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+      catchUp: true,
+    });
+
+    // Then none runs
+    expect(due).toBeUndefined();
+  });
+
+  it('judges the catch-up from the latest review on or before today, leaving one dated after it alone', () => {
+    // Given a review on the 14th, and one dated the 30th (the clock since set back)
+    const reviews = [
+      { ...REVIEW, day: '2026-11-14' },
+      { ...REVIEW, day: '2026-11-30' },
+    ];
+
+    // When the catch-up asks on the 28th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-14', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+      catchUp: true,
+    });
+
+    // Then the 14th's, two weeks old, makes one due today
+    expect(due?.day).toBe('2026-11-28');
   });
 
   it('runs none from details whose seeded maintenance is not above 0', () => {
@@ -202,6 +283,20 @@ describe('newReview', () => {
     expect(review.proteinFloorG).toBeCloseTo(163.6, 10);
   });
 
+  it('reads no weigh-in dated after its own day', () => {
+    // Given weigh-ins of 80 kg on the 25th and 90 kg on the 28th
+    const weighIns = [
+      { day: '2026-11-25', kg: 80 },
+      { day: '2026-11-28', kg: 90 },
+    ];
+
+    // When the review for the 25th is run
+    const review = newReview(PROFILE, weighIns, '2026-11-25');
+
+    // Then its trend is the 25th's alone
+    expect(review.trendKg).toBe(80);
+  });
+
   it('keeps that its maintenance is the Formula seed', () => {
     // Given a profile and a weigh-in
     const weighIns = [{ day: '2026-11-28', kg: 82 }];
@@ -274,5 +369,89 @@ describe('newReview', () => {
     // Then the budget is maintenance, under the floor but never under maintenance
     expect(review.maintenanceKcal).toBeCloseTo(945.35, 10);
     expect(review.budgetKcal).toBe(review.maintenanceKcal);
+  });
+});
+
+describe('targetsChanged', () => {
+  it('gives the budget’s move, rounded to the whole, when the review today stands on moved it', () => {
+    // Given a review of the 21st at 2000.4 kcal, then the 28th's at 2050.6 kcal, both floors 164 g
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2000.4 },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2050.6 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then the budget moved from 2000 to 2051 kcal, and the floor not at all
+    expect(changed).toEqual({ day: '2026-11-28', budgetKcal: { from: 2000, to: 2051 } });
+  });
+
+  it('gives the floor’s move alone when the budget held', () => {
+    // Given floors of 164 g and then 160.4 g, the budget 2400 kcal both times
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21' },
+      { ...REVIEW, day: '2026-11-28', proteinFloorG: 160.4 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then the floor moved from 164 to 160 g, and the budget is not said
+    expect(changed).toEqual({ day: '2026-11-28', proteinFloorG: { from: 164, to: 160 } });
+  });
+
+  it('gives nothing when neither figure moved once rounded', () => {
+    // Given budgets of 2400 and 2400.4 kcal, and floors of 164 and 163.8 g
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21' },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2400.4, proteinFloorG: 163.8 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then there is nothing to tell
+    expect(changed).toBeUndefined();
+  });
+
+  it('reads the two reviews standing on today, leaving one dated after it alone', () => {
+    // Given reviews of the 21st at 2000 kcal, the 28th at 2050 kcal, and the 30th (clock set back)
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2000 },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2050 },
+      { ...REVIEW, day: '2026-11-30', budgetKcal: 2100 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then it is the 28th's move from the 21st's
+    expect(changed).toEqual({ day: '2026-11-28', budgetKcal: { from: 2000, to: 2050 } });
+  });
+
+  it('gives nothing for a review whose card was closed', () => {
+    // Given the 28th's review moved the budget, and its card closed
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2000 },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2050 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28', ['2026-11-28']);
+
+    // Then there is nothing to tell
+    expect(changed).toBeUndefined();
+  });
+
+  it('gives nothing after the first review, which has none before it', () => {
+    // Given the first review alone
+    const reviews = [{ ...REVIEW, day: '2026-11-28' }];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28');
+
+    // Then there is nothing to tell
+    expect(changed).toBeUndefined();
   });
 });
