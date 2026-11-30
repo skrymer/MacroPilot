@@ -388,19 +388,24 @@ const AppearanceSwitch = () => {
 
 const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
 
-/** Six weekly reviews, for the ledger's specimen: a budget that rises, then eases. */
+/**
+ * Six weekly reviews, for the ledger's specimen: the seed, two held for a short history, then learnt,
+ * one held for a thin log; a budget that rises, then eases.
+ */
 const REVIEWS = (
   [
-    ['2026-10-24', 2458.75],
-    ['2026-10-31', 2478.75],
-    ['2026-11-07', 2528.75],
-    ['2026-11-14', 2510.25],
-    ['2026-11-21', 2478.75],
-    ['2026-11-28', 2478.75],
+    ['2026-10-24', 2458.75, 'seed'],
+    ['2026-10-31', 2458.75, 'short history'],
+    ['2026-11-07', 2458.75, 'short history'],
+    ['2026-11-14', 2510.25, 'adaptive'],
+    ['2026-11-21', 2510.25, 'thin log'],
+    ['2026-11-28', 2478.75, 'adaptive'],
   ] as const
-).map(([day, budgetKcal]): Review => ({
+).map(([day, budgetKcal, basis]): Review => ({
   day,
-  basis: 'seed',
+  ...(basis === 'seed' || basis === 'adaptive'
+    ? { basis }
+    : { basis: 'held' as const, heldReason: basis }),
   trendKg: 82,
   maintenanceKcal: budgetKcal,
   budgetKcal,
