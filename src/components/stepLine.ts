@@ -1,3 +1,5 @@
+import { budgetSpan } from '@/domain/ledger';
+
 /**
  * A step line of budgets, oldest first, in a box of `width` by `height` dp: the points of its polyline
  * and where the newest budget stands. Each budget holds until the next review sets another; the
@@ -7,8 +9,7 @@ export function stepLine(
   budgets: readonly number[],
   { width, height, inset }: { width: number; height: number; inset: number },
 ): { points: string; newest: { x: number; y: number } } {
-  const highest = Math.max(...budgets);
-  const lowest = Math.min(...budgets);
+  const { highestKcal: highest, lowestKcal: lowest } = budgetSpan(budgets);
   const x = (i: number) =>
     budgets.length === 1 ? width / 2 : inset + (i / (budgets.length - 1)) * (width - 2 * inset);
   // A flat line stands in the middle rather than on an edge.
