@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { daysBefore } from '@/domain/day';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
 import { useFoodStore } from '@/storage/FoodStoreContext';
@@ -38,9 +39,7 @@ export default function Seed() {
       }
       if (setupWeekAgo !== undefined) {
         const today = dayAt(clock, clock.now());
-        const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86_400_000)
-          .toISOString()
-          .slice(0, 10);
+        const weekAgo = daysBefore(today, 7);
         await reviewing.saveProfile(DETAILS, weekAgo);
         await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) });
         if (weighToday !== undefined) {

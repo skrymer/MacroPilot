@@ -254,8 +254,12 @@ export default function Today() {
   // The review this day is held to: the latest dated on or before it.
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   // What the review this day stands on changed, told above the day card.
-  const changed = Array.isArray(reviews) ? targetsChanged(reviews, day) : undefined;
   const { closed: closedCards, close: closeCard } = useClosedCards();
+  // Not before the closings are read, or a closed card shows for a moment.
+  const changed =
+    Array.isArray(reviews) && Array.isArray(closedCards)
+      ? targetsChanged(reviews, day, closedCards)
+      : undefined;
   const { goal } = useGoal();
   const reviewing = useReviewingStore();
   // Catch-up: Today reading its day runs the review due on it, if one is, once its reviews are read
@@ -366,7 +370,7 @@ export default function Today() {
               onWeighIn={() => router.navigate('/log-weight')}
             />
           ) : null}
-          {changed && Array.isArray(closedCards) && !closedCards.includes(changed.day) ? (
+          {changed ? (
             <ChangedCard
               changed={changed}
               onSee={() => router.navigate('/progress')}
