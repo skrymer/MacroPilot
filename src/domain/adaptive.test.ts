@@ -1,0 +1,147 @@
+import { reviewMaintenance } from './adaptive';
+
+const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+
+/** The day the review is for; its Adaptive Window is the 15th to the 28th. */
+const DAY = '2026-11-29';
+
+/** A review before `DAY`, at a maintenance of 2400 kcal. */
+const BEFORE = {
+  day: '2026-11-22',
+  basis: 'seed' as const,
+  trendKg: 100,
+  maintenanceKcal: 2400,
+  budgetKcal: 2400,
+  proteinFloorG: 200,
+};
+
+/** An entry of so many kcal on each of these days of November. */
+const eaten = (kcal: number, ...days: number[]) =>
+  days.map((day) => ({ day: `2026-11-${String(day).padStart(2, '0')}`, calories: kcal }));
+
+describe('reviewMaintenance', () => {
+  it('learns maintenance from the window’s logged days and the trend’s move across it', () => {
+    // Given 100 kg on the 15th and 99 kg on the 29th, and 2000 kcal on ten days of the window
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then it is 2000 kcal plus a kilo lost at 7700 kcal over 14 days: 2550 kcal, adaptive
+    expect(maintenance.basis).toBe('adaptive');
+    expect(maintenance.kcal).toBeCloseTo(2550, 2);
+  });
+
+  it('holds the review before for a thin log: nine logged days', () => {
+    // Given the same weigh-ins, and 2000 kcal on nine days of the window
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the 22nd's 2400 kcal is held, for a thin log
+    expect(maintenance).toEqual({ kcal: 2400, basis: 'held', heldReason: 'thin log' });
+  });
+
+  it('holds the review before when the sum comes out under the basal rate: log and scale disagree', () => {
+    // Given the same weigh-ins, and 500 kcal on ten days: 500 + 550 = 1050 kcal, under his ~1940
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(500, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the 22nd's 2400 kcal is held, the log and the scale disagreeing
+    expect(maintenance).toEqual({
+      kcal: 2400,
+      basis: 'held',
+      heldReason: 'log and scale disagree',
+    });
+  });
+
+  it('holds the review before with no weigh-in on or before the window’s first day: short history', () => {
+    // Given weigh-ins only from the 20th, and 2000 kcal on ten days of the window
+    const weighIns = [
+      { day: '2026-11-20', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the 22nd's 2400 kcal is held, for a short history
+    expect(maintenance).toEqual({ kcal: 2400, basis: 'held', heldReason: 'short history' });
+  });
+
+  it('holds the review before with no weigh-in inside the window: no weigh-in', () => {
+    // Given a weigh-in on the 10th alone, before the window, and 2000 kcal on ten days of it
+    const weighIns = [{ day: '2026-11-10', kg: 100 }];
+    const entries = eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the 22nd's 2400 kcal is held, for no weigh-in
+    expect(maintenance).toEqual({ kcal: 2400, basis: 'held', heldReason: 'no weigh-in' });
+  });
+
+  it('seeds by formula when the window cannot teach and there is no earlier review', () => {
+    // Given a man of 42 weighed at 82 kg on the 29th alone, and no review before
+    const weighIns = [{ day: '2026-11-29', kg: 82 }];
+
+    // When the first review, of the 29th, sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries: [],
+      reviews: [],
+      day: DAY,
+    });
+
+    // Then it is the Formula seed: (820 + 1131.25 − 210 + 5) × 1.4
+    expect(maintenance.basis).toBe('seed');
+    expect(maintenance.kcal).toBeCloseTo(2444.75, 10);
+  });
+});
