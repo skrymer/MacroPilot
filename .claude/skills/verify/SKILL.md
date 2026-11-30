@@ -16,7 +16,7 @@ Runtime evidence that a change works. Tests already ran. Who verifies what is [`
 
 ## Part 0: the flows
 
-Run the whole suite before anything else ([`0011`](../../../docs/adr/0011-happy-paths-and-what-jest-cannot-drive-are-maestro-flows.md)), unpiped, and save its report as evidence:
+Run the whole suite before anything else ([`0011`](../../../docs/adr/0011-happy-paths-and-what-jest-cannot-drive-are-maestro-flows.md)), unpiped, and save its report as evidence. Start it with `run_in_background` and read `flows.xml` when it ends: 16 flows took 12 minutes on #202, past a foreground command's 10.
 
 ```bash
 # emulator.sh wakes the screen and sets Metro's reverse. Asleep, the first flow fails at its link;
