@@ -8,6 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
+import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
 import { Link } from '@/components/Link';
@@ -607,6 +608,15 @@ export default function Design() {
         note="No toasts. What worked on another page is said in a card with a tick, and stays. A failure is said in red with its sign, where it happened."
       >
         <Logged />
+        <ChangedCard
+          changed={{
+            day: '2026-11-28',
+            budgetKcal: { from: 2000, to: 2050 },
+            proteinFloorG: { from: 164, to: 160 },
+          }}
+          onSee={() => {}}
+          onClose={() => {}}
+        />
         <Card>
           <Failed words="Could not save entry. What you typed is still here." />
           <Action solid label="Log entry" />
