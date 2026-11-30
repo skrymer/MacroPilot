@@ -5,6 +5,7 @@ import { FlatList, View } from 'react-native';
 import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { heldLine } from '@/components/heldWords';
 import { CardSlice } from '@/components/CardSlice';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing, type Standing } from '@/components/DayRing';
@@ -146,6 +147,11 @@ function RingCard({
         >
           {protein.shown}
         </Text>
+        {review.heldReason ? (
+          <Text className="mt-grid-1 text-center font-language text-label text-ink-mid">
+            {heldLine(review.heldReason)}
+          </Text>
+        ) : null}
       </View>
       <View className="mt-grid-2">{children}</View>
     </View>

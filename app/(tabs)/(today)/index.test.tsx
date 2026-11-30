@@ -527,6 +527,40 @@ describe('Today’s catch-up', () => {
   });
 });
 
+describe('Today’s held line', () => {
+  it('says the budget is held, and what would let it learn again', async () => {
+    // Given the 24th's review held the 17th's 2000 kcal for a thin log
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-17',
+      basis: 'seed',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+    await reviews.save({
+      day: '2026-11-24',
+      basis: 'held',
+      heldReason: 'thin log',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the line under the verdict says so, with the thin log's remedy
+    expect(
+      await screen.findByText(
+        'Your calorie budget is being held steady. Log more of the food you eat and MacroPilot can adapt it again.',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
 describe('Today’s changed card', () => {
   it('tells what the review changed: the budget, from what to what', async () => {
     // Given reviews of the 17th at 2000 kcal and the 24th at 2050 kcal, the floor 164 g in both

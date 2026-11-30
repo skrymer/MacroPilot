@@ -195,6 +195,21 @@ describe('Progress’s ledger', () => {
     expect(screen.getByText('82.0 kg trend · 2529 kcal maint · 164 g protein')).toBeOnTheScreen();
   });
 
+  it('names a held review’s basis with its reason, and an adaptive one’s alone', async () => {
+    // Given an adaptive review of the 21st, then the 28th's held for a thin log
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-21', basis: 'adaptive' },
+      { ...REVIEW, basis: 'held', heldReason: 'thin log' },
+    );
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the newest's pill says why it was held, and the 21st's line that it learnt
+    expect(await screen.findByText('Held · thin log')).toBeOnTheScreen();
+    expect(screen.getByText('Adaptive')).toBeOnTheScreen();
+  });
+
   it('gives the newest budget’s change from the review before, read out in words', async () => {
     // Given a review of the 21st at 2479 kcal, then the 28th's at 2529 kcal
     const stores = await afterSetup({ ...REVIEW, day: '2026-11-21', budgetKcal: 2478.75 }, REVIEW);

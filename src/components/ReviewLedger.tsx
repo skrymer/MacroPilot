@@ -15,13 +15,21 @@ import { OpeningRow } from './OpeningRow';
 import { ShowAll } from './ShowAll';
 import { Text } from './Text';
 
-const BASIS_WORDS: Record<Review['basis'], string> = { seed: 'Seed' };
+const BASIS_WORDS: Record<Review['basis'], string> = {
+  adaptive: 'Adaptive',
+  held: 'Held',
+  seed: 'Seed',
+};
+
+/** Where a review's maintenance came from, and why where it was held: *Held · thin log*. */
+const basisWords = ({ basis, heldReason }: Review) =>
+  heldReason ? `${BASIS_WORDS[basis]} · ${heldReason}` : BASIS_WORDS[basis];
 
 /** Where a review's maintenance came from, as a quiet outlined pill: it is not a standing. */
-function BasisPill({ basis }: { basis: Review['basis'] }) {
+function BasisPill({ review }: { review: Review }) {
   return (
     <View className="rounded-full border border-edge px-2">
-      <Text className="font-language text-label text-ink-mid">{BASIS_WORDS[basis]}</Text>
+      <Text className="font-language text-label text-ink-mid">{basisWords(review)}</Text>
     </View>
   );
 }
@@ -48,7 +56,7 @@ function FullRow({ row: { review, changeKcal } }: { row: Row }) {
     <View className="gap-1 px-grid-2 py-3">
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <Text className="font-language-bold text-label text-ink-mid">{dateWords(review.day)}</Text>
-        <BasisPill basis={review.basis} />
+        <BasisPill review={review} />
       </View>
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">
         <View className="flex-row items-baseline gap-grid-1">
@@ -80,7 +88,7 @@ function LineRow({ row: { review, changeKcal } }: { row: Row }) {
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <View className="flex-row items-center gap-grid-1">
           <Text className="font-language text-body text-ink">{monthDayWords(review.day)}</Text>
-          <Text className="font-language text-label text-ink-mid">{BASIS_WORDS[review.basis]}</Text>
+          <Text className="font-language text-label text-ink-mid">{basisWords(review)}</Text>
         </View>
         <View className="flex-row items-center gap-grid-1">
           <Change change={changeKcal} />
