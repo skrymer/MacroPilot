@@ -1,3 +1,17 @@
+import type { Review } from './review';
+
+/** The reviews, given oldest first, newest first, each with its budget's change from the one before. */
+export function newestFirst(
+  reviews: readonly Review[],
+): { review: Review; changeKcal: number | undefined }[] {
+  return reviews
+    .map((review, i) => ({
+      review,
+      changeKcal: budgetChange(review.budgetKcal, reviews[i - 1]?.budgetKcal),
+    }))
+    .reverse();
+}
+
 /** The lowest and highest of the budgets, in kcal. */
 export function budgetSpan(budgetsKcal: readonly number[]): {
   lowestKcal: number;
