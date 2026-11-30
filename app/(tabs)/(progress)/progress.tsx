@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { BudgetChart } from '@/components/BudgetChart';
+import { Button } from '@/components/Button';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { dateWords, dayWords } from '@/components/DateField';
+import { Failure } from '@/components/Failure';
 import { grams, kcal, kg } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
 import { Notice } from '@/components/Notice';
@@ -14,6 +16,9 @@ import { Text } from '@/components/Text';
 import { budgetChange } from '@/domain/ledger';
 import type { Review } from '@/domain/review';
 import { missingForSetup } from '@/domain/setup';
+import { useClock } from '@/lifecycle/ClockContext';
+import { dayAt } from '@/lifecycle/dayAt';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
@@ -122,6 +127,27 @@ function Ledger({ reviews }: { reviews: readonly Review[] }) {
   );
 }
 
+/** Runs a review dated today, the day read at the press; a failure is said under the button. */
+function RunReview() {
+  const reviewing = useReviewingStore();
+  const clock = useClock();
+  const [failed, setFailed] = useState(false);
+  const run = async () => {
+    setFailed(false);
+    try {
+      await reviewing.runReviewByHand(dayAt(clock, clock.now()));
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <View className="gap-grid-1">
+      <Button label="Run review now" onPress={() => void run()} secondary />
+      {failed ? <Failure words="Could not run the review" /> : null}
+    </View>
+  );
+}
+
 export default function Progress() {
   const router = useRouter();
   const { profile } = useProfile();
@@ -136,7 +162,10 @@ export default function Progress() {
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
       {reviews.length > 0 ? (
-        <Ledger reviews={reviews} />
+        <>
+          <Ledger reviews={reviews} />
+          <RunReview />
+        </>
       ) : missing.includes('details') ? (
         <Notice
           title="No weekly reviews yet"

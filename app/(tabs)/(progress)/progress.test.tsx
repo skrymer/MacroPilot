@@ -254,3 +254,31 @@ describe('Progress’s ledger', () => {
     expect(within(chart).getByText('28 Nov')).toBeOnTheScreen();
   });
 });
+
+describe('Progress’s Run review now', () => {
+  it('runs a review dated today, which stands newest in the ledger', async () => {
+    // Given Setup complete, with a review of the 21st, on the 28th
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    await openProgress(stores);
+
+    // When the user runs a review
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+
+    // Then the 28th's stands in full, the 21st's on a line under it
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /21 Nov/ })).toBeOnTheScreen();
+  });
+
+  it('says where it is pressed when the review cannot be kept', async () => {
+    // Given a review of the 21st, and reviews that cannot be written
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    stores.reviews.unwritable = true;
+    await openProgress(stores);
+
+    // When the user runs a review
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+
+    // Then it says the review could not be run
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not run the review');
+  });
+});

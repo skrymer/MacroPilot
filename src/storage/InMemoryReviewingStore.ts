@@ -44,6 +44,11 @@ export class InMemoryReviewingStore implements ReviewingStore {
     await this.keep(due, () => this.stores.profile.save(profile));
   }
 
+  async runReviewByHand(today: string): Promise<void> {
+    const due = await this.due(today, { byHand: true });
+    if (due) await this.stores.reviews.save(due);
+  }
+
   /**
    * Makes `save`, then keeps `due`. When the review's store would refuse it, fails first, having
    * written nothing.
