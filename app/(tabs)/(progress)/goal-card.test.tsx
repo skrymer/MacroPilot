@@ -90,4 +90,73 @@ describe('Progress’s Goal card', () => {
     ];
     expect(shownInOrder().filter((text) => expected.includes(text))).toEqual(expected);
   });
+
+  it('shows the pace by the heading, and the observed finish at the Observed Rate', async () => {
+    // Given a weigh-in every day from 31 October, 0.5 kg a week lighter: 8.6 kg to go at an Observed
+    // Rate of 0.5 kg a week, On pace, 121 days at either rate
+    const days = Array.from({ length: 29 }, (_, i) => ({
+      day: new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10),
+      kg: 90 - (0.5 / 7) * i,
+    }));
+    await openProgress(await aDay(days));
+
+    // When Progress has read the Goal
+    await screen.findByText('Tracked on your smoothed trend weight');
+
+    // Then the pace stands by the heading, and the observed finish has its date and rate
+    const expected = [
+      'Goal',
+      'On pace',
+      'Planned finish',
+      '29 Mar 2027',
+      `0.5${NBSP}kg a week`,
+      'Observed finish',
+      '29 Mar 2027',
+      `0.5${NBSP}kg a week`,
+    ];
+    expect(shownInOrder().filter((text) => expected.includes(text))).toEqual(expected);
+    expect(screen.queryByText('Pace available after 2 weeks of readings')).not.toBeOnTheScreen();
+  });
+
+  it('says a Stalled trend has no observed finish, in words and never a dash', async () => {
+    // Given 84.5 kg every day from 31 October: an Observed Rate of 0 kg a week, Stalled
+    const days = Array.from({ length: 29 }, (_, i) => ({
+      day: new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10),
+      kg: 84.5,
+    }));
+    await openProgress(await aDay(days));
+
+    // When Progress has read the Goal
+    await screen.findByText('Tracked on your smoothed trend weight');
+
+    // Then the observed finish says there is none at this pace, over its rate
+    const expected = ['Stalled', 'Observed finish', 'None at this pace', `0${NBSP}kg a week`];
+    expect(shownInOrder().filter((text) => expected.includes(text))).toEqual(expected);
+  });
+
+  it('has a bar a screen reader hears as the percent of the way', async () => {
+    // Given a trend of 84.5 kg: 55% of the way
+    await openProgress(await aDay([{ day: '2026-11-28', kg: 84.5 }]));
+
+    // When Progress has read the Goal
+    const bar = await screen.findByRole('progressbar', { name: 'Goal completion' });
+
+    // Then it is heard at 55 of 100
+    expect(bar).toHaveAccessibilityValue({ min: 0, max: 100, now: 55 });
+  });
+
+  it('is not there without a Goal', async () => {
+    // Given today's review and weigh-in, and no Goal
+    const stores = {
+      ...(await aDay([{ day: '2026-11-28', kg: 84.5 }])),
+      goals: new InMemoryGoalStore(),
+    };
+
+    // When Progress opens
+    await openProgress(stores);
+
+    // Then the reviews stand first, with no Goal card above them
+    expect(await screen.findByText('Weekly reviews')).toBeOnTheScreen();
+    expect(screen.queryByText('Tracked on your smoothed trend weight')).not.toBeOnTheScreen();
+  });
 });
