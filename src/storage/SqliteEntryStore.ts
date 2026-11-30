@@ -55,6 +55,10 @@ export class SqliteEntryStore implements EntryStore {
     await db.runAsync('DELETE FROM entries WHERE id = ?', [id]);
   }
 
+  async listCaloriesFrom(from: string): Promise<WindowEntry[]> {
+    return listCaloriesFrom(await withSchema(this.db), from);
+  }
+
   async listOn(day: string): Promise<LoggedEntry[]> {
     const db = await withSchema(this.db);
     const rows = await db.getAllAsync<Row>(ON_DAY, [day]);
