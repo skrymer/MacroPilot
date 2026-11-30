@@ -1,9 +1,7 @@
-import { cssInterop } from 'nativewind';
 import type { ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Appearance, Pressable, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 
 import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
@@ -11,13 +9,15 @@ import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
+import { GoalCard } from '@/components/GoalCard';
+import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
-import { Link } from '@/components/Link';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
+import type { GoalProgress } from '@/domain/progress';
 import type { Review } from '@/domain/review';
 
 /**
@@ -25,9 +25,6 @@ import type { Review } from '@/domain/review';
  * two disagree, this page is wrong. Read it in both appearances: the switch changes the whole app's,
  * until it is next launched.
  */
-
-// A token reaches a circle's stroke through its class, as it reaches a View's background.
-cssInterop(Circle, { className: { target: false, nativeStyleToProp: { stroke: true } } });
 
 const Section = ({ title, note, children }: Specimen) => (
   <View className="mt-10">
@@ -196,44 +193,6 @@ const Logged = () => {
     </View>
   );
 };
-
-type Arc = { radius: number; width: number; filled: number; stroke: string };
-
-/** Wide enough that the words under the figure clear the inner arc at double text, at 320dp. */
-const SIZE = 240;
-
-const ArcTrack = ({ radius, width, filled, stroke }: Arc) => {
-  const around = 2 * Math.PI * radius;
-  // Rounded ends that would meet across a small gap read as a fault in the drawing.
-  const nearlyClosed = around * (1 - filled) < 2 * width;
-  const shape = { cx: SIZE / 2, cy: SIZE / 2, r: radius, strokeWidth: width, fill: 'none' };
-  return (
-    <>
-      <Circle {...shape} className="stroke-line" />
-      {filled > 0 ? (
-        <Circle
-          {...shape}
-          className={stroke}
-          strokeLinecap={nearlyClosed ? 'butt' : 'round'}
-          strokeDasharray={filled < 1 ? `${around * filled} ${around}` : undefined}
-          rotation={-90}
-          origin={`${SIZE / 2}, ${SIZE / 2}`}
-        />
-      ) : null}
-    </>
-  );
-};
-
-const Ring = ({ arcs, label, children }: { arcs: Arc[]; label: string; children: ReactNode }) => (
-  <View accessible accessibilityLabel={label} className="items-center justify-center self-center">
-    <Svg width={SIZE} height={SIZE}>
-      {arcs.map((arc) => (
-        <ArcTrack key={arc.radius} {...arc} />
-      ))}
-    </Svg>
-    <View className="absolute items-center">{children}</View>
-  </View>
-);
 
 type Day = {
   state: string;
@@ -413,6 +372,16 @@ const REVIEWS = (
   proteinFloorG: 164,
 }));
 
+/** A Goal 55% of the way at 4.5 kg to go: on pace, before a pace, and Stalled. */
+const GOAL_WAITING: GoalProgress = { kgToGo: 4.5, percent: 55, plannedFinish: '2027-01-30' };
+const GOAL_ON_PACE: GoalProgress = {
+  ...GOAL_WAITING,
+  observedRate: 0.5,
+  pace: 'on pace',
+  observedFinish: '2027-01-30',
+};
+const GOAL_STALLED: GoalProgress = { ...GOAL_WAITING, observedRate: 0, pace: 'stalled' };
+
 const ASKING = [
   ['Grams, an estimate, a food', 'iOS\u2019s page sheet, or a full page on Android, with an X'],
   ['Deleting, or discarding a food', 'The system\u2019s own question'],
@@ -438,14 +407,6 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
-      {__DEV__ ? (
-        <Link
-          href="/prototype/today-goal"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Today goal prototype
-        </Link>
-      ) : null}
 
       <Section
         title="The day ring"
@@ -456,16 +417,26 @@ export default function Design() {
         ))}
       </Section>
 
-      <Section title="The goal ring" note="One arc, closing on a target weight.">
+      <Section
+        title="The goal"
+        note="On Today, the day card's last row: one small arc in within, the kg to go, the percent and the pace, opening Progress. On Progress, the Goal card above the reviews; a Stalled pace has no observed finish, said in words."
+      >
         <Card>
-          <Ring
-            label="Goal, 4.2 kilograms to go"
-            arcs={[{ radius: 110, width: 14, filled: 0.58, stroke: 'stroke-within' }]}
-          >
-            <Text className="font-weighed text-figure text-ink">4.2</Text>
-            <Text className="font-language text-label text-ink-mid">kg to go</Text>
-          </Ring>
+          <GoalRow progress={GOAL_ON_PACE} onPress={() => {}} />
         </Card>
+        <Card>
+          <GoalRow progress={GOAL_WAITING} onPress={() => {}} />
+        </Card>
+        {[GOAL_ON_PACE, GOAL_STALLED].map((progress) => (
+          <GoalCard
+            key={progress.pace}
+            progress={progress}
+            startKg={90}
+            nowKg={84.5}
+            targetKg={80}
+            rateKgPerWeek={0.5}
+          />
+        ))}
       </Section>
 
       <Section
