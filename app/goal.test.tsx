@@ -33,6 +33,7 @@ const setUp = async () => {
     maintenanceKcal: 2534.35,
     budgetKcal: 2534.35,
     proteinFloorG: 164.8,
+    basis: 'seed',
   });
   return { profile, weighIns, reviews, goals: new InMemoryGoalStore() };
 };
@@ -336,6 +337,7 @@ describe('The goal form', () => {
       maintenanceKcal: 1600,
       budgetKcal: 1600,
       proteinFloorG: 164.8,
+      basis: 'seed',
     });
     await openApp('/goal', stores);
     const user = userEvent.setup();

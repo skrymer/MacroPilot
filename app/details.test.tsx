@@ -252,6 +252,7 @@ describe('Your details', () => {
     const reviews = new InMemoryReviewStore();
     await reviews.save({
       day: '2026-11-26',
+      basis: 'seed',
       trendKg: 82,
       maintenanceKcal: 2500,
       budgetKcal: 2500,

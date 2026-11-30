@@ -11,6 +11,8 @@ import type { WeighIn } from './weighIn';
 export type Review = {
   /** As `2026-11-24`. */
   day: string;
+  /** Where its maintenance came from. */
+  basis: 'seed';
   trendKg: number;
   maintenanceKcal: number;
   budgetKcal: number;
@@ -98,6 +100,7 @@ export function newReview(
         );
   return {
     day,
+    basis: 'seed',
     trendKg,
     maintenanceKcal,
     budgetKcal,

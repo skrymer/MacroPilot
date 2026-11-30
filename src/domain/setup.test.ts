@@ -48,6 +48,7 @@ describe('givesNoBudget', () => {
         maintenanceKcal: 1800,
         budgetKcal: 1800,
         proteinFloorG: 40,
+        basis: 'seed' as const,
       },
     ];
 

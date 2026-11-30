@@ -15,6 +15,7 @@ const setUp = async () => {
   await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
   await new SqliteReviewStore(db).save({
     day: '2026-11-28',
+    basis: 'seed',
     trendKg: 82,
     maintenanceKcal: 2528.5,
     budgetKcal: 2528.5,

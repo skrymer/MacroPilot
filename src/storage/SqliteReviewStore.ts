@@ -6,6 +6,7 @@ import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
 type Row = {
   day: string;
+  basis: Review['basis'];
   trend_kg: number;
   maintenance_kcal: number;
   budget_kcal: number;
@@ -18,8 +19,15 @@ type Row = {
  */
 export async function writeReview(tx: SqlStatements, review: Review): Promise<void> {
   await tx.runAsync(
-    'INSERT OR REPLACE INTO reviews (day, trend_kg, maintenance_kcal, budget_kcal, protein_floor_g) VALUES (?, ?, ?, ?, ?)',
-    [review.day, review.trendKg, review.maintenanceKcal, review.budgetKcal, review.proteinFloorG],
+    'INSERT OR REPLACE INTO reviews (day, basis, trend_kg, maintenance_kcal, budget_kcal, protein_floor_g) VALUES (?, ?, ?, ?, ?, ?)',
+    [
+      review.day,
+      review.basis,
+      review.trendKg,
+      review.maintenanceKcal,
+      review.budgetKcal,
+      review.proteinFloorG,
+    ],
   );
   await tx.runAsync('DELETE FROM reviews WHERE day > ?', [review.day]);
 }
@@ -29,6 +37,7 @@ export async function listReviews(db: SqlStatements): Promise<Review[]> {
   const rows = await db.getAllAsync<Row>('SELECT * FROM reviews ORDER BY day', []);
   return rows.map((row) => ({
     day: row.day,
+    basis: row.basis,
     trendKg: row.trend_kg,
     maintenanceKcal: row.maintenance_kcal,
     budgetKcal: row.budget_kcal,

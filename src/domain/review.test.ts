@@ -89,7 +89,13 @@ describe('reviewDue', () => {
   });
 });
 
-const REVIEW = { trendKg: 82, maintenanceKcal: 2400, budgetKcal: 2400, proteinFloorG: 164 };
+const REVIEW = {
+  basis: 'seed' as const,
+  trendKg: 82,
+  maintenanceKcal: 2400,
+  budgetKcal: 2400,
+  proteinFloorG: 164,
+};
 
 describe('reviewFor', () => {
   it('holds a day to the latest review on or before it, and none before the first', () => {
@@ -158,6 +164,17 @@ describe('newReview', () => {
     expect(review.maintenanceKcal).toBeCloseTo(maintenance, 10);
     expect(review.budgetKcal).toBeCloseTo(maintenance, 10);
     expect(review.proteinFloorG).toBeCloseTo(163.6, 10);
+  });
+
+  it('keeps that its maintenance is the Formula seed', () => {
+    // Given a profile and a weigh-in
+    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+
+    // When the review is run
+    const review = newReview(PROFILE, weighIns, '2026-11-28');
+
+    // Then its basis is the seed
+    expect(review.basis).toBe('seed');
   });
 
   it('refuses to set targets with no weigh-in to set them from', () => {

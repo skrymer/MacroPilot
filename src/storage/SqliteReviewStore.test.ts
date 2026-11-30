@@ -2,6 +2,7 @@ import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteReviewStore } from './SqliteReviewStore';
 
 const REVIEW = {
+  basis: 'seed' as const,
   trendKg: 81.8,
   maintenanceKcal: 2441.95,
   budgetKcal: 2441.95,

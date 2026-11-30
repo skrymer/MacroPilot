@@ -185,6 +185,7 @@ describe('Today when details changed since a review give no budget', () => {
       maintenanceKcal: 1800,
       budgetKcal: 1800,
       proteinFloorG: 40,
+      basis: 'seed',
     });
 
     // When the user opens Today
@@ -221,6 +222,7 @@ describe('Today’s ring', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const entries = new InMemoryEntryStore([OATS]);
     await entries.add(weighedEntry(OATS, 400, '2026-11-24'));
@@ -245,6 +247,7 @@ describe('Today’s ring', () => {
       maintenanceKcal: 1175.7,
       budgetKcal: 1175.7,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const entries = new InMemoryEntryStore([OATS]);
     await entries.add(weighedEntry(OATS, 400, '2026-11-24'));
@@ -278,6 +281,7 @@ describe('Today’s ring', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     reviews.holdReads();
 
@@ -298,6 +302,7 @@ describe('Today’s ring', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const release = reviews.holdReads();
     await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
@@ -319,6 +324,7 @@ describe('Today’s ring', () => {
       maintenanceKcal: 1176,
       budgetKcal: 1176,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const entries = new InMemoryEntryStore([OATS]);
     await entries.add(weighedEntry(OATS, 400, '2026-11-24'));
@@ -339,6 +345,7 @@ describe('Today’s ring', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const entries = new InMemoryEntryStore([OATS]);
     await entries.add(weighedEntry(OATS, 400, '2026-11-24'));
@@ -363,6 +370,7 @@ describe('Today’s ring past the budget', () => {
       maintenanceKcal: 1000,
       budgetKcal: 1000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const entries = new InMemoryEntryStore([OATS]);
     await entries.add(weighedEntry(OATS, 400, '2026-11-24'));
@@ -386,6 +394,7 @@ describe('Today’s ring on an empty day', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
 
     // When the user opens Today
@@ -407,6 +416,7 @@ describe('Today’s ring on a day of estimates', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
     const entries = await withLunches('pub lunch', 'cake');
 
@@ -429,6 +439,7 @@ describe('Today before its first review', () => {
       maintenanceKcal: 2000,
       budgetKcal: 2000,
       proteinFloorG: 150,
+      basis: 'seed',
     });
 
     // When the user opens Today

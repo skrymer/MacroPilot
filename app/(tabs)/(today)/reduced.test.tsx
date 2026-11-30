@@ -33,6 +33,7 @@ const aDay = async (rate: number) => {
     maintenanceKcal: 1535,
     budgetKcal: Math.max(1535 - rate * 1100, 1000),
     proteinFloorG: 94,
+    basis: 'seed',
   });
   const goals = new InMemoryGoalStore();
   await goals.save({ setOn: '2026-11-20', startKg: 50, targetKg: 45, rateKgPerWeek: rate });
