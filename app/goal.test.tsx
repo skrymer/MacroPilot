@@ -235,6 +235,19 @@ describe('The goal form', () => {
     expect(screen.queryByLabelText('Target weight (kg)')).not.toBeOnTheScreen();
   });
 
+  it('says it could not load, with a way to try again, when the entries cannot be read', async () => {
+    // Given Setup complete, and entries that cannot be read
+    const entries = new InMemoryEntryStore();
+    entries.unreadable = true;
+
+    // When the goal form is opened
+    await openApp('/goal', { ...(await setUp()), entries });
+
+    // Then it says the goal could not be loaded, with Retry
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your goal');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+  });
+
   it('reads again on Retry, and shows the form once the goal can be read', async () => {
     // Given the form opened over a goal store that could not be read, and since can be
     const stores = await setUp();

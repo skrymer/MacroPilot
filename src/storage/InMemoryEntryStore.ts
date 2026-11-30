@@ -56,6 +56,7 @@ export class InMemoryEntryStore implements EntryStore {
 
   /** For a fake's own use: the entries dated on or after `from`, as the phone's window reads them. */
   async listCaloriesFrom(from: string): Promise<WindowEntry[]> {
+    if (this.unreadable) throw new Error('The entries cannot be read');
     return this.entries.filter((entry) => entry.day >= from);
   }
 
