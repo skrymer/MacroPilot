@@ -372,7 +372,10 @@ const REVIEWS = (
   proteinFloorG: 164,
 }));
 
-/** A Goal 55% of the way at 4.5 kg to go: on pace, before a pace, and Stalled. */
+/** From 90 kg to 80 at 0.5 kg a week. */
+const SPECIMEN_GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
+
+/** That Goal 55% of the way at 4.5 kg to go: on pace, before a pace, and Stalled. */
 const GOAL_WAITING: GoalProgress = { kgToGo: 4.5, percent: 55, plannedFinish: '2027-01-30' };
 const GOAL_ON_PACE: GoalProgress = {
   ...GOAL_WAITING,
@@ -428,14 +431,7 @@ export default function Design() {
           <GoalRow progress={GOAL_WAITING} onPress={() => {}} />
         </Card>
         {[GOAL_ON_PACE, GOAL_STALLED].map((progress) => (
-          <GoalCard
-            key={progress.pace}
-            progress={progress}
-            startKg={90}
-            nowKg={84.5}
-            targetKg={80}
-            rateKgPerWeek={0.5}
-          />
+          <GoalCard key={progress.pace} goal={SPECIMEN_GOAL} progress={progress} nowKg={84.5} />
         ))}
       </Section>
 

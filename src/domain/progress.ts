@@ -1,4 +1,4 @@
-import { daysBefore } from './day';
+import { DAYS_A_WEEK, daysAfter } from './day';
 import type { Goal } from './goal';
 import { observedRate, trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
@@ -18,10 +18,11 @@ export type GoalProgress = {
   observedFinish?: string;
 };
 
-const DAYS_A_WEEK = 7;
-
 /** The Observed Rate against a Goal's (CONTEXT.md, *Pace*). */
 export type Pace = 'stalled' | 'behind' | 'on pace' | 'ahead';
+
+/** How far from a Goal's rate an Observed Rate is still on pace, either way, as a share of it. */
+const PACE_BAND = 0.2;
 
 /** The Pace of an Observed Rate against a Goal's rate, both in kg a week. */
 export function pace(observedRate: number, rateKgPerWeek: number): Pace {
@@ -31,12 +32,6 @@ export function pace(observedRate: number, rateKgPerWeek: number): Pace {
   if (observedRate > rateKgPerWeek * (1 + PACE_BAND)) return 'ahead';
   return 'on pace';
 }
-
-/** How far from a Goal's rate an Observed Rate is still on pace, either way, as a share of it. */
-const PACE_BAND = 0.2;
-
-/** The date `days` after `day`, both as `2026-12-01`. */
-const daysAfter = (day: string, days: number) => daysBefore(day, -days);
 
 /**
  * The Goal's progress on `today`, as `2026-12-01`, from the weigh-ins oldest first, all unrounded.

@@ -96,13 +96,7 @@ export default function Progress() {
       ) : reviews.length > 0 ? (
         <>
           {running && progress && nowKg !== undefined ? (
-            <GoalCard
-              progress={progress}
-              startKg={running.startKg}
-              nowKg={nowKg}
-              targetKg={running.targetKg}
-              rateKgPerWeek={running.rateKgPerWeek}
-            />
+            <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />

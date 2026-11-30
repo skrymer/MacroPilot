@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import type { GoalProgress } from '@/domain/progress';
 
-import { kg, spokenKg } from './figures';
+import { kg, percent, spokenKg, spokenPercent } from './figures';
 import { GoalRing } from './GoalRing';
 import { PACE_WORDS } from './paceWords';
 import { Text } from './Text';
@@ -16,14 +16,13 @@ import { useTint } from './useTint';
  */
 export function GoalRow({ progress, onPress }: { progress: GoalProgress; onPress: () => void }) {
   const tint = useTint();
-  const percent = Math.round(progress.percent);
   const pace = progress.pace ? PACE_WORDS[progress.pace] : undefined;
   return (
     <View>
       <View className="border-t border-line" />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Goal, ${spokenKg(progress.kgToGo)} to go, ${percent} percent${pace ? `, ${pace.toLowerCase()}` : ''}`}
+        accessibilityLabel={`Goal, ${spokenKg(progress.kgToGo)} to go, ${spokenPercent(progress.percent)}${pace ? `, ${pace.toLowerCase()}` : ''}`}
         onPress={onPress}
         android_ripple={useRipple('ink')}
         className="min-h-target min-w-target flex-row items-center gap-grid-2 py-grid-1 ios:active:opacity-60"
@@ -32,7 +31,7 @@ export function GoalRow({ progress, onPress }: { progress: GoalProgress; onPress
         <View className="flex-1">
           <Text className="font-language text-body text-ink">{`Goal · ${kg(progress.kgToGo)} to go`}</Text>
           <Text className="font-language text-label text-ink-mid">
-            {pace ? `${percent}% · ${pace}` : `${percent}%`}
+            {pace ? `${percent(progress.percent)} · ${pace}` : percent(progress.percent)}
           </Text>
         </View>
         <SymbolView

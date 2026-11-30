@@ -12,6 +12,12 @@ export const cm = (height: number) => `${height}${String.fromCharCode(0xa0)}cm`;
 /** A weight to a tenth of a kilo, as a scale shows it: `82.0 kg`. */
 export const kg = (weight: number) => `${weight.toFixed(1)}${String.fromCharCode(0xa0)}kg`;
 
+/** A share of the way, 0 to 100, whole: `55%`. */
+export const percent = (share: number) => `${Math.round(share)}%`;
+
+/** The same, as a screen reader says it. */
+export const spokenPercent = (share: number) => `${Math.round(share)} percent`;
+
 /** A Goal's rate to two places at most, with no trailing zero: `0.5 kg a week`, `0.12 kg a week`. */
 export const kgAWeek = (rate: number) =>
   `${Number(rate.toFixed(2))}${String.fromCharCode(0xa0)}kg a week`;

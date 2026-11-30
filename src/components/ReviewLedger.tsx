@@ -8,6 +8,7 @@ import { BudgetChart } from './BudgetChart';
 import { HEADING_ICON, ListHeading } from './CardHeading';
 import { dateWords } from './DateField';
 import { monthDayWords } from './dayWords';
+import { Pill } from './Pill';
 import { FIGURE_SET } from './figureSet';
 import { grams, kcal, kg, spokenKcal } from './figures';
 import { Hairline } from './Hairline';
@@ -26,13 +27,7 @@ const basisWords = ({ basis, heldReason }: Review) =>
   heldReason ? `${BASIS_WORDS[basis]} · ${heldReason}` : BASIS_WORDS[basis];
 
 /** Where a review's maintenance came from, as a quiet outlined pill: it is not a standing. */
-function BasisPill({ review }: { review: Review }) {
-  return (
-    <View className="rounded-full border border-edge px-2">
-      <Text className="font-language text-label text-ink-mid">{basisWords(review)}</Text>
-    </View>
-  );
-}
+const BasisPill = ({ review }: { review: Review }) => <Pill words={basisWords(review)} />;
 
 /** How far the budget moved from the review before, never green or red; nothing when it did not. */
 function Change({ change }: { change: number | undefined }) {
