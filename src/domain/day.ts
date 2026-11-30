@@ -6,6 +6,11 @@ const MS_PER_DAY = 86_400_000;
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
 
+/** The date `days` earlier, both as `2026-11-24`. */
+export function daysBefore(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
 /**
  * The same date `years` earlier, both as `2026-11-24`. A 29 February lands on the 28th in a year
  * without one.

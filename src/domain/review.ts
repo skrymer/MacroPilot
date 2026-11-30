@@ -89,19 +89,23 @@ export function maintenanceOn(
 /** A whole figure's move between two reviews. */
 type Move = { from: number; to: number };
 
+/** What a review changed: `day` is that review's, and each figure that moved is given. */
+export type TargetsChanged = { day: string; budgetKcal?: Move; proteinFloorG?: Move };
+
 /**
  * What the review `today` stands on changed from the one before it, each figure rounded to the whole:
- * the budget, the floor, or both. Undefined with fewer than two reviews standing on today, or when
- * neither moved. `day` is the review that changed them.
+ * the budget, the floor, or both. Undefined with fewer than two reviews standing on today, when
+ * neither moved, or when that review's card is among `closed`, the days of those the user closed.
  */
 export function targetsChanged(
   reviews: readonly Review[],
   today: string,
-): { day: string; budgetKcal?: Move; proteinFloorG?: Move } | undefined {
+  closed: readonly string[] = [],
+): TargetsChanged | undefined {
   const standing = reviews.filter((review) => review.day <= today);
   const latest = standing[standing.length - 1];
   const before = standing[standing.length - 2];
-  if (latest === undefined || before === undefined) return undefined;
+  if (latest === undefined || before === undefined || closed.includes(latest.day)) return undefined;
   const budget = moved(before.budgetKcal, latest.budgetKcal);
   const floor = moved(before.proteinFloorG, latest.proteinFloorG);
   if (budget === undefined && floor === undefined) return undefined;

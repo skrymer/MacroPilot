@@ -403,6 +403,20 @@ describe('targetsChanged', () => {
     expect(changed).toEqual({ day: '2026-11-28', budgetKcal: { from: 2000, to: 2050 } });
   });
 
+  it('gives nothing for a review whose card was closed', () => {
+    // Given the 28th's review moved the budget, and its card closed
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2000 },
+      { ...REVIEW, day: '2026-11-28', budgetKcal: 2050 },
+    ];
+
+    // When it is asked on the 28th what changed
+    const changed = targetsChanged(reviews, '2026-11-28', ['2026-11-28']);
+
+    // Then there is nothing to tell
+    expect(changed).toBeUndefined();
+  });
+
   it('gives nothing after the first review, which has none before it', () => {
     // Given the first review alone
     const reviews = [{ ...REVIEW, day: '2026-11-28' }];

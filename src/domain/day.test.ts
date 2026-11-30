@@ -1,4 +1,4 @@
-import { dayOf, daysBetween, yearsBefore } from './day';
+import { dayOf, daysBefore, daysBetween, yearsBefore } from './day';
 
 describe('daysBetween', () => {
   it('counts the whole days from one date to a later one, across a leap day', () => {
@@ -9,6 +9,19 @@ describe('daysBetween', () => {
 
     // Then there are 3, the 29th among them
     expect(days).toBe(3);
+  });
+});
+
+describe('daysBefore', () => {
+  it('is the date so many days earlier, across a month and a summer-time change', () => {
+    // Given 1 November 2026, a week after Europe's clocks went back
+    const day = '2026-11-01';
+
+    // When the date a week before is asked for
+    const before = daysBefore(day, 7);
+
+    // Then it is 25 October
+    expect(before).toBe('2026-10-25');
   });
 });
 
