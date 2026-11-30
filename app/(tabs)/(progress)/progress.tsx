@@ -4,13 +4,18 @@ import { ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Failure } from '@/components/Failure';
+import { GoalCard } from '@/components/GoalCard';
 import { Notice } from '@/components/Notice';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
+import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
+import { trendWeight } from '@/domain/trend';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
+import { useToday } from '@/lifecycle/useToday';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
+import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
@@ -72,6 +77,14 @@ function NoReviews() {
 
 export default function Progress() {
   const { reviews, readAgain } = useReviews();
+  const today = useToday();
+  const { goal } = useGoal();
+  const { weighIns } = useWeighIns();
+  // Where the trend stands on the running Goal, in the card above the reviews.
+  const running = Array.isArray(goal) ? goal[0] : undefined;
+  const progress =
+    running && Array.isArray(weighIns) ? goalProgress(running, weighIns, today) : undefined;
+  const nowKg = Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -82,6 +95,15 @@ export default function Progress() {
         <Unreadable words="Couldn’t load your reviews" onRetry={() => void readAgain()} />
       ) : reviews.length > 0 ? (
         <>
+          {running && progress && nowKg !== undefined ? (
+            <GoalCard
+              progress={progress}
+              startKg={running.startKg}
+              nowKg={nowKg}
+              targetKg={running.targetKg}
+              rateKgPerWeek={running.rateKgPerWeek}
+            />
+          ) : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>
