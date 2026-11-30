@@ -62,6 +62,7 @@ export class SqliteReviewingStore implements ReviewingStore {
   }
 
   async catchUp(today: string): Promise<void> {
-    await runReview(await withSchema(this.db), today, { catchUp: true });
+    const db = await withSchema(this.db);
+    await db.withTransactionAsync((tx) => runReview(tx, today, { catchUp: true }));
   }
 }
