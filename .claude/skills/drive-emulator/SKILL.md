@@ -88,6 +88,7 @@ Photographs each route, top to bottom, at the two sizes ADR 0007 fixes. **It set
 ## Traps
 
 - **`ad close` sends the app to the launcher**: measure and photograph before it.
+- **A flow's `assertVisible` fails on a line the screen plainly shows**, such as *2503 kcal*: a figure is joined to its unit by a no-break space (`figures.ts`), which a pattern's plain space does not match. Write `[0-9]+.kcal`, or ` `, as `e2e/over-line.yaml` does (on #220, one flow run and four gate notes).
 - **A red box after an edit, `Tried to register two views with the same name KeyboardBackgroundView`**: Fast Refresh evaluated the keyboard controller again (seen on #199's post-mortem, after `app/design.tsx` changed). Not the app's: force-stop and load the bundle by its link; a fresh load is clean.
 - **A press on Today's + opens the dev menu**: the dev client's round *Tools* button floats at the top right, over it. `e2e/steps/start.yaml` turns it off; by hand, open the dev menu and press *Tools button*. A cleared app shows it again. A release build has none.
 - **The keyboard's top** is the `touchable region` of `adb shell dumpsys window InputMethod`, already in screen pixels: compare a button's bounds from `ad snapshot --json` with it, under the real keyboard (*Moves*).
