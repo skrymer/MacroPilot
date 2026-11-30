@@ -120,7 +120,7 @@ function RingCard({
     <View className="rounded-card bg-surface p-grid-2">
       <View
         accessible
-        accessibilityLabel={`${verdict.words}, ${about ? 'about ' : ''}${centre} ${unit}, ${protein.spoken}`}
+        accessibilityLabel={`${verdict.words}, ${about ? 'about ' : ''}${centre} ${unit}, ${protein.spoken}${review.heldReason ? `. ${heldLine(review.heldReason)}` : ''}`}
         className="items-center"
       >
         <DayRing share={share} proteinShare={floor.share} standing={standing}>

@@ -568,6 +568,31 @@ describe('Today’s held line', () => {
       ),
     ).toBeOnTheScreen();
   });
+
+  it('is read out with the day card’s verdict, which a screen reader hears as one', async () => {
+    // Given the 24th's review held the 17th's 2000 kcal for a thin log
+    const reviews = new InMemoryReviewStore();
+    for (const review of [
+      { day: '2026-11-17', basis: 'seed' as const },
+      { day: '2026-11-24', basis: 'held' as const, heldReason: 'thin log' as const },
+    ]) {
+      await reviews.save({
+        ...review,
+        trendKg: 82,
+        maintenanceKcal: 2000,
+        budgetKcal: 2000,
+        proteinFloorG: 164,
+      });
+    }
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the card's spoken words end with the held line
+    expect(
+      await screen.findByLabelText(/kcal left, .*\. Your calorie budget is being held steady\./),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Today’s changed card', () => {
