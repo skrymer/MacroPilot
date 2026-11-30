@@ -2,13 +2,9 @@ import { SymbolView } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { CHEVRONS } from './ShowAll';
 import { useRipple } from './useRipple';
 import { useTint } from './useTint';
-
-const CHEVRONS = {
-  closed: { ios: 'chevron.down', android: 'expand_more' },
-  open: { ios: 'chevron.up', android: 'expand_less' },
-} as const;
 
 /**
  * A row of one line that opens in place to say more, and closes again: a chevron says which it will
@@ -27,11 +23,7 @@ export function OpeningRow({ children, opened }: { children: ReactNode; opened: 
     >
       <View className="flex-row items-center gap-grid-1">
         <View className="flex-1">{children}</View>
-        <SymbolView
-          name={CHEVRONS[open ? 'open' : 'closed']}
-          size={14}
-          tintColor={tint['ink-mid']}
-        />
+        <SymbolView name={CHEVRONS[open ? 'up' : 'down']} size={14} tintColor={tint['ink-mid']} />
       </View>
       {open ? opened : null}
     </Pressable>

@@ -58,8 +58,9 @@ export function reviewDue({
   byHand?: boolean;
 }): Review | undefined {
   if (profile === undefined || weighIns.length === 0) return undefined;
-  const ranToday = reviews.some((review) => review.day === today);
-  if (reviews.length > 0 && !replacedToday && !goalSet && !(byHand && !ranToday)) return undefined;
+  const asked =
+    replacedToday || goalSet || (byHand && !reviews.some((review) => review.day === today));
+  if (reviews.length > 0 && !asked) return undefined;
   const review = newReview(profile, weighIns, today, goal);
   return setsTargets(review.maintenanceKcal) ? review : undefined;
 }

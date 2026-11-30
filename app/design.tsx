@@ -388,19 +388,21 @@ const AppearanceSwitch = () => {
 const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
 
 /** Six weekly reviews, for the ledger's specimen: a budget that rises, then eases. */
-const REVIEWS: Review[] = [
-  ['2026-10-24', 2458.75],
-  ['2026-10-31', 2478.75],
-  ['2026-11-07', 2528.75],
-  ['2026-11-14', 2510.25],
-  ['2026-11-21', 2478.75],
-  ['2026-11-28', 2478.75],
-].map(([day, budgetKcal]) => ({
-  day: day as string,
+const REVIEWS = (
+  [
+    ['2026-10-24', 2458.75],
+    ['2026-10-31', 2478.75],
+    ['2026-11-07', 2528.75],
+    ['2026-11-14', 2510.25],
+    ['2026-11-21', 2478.75],
+    ['2026-11-28', 2478.75],
+  ] as const
+).map(([day, budgetKcal]): Review => ({
+  day,
   basis: 'seed',
   trendKg: 82,
-  maintenanceKcal: budgetKcal as number,
-  budgetKcal: budgetKcal as number,
+  maintenanceKcal: budgetKcal,
+  budgetKcal,
   proteinFloorG: 164,
 }));
 

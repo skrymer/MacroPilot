@@ -38,16 +38,6 @@ const DATE_WORDS = new Intl.DateTimeFormat('en-GB', {
 
 /** A date as `2026-11-24` in words, `24 Nov 2026`. */
 export const dateWords = (date: string) => DATE_WORDS.format(asDate(date));
-
-const DAY_WORDS = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: ZONE,
-});
-
-/** `2026-11-21` as `21 Nov`, where the year goes without saying. */
-export const dayWords = (date: string) => DAY_WORDS.format(asDate(date));
-
 /**
  * A date chosen with the system's own picker, from a field that says it or that none is chosen yet:
  * Android's dialog, and on iOS the wheels opened under the field. A date is chosen only once one is

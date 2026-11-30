@@ -45,8 +45,7 @@ export class InMemoryReviewingStore implements ReviewingStore {
   }
 
   async runReviewByHand(today: string): Promise<void> {
-    const due = await this.due(today, { byHand: true });
-    if (due) await this.stores.reviews.save(due);
+    await this.keep(await this.due(today, { byHand: true }), async () => {});
   }
 
   /**

@@ -46,19 +46,16 @@ function NoReviews() {
   const { weighIns } = useWeighIns();
   if (!Array.isArray(profile) || !Array.isArray(weighIns)) return null;
   const missing = missingForSetup(profile[0], weighIns);
-  return missing.includes('details') ? (
+  const details = missing.includes('details');
+  const asked = details
+    ? `Add your details${missing.includes('weigh-in') ? ' and log your weight' : ''}`
+    : 'Log your weight';
+  return (
     <Notice
       title="No weekly reviews yet"
-      detail={`${DETAIL} Add your details${missing.includes('weigh-in') ? ' and log your weight' : ''}, and your first review will appear here.`}
-      action="Add your details"
-      onAction={() => router.navigate('/details')}
-    />
-  ) : (
-    <Notice
-      title="No weekly reviews yet"
-      detail={`${DETAIL} Log your weight, and your first review will appear here.`}
-      action="Log weight"
-      onAction={() => router.navigate('/log-weight')}
+      detail={`${DETAIL} ${asked}, and your first review will appear here.`}
+      action={details ? 'Add your details' : 'Log weight'}
+      onAction={() => router.navigate(details ? '/details' : '/log-weight')}
     />
   );
 }

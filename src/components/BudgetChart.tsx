@@ -5,8 +5,8 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { budgetSpan } from '@/domain/ledger';
 import type { Review } from '@/domain/review';
 
-import { dayWords } from './DateField';
-import { kcal } from './figures';
+import { monthDayWords } from './dayWords';
+import { kcal, spokenKcal } from './figures';
 import { Text } from './Text';
 import { useTint } from './useTint';
 
@@ -28,14 +28,13 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
   const first = reviews[0];
   const last = reviews[reviews.length - 1];
   if (first === undefined || last === undefined) return null;
-  // A flat line stands in the middle rather than on an edge.
-  const range = highestKcal - lowestKcal || 1;
   const x = (i: number) =>
     reviews.length === 1 ? width / 2 : INSET + (i / (reviews.length - 1)) * (width - 2 * INSET);
+  // A flat line stands in the middle rather than on an edge.
   const y = (budget: number) =>
     highestKcal === lowestKcal
       ? HEIGHT / 2
-      : INSET + ((highestKcal - budget) / range) * (HEIGHT - 2 * INSET);
+      : INSET + ((highestKcal - budget) / (highestKcal - lowestKcal)) * (HEIGHT - 2 * INSET);
   const points = budgets
     .flatMap((budget, i) => {
       const held = budgets[i - 1];
@@ -49,8 +48,8 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
       accessible
       accessibilityLabel={
         reviews.length === 1
-          ? `Budget of ${Math.round(last.budgetKcal)} calories, from 1 review`
-          : `Budget over ${reviews.length} reviews, from ${Math.round(first.budgetKcal)} to ${Math.round(last.budgetKcal)} calories`
+          ? `Budget of ${spokenKcal(last.budgetKcal)}, from 1 review`
+          : `Budget over ${reviews.length} reviews, from ${Math.round(first.budgetKcal)} to ${spokenKcal(last.budgetKcal)}`
       }
       className="gap-1 px-grid-2 pb-grid-2"
     >
@@ -73,8 +72,8 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
       </View>
       <Text className="font-language text-label text-ink-mid">{kcal(lowestKcal)}</Text>
       <View className="flex-row flex-wrap justify-between gap-x-grid-2">
-        <Text className="font-language text-label text-ink-mid">{dayWords(first.day)}</Text>
-        <Text className="font-language text-label text-ink-mid">{dayWords(last.day)}</Text>
+        <Text className="font-language text-label text-ink-mid">{monthDayWords(first.day)}</Text>
+        <Text className="font-language text-label text-ink-mid">{monthDayWords(last.day)}</Text>
       </View>
     </View>
   );

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { budgetChange } from '@/domain/ledger';
+import { newestFirst } from '@/domain/ledger';
 import type { Review } from '@/domain/review';
 
 import { BudgetChart } from './BudgetChart';
 import { HEADING_ICON, ListHeading } from './CardHeading';
-import { dateWords, dayWords } from './DateField';
-import { grams, kcal, kg } from './figures';
+import { dateWords } from './DateField';
+import { monthDayWords } from './dayWords';
+import { FIGURE_SET } from './figureSet';
+import { grams, kcal, kg, spokenKcal } from './figures';
 import { Hairline } from './Hairline';
 import { OpeningRow } from './OpeningRow';
 import { ShowAll } from './ShowAll';
@@ -30,7 +32,7 @@ function Change({ change }: { change: number | undefined }) {
   const up = change > 0;
   return (
     <Text
-      accessibilityLabel={`${up ? 'up' : 'down'} by ${Math.abs(change)} calories from the review before`}
+      accessibilityLabel={`${up ? 'up' : 'down'} by ${spokenKcal(Math.abs(change))} from the review before`}
       className="font-language text-label text-ink-mid"
     >
       {up ? `▲ +${change}` : `▼ −${-change}`}
@@ -38,8 +40,10 @@ function Change({ change }: { change: number | undefined }) {
   );
 }
 
+type Row = { review: Review; changeKcal: number | undefined };
+
 /** A review in full: its date and basis, the budget as a figure, then trend, maintenance and floor. */
-function FullRow({ review, before }: { review: Review; before?: Review }) {
+function FullRow({ row: { review, changeKcal } }: { row: Row }) {
   return (
     <View className="gap-1 px-grid-2 py-3">
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
@@ -48,11 +52,14 @@ function FullRow({ review, before }: { review: Review; before?: Review }) {
       </View>
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">
         <View className="flex-row items-baseline gap-grid-1">
-          <Text className="font-weighed text-figure text-ink">{Math.round(review.budgetKcal)}</Text>
+          <Text className={`text-figure ${FIGURE_SET.weighed}`}>
+            {Math.round(review.budgetKcal)}
+          </Text>
           <Text className="font-language text-body text-ink-mid">kcal budget</Text>
         </View>
-        <Change change={budgetChange(review.budgetKcal, before?.budgetKcal)} />
+        <Change change={changeKcal} />
       </View>
+      {/* Short, as the reference's phone card has it: the line it stands on is a summary. */}
       <Text className="font-language text-label text-ink-mid">
         {`${kg(review.trendKg)} trend · ${kcal(review.maintenanceKcal)} maint · ${grams(review.proteinFloorG)} protein`}
       </Text>
@@ -60,8 +67,8 @@ function FullRow({ review, before }: { review: Review; before?: Review }) {
   );
 }
 
-/** An earlier review on one line: date and basis, its change and budget. Opens to the rest. */
-function LineRow({ review, before }: { review: Review; before?: Review }) {
+/** An earlier review on one line: date and basis, its change and budget. Opens to the rest in full. */
+function LineRow({ row: { review, changeKcal } }: { row: Row }) {
   return (
     <OpeningRow
       opened={
@@ -72,12 +79,12 @@ function LineRow({ review, before }: { review: Review; before?: Review }) {
     >
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <View className="flex-row items-center gap-grid-1">
-          <Text className="font-language text-body text-ink">{dayWords(review.day)}</Text>
+          <Text className="font-language text-body text-ink">{monthDayWords(review.day)}</Text>
           <Text className="font-language text-label text-ink-mid">{BASIS_WORDS[review.basis]}</Text>
         </View>
         <View className="flex-row items-center gap-grid-1">
-          <Change change={budgetChange(review.budgetKcal, before?.budgetKcal)} />
-          <Text className="font-weighed text-body text-ink">{kcal(review.budgetKcal)}</Text>
+          <Change change={changeKcal} />
+          <Text className={`text-body ${FIGURE_SET.weighed}`}>{kcal(review.budgetKcal)}</Text>
         </View>
       </View>
     </OpeningRow>
@@ -89,19 +96,18 @@ function LineRow({ review, before }: { review: Review; before?: Review }) {
  * newest in full, the next four on a line each, and the rest on the card's own *Show all*.
  */
 export function ReviewLedger({ reviews }: { reviews: readonly Review[] }) {
-  const newest = reviews[reviews.length - 1];
-  const older = reviews.slice(0, -1).reverse();
+  const [newest, ...older] = newestFirst(reviews);
   const [all, setAll] = useState(false);
   return (
     <View className="overflow-hidden rounded-card bg-surface">
       <ListHeading title="Weekly reviews" icon={HEADING_ICON.reviews} />
       <BudgetChart reviews={reviews} />
       <Hairline />
-      {newest ? <FullRow review={newest} before={reviews[reviews.length - 2]} /> : null}
-      {(all ? older : older.slice(0, 4)).map((review, i) => (
-        <View key={review.day}>
+      {newest ? <FullRow row={newest} /> : null}
+      {(all ? older : older.slice(0, 4)).map((row) => (
+        <View key={row.review.day}>
           <Hairline />
-          <LineRow review={review} before={older[i + 1]} />
+          <LineRow row={row} />
         </View>
       ))}
       {older.length > 4 ? (
