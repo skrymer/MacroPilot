@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import TodayStack from './(tabs)/(today)/_layout';
@@ -45,5 +46,31 @@ describe('Seed', () => {
         'Sample 03',
       ]),
     );
+  });
+
+  it('completes Setup a week ago and weighs in today, so Today catches up and tells the change', async () => {
+    // Given a phone with nothing kept, on 24 November 2026
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 12));
+
+    // When a link asks for Setup a week ago at 82 kg, and 90 kg today
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        seed: Seed,
+      },
+      {
+        initialUrl: '/seed?setupWeekAgo=82&weighToday=90',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={clock}>{children}</TestProviders>
+        ),
+      },
+    );
+
+    // Then Today tells the review that the catch-up ran
+    expect(await screen.findByText('Your weekly review changed your targets')).toBeOnTheScreen();
   });
 });

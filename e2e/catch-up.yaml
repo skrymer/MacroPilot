@@ -1,0 +1,29 @@
+# A Setup completed a week ago (82 kg) and a weigh-in today (90 kg), put in by the seed link through
+# the app's own stores since a flow cannot move the phone's clock: the app sent home and brought back,
+# Today has caught up with a review dated today and tells the change above the day card. A man of
+# 181 cm born 14 March 1984: his budget moves from 2445 kcal to the new trend's, his floor from 164 g.
+# See your review opens Progress, two reviews in its chart; Close takes the card away. The happy path
+# of the catch-up and the foreground Jest cannot drive (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=82&weighToday=90'
+- extendedWaitUntil:
+    visible: 'Weight today, 90.0 kilograms'
+    timeout: 10000
+- pressKey: Home
+- launchApp
+- extendedWaitUntil:
+    visible: 'Your weekly review changed your targets'
+    timeout: 10000
+- assertVisible: 'Calorie Budget: 2445 → .* kcal'
+- assertVisible: 'Protein Floor: 164 → .* g'
+- tapOn: 'See your review'
+- extendedWaitUntil:
+    visible: 'Budget over 2 reviews.*'
+    timeout: 10000
+- tapOn:
+    text: 'Today'
+    index: 0
+- tapOn: 'Close'
+- assertNotVisible: 'Your weekly review changed your targets'
