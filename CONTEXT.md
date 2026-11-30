@@ -76,8 +76,18 @@ The user's weight with the day-to-day noise smoothed out: the first **Weigh-in**
 _Avoid_: average weight, smoothed weight
 
 **Goal**:
-A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05 to 1.5. It starts from the Trend Weight when it is set, and asks a daily deficit of rate × 7700 ÷ 7 kcal. There is one at a time; setting another replaces it. Without one, the **Calorie Budget** is maintenance.
+A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05 to 1.5. It starts from the Trend Weight when it is set, and asks a daily deficit of rate × 7700 ÷ 7 kcal. There is one at a time; setting another replaces it, and the one replaced is kept as a past Goal. Without one, the **Calorie Budget** is maintenance.
 _Avoid_: target (alone), plan
+
+**Reached**:
+A **Goal** is reached once the **Trend Weight** is at or below its target, judged when a **Weigh-in** is saved or replaced. It stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
+
+**Maintenance Mode**:
+No **Goal** running: the **Calorie Budget** is maintenance, which keeps adapting, and the **Protein Floor** is unchanged. Entered by switching to it once a Goal is **Reached**, left by setting a Goal.
+_Avoid_: maintaining phase, hold mode
+
+**Drift**:
+Which way the **Trend Weight** is moving in **Maintenance Mode**, from its observed rate over the last 28 days: *Holding* within 0.1 kg a week either way, otherwise *Drifting up* or *Drifting down*, and *Gathering data* until the first **Weigh-in** is 14 days old. It is told, never acted on: maintenance learns what holds the current weight, and adds no deficit to undo a gain.
 
 **Setup**:
 Complete once there is a **Profile** and at least one **Weigh-in**. Until then there is no **Weekly Review**, so no **Calorie Budget** and no **Protein Floor**.

@@ -418,6 +418,14 @@ export default function Design() {
           Progress ledger prototype
         </Link>
       ) : null}
+      {__DEV__ ? (
+        <Link
+          href="/prototype/today-goal"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Today goal prototype
+        </Link>
+      ) : null}
 
       <Section
         title="The day ring"
