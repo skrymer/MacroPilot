@@ -1,7 +1,8 @@
 import { daysBefore } from './day';
 import type { Entry } from './entry';
 import type { Profile } from './profile';
-import { reviewFor, type Review } from './review';
+import { reviewFor } from './heldTo';
+import type { Review } from './review';
 import { basalRate, seedMaintenance } from './maintenance';
 import { trendChangeSince, trendWeight } from './trend';
 import type { WeighIn } from './weighIn';

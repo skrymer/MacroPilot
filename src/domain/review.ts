@@ -5,6 +5,7 @@ import {
   type WindowEntry,
 } from './adaptive';
 import { daysBetween } from './day';
+import { reviewFor } from './heldTo';
 import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
 import { seedMaintenance, setsTargets } from './maintenance';
 import type { Profile } from './profile';
@@ -28,14 +29,8 @@ export type Review = {
   proteinFloorG: number;
 };
 
-/** The review `day`, as `2026-11-24`, is held to: the latest dated on or before it, if any. */
-export const reviewFor = (reviews: readonly Review[], day: string): Review | undefined =>
-  reviews
-    .filter((review) => review.day <= day)
-    .reduce<Review | undefined>(
-      (latest, review) => (latest === undefined || review.day > latest.day ? review : latest),
-      undefined,
-    );
+// Its own module, so that adaptive.ts, which review.ts reads, reads it without reading review.ts.
+export { reviewFor };
 
 /**
  * The review to run now, if one is due: none before Setup; the first once Setup completes, whichever
