@@ -1,3 +1,5 @@
+import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
+import { daysBefore } from '@/domain/day';
 import type { Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { type Review, reviewDue } from '@/domain/review';
@@ -75,7 +77,10 @@ export class InMemoryReviewingStore implements ReviewingStore {
       weighIns: await this.stores.weighIns.list(),
       reviews: await this.stores.reviews.list(),
       goal: await this.stores.goals.read(),
-      entries: this.stores.entries === undefined ? [] : await this.stores.entries.listAll(),
+      entries:
+        this.stores.entries === undefined
+          ? []
+          : await this.stores.entries.listCaloriesFrom(daysBefore(today, ADAPTIVE_WINDOW_DAYS)),
       today,
       ...saving,
     });

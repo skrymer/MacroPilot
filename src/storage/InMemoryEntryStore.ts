@@ -1,3 +1,4 @@
+import type { WindowEntry } from '@/domain/adaptive';
 import { isEstimated, type Entry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 
@@ -53,9 +54,9 @@ export class InMemoryEntryStore implements EntryStore {
     return release;
   }
 
-  /** For a fake's own use: every entry kept, as a review's window reads them. */
-  async listAll(): Promise<LoggedEntry[]> {
-    return [...this.entries];
+  /** For a fake's own use: the entries dated on or after `from`, as the phone's window reads them. */
+  async listCaloriesFrom(from: string): Promise<WindowEntry[]> {
+    return this.entries.filter((entry) => entry.day >= from);
   }
 
   async listOn(day: string): Promise<LoggedEntry[]> {

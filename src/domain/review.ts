@@ -1,4 +1,9 @@
-import { reviewMaintenance, type HeldReason, type ReviewMaintenance } from './adaptive';
+import {
+  reviewMaintenance,
+  type HeldReason,
+  type ReviewMaintenance,
+  type WindowEntry,
+} from './adaptive';
 import { daysBetween } from './day';
 import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
 import { seedMaintenance, setsTargets } from './maintenance';
@@ -65,7 +70,7 @@ export function reviewDue({
   /** The app was used: one runs when the review today is held to is a week old. */
   catchUp?: boolean;
   /** The entries a review's Adaptive Window reads its Logged Days from. */
-  entries?: readonly { day: string; calories: number }[];
+  entries?: readonly WindowEntry[];
 }): Review | undefined {
   if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
   const heldTo = reviewFor(reviews, today);
@@ -145,7 +150,7 @@ export function newReview(
     /** The reviews already kept, whose latest before `day` a hold keeps. */
     reviews: readonly Review[];
     /** The entries its Adaptive Window's Logged Days are read from. */
-    entries: readonly { day: string; calories: number }[];
+    entries: readonly WindowEntry[];
   } = { reviews: [], entries: [] },
 ): Review {
   const trendKg = trendWeight(weighIns.filter((weighIn) => weighIn.day <= day));

@@ -1,3 +1,4 @@
+import type { WindowEntry } from '@/domain/adaptive';
 import { isEstimated, type Entry } from '@/domain/entry';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
@@ -30,10 +31,7 @@ function entryOf(row: Row): LoggedEntry {
 }
 
 /** The calories of every entry dated on or after `from`, as `2026-11-15`: what a review's window reads. */
-export function listCaloriesFrom(
-  db: SqlStatements,
-  from: string,
-): Promise<{ day: string; calories: number }[]> {
+export function listCaloriesFrom(db: SqlStatements, from: string): Promise<WindowEntry[]> {
   return db.getAllAsync('SELECT day, calories FROM entries WHERE day >= ? ORDER BY day', [from]);
 }
 

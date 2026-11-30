@@ -1,9 +1,13 @@
 import { daysBefore } from './day';
+import type { Entry } from './entry';
 import type { Profile } from './profile';
 import { reviewFor, type Review } from './review';
 import { basalRate, seedMaintenance } from './maintenance';
 import { trendChangeSince, trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
+
+/** What a review's Adaptive Window reads of an entry: its day and its calories. */
+export type WindowEntry = Pick<Entry, 'day' | 'calories'>;
 
 /** Why a review held the maintenance before it (CONTEXT.md, *Held Maintenance*). */
 export type HeldReason = 'log and scale disagree' | 'short history' | 'thin log' | 'no weigh-in';
@@ -38,7 +42,7 @@ export function reviewMaintenance({
 }: {
   profile: Profile;
   weighIns: readonly WeighIn[];
-  entries: readonly { day: string; calories: number }[];
+  entries: readonly WindowEntry[];
   reviews: readonly Review[];
   day: string;
 }): ReviewMaintenance {
@@ -47,11 +51,10 @@ export function reviewMaintenance({
   // A Logged Day is a day with an entry; one without is left out, never counted as 0 kcal.
   const loggedDays = new Set(inWindow.map((entry) => entry.day)).size;
   const eaten = inWindow.reduce((sum, entry) => sum + entry.calories, 0);
-  const before = reviewFor(
-    reviews.filter((review) => review.day < day),
-    day,
-  );
+  const before = reviewFor(reviews, daysBefore(day, 1));
   const weighed = weighIns.filter((weighIn) => weighIn.day <= day);
+  // The day's Trend Weight; a review is only run with a weigh-in on or before its day.
+  const trendKg = trendWeight(weighed) ?? 0;
   // From the latest weigh-in on or before the window's first day: none, and there is no anchor.
   const change = trendChangeSince(weighed, start);
   // Enough Logged Days, and calories in them: a log of nothing but 0 kcal teaches nothing.
@@ -63,13 +66,13 @@ export function reviewMaintenance({
       eaten / loggedDays +
       (-change.kg * KCAL_PER_KG) / Math.max(change.overDays, ADAPTIVE_WINDOW_DAYS);
     // Under the basal rate no body burns: the log and the scale disagree, and it is refused.
-    if (kcal >= basalRate(profile, trendWeight(weighed) ?? 0, day)) {
+    if (kcal >= basalRate(profile, trendKg, day)) {
       return { kcal, basis: 'adaptive' };
     }
   }
   // The seed only where there is nothing earlier to hold.
   if (before === undefined) {
-    return { kcal: seedMaintenance(profile, trendWeight(weighed) ?? 0, day), basis: 'seed' };
+    return { kcal: seedMaintenance(profile, trendKg, day), basis: 'seed' };
   }
   const heldReason: HeldReason = canAdapt
     ? 'log and scale disagree'
