@@ -27,7 +27,7 @@ export function Link({ className, children, ...props }: LinkProps) {
     <RouterLink {...props} asChild>
       <Pressable
         accessibilityRole="link"
-        android_ripple={useRipple('page')}
+        android_ripple={useRipple('ink')}
         className="min-h-target min-w-target justify-center ios:active:opacity-60"
       >
         <Text className={className}>{children}</Text>

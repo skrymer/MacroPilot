@@ -127,7 +127,7 @@ type ListRowProps = { name: string; detail: string; figure: string; estimated?: 
 const LogAction = () => (
   <Pressable
     accessibilityRole="button"
-    android_ripple={useRipple('page')}
+    android_ripple={useRipple('ink')}
     className="min-h-target min-w-target items-center justify-center ios:active:opacity-60"
   >
     <Text className="font-language-bold text-body text-ink">Log</Text>
@@ -140,7 +140,7 @@ const ShowAll = () => {
   return (
     <Pressable
       accessibilityRole="button"
-      android_ripple={useRipple('page')}
+      android_ripple={useRipple('ink')}
       className="min-h-target min-w-target flex-row items-center justify-between py-3 ios:active:opacity-60"
     >
       <Text className="font-language-bold text-body text-ink">Show all 5</Text>
@@ -354,27 +354,30 @@ const APPEARANCES = [
 /** Shows the appearance in force, and switches the whole app's until it is next launched. */
 const AppearanceSwitch = () => {
   const inForce = useColorScheme();
-  const ripple = { ink: useRipple('ink'), page: useRipple('page') };
+  const ripple = { ground: useRipple('ground'), ink: useRipple('ink') };
   return (
     <View className="mt-6 flex-row flex-wrap gap-2">
-      {APPEARANCES.map(([label, value]) => (
-        <Pressable
-          key={value}
-          accessibilityRole="button"
-          accessibilityState={{ selected: inForce === value }}
-          onPress={() => Appearance.setColorScheme(value)}
-          android_ripple={ripple[inForce === value ? 'ink' : 'page']}
-          className={`min-h-target min-w-target grow items-center justify-center overflow-hidden rounded-full border border-ink px-4 ios:active:opacity-60 ${
-            inForce === value ? 'bg-ink' : ''
-          }`}
-        >
-          <Text
-            className={`font-language-bold text-label ${inForce === value ? 'text-ground' : 'text-ink'}`}
+      {APPEARANCES.map(([label, value]) => {
+        const chosen = inForce === value;
+        return (
+          <Pressable
+            key={value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: chosen }}
+            onPress={() => Appearance.setColorScheme(value)}
+            android_ripple={ripple[chosen ? 'ground' : 'ink']}
+            className={`min-h-target min-w-target grow items-center justify-center overflow-hidden rounded-full border border-ink px-4 ios:active:opacity-60 ${
+              chosen ? 'bg-ink' : ''
+            }`}
           >
-            {label}
-          </Text>
-        </Pressable>
-      ))}
+            <Text
+              className={`font-language-bold text-label ${chosen ? 'text-ground' : 'text-ink'}`}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 };

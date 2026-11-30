@@ -27,7 +27,7 @@ export function Row({
   /** A screen reader's *Delete*, in place of the swipe it cannot make. */
   onDelete?: () => void;
 }) {
-  const ripple = useRipple('page');
+  const ripple = useRipple('ink');
   const said = (
     <>
       <View className="min-w-name flex-1">

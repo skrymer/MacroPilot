@@ -19,7 +19,7 @@ export function TextAction({
       accessibilityRole="button"
       accessibilityLabel={spoken}
       onPress={onPress}
-      android_ripple={useRipple('page')}
+      android_ripple={useRipple('ink')}
       className="min-h-target min-w-target items-center justify-center ios:active:opacity-60"
     >
       <Text className="font-language-bold text-body text-ink">{label}</Text>

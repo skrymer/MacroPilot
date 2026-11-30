@@ -17,7 +17,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      android_ripple={useRipple(secondary ? 'outline' : 'accent')}
+      android_ripple={useRipple(secondary ? 'accent-edge' : 'on-accent')}
       className={`min-h-target min-w-target items-center justify-center overflow-hidden rounded-full border px-5 ios:active:opacity-60 ${secondary ? 'border-accent-edge' : 'border-accent bg-accent'}`}
     >
       {/* The button's width, not its own: a label measured in the system's face and drawn in B612,
