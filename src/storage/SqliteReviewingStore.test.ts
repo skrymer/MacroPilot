@@ -1,19 +1,20 @@
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteGoalStore } from './SqliteGoalStore';
-import { SqliteProfileStore } from './SqliteProfileStore';
+import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
 import { SqliteReviewingStore } from './SqliteReviewingStore';
-import { SqliteReviewStore } from './SqliteReviewStore';
-import { SqliteWeighInStore } from './SqliteWeighInStore';
+import { SqliteReviewStore, writeReview } from './SqliteReviewStore';
+import { SqliteWeighInStore, writeWeighIn } from './SqliteWeighInStore';
+import { withSchema } from './schema';
 
 const PROFILE = { sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true } as const;
 const GOAL = { setOn: '2026-11-28', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 };
 
 /** A phone whose Setup is complete: a profile, a weigh-in of 82 kg, and the review it made. */
 const setUp = async () => {
-  const db = new BetterSqliteDatabase();
-  await new SqliteProfileStore(db).save(PROFILE);
-  await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
-  await new SqliteReviewStore(db).save({
+  const db = await withSchema(new BetterSqliteDatabase());
+  await writeProfile(db, PROFILE);
+  await writeWeighIn(db, { day: '2026-11-28', kg: 82 });
+  await writeReview(db, {
     day: '2026-11-28',
     basis: 'seed',
     trendKg: 82,
@@ -110,8 +111,8 @@ describe('SqliteReviewingStore', () => {
 
   it('keeps details that complete Setup, and runs the first review with them', async () => {
     // Given a weigh-in of 82 kg, and no details yet
-    const db = new BetterSqliteDatabase();
-    await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeWeighIn(db, { day: '2026-11-28', kg: 82 });
 
     // When the details are saved on 28 November 2026
     await new SqliteReviewingStore(db).saveProfile(PROFILE, '2026-11-28');
@@ -155,7 +156,7 @@ describe('SqliteReviewingStore', () => {
   it('runs today’s review again when today’s weigh-in is replaced, an earlier day weighed too', async () => {
     // Given Setup complete on the 28th, and a weigh-in on the 27th as well
     const db = await setUp();
-    await new SqliteWeighInStore(db).save({ day: '2026-11-27', kg: 82 });
+    await writeWeighIn(db, { day: '2026-11-27', kg: 82 });
 
     // When today's weigh-in is saved again at 90 kg
     await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 });
@@ -167,8 +168,8 @@ describe('SqliteReviewingStore', () => {
 
   it('keeps neither details nor review when the review cannot be written', async () => {
     // Given a weigh-in, no details, and a reviews table that refuses a new row
-    const db = new BetterSqliteDatabase();
-    await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeWeighIn(db, { day: '2026-11-28', kg: 82 });
     await db.execAsync(
       "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
     );
