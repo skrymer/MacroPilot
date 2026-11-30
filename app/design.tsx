@@ -11,10 +11,12 @@ import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
 import { Link } from '@/components/Link';
+import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
+import type { Review } from '@/domain/review';
 
 /**
  * Trim, the living design reference. Every token and treatment in DESIGN.md renders here; if the
@@ -383,7 +385,24 @@ const AppearanceSwitch = () => {
   );
 };
 
-const TABS = ['Today', 'Review', 'Foods', 'Profile'];
+const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
+
+/** Six weekly reviews, for the ledger's specimen: a budget that rises, then eases. */
+const REVIEWS: Review[] = [
+  ['2026-10-24', 2458.75],
+  ['2026-10-31', 2478.75],
+  ['2026-11-07', 2528.75],
+  ['2026-11-14', 2510.25],
+  ['2026-11-21', 2478.75],
+  ['2026-11-28', 2478.75],
+].map(([day, budgetKcal]) => ({
+  day: day as string,
+  basis: 'seed',
+  trendKg: 82,
+  maintenanceKcal: budgetKcal as number,
+  budgetKcal: budgetKcal as number,
+  proteinFloorG: 164,
+}));
 
 const ASKING = [
   ['Grams, an estimate, a food', 'iOS\u2019s page sheet, or a full page on Android, with an X'],
@@ -410,14 +429,6 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
-      {__DEV__ ? (
-        <Link
-          href="/prototype/progress-ledger"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Progress ledger prototype
-        </Link>
-      ) : null}
       {__DEV__ ? (
         <Link
           href="/prototype/today-goal"
@@ -529,6 +540,13 @@ export default function Design() {
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <SwipedRow />
         </View>
+      </Section>
+
+      <Section
+        title="Weekly reviews"
+        note="The budget charted across every review, the newest in full, four on a line each that open in place, then Show all. A change is ▲ or ▼ in ink-mid, never green or red; the basis a quiet pill."
+      >
+        <ReviewLedger reviews={REVIEWS} />
       </Section>
 
       <Section
