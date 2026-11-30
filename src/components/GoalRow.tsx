@@ -27,7 +27,7 @@ export function GoalRow({ progress, onPress }: { progress: GoalProgress; onPress
         android_ripple={useRipple('ink')}
         className="min-h-target min-w-target flex-row items-center gap-grid-2 py-grid-1 ios:active:opacity-60"
       >
-        <GoalRing share={progress.percent / 100} size={44} />
+        <GoalRing percent={progress.percent} size={44} />
         <View className="flex-1">
           <Text className="font-language text-body text-ink">{`Goal · ${kg(progress.kgToGo)} to go`}</Text>
           <Text className="font-language text-label text-ink-mid">

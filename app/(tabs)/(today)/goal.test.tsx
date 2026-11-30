@@ -72,6 +72,19 @@ describe('Today’s goal row', () => {
     ).toBeOnTheScreen();
   });
 
+  it('shows the kg to go and the percent as words on the row', async () => {
+    // Given a trend of 84.5 kg from today's first weigh-in: 4.5 kg to go, 55% of the way
+    const stores = await aDay([{ day: '2026-11-28', kg: 84.5 }]);
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the row's two lines read so, the figure joined to its unit
+    const nbsp = String.fromCharCode(0xa0);
+    expect(await screen.findByText(`Goal · 4.5${nbsp}kg to go`)).toBeOnTheScreen();
+    expect(screen.getByText('55%')).toBeOnTheScreen();
+  });
+
   it('says the pace once the first weigh-in is a fortnight old', async () => {
     // Given a weigh-in every day from 31 October, 0.5 kg a week lighter: a trend of 88.61 kg today,
     // 8.6 kg to go, 14% of the way, at an Observed Rate of 0.5 kg a week, On pace
