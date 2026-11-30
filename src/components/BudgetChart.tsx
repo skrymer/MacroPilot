@@ -7,6 +7,7 @@ import type { Review } from '@/domain/review';
 
 import { monthDayWords } from './dayWords';
 import { kcal, spokenKcal } from './figures';
+import { stepLine } from './stepLine';
 import { Text } from './Text';
 import { useTint } from './useTint';
 
@@ -28,21 +29,7 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
   const first = reviews[0];
   const last = reviews[reviews.length - 1];
   if (first === undefined || last === undefined) return null;
-  const x = (i: number) =>
-    reviews.length === 1 ? width / 2 : INSET + (i / (reviews.length - 1)) * (width - 2 * INSET);
-  // A flat line stands in the middle rather than on an edge.
-  const y = (budget: number) =>
-    highestKcal === lowestKcal
-      ? HEIGHT / 2
-      : INSET + ((highestKcal - budget) / (highestKcal - lowestKcal)) * (HEIGHT - 2 * INSET);
-  const points = budgets
-    .flatMap((budget, i) => {
-      const held = budgets[i - 1];
-      return held === undefined
-        ? [`${x(i)},${y(budget)}`]
-        : [`${x(i)},${y(held)}`, `${x(i)},${y(budget)}`];
-    })
-    .join(' ');
+  const { points, newest } = stepLine(budgets, { width, height: HEIGHT, inset: INSET });
   return (
     <View
       accessible
@@ -61,12 +48,7 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
         {width > 0 ? (
           <Svg width={width} height={HEIGHT}>
             <Polyline points={points} fill="none" stroke={tint['ink-mid']} strokeWidth={2} />
-            <Circle
-              cx={x(reviews.length - 1)}
-              cy={y(last.budgetKcal)}
-              r={4}
-              fill={tint['accent-edge']}
-            />
+            <Circle cx={newest.x} cy={newest.y} r={4} fill={tint['accent-edge']} />
           </Svg>
         ) : null}
       </View>
