@@ -39,9 +39,9 @@ describe('reviewDue', () => {
   });
 
   it('runs one dated today by hand, and none by hand on a day that has one', () => {
-    // Given a review on the 21st, and one on the 28th
+    // Given a review on the 21st, and a weigh-in that day
     const reviews = [{ ...REVIEW, day: '2026-11-21' }];
-    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+    const weighIns = [{ day: '2026-11-21', kg: 82 }];
 
     // When a review is run by hand on the 25th, and on the 21st itself
     const byHand = (today: string) =>
@@ -72,6 +72,60 @@ describe('reviewDue', () => {
 
     // Then none runs
     expect(due).toBeUndefined();
+  });
+
+  it('catches up with one dated today once the latest review is 7 days old', () => {
+    // Given a review on the 21st
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+
+    // When the catch-up asks on the 28th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-21', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+      catchUp: true,
+    });
+
+    // Then a review dated the 28th runs
+    expect(due?.day).toBe('2026-11-28');
+  });
+
+  it('catches up with none while the latest review is 6 days old', () => {
+    // Given a review on the 22nd
+    const reviews = [{ ...REVIEW, day: '2026-11-22' }];
+
+    // When the catch-up asks on the 28th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-22', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+      catchUp: true,
+    });
+
+    // Then none runs
+    expect(due).toBeUndefined();
+  });
+
+  it('judges the catch-up from the latest review on or before today, leaving one dated after it alone', () => {
+    // Given a review on the 14th, and one dated the 30th (the clock since set back)
+    const reviews = [
+      { ...REVIEW, day: '2026-11-14' },
+      { ...REVIEW, day: '2026-11-30' },
+    ];
+
+    // When the catch-up asks on the 28th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-14', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+      catchUp: true,
+    });
+
+    // Then the 14th's, two weeks old, makes one due today
+    expect(due?.day).toBe('2026-11-28');
   });
 
   it('runs none from details whose seeded maintenance is not above 0', () => {
@@ -200,6 +254,20 @@ describe('newReview', () => {
     expect(review.maintenanceKcal).toBeCloseTo(maintenance, 10);
     expect(review.budgetKcal).toBeCloseTo(maintenance, 10);
     expect(review.proteinFloorG).toBeCloseTo(163.6, 10);
+  });
+
+  it('reads no weigh-in dated after its own day', () => {
+    // Given weigh-ins of 80 kg on the 25th and 90 kg on the 28th
+    const weighIns = [
+      { day: '2026-11-25', kg: 80 },
+      { day: '2026-11-28', kg: 90 },
+    ];
+
+    // When the review for the 25th is run
+    const review = newReview(PROFILE, weighIns, '2026-11-25');
+
+    // Then its trend is the 25th's alone
+    expect(review.trendKg).toBe(80);
   });
 
   it('keeps that its maintenance is the Formula seed', () => {

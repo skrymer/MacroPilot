@@ -1,3 +1,4 @@
+import { daysBetween } from './day';
 import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
 import { seedMaintenance, setsTargets } from './maintenance';
 import type { Profile } from './profile';
@@ -43,6 +44,7 @@ export function reviewDue({
   goal,
   goalSet = false,
   byHand = false,
+  catchUp = false,
 }: {
   profile: Profile | undefined;
   weighIns: readonly WeighIn[];
@@ -56,10 +58,16 @@ export function reviewDue({
   goalSet?: boolean;
   /** The user asked for one, which runs unless today has one. */
   byHand?: boolean;
+  /** The app was used: one runs when the review today is held to is a week old. */
+  catchUp?: boolean;
 }): Review | undefined {
-  if (profile === undefined || weighIns.length === 0) return undefined;
+  if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
+  const heldTo = reviewFor(reviews, today);
   const asked =
-    replacedToday || goalSet || (byHand && !reviews.some((review) => review.day === today));
+    replacedToday ||
+    goalSet ||
+    (catchUp && heldTo !== undefined && daysBetween(heldTo.day, today) >= 7) ||
+    (byHand && !reviews.some((review) => review.day === today));
   if (reviews.length > 0 && !asked) return undefined;
   const review = newReview(profile, weighIns, today, goal);
   return setsTargets(review.maintenanceKcal) ? review : undefined;
@@ -92,7 +100,7 @@ export function newReview(
   day: string,
   goal?: Goal,
 ): Review {
-  const trendKg = trendWeight(weighIns);
+  const trendKg = trendWeight(weighIns.filter((weighIn) => weighIn.day <= day));
   if (trendKg === undefined) throw new Error('A review needs a weigh-in');
   const maintenanceKcal = seedMaintenance(profile, trendKg, day);
   // A Goal never takes the budget under the Budget Floor, nor under maintenance where that is lower.

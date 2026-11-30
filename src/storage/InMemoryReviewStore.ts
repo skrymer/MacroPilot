@@ -21,7 +21,9 @@ export class InMemoryReviewStore implements ReviewStore {
   async save(review: Review): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The reviews cannot be written');
-    this.reviews = [...this.reviews.filter(({ day }) => day < review.day), review];
+    this.reviews = [...this.reviews.filter(({ day }) => day !== review.day), review].sort((a, b) =>
+      a.day.localeCompare(b.day),
+    );
   }
 
   /** Every read waits from here until what this gives back is called. */
