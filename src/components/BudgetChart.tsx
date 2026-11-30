@@ -52,10 +52,15 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
           </Svg>
         ) : null}
       </View>
-      <Text className="font-language text-label text-ink-mid">{kcal(lowestKcal)}</Text>
+      {/* A flat line, or a single review, is labelled once. */}
+      {lowestKcal === highestKcal ? null : (
+        <Text className="font-language text-label text-ink-mid">{kcal(lowestKcal)}</Text>
+      )}
       <View className="flex-row flex-wrap justify-between gap-x-grid-2">
         <Text className="font-language text-label text-ink-mid">{monthDayWords(first.day)}</Text>
-        <Text className="font-language text-label text-ink-mid">{monthDayWords(last.day)}</Text>
+        {first === last ? null : (
+          <Text className="font-language text-label text-ink-mid">{monthDayWords(last.day)}</Text>
+        )}
       </View>
     </View>
   );

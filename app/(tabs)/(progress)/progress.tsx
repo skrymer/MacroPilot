@@ -42,8 +42,18 @@ function RunReview() {
 /** Before Setup, the quiet empty state, naming what Setup still lacks and the way to it. */
 function NoReviews() {
   const router = useRouter();
-  const { profile } = useProfile();
-  const { weighIns } = useWeighIns();
+  const { profile, readAgain: readProfileAgain } = useProfile();
+  const { weighIns, readAgain: readWeighInsAgain } = useWeighIns();
+  if (profile === 'unreadable') {
+    return (
+      <Unreadable words="Couldn’t load your profile" onRetry={() => void readProfileAgain()} />
+    );
+  }
+  if (weighIns === 'unreadable') {
+    return (
+      <Unreadable words="Couldn’t load your weight" onRetry={() => void readWeighInsAgain()} />
+    );
+  }
   if (!Array.isArray(profile) || !Array.isArray(weighIns)) return null;
   const missing = missingForSetup(profile[0], weighIns);
   const details = missing.includes('details');

@@ -107,6 +107,39 @@ describe('Progress before Setup', () => {
     expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
   });
 
+  it('says the details could not be read, and reads them again on Retry', async () => {
+    // Given details that cannot be read
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    profile.unreadable = true;
+    await openProgress({ profile });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your profile');
+
+    // When the details can be read again, and the user retries
+    profile.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the page asks for the weight alone
+    expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+
+  it('says the weigh-ins could not be read, and reads them again on Retry', async () => {
+    // Given details saved, and weigh-ins that cannot be read
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.unreadable = true;
+    await openProgress({ profile, weighIns });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your weight');
+
+    // When the weigh-ins can be read again, and the user retries
+    weighIns.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the page asks for the weight
+    expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+
   it('asks only for the details once a weight is logged', async () => {
     // Given a weight logged and no details saved
     const weighIns = new InMemoryWeighInStore();
@@ -315,6 +348,19 @@ describe('Progress’s ledger', () => {
     expect(
       await screen.findByLabelText('Budget of 2529 calories, from 1 review'),
     ).toBeOnTheScreen();
+  });
+
+  it('labels a single review’s chart with its one budget and one date', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the budget and the date each label it once
+    const chart = await screen.findByLabelText('Budget of 2529 calories, from 1 review');
+    expect(within(chart).getAllByText('2529 kcal')).toHaveLength(1);
+    expect(within(chart).getAllByText('28 Nov')).toHaveLength(1);
   });
 
   it('says the reviews could not be read, and reads them again on Retry', async () => {
