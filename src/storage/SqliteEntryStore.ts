@@ -2,7 +2,7 @@ import { isEstimated, type Entry } from '@/domain/entry';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { withSchema } from './schema';
-import type { SqlDatabase } from './SqlDatabase';
+import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
 /** One kind or the other, as the table holds it to. */
 type Row = { id: number; day: string; calories: number } & (
@@ -27,6 +27,14 @@ function entryOf(row: Row): LoggedEntry {
   }
   const { foodId, grams, protein, foodName } = row;
   return { id, day, foodId, grams, calories, protein, name: foodName };
+}
+
+/** The calories of every entry dated on or after `from`, as `2026-11-15`: what a review's window reads. */
+export function listCaloriesFrom(
+  db: SqlStatements,
+  from: string,
+): Promise<{ day: string; calories: number }[]> {
+  return db.getAllAsync('SELECT day, calories FROM entries WHERE day >= ? ORDER BY day', [from]);
 }
 
 export class SqliteEntryStore implements EntryStore {

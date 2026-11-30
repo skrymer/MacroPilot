@@ -16,7 +16,7 @@ export type ReviewMaintenance = {
 };
 
 /** The days before a review its Adaptive Window spans. */
-const WINDOW_DAYS = 14;
+export const ADAPTIVE_WINDOW_DAYS = 14;
 
 /** The fewest Logged Days a window teaches from. */
 const MIN_LOGGED_DAYS = 10;
@@ -42,7 +42,7 @@ export function reviewMaintenance({
   reviews: readonly Review[];
   day: string;
 }): ReviewMaintenance {
-  const start = daysBefore(day, WINDOW_DAYS);
+  const start = daysBefore(day, ADAPTIVE_WINDOW_DAYS);
   const inWindow = entries.filter((entry) => entry.day >= start && entry.day < day);
   // A Logged Day is a day with an entry; one without is left out, never counted as 0 kcal.
   const loggedDays = new Set(inWindow.map((entry) => entry.day)).size;
@@ -60,7 +60,8 @@ export function reviewMaintenance({
   const canAdapt = change !== undefined && logUsable && weighedInside;
   if (canAdapt) {
     const kcal =
-      eaten / loggedDays + (-change.kg * KCAL_PER_KG) / Math.max(change.overDays, WINDOW_DAYS);
+      eaten / loggedDays +
+      (-change.kg * KCAL_PER_KG) / Math.max(change.overDays, ADAPTIVE_WINDOW_DAYS);
     // Under the basal rate no body burns: the log and the scale disagree, and it is refused.
     if (kcal >= basalRate(profile, trendWeight(weighed) ?? 0, day)) {
       return { kcal, basis: 'adaptive' };

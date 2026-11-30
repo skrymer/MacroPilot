@@ -1,9 +1,12 @@
+import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
+import { daysBefore } from '@/domain/day';
 import type { Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { reviewDue } from '@/domain/review';
 import type { WeighIn } from '@/domain/weighIn';
 
 import type { ReviewingStore } from './ReviewingStore';
+import { listCaloriesFrom } from './SqliteEntryStore';
 import { readGoal, writeGoal } from './SqliteGoalStore';
 import { readProfile, writeProfile } from './SqliteProfileStore';
 import { listReviews, writeReview } from './SqliteReviewStore';
@@ -23,6 +26,7 @@ async function runReview(
     reviews: await listReviews(tx),
     today,
     goal: await readGoal(tx),
+    entries: await listCaloriesFrom(tx, daysBefore(today, ADAPTIVE_WINDOW_DAYS)),
     ...why,
   });
   if (due) await writeReview(tx, due);
