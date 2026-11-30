@@ -8,7 +8,7 @@ MacroPilot is a personal macro and calorie tracker for **iOS and Android**. Ever
 
 ## Status
 
-**Epic 1 has passed** the user's test on the iPhone (26 November 2026). Next is #94, Maestro flows for epic 1's happy paths ([`0011`](./docs/adr/0011-happy-paths-and-what-jest-cannot-drive-are-maestro-flows.md)), then epic 2 (#6). Tabs: Today (the day’s totals and entries), Foods (a list, and Add food), Profile and Developer (development builds only); Log (a weighed food, or an estimate) is a sheet opened by Today's + (#199). The EAS project is `@skrymer/macropilot`; its iOS development build is of 24 November, and #199's `react-native-keyboard-controller` needs a new one.
+**Epics 1 and 2 have passed** the user's test on the iPhone (26 and 30 November 2026). Next is epic 3 (#7). Low-priority findings wait for a bug bash branch (#210–#214). Tabs: Today (the day's ring, totals and entries), Foods (a list, and Add food), Profile (the details and the Goal) and Developer (development builds only); Log (a weighed food, or an estimate) is a sheet opened by Today's + (#199). The EAS project is `@skrymer/macropilot`; its iOS development build is of 30 November.
 
 ## Communication
 
