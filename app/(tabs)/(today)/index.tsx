@@ -287,6 +287,8 @@ export default function Today() {
     ) : Array.isArray(weighIns) ? (
       <WeightRow weighIn={weighedToday} onLog={() => router.navigate('/log-weight')} />
     ) : null;
+  const dayHeading =
+    listed.length > 0 ? <DayHeading day={day} count={listed.length} totals={totals} /> : null;
   return (
     <FlatList
       {...faultInView.list}
@@ -335,7 +337,7 @@ export default function Today() {
       }
       ListHeaderComponent={
         // The day's heading is the entries' card's first row, so the room below is only for an empty day.
-        <View className={`gap-grid-2 ${listed.length > 0 ? '' : 'pb-grid-1'}`}>
+        <View className={`gap-grid-2 ${dayHeading ? '' : 'pb-grid-1'}`}>
           {found === 'unreadable' ? (
             <Unreadable words="Couldn’t load today’s summary" onRetry={readAgain} />
           ) : null}
@@ -366,9 +368,7 @@ export default function Today() {
               </Totals>
             )
           ) : null}
-          {listed.length > 0 ? (
-            <DayHeading day={day} count={listed.length} totals={totals} />
-          ) : null}
+          {dayHeading}
         </View>
       }
     />
