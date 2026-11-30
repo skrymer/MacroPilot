@@ -31,7 +31,7 @@ export function BarButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={useRipple('page')}
+      android_ripple={useRipple('ink')}
       className="min-h-target min-w-target items-center justify-center"
     >
       <SymbolView name={sign} size={24} tintColor={tint} />

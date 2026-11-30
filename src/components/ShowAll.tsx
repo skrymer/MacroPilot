@@ -28,7 +28,7 @@ export function ShowAll({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      android_ripple={useRipple('page')}
+      android_ripple={useRipple('ink')}
       className="min-h-target min-w-target flex-row items-center justify-between overflow-hidden px-grid-2 ios:active:opacity-60"
     >
       <Text className="font-language-bold text-body text-ink">{label}</Text>

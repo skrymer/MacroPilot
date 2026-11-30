@@ -23,7 +23,7 @@ export function Segments<Value extends string | boolean>({
   /** Why what is chosen will not do, said under the label. */
   fault?: string;
 }) {
-  const ripple = useRipple('page');
+  const ripple = useRipple('ink');
   const detail = options.find((option) => option.value === value)?.detail;
   return (
     <FieldFrame label={label} fault={fault}>

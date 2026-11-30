@@ -67,7 +67,7 @@ export function DateField({
   /** Why the date will not do, said under the label. */
   fault?: string;
 }) {
-  const ripple = useRipple('page');
+  const ripple = useRipple('ink');
   const tint = useTint();
   const [open, setOpen] = useState(false);
   const shown = value === '' ? undefined : dateWords(value);
