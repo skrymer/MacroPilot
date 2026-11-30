@@ -33,6 +33,7 @@ import { weighInOn, type WeighIn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useGoal } from '@/storage/useGoal';
 import { useReading } from '@/storage/useReading';
 import { useProfile } from '@/storage/useProfile';
@@ -251,6 +252,14 @@ export default function Today() {
   // The review this day is held to: the latest dated on or before it.
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   const { goal } = useGoal();
+  const reviewing = useReviewingStore();
+  // Catch-up: Today reading its day runs the review due on it, if one is, once its reviews are read
+  // and there is one to catch up from. One that fails has changed nothing, and is tried again when the
+  // app is next used; Today says what it could not read itself.
+  const reviewed = Array.isArray(reviews) && reviews.length > 0;
+  useEffect(() => {
+    if (reviewed) reviewing.catchUp(day).catch(() => {});
+  }, [reviewing, day, reviewed]);
   // A running Goal whose whole deficit would take today's budget under the floor: it is reduced.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);

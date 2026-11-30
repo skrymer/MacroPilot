@@ -48,6 +48,10 @@ export class InMemoryReviewingStore implements ReviewingStore {
     await this.keep(await this.due(today, { byHand: true }), async () => {});
   }
 
+  async catchUp(today: string): Promise<void> {
+    await this.keep(await this.due(today, { catchUp: true }), async () => {});
+  }
+
   /**
    * Makes `save`, then keeps `due`. When the review's store would refuse it, fails first, having
    * written nothing.

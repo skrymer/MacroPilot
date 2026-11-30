@@ -475,6 +475,58 @@ describe('Today before its reads', () => {
   });
 });
 
+describe('Today’s catch-up', () => {
+  it('runs a review dated today when the latest is a week old, and shows its budget', async () => {
+    // Given a man of 42 and 181 cm weighed at 82 kg on the 17th, with that day's review at 2000 kcal
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-17', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-17',
+      basis: 'seed',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile, reviews);
+
+    // Then the ring holds the 24th's review: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+  });
+
+  it('catches up when midnight passes with Today open, the latest review turning a week old', async () => {
+    // Given the 18th's review at 2000 kcal, and Today open at 23:59 on the 24th
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-18', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-18',
+      basis: 'seed',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 23, 59));
+    await openToday(new InMemoryEntryStore(), clock, undefined, weighIns, profile, reviews);
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2000 kcal left/)).toBeOnTheScreen();
+
+    // When midnight passes
+    await act(async () => clock.advance(2 * 60_000));
+
+    // Then the 25th's review stands: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+  });
+});
+
 describe('Today after Setup', () => {
   it('says nothing about setup once there are details and a weigh-in', async () => {
     // Given a profile and a weigh-in yesterday

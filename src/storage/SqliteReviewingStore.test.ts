@@ -197,6 +197,20 @@ describe('SqliteReviewingStore', () => {
     ]);
   });
 
+  it('catches up with a review dated today once the latest is a week old', async () => {
+    // Given Setup complete on the 28th, with that day's review
+    const db = await setUp();
+
+    // When the app is used on 5 December
+    await new SqliteReviewingStore(db).catchUp('2026-12-05');
+
+    // Then a review dated that day is kept after the 28th's
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-12-05',
+    ]);
+  });
+
   it('removes no review dated after the day a review is run for', async () => {
     // Given the 28th's review, a weigh-in on the 21st, and the clock set back to the 25th
     const db = await setUp();
