@@ -149,41 +149,47 @@ function RunReview() {
   );
 }
 
-export default function Progress() {
+/** Before Setup, the quiet empty state, naming what Setup still lacks and the way to it. */
+function NoReviews() {
   const router = useRouter();
   const { profile } = useProfile();
   const { weighIns } = useWeighIns();
+  if (!Array.isArray(profile) || !Array.isArray(weighIns)) return null;
+  const missing = missingForSetup(profile[0], weighIns);
+  return missing.includes('details') ? (
+    <Notice
+      title="No weekly reviews yet"
+      detail={`${DETAIL} Add your details${missing.includes('weigh-in') ? ' and log your weight' : ''}, and your first review will appear here.`}
+      action="Add your details"
+      onAction={() => router.navigate('/details')}
+    />
+  ) : (
+    <Notice
+      title="No weekly reviews yet"
+      detail={`${DETAIL} Log your weight, and your first review will appear here.`}
+      action="Log weight"
+      onAction={() => router.navigate('/log-weight')}
+    />
+  );
+}
+
+export default function Progress() {
   const { reviews, readAgain } = useReviews();
-  if (reviews !== 'unreadable' && (!Array.isArray(profile) || !Array.isArray(weighIns))) return null;
-  if (reviews === 'unread') return null;
-  const missing = Array.isArray(profile) && Array.isArray(weighIns) ? missingForSetup(profile[0], weighIns) : [];
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
-      {reviews === 'unreadable' ? (
+      {reviews === 'unread' ? null : reviews === 'unreadable' ? (
         <Unreadable words="Couldn’t load your reviews" onRetry={() => void readAgain()} />
       ) : reviews.length > 0 ? (
         <>
           <Ledger reviews={reviews} />
           <RunReview />
         </>
-      ) : missing.includes('details') ? (
-        <Notice
-          title="No weekly reviews yet"
-          detail={`${DETAIL} Add your details${missing.includes('weigh-in') ? ' and log your weight' : ''}, and your first review will appear here.`}
-          action="Add your details"
-          onAction={() => router.navigate('/details')}
-        />
       ) : (
-        <Notice
-          title="No weekly reviews yet"
-          detail={`${DETAIL} Log your weight, and your first review will appear here.`}
-          action="Log weight"
-          onAction={() => router.navigate('/log-weight')}
-        />
+        <NoReviews />
       )}
     </ScrollView>
   );
