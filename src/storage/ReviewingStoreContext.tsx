@@ -34,6 +34,10 @@ export function ReviewingStoreProvider({
         await store.saveProfile(profile, today);
         landed();
       },
+      runReviewByHand: async (today) => {
+        await store.runReviewByHand(today);
+        landed();
+      },
     };
   }, [store]);
   return (

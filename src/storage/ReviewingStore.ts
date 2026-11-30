@@ -19,4 +19,6 @@ export interface ReviewingStore {
    * the first, when it completes Setup. A change of details runs none (ADR 0012).
    */
   saveProfile(profile: Profile, today: string): Promise<void>;
+  /** Runs a review dated `today`, as `2026-11-28`, unless one is: the user asked for it. */
+  runReviewByHand(today: string): Promise<void>;
 }

@@ -1,0 +1,437 @@
+import { act, screen, userEvent, within } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import { TestProviders } from '@/components/TestProviders';
+import type { Review } from '@/domain/review';
+import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
+import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
+import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
+
+import TabsLayout from '../_layout';
+import ProgressStack from './_layout';
+import Progress from './progress';
+
+/** Noon on 28 November 2026, on a phone in UTC. */
+const onTheDay = () => {
+  const clock = new ScriptedClock();
+  clock.advance(Date.UTC(2026, 10, 28, 12));
+  return clock;
+};
+
+const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+
+/** Opens the app on Progress, over the stores given. */
+const openProgress = (
+  stores: {
+    profile?: InMemoryProfileStore;
+    weighIns?: InMemoryWeighInStore;
+    reviews?: InMemoryReviewStore;
+  } = {},
+  clock = onTheDay(),
+) =>
+  renderRouter(
+    {
+      '(tabs)/_layout': TabsLayout,
+      '(tabs)/(today)/index': () => null,
+      '(tabs)/(progress)/_layout': ProgressStack,
+      '(tabs)/(progress)/progress': Progress,
+      '(tabs)/(foods)/foods': () => null,
+      '(tabs)/(profile)/profile': () => null,
+      '(tabs)/developer': () => null,
+      details: () => null,
+      'log-weight': () => null,
+    },
+    {
+      initialUrl: '/progress',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders {...stores} clock={clock}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('Progress before Setup', () => {
+  it('says there are no reviews yet, and that details and a weight are missing', async () => {
+    // Given nothing saved
+
+    // When the user opens Progress
+    await openProgress();
+
+    // Then it says what is missing, and offers the details first
+    expect(await screen.findByText('No weekly reviews yet')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Add your details and log your weight, and your first review will appear here.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add your details' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Run review now' })).not.toBeOnTheScreen();
+  });
+
+  it('asks only for a weight once the details are saved, and leads to logging one', async () => {
+    // Given details saved and no weight logged
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    await openProgress({ profile });
+
+    expect(
+      await screen.findByText(
+        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Log your weight, and your first review will appear here.',
+      ),
+    ).toBeOnTheScreen();
+
+    // When the user takes the way on
+    await userEvent.press(await screen.findByRole('button', { name: 'Log weight' }));
+
+    // Then the weight form opens, the page having named only the weight
+    expect(screen).toHavePathname('/log-weight');
+  });
+
+  it('offers no way on until the weigh-ins are read', async () => {
+    // Given details saved, and weigh-ins still being read
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    const weighIns = new InMemoryWeighInStore();
+    const release = weighIns.holdReads();
+    await openProgress({ profile, weighIns });
+    const before = screen.queryByRole('button', { name: /Log weight|Add your details/ });
+
+    // When the weigh-ins are read
+    await act(async () => release());
+
+    // Then the way on, missing until then, is the weight
+    expect(before).not.toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+
+  it('says the details could not be read, and reads them again on Retry', async () => {
+    // Given details that cannot be read
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    profile.unreadable = true;
+    await openProgress({ profile });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your profile');
+
+    // When the details can be read again, and the user retries
+    profile.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the page asks for the weight alone
+    expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+
+  it('says the weigh-ins could not be read, and reads them again on Retry', async () => {
+    // Given details saved, and weigh-ins that cannot be read
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.unreadable = true;
+    await openProgress({ profile, weighIns });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your weight');
+
+    // When the weigh-ins can be read again, and the user retries
+    weighIns.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the page asks for the weight
+    expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
+  });
+
+  it('asks only for the details once a weight is logged', async () => {
+    // Given a weight logged and no details saved
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+
+    // When the user opens Progress
+    await openProgress({ weighIns });
+
+    // Then it names the details alone
+    expect(
+      await screen.findByText(
+        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Add your details, and your first review will appear here.',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
+/** Setup complete on the 28th: details, a weight of 82 kg, and the reviews given. */
+const afterSetup = async (...reviews: Review[]) => {
+  const profile = new InMemoryProfileStore();
+  await profile.save(DETAILS);
+  const weighIns = new InMemoryWeighInStore();
+  await weighIns.save({ day: '2026-11-28', kg: 82 });
+  const store = new InMemoryReviewStore();
+  for (const review of reviews) await store.save(review);
+  return { profile, weighIns, reviews: store };
+};
+
+/** A review of the 28th: 82 kg, 2529 kcal of maintenance and budget, a floor of 164 g. */
+const REVIEW: Review = {
+  day: '2026-11-28',
+  basis: 'seed',
+  trendKg: 82,
+  maintenanceKcal: 2528.75,
+  budgetKcal: 2528.75,
+  proteinFloorG: 164,
+};
+
+describe('Progress’s ledger', () => {
+  it('shows the newest review in full: its date, basis, budget, trend, maintenance and floor', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the review stands under the ledger's heading, the budget as a figure
+    expect(await screen.findByRole('header', { name: 'Weekly reviews' })).toBeOnTheScreen();
+    expect(screen.getByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Seed')).toBeOnTheScreen();
+    expect(screen.getByText('2529')).toBeOnTheScreen();
+    expect(screen.getByText('kcal budget')).toBeOnTheScreen();
+    expect(screen.getByText('82.0 kg trend · 2529 kcal maint · 164 g protein')).toBeOnTheScreen();
+  });
+
+  it('gives the newest budget’s change from the review before, read out in words', async () => {
+    // Given a review of the 21st at 2479 kcal, then the 28th's at 2529 kcal
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21', budgetKcal: 2478.75 }, REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the newest shows ▲ +50, heard as words
+    expect(await screen.findByText('▲ +50')).toBeOnTheScreen();
+    expect(screen.getByLabelText('up by 50 calories from the review before')).toBeOnTheScreen();
+  });
+
+  it('gives a fall as ▼ and a minus, read out as down', async () => {
+    // Given a review of the 21st at 2579 kcal, then the 28th's at 2529 kcal
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21', budgetKcal: 2578.75 }, REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the newest shows ▼ −50, heard as down
+    expect(await screen.findByText('▼ −50')).toBeOnTheScreen();
+    expect(screen.getByLabelText('down by 50 calories from the review before')).toBeOnTheScreen();
+  });
+
+  it('gives no change on the first review, which has none before it', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the budget stands with no change beside it
+    await screen.findByText('kcal budget');
+    expect(screen.queryByLabelText(/from the review before/)).not.toBeOnTheScreen();
+  });
+
+  it('gives an earlier review one line, which opens in place to its trend, maintenance and floor', async () => {
+    // Given reviews of the 14th, the 21st at 81.5 kg and 2479 kcal, and the 28th
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-14', budgetKcal: 2458.75 },
+      {
+        ...REVIEW,
+        day: '2026-11-21',
+        trendKg: 81.5,
+        maintenanceKcal: 2478.75,
+        budgetKcal: 2478.75,
+      },
+      REVIEW,
+    );
+    await openProgress(stores);
+
+    // When the user opens the 21st's line
+    await userEvent.press(await screen.findByRole('button', { name: /21 Nov/ }));
+
+    // Then it says its budget and change, and its trend, maintenance and floor in full
+    expect(screen.getByText('2479 kcal')).toBeOnTheScreen();
+    expect(screen.getByText('▲ +50')).toBeOnTheScreen();
+    expect(
+      screen.getByText('81.5 kg trend · 2479 kcal maintenance · 164 g protein floor'),
+    ).toBeOnTheScreen();
+  });
+
+  it('gives an earlier line its own change, from the review before it', async () => {
+    // Given budgets of 2459 kcal on the 14th, 2479 kcal on the 21st, and 2479 kcal on the 28th
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-14', budgetKcal: 2458.75 },
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2478.75 },
+      { ...REVIEW, budgetKcal: 2478.75 },
+    );
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the 21st's line alone shows a change, of 20 kcal
+    expect(await screen.findByText('▲ +20')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/from the review before/)).toHaveLength(1);
+  });
+
+  it('holds back reviews past the fifth until the user asks for all of them', async () => {
+    // Given six weekly reviews, from 24 October to the 28th
+    const days = ['10-24', '10-31', '11-07', '11-14', '11-21', '11-28'];
+    const stores = await afterSetup(...days.map((day) => ({ ...REVIEW, day: `2026-${day}` })));
+    await openProgress(stores);
+    await screen.findByRole('button', { name: /31 Oct/ });
+    const before = screen.queryByRole('button', { name: /24 Oct/ });
+
+    // When the user asks for all of them
+    await userEvent.press(screen.getByRole('button', { name: 'Show all 6' }));
+
+    // Then the oldest, held back until then, stands last, and the card offers less
+    expect(before).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /24 Oct/ })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
+  });
+
+  it('says to a screen reader whether an earlier review’s line is open', async () => {
+    // Given reviews of the 21st and the 28th
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' }, REVIEW);
+    await openProgress(stores);
+    const line = await screen.findByRole('button', { name: /21 Nov/ });
+    expect(line).toBeCollapsed();
+
+    // When the user opens it
+    await userEvent.press(line);
+
+    // Then it is heard as open
+    expect(screen.getByRole('button', { name: /21 Nov/ })).toBeExpanded();
+  });
+
+  it('shows five reviews whole, with no Show all', async () => {
+    // Given five weekly reviews, from 31 October to the 28th
+    const days = ['10-31', '11-07', '11-14', '11-21', '11-28'];
+    const stores = await afterSetup(...days.map((day) => ({ ...REVIEW, day: `2026-${day}` })));
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the oldest stands on its line, and nothing is held back
+    expect(await screen.findByRole('button', { name: /31 Oct/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeOnTheScreen();
+  });
+
+  it('charts the budget across every review, heard as words, labelled at its ends', async () => {
+    // Given budgets of 2459 kcal on the 14th, 2529 kcal on the 21st and 2479 kcal on the 28th
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-14', budgetKcal: 2458.75 },
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2528.75 },
+      { ...REVIEW, budgetKcal: 2478.75 },
+    );
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart is heard from the first budget to the last, and labelled with the highest and
+    // lowest budgets and the first and last dates
+    const chart = await screen.findByLabelText('Budget over 3 reviews, from 2459 to 2479 calories');
+    expect(within(chart).getByText('2529 kcal')).toBeOnTheScreen();
+    expect(within(chart).getByText('2459 kcal')).toBeOnTheScreen();
+    expect(within(chart).getByText('14 Nov')).toBeOnTheScreen();
+    expect(within(chart).getByText('28 Nov')).toBeOnTheScreen();
+  });
+
+  it('charts a single review as one budget, heard as words', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart is heard as the one budget
+    expect(
+      await screen.findByLabelText('Budget of 2529 calories, from 1 review'),
+    ).toBeOnTheScreen();
+  });
+
+  it('labels a single review’s chart with its one budget and one date', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the budget and the date each label it once
+    const chart = await screen.findByLabelText('Budget of 2529 calories, from 1 review');
+    expect(within(chart).getAllByText('2529 kcal')).toHaveLength(1);
+    expect(within(chart).getAllByText('28 Nov')).toHaveLength(1);
+  });
+
+  it('says the reviews could not be read, and reads them again on Retry', async () => {
+    // Given a review that cannot be read
+    const stores = await afterSetup(REVIEW);
+    stores.reviews.unreadable = true;
+    await openProgress(stores);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your reviews');
+
+    // When the reviews can be read again, and the user retries
+    stores.reviews.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the ledger stands
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s Run review now', () => {
+  it('runs a review dated today, which stands newest in the ledger', async () => {
+    // Given Setup complete, with a review of the 21st, on the 28th
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    await openProgress(stores);
+
+    // When the user runs a review
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+
+    // Then the 28th's stands in full, the 21st's on a line under it
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /21 Nov/ })).toBeOnTheScreen();
+  });
+
+  it('says where it is pressed when the review cannot be kept', async () => {
+    // Given a review of the 21st, and reviews that cannot be written
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    stores.reviews.unwritable = true;
+    await openProgress(stores);
+
+    // When the user runs a review
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+
+    // Then it says the review could not be run
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not run the review');
+  });
+
+  it('says nothing failed before it is pressed', async () => {
+    // Given Setup complete, with a review of the 21st
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then no failure stands under the button
+    await screen.findByRole('button', { name: 'Run review now' });
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+
+  it('takes back its failure when a press works', async () => {
+    // Given a press that failed, and reviews that can be written again
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    stores.reviews.unwritable = true;
+    await openProgress(stores);
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+    await screen.findByRole('alert');
+    stores.reviews.unwritable = false;
+
+    // When the user runs a review again
+    await userEvent.press(screen.getByRole('button', { name: 'Run review now' }));
+
+    // Then the review stands, and the failure is gone
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+});

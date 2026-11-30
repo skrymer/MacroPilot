@@ -1,9 +1,10 @@
 import type { WeighIn } from '@/domain/weighIn';
 
-/** The user's weigh-ins. A call that fails rejects, and has changed nothing. */
+/**
+ * The user's weigh-ins, to read: one is saved through `ReviewingStore`, with the review it causes. A
+ * call that fails rejects.
+ */
 export interface WeighInStore {
-  /** Replaces the one saved for its day before. */
-  save(weighIn: WeighIn): Promise<void>;
   /** Oldest first. */
   list(): Promise<WeighIn[]>;
 }

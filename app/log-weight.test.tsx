@@ -133,6 +133,7 @@ describe('Log weight', () => {
       maintenanceKcal: 5000,
       budgetKcal: 5000,
       proteinFloorG: 640,
+      basis: 'seed',
     });
     await openApp('/log-weight', weighIns, onTheDay(), profile, reviews);
     const user = userEvent.setup();
@@ -160,6 +161,7 @@ describe('Log weight', () => {
       maintenanceKcal: 2500,
       budgetKcal: 2500,
       proteinFloorG: 164,
+      basis: 'seed',
     });
     await openApp('/', weighIns, onTheDay(), profile, reviews);
     const user = userEvent.setup();

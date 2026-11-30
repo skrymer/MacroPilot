@@ -1,20 +1,22 @@
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteGoalStore } from './SqliteGoalStore';
-import { SqliteProfileStore } from './SqliteProfileStore';
+import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
 import { SqliteReviewingStore } from './SqliteReviewingStore';
-import { SqliteReviewStore } from './SqliteReviewStore';
-import { SqliteWeighInStore } from './SqliteWeighInStore';
+import { SqliteReviewStore, writeReview } from './SqliteReviewStore';
+import { SqliteWeighInStore, writeWeighIn } from './SqliteWeighInStore';
+import { withSchema } from './schema';
 
 const PROFILE = { sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true } as const;
 const GOAL = { setOn: '2026-11-28', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 };
 
 /** A phone whose Setup is complete: a profile, a weigh-in of 82 kg, and the review it made. */
 const setUp = async () => {
-  const db = new BetterSqliteDatabase();
-  await new SqliteProfileStore(db).save(PROFILE);
-  await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
-  await new SqliteReviewStore(db).save({
+  const db = await withSchema(new BetterSqliteDatabase());
+  await writeProfile(db, PROFILE);
+  await writeWeighIn(db, { day: '2026-11-28', kg: 82 });
+  await writeReview(db, {
     day: '2026-11-28',
+    basis: 'seed',
     trendKg: 82,
     maintenanceKcal: 2528.5,
     budgetKcal: 2528.5,
@@ -109,8 +111,8 @@ describe('SqliteReviewingStore', () => {
 
   it('keeps details that complete Setup, and runs the first review with them', async () => {
     // Given a weigh-in of 82 kg, and no details yet
-    const db = new BetterSqliteDatabase();
-    await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeWeighIn(db, { day: '2026-11-28', kg: 82 });
 
     // When the details are saved on 28 November 2026
     await new SqliteReviewingStore(db).saveProfile(PROFILE, '2026-11-28');
@@ -154,7 +156,7 @@ describe('SqliteReviewingStore', () => {
   it('runs today’s review again when today’s weigh-in is replaced, an earlier day weighed too', async () => {
     // Given Setup complete on the 28th, and a weigh-in on the 27th as well
     const db = await setUp();
-    await new SqliteWeighInStore(db).save({ day: '2026-11-27', kg: 82 });
+    await writeWeighIn(db, { day: '2026-11-27', kg: 82 });
 
     // When today's weigh-in is saved again at 90 kg
     await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 });
@@ -166,8 +168,8 @@ describe('SqliteReviewingStore', () => {
 
   it('keeps neither details nor review when the review cannot be written', async () => {
     // Given a weigh-in, no details, and a reviews table that refuses a new row
-    const db = new BetterSqliteDatabase();
-    await new SqliteWeighInStore(db).save({ day: '2026-11-28', kg: 82 });
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeWeighIn(db, { day: '2026-11-28', kg: 82 });
     await db.execAsync(
       "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
     );
@@ -179,5 +181,72 @@ describe('SqliteReviewingStore', () => {
     await expect(saving).rejects.toThrow('refused');
     expect(await new SqliteProfileStore(db).read()).toBeUndefined();
     expect(await new SqliteReviewStore(db).list()).toEqual([]);
+  });
+
+  it('runs a review by hand dated today, after the one standing', async () => {
+    // Given Setup complete on the 28th, with that day's review
+    const db = await setUp();
+
+    // When a review is run by hand on 5 December
+    await new SqliteReviewingStore(db).runReviewByHand('2026-12-05');
+
+    // Then both reviews are kept, the new one dated that day
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-12-05',
+    ]);
+  });
+
+  it('keeps no review run by hand when its second statement fails, rejecting with its fault', async () => {
+    // Given the 28th's review, the clock set back to the 25th, and reviews that refuse a delete
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When a review is run by hand on the 25th
+    const running = new SqliteReviewingStore(db).runReviewByHand('2026-11-25');
+
+    // Then it fails with that fault, and the reviews are as they were
+    await expect(running).rejects.toThrow('refused');
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('keeps no review run by hand when its first statement fails, rejecting with its fault', async () => {
+    // Given the 28th's review, and reviews that refuse a new row
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When a review is run by hand on 5 December
+    const running = new SqliteReviewingStore(db).runReviewByHand('2026-12-05');
+
+    // Then it fails with that fault, and the reviews are as they were
+    await expect(running).rejects.toThrow('refused');
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('runs reviews by hand after one that failed, and overlapping ones both run', async () => {
+    // Given a review by hand that failed on a refused row, and the refusal since dropped
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+    await store.runReviewByHand('2026-12-05').catch(() => {});
+    await db.execAsync('DROP TRIGGER refuse');
+
+    // When reviews are run by hand on 5 and 12 December at once
+    await Promise.all([store.runReviewByHand('2026-12-05'), store.runReviewByHand('2026-12-12')]);
+
+    // Then both are kept after the 28th's
+    expect((await new SqliteReviewStore(db).list()).map(({ day }) => day)).toEqual([
+      '2026-11-28',
+      '2026-12-05',
+      '2026-12-12',
+    ]);
   });
 });

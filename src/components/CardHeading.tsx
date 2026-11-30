@@ -14,6 +14,7 @@ export const HEADING_ICON = {
   foods: { ios: 'fork.knife', android: 'restaurant' },
   goal: { ios: 'flag.fill', android: 'flag' },
   details: { ios: 'person.fill', android: 'person' },
+  reviews: { ios: 'clock.arrow.circlepath', android: 'history' },
 } as const satisfies Record<string, Icon>;
 
 /**

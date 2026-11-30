@@ -11,6 +11,8 @@ import type { WeighIn } from './weighIn';
 export type Review = {
   /** As `2026-11-24`. */
   day: string;
+  /** Where its maintenance came from. */
+  basis: 'seed';
   trendKg: number;
   maintenanceKcal: number;
   budgetKcal: number;
@@ -40,6 +42,7 @@ export function reviewDue({
   replacedToday = false,
   goal,
   goalSet = false,
+  byHand = false,
 }: {
   profile: Profile | undefined;
   weighIns: readonly WeighIn[];
@@ -51,9 +54,13 @@ export function reviewDue({
   goal?: Goal;
   /** A Goal was just set. */
   goalSet?: boolean;
+  /** The user asked for one, which runs unless today has one. */
+  byHand?: boolean;
 }): Review | undefined {
   if (profile === undefined || weighIns.length === 0) return undefined;
-  if (reviews.length > 0 && !replacedToday && !goalSet) return undefined;
+  const asked =
+    replacedToday || goalSet || (byHand && !reviews.some((review) => review.day === today));
+  if (reviews.length > 0 && !asked) return undefined;
   const review = newReview(profile, weighIns, today, goal);
   return setsTargets(review.maintenanceKcal) ? review : undefined;
 }
@@ -98,6 +105,7 @@ export function newReview(
         );
   return {
     day,
+    basis: 'seed',
     trendKg,
     maintenanceKcal,
     budgetKcal,

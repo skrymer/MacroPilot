@@ -50,6 +50,7 @@ const SCHEMA = `
   );
   CREATE TABLE IF NOT EXISTS reviews (
     day TEXT PRIMARY KEY,
+    basis TEXT NOT NULL CHECK (basis IN ('seed')),
     trend_kg REAL NOT NULL,
     maintenance_kcal REAL NOT NULL,
     budget_kcal REAL NOT NULL,

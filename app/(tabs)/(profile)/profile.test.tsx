@@ -27,6 +27,7 @@ const REVIEW = {
   maintenanceKcal: 2528.75,
   budgetKcal: 2528.75,
   proteinFloorG: 164,
+  basis: 'seed' as const,
 };
 
 /** Opens the app on Profile, over `profile`, and the weigh-ins, reviews and Goal given. */

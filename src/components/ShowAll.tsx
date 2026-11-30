@@ -5,7 +5,8 @@ import { Text } from './Text';
 import { useRipple } from './useRipple';
 import { useTint } from './useTint';
 
-const CHEVRONS = {
+/** Which way a row opens: down for more of it, up for less. */
+export const CHEVRONS = {
   down: { ios: 'chevron.down', android: 'expand_more' },
   up: { ios: 'chevron.up', android: 'expand_less' },
 } as const;

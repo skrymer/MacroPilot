@@ -28,6 +28,7 @@ const aDay = async () => {
     maintenanceKcal: 2390,
     budgetKcal: 1840,
     proteinFloorG: 164,
+    basis: 'seed',
   });
   return { entries, reviews };
 };

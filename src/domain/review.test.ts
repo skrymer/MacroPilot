@@ -38,6 +38,42 @@ describe('reviewDue', () => {
     expect(otherwise).toBeUndefined();
   });
 
+  it('runs one dated today by hand, and none by hand on a day that has one', () => {
+    // Given a review on the 21st, and one on the 28th
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+
+    // When a review is run by hand on the 25th, and on the 21st itself
+    const byHand = (today: string) =>
+      reviewDue({ profile: PROFILE, weighIns, reviews, today, byHand: true });
+    const later = byHand('2026-11-25');
+    const same = byHand('2026-11-21');
+
+    // Then the first runs one dated the 25th, and the second none
+    expect(later?.day).toBe('2026-11-25');
+    expect(same).toBeUndefined();
+  });
+
+  it('runs none by hand on a day that has one, whatever reviews came before it', () => {
+    // Given reviews on the 21st and the 25th
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21' },
+      { ...REVIEW, day: '2026-11-25' },
+    ];
+
+    // When a review is run by hand on the 25th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-25', kg: 82 }],
+      reviews,
+      today: '2026-11-25',
+      byHand: true,
+    });
+
+    // Then none runs
+    expect(due).toBeUndefined();
+  });
+
   it('runs none from details whose seeded maintenance is not above 0', () => {
     // Given a woman of 30 and 1 cm, weighed at 20 kg: a seed of 1.4 × (200 + 6.25 − 150 − 161)
     const profile = {
@@ -89,7 +125,13 @@ describe('reviewDue', () => {
   });
 });
 
-const REVIEW = { trendKg: 82, maintenanceKcal: 2400, budgetKcal: 2400, proteinFloorG: 164 };
+const REVIEW = {
+  basis: 'seed' as const,
+  trendKg: 82,
+  maintenanceKcal: 2400,
+  budgetKcal: 2400,
+  proteinFloorG: 164,
+};
 
 describe('reviewFor', () => {
   it('holds a day to the latest review on or before it, and none before the first', () => {
@@ -158,6 +200,17 @@ describe('newReview', () => {
     expect(review.maintenanceKcal).toBeCloseTo(maintenance, 10);
     expect(review.budgetKcal).toBeCloseTo(maintenance, 10);
     expect(review.proteinFloorG).toBeCloseTo(163.6, 10);
+  });
+
+  it('keeps that its maintenance is the Formula seed', () => {
+    // Given a profile and a weigh-in
+    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+
+    // When the review is run
+    const review = newReview(PROFILE, weighIns, '2026-11-28');
+
+    // Then its basis is the seed
+    expect(review.basis).toBe('seed');
   });
 
   it('refuses to set targets with no weigh-in to set them from', () => {

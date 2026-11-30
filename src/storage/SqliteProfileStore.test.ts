@@ -1,5 +1,6 @@
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
-import { SqliteProfileStore } from './SqliteProfileStore';
+import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
+import { withSchema } from './schema';
 
 const PROFILE = {
   sex: 'female',
@@ -11,8 +12,8 @@ const PROFILE = {
 describe('SqliteProfileStore', () => {
   it('gives back a profile as it was saved, to a store opened again', async () => {
     // Given a profile saved, and a store opened again on the same database
-    const db = new BetterSqliteDatabase();
-    await new SqliteProfileStore(db).save(PROFILE);
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeProfile(db, PROFILE);
     const reopened = new SqliteProfileStore(db);
 
     // When the profile is read
@@ -24,12 +25,17 @@ describe('SqliteProfileStore', () => {
 
   it('keeps only the last profile saved, calorie tracking and all', async () => {
     // Given a profile saved, and then another
-    const store = new SqliteProfileStore(new BetterSqliteDatabase());
-    await store.save(PROFILE);
-    await store.save({ sex: 'male', born: '1990-01-02', heightCm: 181, countsCalories: true });
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeProfile(db, PROFILE);
+    await writeProfile(db, {
+      sex: 'male',
+      born: '1990-01-02',
+      heightCm: 181,
+      countsCalories: true,
+    });
 
     // When the profile is read
-    const read = await store.read();
+    const read = await new SqliteProfileStore(db).read();
 
     // Then it is the second
     expect(read).toEqual({ sex: 'male', born: '1990-01-02', heightCm: 181, countsCalories: true });
