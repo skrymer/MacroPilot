@@ -21,8 +21,14 @@ type FormFieldProps<Typed extends FieldValues, Said> = {
 
 /** Each look's field, and the sign at its end, so the hue is never alone (DESIGN.md, *Forms*). */
 const LOOKS = {
-  fault: { field: 'border-2 border-fault bg-fault/10 pr-11', sign: FAULT_SIGN },
-  valid: { field: 'border-2 border-valid bg-valid/10 pr-11', sign: VALID_SIGN },
+  fault: {
+    field: 'border-2 border-fault bg-fault/10 pr-11',
+    sign: { name: FAULT_SIGN, tint: 'fault' },
+  },
+  valid: {
+    field: 'border-2 border-valid bg-valid/10 pr-11',
+    sign: { name: VALID_SIGN, tint: 'valid' },
+  },
   rest: { field: 'border border-edge bg-surface-lift', sign: undefined },
 } as const;
 
@@ -64,12 +70,7 @@ export function FormField<Typed extends FieldValues, Said>({
               />
               {sign ? (
                 <View pointerEvents="none" className="absolute right-3">
-                  <SymbolView
-                    name={sign}
-                    size={20}
-                    // A look with a sign is named for its token.
-                    tintColor={tint[look]}
-                  />
+                  <SymbolView name={sign.name} size={20} tintColor={tint[sign.tint]} />
                 </View>
               ) : null}
             </View>
