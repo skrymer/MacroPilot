@@ -356,6 +356,31 @@ describe('The goal form', () => {
     });
   });
 
+  it('judges the rate against the maintenance the review would hold, not the seed', async () => {
+    // Given a review of the 21st at 2000 kcal: today's, with no weigh-in a fortnight back, holds it
+    const stores = await setUp();
+    await stores.reviews.save({
+      day: '2026-11-21',
+      trendKg: 82.4,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164.8,
+      basis: 'seed',
+    });
+    await openApp('/goal', stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '1');
+
+    // When the user asks for 1 kg a week, 1100 kcal a day: under the floor from 2000 kcal
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // Then it is refused at the held 2000 kcal, not the seed's 2534
+    expect(
+      await screen.findByText(/^At your maintenance of 2000 kcal a day, 1 kg a week/),
+    ).toBeOnTheScreen();
+  });
+
   it('sets the goal on the day it is pressed, when midnight has passed since the form opened', async () => {
     // Given the form filled at 23:59:30 on 28 November, on a clock the test holds
     const stores = await setUp();
