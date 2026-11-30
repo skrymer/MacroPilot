@@ -23,7 +23,5 @@ export function basalRate(profile: Profile, kg: number, on: string): number {
  * Unrounded.
  */
 export function seedMaintenance(profile: Profile, trendKg: number, on: string): number {
-  const basal =
-    10 * trendKg + 6.25 * profile.heightCm - 5 * ageOn(profile.born, on) + SEX_OFFSET[profile.sex];
-  return basal * SEED_FACTOR;
+  return basalRate(profile, trendKg, on) * SEED_FACTOR;
 }
