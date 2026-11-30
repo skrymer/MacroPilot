@@ -69,4 +69,46 @@ describe('Today’s changed card, closed', () => {
     await screen.findByLabelText(/^Nothing logged yet, 2050 kcal left/);
     expect(screen.queryByText('Your weekly review changed your targets')).not.toBeOnTheScreen();
   });
+
+  it('shows again for the next review that changes the targets', async () => {
+    // Given the 17th's card closed, and reviews of the 17th, the 10th before it, and the 24th
+    const reviews = new InMemoryReviewStore();
+    for (const [day, budgetKcal] of [
+      ['2026-11-10', 1950],
+      ['2026-11-17', 2000],
+      ['2026-11-24', 2050],
+    ] as const) {
+      await reviews.save({
+        day,
+        basis: 'seed',
+        trendKg: 82,
+        maintenanceKcal: budgetKcal,
+        budgetKcal,
+        proteinFloorG: 164,
+      });
+    }
+    const changedCards = new InMemoryChangedCardStore();
+    await changedCards.close('2026-11-17');
+
+    // When Today opens on the 24th
+    await renderRouter(
+      {
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        '(tabs)/(profile)/profile': () => <Text>Profile, as the tab shows it</Text>,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} reviews={reviews} changedCards={changedCards}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then the 24th's card stands
+    expect(await screen.findByText('Calorie Budget: 2000 → 2050 kcal')).toBeOnTheScreen();
+  });
 });
