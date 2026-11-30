@@ -78,7 +78,7 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 - **Assert the unknowns.** For every test that a figure renders, a sibling asserts it is *absent* when the domain cannot compute it. A food with no protein figure is the standing example: a stated unknown, never `0 g` and never a dash. A known zero gets its own test, and is shown.
 - For mutually-exclusive states, assert the alternatives are absent (`queryBy*` + `.not.toBeOnTheScreen()`). A positive-only check still passes if a regression renders "nothing logged" beside a total.
 - Never assert on styles, component internals, or props passed to a child.
-- **A no-break space is seen only with `normalizer: (text) => text`**: the default normalizer folds it into a space, so a test of a figure joined to its unit passes either way. Write it in a test as `String.fromCharCode(0xa0)`: the Edit tool turns a typed backslash-u-00a0 into the character, which `no-irregular-whitespace` refuses.
+- **A no-break space is seen only with `normalizer: (text) => text`**: the default normalizer folds it into a space, so a test of a figure joined to its unit passes either way. Write it in a test as `String.fromCharCode(0xa0)` (rn-dev, *Gotchas*: the no-break space and the Edit tool).
 - Run the suite after writing; proceed only when green.
 
 ## Enforced by lint
