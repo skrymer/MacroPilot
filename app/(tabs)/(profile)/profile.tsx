@@ -14,7 +14,9 @@ import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { dailyDeficit, goalRoom } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
-import { maintenanceOn, reviewFor } from '@/domain/review';
+import { reviewMaintenance } from '@/domain/adaptive';
+import { reviewFor } from '@/domain/review';
+import { trendWeight } from '@/domain/trend';
 import { useToday } from '@/lifecycle/useToday';
 import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
@@ -63,7 +65,10 @@ function GoalCard({ details }: { details: Details }) {
   // Today's maintenance, which the goal form judges a rate against, and so whether one would fit:
   // unknown when the weigh-ins cannot be read. The budget today stands at is the held review's, which
   // a change of details since does not move.
-  const maintenance = Array.isArray(weighIns) ? maintenanceOn(details, weighIns, today) : undefined;
+  const maintenance =
+    Array.isArray(weighIns) && trendWeight(weighIns) !== undefined
+      ? reviewMaintenance({ profile: details, weighIns, reviews, entries: [], day: today }).kcal
+      : undefined;
   const room = maintenance === undefined ? undefined : goalRoom(maintenance);
   // The review today is held to, which there is only once Setup is complete.
   const heldTo = reviewFor(reviews, today);
