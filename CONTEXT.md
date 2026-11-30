@@ -76,15 +76,28 @@ The user's weight with the day-to-day noise smoothed out: the first **Weigh-in**
 _Avoid_: average weight, smoothed weight
 
 **Goal**:
-A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05 to 1.5. It starts from the Trend Weight when it is set, and asks a daily deficit of rate × 7700 ÷ 7 kcal. There is one at a time; setting another replaces it. Without one, the **Calorie Budget** is maintenance.
+A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05 to 1.5. It starts from the Trend Weight when it is set, and asks a daily deficit of rate × 7700 ÷ 7 kcal. There is one at a time; setting another replaces it, and the one replaced is kept as a past Goal. Without one, the **Calorie Budget** is maintenance.
 _Avoid_: target (alone), plan
+
+**Reached**:
+A **Goal** is reached once the **Trend Weight** is at or below its target, judged when a **Weigh-in** is saved or replaced. It stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
+
+**Maintenance Mode**:
+No **Goal** running: the **Calorie Budget** is maintenance, which keeps adapting, and the **Protein Floor** is unchanged. Entered by switching to it once a Goal is **Reached**, left by setting a Goal.
+_Avoid_: maintaining phase, hold mode
+
+**Drift**:
+Which way the **Trend Weight** is moving in **Maintenance Mode**, from its observed rate over the last 28 days: *Holding* within 0.1 kg a week either way, otherwise *Drifting up* or *Drifting down*, and *Gathering data* until the first **Weigh-in** is 14 days old. It is told, never acted on: maintenance learns what holds the current weight, and adds no deficit to undo a gain.
 
 **Setup**:
 Complete once there is a **Profile** and at least one **Weigh-in**. Until then there is no **Weekly Review**, so no **Calorie Budget** and no **Protein Floor**.
 
 **Weekly Review**:
-The dated decision of what a day's targets are: a **Calorie Budget** and a **Protein Floor**, with the **Trend Weight** they were set from. A day is held to the latest Weekly Review dated on or before it, and keeps it when a later one changes the targets.
+The dated decision of what a day's targets are: a **Calorie Budget** and a **Protein Floor**, with the **Trend Weight** they were set from. A day is held to the latest Weekly Review dated on or before it, and keeps it when a later one changes the targets. A review is set only from what is dated on or before its own day, and never removes one dated after it.
 _Avoid_: recalculation, check-in
+
+**Catch-up**:
+How the **Weekly Review** keeps its weekly rhythm without a schedule: when the app is used after **Setup**, a review dated today runs if there is none yet, or the latest on or before today is 7 days old or more. Missed weeks get no review of their own. A review can also be run by hand; one already dated today stands.
 
 **Calorie Budget**:
 The kcal a day may take: maintenance less the **Goal**'s daily deficit, never under the **Budget Floor**. A Goal is refused when its deficit would take today's budget under the floor; when a later review's maintenance leaves a running Goal's deficit too little room, the deficit is a **Reduced Deficit**.
@@ -110,6 +123,20 @@ Where a day stands against its targets, in words: *Over budget* past the **Toler
 
 **Formula seed**:
 How the first **Weekly Review** sets maintenance before there is a history to learn from: the basal rate from the **Profile** and the **Trend Weight**, times a fixed 1.4.
+
+**Adaptive Maintenance**:
+Maintenance learnt from the **Adaptive Window**: the average Calories of its **Logged Days**, plus the **Trend Weight**'s loss across it at 7700 kcal a kg, spread over the days it spans and at least 14. The loss is corrected for how much of a real change the smoothing has yet to show, at most doubling it. A result under the basal rate is refused, and maintenance is held.
+_Avoid_: TDEE, learnt burn
+
+**Adaptive Window**:
+The 14 days before a **Weekly Review**. It can teach maintenance once there is a **Weigh-in** on or before its first day, at least one inside it, and at least 10 **Logged Days**.
+
+**Held Maintenance**:
+The previous **Weekly Review**'s maintenance, kept when the **Adaptive Window** cannot teach a new one, with the reason: *log and scale disagree* (the sum came out under the basal rate), *short history* (no **Weigh-in** on or before the window's first day), *thin log* (fewer than 10 **Logged Days**), or *no weigh-in* (none inside the window), judged in that order. Maintenance is adaptive where it can be, held where it cannot, and the **Formula seed** only where there is no earlier review.
+_Avoid_: frozen, paused, stale
+
+**Logged Day**:
+A day with at least one **Entry**. A day without one is not a day of 0 kcal; it is left out.
 
 ## Relationships
 
