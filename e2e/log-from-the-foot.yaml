@@ -1,0 +1,34 @@
+# A food logged from the foot of a long list comes back to the sheet scrolled to its top, the Logged
+# line in view (DESIGN.md, *Navigation*). Where a page is scrolled to is not Jest's to see (ADR 0011).
+# Its foods come by the seed link, so the flow does not spend a minute adding them through the form
+# (drive-emulator, *Test data*); adding a food through the form is first-food's.
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?foods=12'
+- extendedWaitUntil:
+    visible: 'Nothing logged yet'
+    timeout: 10000
+- openLink: 'macropilot://log'
+- extendedWaitUntil:
+    visible: 'Log an estimate instead'
+    timeout: 10000
+
+# The last food is below the screen's foot until the list is scrolled to it.
+- assertNotVisible: 'Log Sample 12, .*'
+- repeat:
+    times: 6
+    while:
+      notVisible: 'Log Sample 12, .*'
+    commands:
+      - scroll
+- assertNotVisible: 'Log an estimate instead'
+- tapOn: 'Log Sample 12, .*'
+- inputText: '50'
+- tapOn: 'Log entry'
+
+# Back on the sheet, at its top: the Logged line and the estimate's button both in view.
+- extendedWaitUntil:
+    visible: 'Logged: Sample 12, .*'
+    timeout: 10000
+- assertVisible: 'Log an estimate instead'
