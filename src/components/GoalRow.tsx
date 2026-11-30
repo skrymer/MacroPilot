@@ -1,21 +1,14 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 
-import type { GoalProgress, Pace } from '@/domain/progress';
+import type { GoalProgress } from '@/domain/progress';
 
 import { kg, spokenKg } from './figures';
 import { GoalRing } from './GoalRing';
+import { PACE_WORDS } from './paceWords';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
 import { useTint } from './useTint';
-
-/** A Pace in the reference's words. */
-const PACE_WORDS: Record<Pace, string> = {
-  stalled: 'Stalled',
-  behind: 'Behind',
-  'on pace': 'On pace',
-  ahead: 'Ahead',
-};
 
 /**
  * The day card's last row while a Goal runs, under the weight: a small arc of its percent, its kg to
