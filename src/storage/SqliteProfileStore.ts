@@ -36,8 +36,4 @@ export class SqliteProfileStore implements ProfileStore {
   async read(): Promise<Profile | undefined> {
     return readProfile(await withSchema(this.db));
   }
-
-  async save(profile: Profile): Promise<void> {
-    await writeProfile(await withSchema(this.db), profile);
-  }
 }

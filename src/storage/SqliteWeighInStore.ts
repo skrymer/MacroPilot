@@ -17,10 +17,6 @@ export function listWeighIns(db: SqlStatements): Promise<WeighIn[]> {
 export class SqliteWeighInStore implements WeighInStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async save(weighIn: WeighIn): Promise<void> {
-    await writeWeighIn(await withSchema(this.db), weighIn);
-  }
-
   async list(): Promise<WeighIn[]> {
     return listWeighIns(await withSchema(this.db));
   }

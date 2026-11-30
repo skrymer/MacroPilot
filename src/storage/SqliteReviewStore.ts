@@ -48,11 +48,6 @@ export async function listReviews(db: SqlStatements): Promise<Review[]> {
 export class SqliteReviewStore implements ReviewStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async save(review: Review): Promise<void> {
-    const db = await withSchema(this.db);
-    await db.withTransactionAsync((tx) => writeReview(tx, review));
-  }
-
   async list(): Promise<Review[]> {
     return listReviews(await withSchema(this.db));
   }
