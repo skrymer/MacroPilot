@@ -1,4 +1,4 @@
-import { goalProgress } from './progress';
+import { goalProgress, pace } from './progress';
 
 /** A Goal set on 1 November at a trend of 90 kg, for 80 kg at 0.5 kg a week. */
 const GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
@@ -28,5 +28,25 @@ describe('goalProgress', () => {
     // Then 0% above the start, and 100% under the target with no kg to go and the finish today
     expect(fromAbove?.percent).toBe(0);
     expect(fromUnder).toEqual({ kgToGo: 0, percent: 100, plannedFinish: '2026-12-01' });
+  });
+});
+
+describe('pace', () => {
+  it('is Stalled at 0 or less, Behind under 0.8 of the rate, Ahead over 1.2 of it, else On pace', () => {
+    // Given a Goal's rate of 0.5 kg a week: its band runs from 0.4 to 0.6
+
+    // When observed rates at each edge and either side of it are judged
+    const judged = [-0.1, 0, 0.001, 0.399, 0.4, 0.6, 0.601].map((rate) => pace(rate, 0.5));
+
+    // Then each edge falls on the side the reference puts it
+    expect(judged).toEqual([
+      'stalled',
+      'stalled',
+      'behind',
+      'behind',
+      'on pace',
+      'on pace',
+      'ahead',
+    ]);
   });
 });

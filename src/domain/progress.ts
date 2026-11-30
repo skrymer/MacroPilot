@@ -15,6 +15,21 @@ export type GoalProgress = {
 
 const DAYS_A_WEEK = 7;
 
+/** The Observed Rate against a Goal's (CONTEXT.md, *Pace*). */
+export type Pace = 'stalled' | 'behind' | 'on pace' | 'ahead';
+
+/** The Pace of an Observed Rate against a Goal's rate, both in kg a week. */
+export function pace(observedRate: number, rateKgPerWeek: number): Pace {
+  // A flat or rising trend has no loss to keep pace with.
+  if (observedRate <= 0) return 'stalled';
+  if (observedRate < rateKgPerWeek * (1 - PACE_BAND)) return 'behind';
+  if (observedRate > rateKgPerWeek * (1 + PACE_BAND)) return 'ahead';
+  return 'on pace';
+}
+
+/** How far from a Goal's rate an Observed Rate is still on pace, either way, as a share of it. */
+const PACE_BAND = 0.2;
+
 /** The date `days` after `day`, both as `2026-12-01`. */
 const daysAfter = (day: string, days: number) => daysBefore(day, -days);
 
