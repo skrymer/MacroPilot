@@ -27,4 +27,25 @@ describe('SqliteReviewStore', () => {
       { ...REVIEW, day: '2026-11-27', trendKg: 82 },
     ]);
   });
+
+  it('gives back a held review with its reason, and an adaptive one with none', async () => {
+    // Given a held review of the 20th, for a thin log, and an adaptive one of the 27th
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeReview(db, {
+      ...REVIEW,
+      day: '2026-11-20',
+      basis: 'held',
+      heldReason: 'thin log',
+    });
+    await writeReview(db, { ...REVIEW, day: '2026-11-27', basis: 'adaptive' });
+
+    // When they are listed
+    const listed = await new SqliteReviewStore(db).list();
+
+    // Then each keeps its basis, and the held one its reason
+    expect(listed).toEqual([
+      { ...REVIEW, day: '2026-11-20', basis: 'held', heldReason: 'thin log' },
+      { ...REVIEW, day: '2026-11-27', basis: 'adaptive' },
+    ]);
+  });
 });
