@@ -91,6 +91,28 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('keeps the week’s maintenance when a Goal is set mid-week and the window cannot teach', () => {
+    // Given a review of the 21st at 2400 kcal, a weigh-in on the 25th alone, and no entries
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+    const weighIns = [{ day: '2026-11-25', kg: 82 }];
+    const goal = { setOn: '2026-11-25', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 };
+
+    // When a Goal of 0.5 kg a week is set on the 25th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-25',
+      goal,
+      goalSet: true,
+    });
+
+    // Then the 25th's review holds 2400 kcal, the budget 550 kcal under it
+    expect(due?.basis).toBe('held');
+    expect(due?.maintenanceKcal).toBe(2400);
+    expect(due?.budgetKcal).toBe(1850);
+  });
+
   it('runs a review that learns from the window’s entries', () => {
     // Given a review of the 15th, 100 kg then and 99 kg on the 29th, and 2000 kcal on ten days
     const reviews = [{ ...REVIEW, day: '2026-11-15' }];
