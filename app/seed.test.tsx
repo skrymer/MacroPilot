@@ -73,4 +73,43 @@ describe('Seed', () => {
     // Then Today tells the review that the catch-up ran
     expect(await screen.findByText('Your weekly review changed your targets')).toBeOnTheScreen();
   });
+
+  it('weighs in only a week ago when a link asks for no weight today', async () => {
+    // Given a phone with nothing kept, on 24 November 2026
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 12));
+
+    // When a link asks for Setup a week ago alone
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        seed: Seed,
+      },
+      {
+        initialUrl: '/seed?setupWeekAgo=82',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={clock}>{children}</TestProviders>
+        ),
+      },
+    );
+
+    // Then today has no weigh-in
+    expect(await screen.findByText('No weight logged today')).toBeOnTheScreen();
+  });
+
+  it('keeps no details or weight when a link asks only for foods', async () => {
+    // Given a phone with nothing kept
+    const foods = new InMemoryFoodStore();
+
+    // When a link asks for one food
+    await openApp('/seed?foods=1', foods);
+
+    // Then Today still asks for the details and a weight
+    expect(
+      await screen.findByText('Add your details and log your weight to see your calorie budget'),
+    ).toBeOnTheScreen();
+  });
 });

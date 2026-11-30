@@ -91,6 +91,33 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('runs none on a day with no weigh-in on or before it', () => {
+    // Given a profile, no review, and a weigh-in only on the 30th (the clock since set back)
+    const weighIns = [{ day: '2026-11-30', kg: 82 }];
+
+    // When it is asked on the 28th whether a review is due
+    const due = reviewDue({ profile: PROFILE, weighIns, reviews: [], today: '2026-11-28' });
+
+    // Then none is, rather than one set from no weight
+    expect(due).toBeUndefined();
+  });
+
+  it('runs none for a review a week old unless the catch-up asks', () => {
+    // Given a review on the 21st
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+
+    // When it is asked on the 28th whether a review is due, for no reason
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-21', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+    });
+
+    // Then none runs
+    expect(due).toBeUndefined();
+  });
+
   it('catches up with none while the latest review is 6 days old', () => {
     // Given a review on the 22nd
     const reviews = [{ ...REVIEW, day: '2026-11-22' }];
