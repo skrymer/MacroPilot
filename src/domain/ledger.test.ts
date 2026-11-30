@@ -1,4 +1,17 @@
-import { budgetChange } from './ledger';
+import { budgetChange, budgetSpan } from './ledger';
+
+describe('budgetSpan', () => {
+  it('is the lowest and highest budget across the reviews, unrounded', () => {
+    // Given budgets of 2458.75, 2528.75 and 2478.75 kcal
+    const budgets = [2458.75, 2528.75, 2478.75];
+
+    // When their span is asked for
+    const span = budgetSpan(budgets);
+
+    // Then it runs from the lowest to the highest
+    expect(span).toEqual({ lowestKcal: 2458.75, highestKcal: 2528.75 });
+  });
+});
 
 describe('budgetChange', () => {
   it('is the whole kcal the budget moved from the review before', () => {

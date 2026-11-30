@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { BudgetChart } from '@/components/BudgetChart';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { dateWords, dayWords } from '@/components/DateField';
 import { grams, kcal, kg } from '@/components/figures';
@@ -98,6 +99,8 @@ function Ledger({ reviews }: { reviews: readonly Review[] }) {
   return (
     <View className="overflow-hidden rounded-card bg-surface">
       <ListHeading title="Weekly reviews" icon={HEADING_ICON.reviews} />
+      <BudgetChart reviews={reviews} />
+      <Hairline />
       {newest ? <FullRow review={newest} before={reviews[reviews.length - 2]} /> : null}
       {(all ? older : older.slice(0, 4)).map((review, i) => (
         <View key={review.day}>

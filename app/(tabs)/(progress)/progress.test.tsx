@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -232,5 +232,25 @@ describe('Progress’s ledger', () => {
     expect(before).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: /24 Oct/ })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
+  });
+
+  it('charts the budget across every review, heard as words, labelled at its ends', async () => {
+    // Given budgets of 2459 kcal on the 14th, 2529 kcal on the 21st and 2479 kcal on the 28th
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-14', budgetKcal: 2458.75 },
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2528.75 },
+      { ...REVIEW, budgetKcal: 2478.75 },
+    );
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart is heard from the first budget to the last, and labelled with the highest and
+    // lowest budgets and the first and last dates
+    const chart = await screen.findByLabelText('Budget over 3 reviews, from 2459 to 2479 calories');
+    expect(within(chart).getByText('2529 kcal')).toBeOnTheScreen();
+    expect(within(chart).getByText('2459 kcal')).toBeOnTheScreen();
+    expect(within(chart).getByText('14 Nov')).toBeOnTheScreen();
+    expect(within(chart).getByText('28 Nov')).toBeOnTheScreen();
   });
 });
