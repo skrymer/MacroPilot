@@ -54,7 +54,8 @@ export function reviewMaintenance({
   const weighed = weighIns.filter((weighIn) => weighIn.day <= day);
   // From the latest weigh-in on or before the window's first day: none, and there is no anchor.
   const change = trendChangeSince(weighed, start);
-  const logUsable = loggedDays >= MIN_LOGGED_DAYS;
+  // Enough Logged Days, and calories in them: a log of nothing but 0 kcal teaches nothing.
+  const logUsable = loggedDays >= MIN_LOGGED_DAYS && eaten > 0;
   const weighedInside = weighed.some((weighIn) => weighIn.day > start);
   const canAdapt = change !== undefined && logUsable && weighedInside;
   if (canAdapt) {

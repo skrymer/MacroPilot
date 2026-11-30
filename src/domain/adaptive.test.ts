@@ -63,6 +63,27 @@ describe('reviewMaintenance', () => {
     expect(maintenance).toEqual({ kcal: 2400, basis: 'held', heldReason: 'thin log' });
   });
 
+  it('holds the review before for a thin log when the logged days hold no calories', () => {
+    // Given the same weigh-ins, and entries of 0 kcal on ten days of the window
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(0, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the 22nd's 2400 kcal is held, for a thin log
+    expect(maintenance).toEqual({ kcal: 2400, basis: 'held', heldReason: 'thin log' });
+  });
+
   it('holds the review before when the sum comes out under the basal rate: log and scale disagree', () => {
     // Given the same weigh-ins, and 500 kcal on ten days: 500 + 550 = 1050 kcal, under his ~1940
     const weighIns = [
@@ -107,6 +128,27 @@ describe('reviewMaintenance', () => {
 
     // Then the 22nd's 2400 kcal is held, for a short history
     expect(maintenance).toEqual({ kcal: 2400, basis: 'held', heldReason: 'short history' });
+  });
+
+  it('names short history first when the log is thin as well, as every second review has it', () => {
+    // Given weigh-ins only from the 20th, and 2000 kcal on three days
+    const weighIns = [
+      { day: '2026-11-20', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = eaten(2000, 26, 27, 28);
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then it is held for a short history, the one thing logging cannot lift
+    expect(maintenance.heldReason).toBe('short history');
   });
 
   it('holds the review before with no weigh-in inside the window: no weigh-in', () => {
