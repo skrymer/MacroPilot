@@ -55,7 +55,8 @@ export function observedRate(weighIns: readonly WeighIn[], today: string): numbe
   const start = weighIns[anchor];
   if (start === undefined) return undefined;
   const moved = movedFrom(weighIns, anchor);
-  return (-moved / daysBetween(start.day, today)) * DAYS_A_WEEK;
+  // A loss above 0; `0 -` and not `-`, so that a trend that has not moved is 0 and never −0.
+  return ((0 - moved) / daysBetween(start.day, today)) * DAYS_A_WEEK;
 }
 
 /**

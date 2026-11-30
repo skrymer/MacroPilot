@@ -31,6 +31,41 @@ describe('goalProgress', () => {
   });
 });
 
+describe('goalProgress, observed', () => {
+  it('gives the Observed Rate, its Pace and the finish at that rate', () => {
+    // Given a weigh-in every day from 1 to 29 November, 0.1 kg lighter each day: a trend of 88.05 kg
+    // on the 29th, 8.05 kg above the target, and an Observed Rate of 0.65 kg a week on 1 December
+    const weighIns = Array.from({ length: 29 }, (_, i) => ({
+      day: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      kg: 90 - 0.1 * i,
+    }));
+
+    // When the Goal's progress is read on 1 December
+    const progress = goalProgress(GOAL, weighIns, '2026-12-01');
+
+    // Then Ahead of 0.5 kg a week, and done 87 days on at 0.65 kg a week (8.05 ÷ 0.65 × 7 = 86.7)
+    expect(progress?.observedRate).toBeCloseTo(0.65, 10);
+    expect(progress?.pace).toBe('ahead');
+    expect(progress?.observedFinish).toBe('2027-02-26');
+  });
+
+  it('gives a Stalled trend no observed finish, though it has a rate', () => {
+    // Given 85 kg every day from 1 to 29 November: a trend that has not moved
+    const weighIns = Array.from({ length: 29 }, (_, i) => ({
+      day: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      kg: 85,
+    }));
+
+    // When the Goal's progress is read on 1 December
+    const progress = goalProgress(GOAL, weighIns, '2026-12-01');
+
+    // Then a rate of 0 kg a week, Stalled, and no finish at it
+    expect(progress?.observedRate).toBe(0);
+    expect(progress?.pace).toBe('stalled');
+    expect(progress?.observedFinish).toBeUndefined();
+  });
+});
+
 describe('pace', () => {
   it('is Stalled at 0 or less, Behind under 0.8 of the rate, Ahead over 1.2 of it, else On pace', () => {
     // Given a Goal's rate of 0.5 kg a week: its band runs from 0.4 to 0.6

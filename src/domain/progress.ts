@@ -1,6 +1,6 @@
 import { daysBefore } from './day';
 import type { Goal } from './goal';
-import { trendWeight } from './trend';
+import { observedRate, trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
 
 /** Where the Trend Weight stands on a running Goal (CONTEXT.md, *Goal Progress*). */
@@ -11,6 +11,11 @@ export type GoalProgress = {
   percent: number;
   /** As `2027-02-16`: today plus the kg to go at the Goal's rate. */
   plannedFinish: string;
+  /** In kg a week, with its Pace; none until the first weigh-in is 14 days old. */
+  observedRate?: number;
+  pace?: Pace;
+  /** As `2027-02-26`: today plus the kg to go at the Observed Rate; none when Stalled. */
+  observedFinish?: string;
 };
 
 const DAYS_A_WEEK = 7;
@@ -47,9 +52,17 @@ export function goalProgress(
   const kgToGo = Math.max(trendKg - goal.targetKg, 0);
   const share = (goal.startKg - trendKg) / (goal.startKg - goal.targetKg);
   const percent = Math.min(Math.max(share * 100, 0), 100);
+  // Today plus the kg to go at a rate, in kg a week.
+  const finishAt = (rate: number) => daysAfter(today, Math.round((kgToGo / rate) * DAYS_A_WEEK));
+  const planned = { kgToGo, percent, plannedFinish: finishAt(goal.rateKgPerWeek) };
+  const rate = observedRate(weighIns, today);
+  if (rate === undefined) return planned;
+  const judged = pace(rate, goal.rateKgPerWeek);
   return {
-    kgToGo,
-    percent,
-    plannedFinish: daysAfter(today, Math.round((kgToGo / goal.rateKgPerWeek) * DAYS_A_WEEK)),
+    ...planned,
+    observedRate: rate,
+    pace: judged,
+    // A trend that is not falling reaches no target.
+    ...(judged !== 'stalled' && { observedFinish: finishAt(rate) }),
   };
 }
