@@ -391,7 +391,7 @@ const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
 
 /**
  * Six weekly reviews, for the ledger's specimen: the seed, two held for a short history, then learnt,
- * one held for a thin log; a budget that rises, then eases.
+ * one held for the longest reason, whose line row wraps its figure; a budget that rises, then eases.
  */
 const REVIEWS = (
   [
@@ -399,7 +399,7 @@ const REVIEWS = (
     ['2026-10-31', 2458.75, 'short history'],
     ['2026-11-07', 2458.75, 'short history'],
     ['2026-11-14', 2510.25, 'adaptive'],
-    ['2026-11-21', 2510.25, 'thin log'],
+    ['2026-11-21', 2510.25, 'log and scale disagree'],
     ['2026-11-28', 2478.75, 'adaptive'],
   ] as const
 ).map(([day, budgetKcal, basis]): Review => ({

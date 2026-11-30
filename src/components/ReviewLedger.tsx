@@ -90,7 +90,8 @@ function LineRow({ row: { review, changeKcal } }: { row: Row }) {
           <Text className="font-language text-body text-ink">{monthDayWords(review.day)}</Text>
           <Text className="font-language text-label text-ink-mid">{basisWords(review)}</Text>
         </View>
-        <View className="flex-row items-center gap-grid-1">
+        {/* Wrapped under a long basis, the figure keeps to the right as on every other row. */}
+        <View className="ml-auto flex-row items-center gap-grid-1">
           <Change change={changeKcal} />
           <Text className={`text-body ${FIGURE_SET.weighed}`}>{kcal(review.budgetKcal)}</Text>
         </View>
