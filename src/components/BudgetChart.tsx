@@ -47,7 +47,11 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
   return (
     <View
       accessible
-      accessibilityLabel={`Budget over ${reviews.length} reviews, from ${Math.round(first.budgetKcal)} to ${Math.round(last.budgetKcal)} calories`}
+      accessibilityLabel={
+        reviews.length === 1
+          ? `Budget of ${Math.round(last.budgetKcal)} calories, from 1 review`
+          : `Budget over ${reviews.length} reviews, from ${Math.round(first.budgetKcal)} to ${Math.round(last.budgetKcal)} calories`
+      }
       className="gap-1 px-grid-2 pb-grid-2"
     >
       <Text className="font-language text-label text-ink-mid">{kcal(highestKcal)}</Text>

@@ -254,6 +254,19 @@ describe('Progress’s ledger', () => {
     expect(within(chart).getByText('28 Nov')).toBeOnTheScreen();
   });
 
+  it('charts a single review as one budget, heard as words', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart is heard as the one budget
+    expect(
+      await screen.findByLabelText('Budget of 2529 calories, from 1 review'),
+    ).toBeOnTheScreen();
+  });
+
   it('says the reviews could not be read, and reads them again on Retry', async () => {
     // Given a review that cannot be read
     const stores = await afterSetup(REVIEW);

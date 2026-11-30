@@ -1,0 +1,37 @@
+# From a fresh install, Progress first names what Setup lacks; once details and a weight are saved,
+# its ledger holds the first review, a seed of 2529 kcal (first-review.yaml's man of 181 cm, 30,
+# 82 kg). Run review now on the same day adds none: the chart still speaks of one review. The happy
+# path of the review ledger (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- tapOn: 'Progress'
+- assertVisible: 'No weekly reviews yet'
+- assertVisible: 'Add your details'
+- openLink: 'macropilot://details'
+- tapOn: 'Male'
+- tapOn: 'Birth date, Choose a date'
+- tapOn: 'OK'
+- tapOn: 'Height \(cm\)'
+- inputText: '181'
+- tapOn: 'Save profile'
+- extendedWaitUntil:
+    visible: 'Sex, Male'
+    timeout: 10000
+- openLink: 'macropilot://log-weight'
+- inputText: '82'
+- tapOn: 'Save weight'
+- extendedWaitUntil:
+    visible: 'Weight today, 82.0 kilograms'
+    timeout: 10000
+- openLink: 'macropilot://progress'
+- extendedWaitUntil:
+    visible: 'Weekly reviews'
+    timeout: 10000
+- assertVisible: 'Seed'
+- assertVisible: '2529'
+- assertVisible: 'kcal budget'
+- assertVisible: 'Budget of 2529 calories, from 1 review'
+- tapOn: 'Run review now'
+- assertVisible: 'Budget of 2529 calories, from 1 review'
+- assertNotVisible: 'Could not run the review'
