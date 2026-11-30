@@ -1,4 +1,4 @@
-import { screen, userEvent, within } from '@testing-library/react-native';
+import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -77,11 +77,34 @@ describe('Progress before Setup', () => {
     await profile.save(DETAILS);
     await openProgress({ profile });
 
+    expect(
+      await screen.findByText(
+        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Log your weight, and your first review will appear here.',
+      ),
+    ).toBeOnTheScreen();
+
     // When the user takes the way on
     await userEvent.press(await screen.findByRole('button', { name: 'Log weight' }));
 
     // Then the weight form opens, the page having named only the weight
     expect(screen).toHavePathname('/log-weight');
+  });
+
+  it('offers no way on until the weigh-ins are read', async () => {
+    // Given details saved, and weigh-ins still being read
+    const profile = new InMemoryProfileStore();
+    await profile.save(DETAILS);
+    const weighIns = new InMemoryWeighInStore();
+    const release = weighIns.holdReads();
+    await openProgress({ profile, weighIns });
+    const before = screen.queryByRole('button', { name: /Log weight|Add your details/ });
+
+    // When the weigh-ins are read
+    await act(async () => release());
+
+    // Then the way on, missing until then, is the weight
+    expect(before).not.toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Log weight' })).toBeOnTheScreen();
   });
 
   it('asks only for the details once a weight is logged', async () => {
@@ -234,6 +257,33 @@ describe('Progress’s ledger', () => {
     expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
   });
 
+  it('says to a screen reader whether an earlier review’s line is open', async () => {
+    // Given reviews of the 21st and the 28th
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' }, REVIEW);
+    await openProgress(stores);
+    const line = await screen.findByRole('button', { name: /21 Nov/ });
+    expect(line).toBeCollapsed();
+
+    // When the user opens it
+    await userEvent.press(line);
+
+    // Then it is heard as open
+    expect(screen.getByRole('button', { name: /21 Nov/ })).toBeExpanded();
+  });
+
+  it('shows five reviews whole, with no Show all', async () => {
+    // Given five weekly reviews, from 31 October to the 28th
+    const days = ['10-31', '11-07', '11-14', '11-21', '11-28'];
+    const stores = await afterSetup(...days.map((day) => ({ ...REVIEW, day: `2026-${day}` })));
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the oldest stands on its line, and nothing is held back
+    expect(await screen.findByRole('button', { name: /31 Oct/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeOnTheScreen();
+  });
+
   it('charts the budget across every review, heard as words, labelled at its ends', async () => {
     // Given budgets of 2459 kcal on the 14th, 2529 kcal on the 21st and 2479 kcal on the 28th
     const stores = await afterSetup(
@@ -308,5 +358,34 @@ describe('Progress’s Run review now', () => {
 
     // Then it says the review could not be run
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not run the review');
+  });
+
+  it('says nothing failed before it is pressed', async () => {
+    // Given Setup complete, with a review of the 21st
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then no failure stands under the button
+    await screen.findByRole('button', { name: 'Run review now' });
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+
+  it('takes back its failure when a press works', async () => {
+    // Given a press that failed, and reviews that can be written again
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    stores.reviews.unwritable = true;
+    await openProgress(stores);
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+    await screen.findByRole('alert');
+    stores.reviews.unwritable = false;
+
+    // When the user runs a review again
+    await userEvent.press(screen.getByRole('button', { name: 'Run review now' }));
+
+    // Then the review stands, and the failure is gone
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
   });
 });
