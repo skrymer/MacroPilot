@@ -50,7 +50,11 @@ const SCHEMA = `
   );
   CREATE TABLE IF NOT EXISTS reviews (
     day TEXT PRIMARY KEY,
-    basis TEXT NOT NULL CHECK (basis IN ('seed')),
+    basis TEXT NOT NULL CHECK (basis IN ('seed', 'adaptive', 'held')),
+    held_reason TEXT CHECK (
+      (basis = 'held' AND held_reason IN ('log and scale disagree', 'short history', 'thin log', 'no weigh-in'))
+      OR (basis <> 'held' AND held_reason IS NULL)
+    ),
     trend_kg REAL NOT NULL,
     maintenance_kcal REAL NOT NULL,
     budget_kcal REAL NOT NULL,

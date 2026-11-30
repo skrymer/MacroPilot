@@ -1,3 +1,4 @@
+import type { WindowEntry } from '@/domain/adaptive';
 import { isEstimated, type Entry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 
@@ -51,6 +52,12 @@ export class InMemoryEntryStore implements EntryStore {
     const { until, release } = held();
     this.readable = until;
     return release;
+  }
+
+  /** For a fake's own use: the entries dated on or after `from`, as the phone's window reads them. */
+  async listCaloriesFrom(from: string): Promise<WindowEntry[]> {
+    if (this.unreadable) throw new Error('The entries cannot be read');
+    return this.entries.filter((entry) => entry.day >= from);
   }
 
   async listOn(day: string): Promise<LoggedEntry[]> {

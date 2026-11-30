@@ -4,7 +4,9 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
@@ -39,7 +41,10 @@ const setUp = async () => {
 };
 
 /** Opens the app at `initialUrl`, over the stores given. */
-const openApp = (initialUrl: string, stores: Awaited<ReturnType<typeof setUp>>) =>
+const openApp = (
+  initialUrl: string,
+  stores: Awaited<ReturnType<typeof setUp>> & { entries?: InMemoryEntryStore },
+) =>
   renderRouter(
     { _layout: () => <Stack />, '(tabs)/(profile)/profile': Profile, goal: Goal },
     {
@@ -230,6 +235,19 @@ describe('The goal form', () => {
     expect(screen.queryByLabelText('Target weight (kg)')).not.toBeOnTheScreen();
   });
 
+  it('says it could not load, with a way to try again, when the entries cannot be read', async () => {
+    // Given Setup complete, and entries that cannot be read
+    const entries = new InMemoryEntryStore();
+    entries.unreadable = true;
+
+    // When the goal form is opened
+    await openApp('/goal', { ...(await setUp()), entries });
+
+    // Then it says the goal could not be loaded, with Retry
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load your goal');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+  });
+
   it('reads again on Retry, and shows the form once the goal can be read', async () => {
     // Given the form opened over a goal store that could not be read, and since can be
     const stores = await setUp();
@@ -354,6 +372,61 @@ describe('The goal form', () => {
       const [today] = await stores.reviews.list();
       expect(today?.budgetKcal).toBeCloseTo(2534.35 - 1430, 6);
     });
+  });
+
+  it('judges the rate against the maintenance the review would hold, not the seed', async () => {
+    // Given a review of the 21st at 2000 kcal: today's, with no weigh-in a fortnight back, holds it
+    const stores = await setUp();
+    await stores.reviews.save({
+      day: '2026-11-21',
+      trendKg: 82.4,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164.8,
+      basis: 'seed',
+    });
+    await openApp('/goal', stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '1');
+
+    // When the user asks for 1 kg a week, 1100 kcal a day: under the floor from 2000 kcal
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // Then it is refused at the held 2000 kcal, not the seed's 2534
+    expect(
+      await screen.findByText(/^At your maintenance of 2000 kcal a day, 1 kg a week/),
+    ).toBeOnTheScreen();
+  });
+
+  it('judges the rate against the maintenance the review would learn from the fortnight’s log', async () => {
+    // Given 82.4 kg on the 14th too, a review of the 21st at 3000 kcal, and 2000 kcal on ten days
+    const stores = await setUp();
+    await stores.weighIns.save({ day: '2026-11-14', kg: 82.4 });
+    await stores.reviews.save({
+      day: '2026-11-21',
+      trendKg: 82.4,
+      maintenanceKcal: 3000,
+      budgetKcal: 3000,
+      proteinFloorG: 164.8,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    for (const day of [14, 15, 16, 17, 18, 19, 20, 21, 22, 23]) {
+      await entries.add(estimatedEntry({ label: 'Lunch', calories: 2000 }, `2026-11-${day}`));
+    }
+    await openApp('/goal', { ...stores, entries });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '75');
+    await user.type(screen.getByLabelText('Rate (kg a week)'), '1');
+
+    // When the user asks for 1 kg a week, 1100 kcal a day: under the floor from 2000 kcal
+    await user.press(screen.getByRole('button', { name: 'Set goal' }));
+
+    // Then it is refused at the learnt 2000 kcal, the trend having held
+    expect(
+      await screen.findByText(/^At your maintenance of 2000 kcal a day, 1 kg a week/),
+    ).toBeOnTheScreen();
   });
 
   it('sets the goal on the day it is pressed, when midnight has passed since the form opened', async () => {

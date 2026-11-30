@@ -3,8 +3,10 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { estimatedEntry } from '@/domain/entry';
 import type { Review } from '@/domain/review';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
@@ -28,6 +30,7 @@ const openProgress = (
     profile?: InMemoryProfileStore;
     weighIns?: InMemoryWeighInStore;
     reviews?: InMemoryReviewStore;
+    entries?: InMemoryEntryStore;
   } = {},
   clock = onTheDay(),
 ) =>
@@ -193,6 +196,21 @@ describe('Progress’s ledger', () => {
     expect(screen.getByText('2529')).toBeOnTheScreen();
     expect(screen.getByText('kcal budget')).toBeOnTheScreen();
     expect(screen.getByText('82.0 kg trend · 2529 kcal maint · 164 g protein')).toBeOnTheScreen();
+  });
+
+  it('names a held review’s basis with its reason, and an adaptive one’s alone', async () => {
+    // Given an adaptive review of the 21st, then the 28th's held for a thin log
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-21', basis: 'adaptive' },
+      { ...REVIEW, basis: 'held', heldReason: 'thin log' },
+    );
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the newest's pill says why it was held, and the 21st's line that it learnt
+    expect(await screen.findByText('Held · thin log')).toBeOnTheScreen();
+    expect(screen.getByText('Adaptive')).toBeOnTheScreen();
   });
 
   it('gives the newest budget’s change from the review before, read out in words', async () => {
@@ -391,6 +409,23 @@ describe('Progress’s Run review now', () => {
     // Then the 28th's stands in full, the 21st's on a line under it
     expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: /21 Nov/ })).toBeOnTheScreen();
+  });
+
+  it('runs a review that learns from the fortnight’s log', async () => {
+    // Given a review of the 21st, 83 kg on the 14th and 82 kg on the 28th, and ten days of 2000 kcal
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21' });
+    await stores.weighIns.save({ day: '2026-11-14', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    for (const day of [14, 15, 16, 17, 18, 19, 20, 21, 22, 23]) {
+      await entries.add(estimatedEntry({ label: 'Lunch', calories: 2000 }, `2026-11-${day}`));
+    }
+    await openProgress({ ...stores, entries });
+
+    // When the user runs a review on the 28th
+    await userEvent.press(await screen.findByRole('button', { name: 'Run review now' }));
+
+    // Then the 28th's learnt its maintenance
+    expect(await screen.findByText('Adaptive')).toBeOnTheScreen();
   });
 
   it('says where it is pressed when the review cannot be kept', async () => {

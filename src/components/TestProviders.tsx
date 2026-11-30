@@ -68,6 +68,7 @@ export function TestProviders({
     weighIns: weighIns ?? noWeighIns,
     reviews: reviews ?? noReviews,
     goals: goals ?? noGoal,
+    entries: entries ?? noEntries,
   };
   // The saves that make a review due write to those same stores, as the phone's do.
   const [reviewing] = useState(() => new InMemoryReviewingStore(tables));

@@ -5,6 +5,8 @@ import { FlatList, View } from 'react-native';
 import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { HeldLine } from '@/components/HeldLine';
+import { heldLine } from '@/components/heldWords';
 import { CardSlice } from '@/components/CardSlice';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing, type Standing } from '@/components/DayRing';
@@ -119,7 +121,7 @@ function RingCard({
     <View className="rounded-card bg-surface p-grid-2">
       <View
         accessible
-        accessibilityLabel={`${verdict.words}, ${about ? 'about ' : ''}${centre} ${unit}, ${protein.spoken}`}
+        accessibilityLabel={`${verdict.words}, ${about ? 'about ' : ''}${centre} ${unit}, ${protein.spoken}${review.heldReason ? `. ${heldLine(review.heldReason)}` : ''}`}
         className="items-center"
       >
         <DayRing share={share} proteinShare={floor.share} standing={standing}>
@@ -146,6 +148,7 @@ function RingCard({
         >
           {protein.shown}
         </Text>
+        {review.heldReason ? <HeldLine reason={review.heldReason} /> : null}
       </View>
       <View className="mt-grid-2">{children}</View>
     </View>

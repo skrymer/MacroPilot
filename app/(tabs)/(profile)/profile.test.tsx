@@ -191,6 +191,25 @@ describe('Profile’s goal card', () => {
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
+  it('judges the room for a goal on the maintenance the review would hold, not the seed', async () => {
+    // Given a review of the 21st at 1040 kcal, held from it today with no weigh-in a fortnight back:
+    // under the 1055 kcal the slowest rate, 0.05 kg a week, needs above the floor
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({ ...REVIEW, day: '2026-11-21', maintenanceKcal: 1040, budgetKcal: 1040 });
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, new InMemoryGoalStore());
+
+    // Then there is no room at the held 1040 kcal, where the seed's 2445 would leave some
+    expect(
+      await screen.findByText(/^At your maintenance of 1040\skcal a day there’s no room/),
+    ).toBeOnTheScreen();
+  });
+
   it('says the details give no budget where today’s maintenance is not above 0, stating no figure', async () => {
     // Given a review held from before, details changed since to 1 cm and a weigh-in of 20 kg, and no
     // goal: a maintenance today not above 0

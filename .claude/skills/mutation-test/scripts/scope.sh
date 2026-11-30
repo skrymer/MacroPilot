@@ -18,7 +18,14 @@ else
   base=$1
 fi
 
-source_file() { grep -E '^(src|app)/.*\.(ts|tsx)$' | grep -Ev '\.test\.tsx?$' || true; }
+# Tests are left out, and so is what no test is owed for: the design page, which only the eye judges
+# (rn-dev), and the test doubles beside the code they stand in for (`InMemory…`, `Scripted…`). Their
+# survivors were judged *out of scope* or *a test double* at every run, never a gap (the user's word,
+# 1 December 2026).
+source_file() {
+  grep -E '^(src|app)/.*\.(ts|tsx)$' | grep -Ev '\.test\.tsx?$' |
+    grep -Ev '^app/design\.tsx$|/(InMemory|Scripted)[A-Za-z]*\.tsx?$' || true
+}
 
 # A dynamic route's brackets are a glob to Stryker, which refuses a range on a glob: that file goes
 # whole, each bracket a `?` (the `sed` below), since an escaped bracket matches nothing and only warns.

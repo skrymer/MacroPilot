@@ -1,4 +1,11 @@
+import {
+  reviewMaintenance,
+  type HeldReason,
+  type ReviewMaintenance,
+  type WindowEntry,
+} from './adaptive';
 import { daysBetween } from './day';
+import { reviewFor } from './heldTo';
 import { BUDGET_FLOOR_KCAL, dailyDeficit, type Goal } from './goal';
 import { seedMaintenance, setsTargets } from './maintenance';
 import type { Profile } from './profile';
@@ -13,21 +20,17 @@ export type Review = {
   /** As `2026-11-24`. */
   day: string;
   /** Where its maintenance came from. */
-  basis: 'seed';
+  basis: ReviewMaintenance['basis'];
+  /** Why a held maintenance was held; only on a held one. */
+  heldReason?: HeldReason;
   trendKg: number;
   maintenanceKcal: number;
   budgetKcal: number;
   proteinFloorG: number;
 };
 
-/** The review `day`, as `2026-11-24`, is held to: the latest dated on or before it, if any. */
-export const reviewFor = (reviews: readonly Review[], day: string): Review | undefined =>
-  reviews
-    .filter((review) => review.day <= day)
-    .reduce<Review | undefined>(
-      (latest, review) => (latest === undefined || review.day > latest.day ? review : latest),
-      undefined,
-    );
+// Its own module, so that adaptive.ts, which review.ts reads, reads it without reading review.ts.
+export { reviewFor };
 
 /**
  * The review to run now, if one is due: none before Setup; the first once Setup completes, whichever
@@ -45,6 +48,7 @@ export function reviewDue({
   goalSet = false,
   byHand = false,
   catchUp = false,
+  entries = [],
 }: {
   profile: Profile | undefined;
   weighIns: readonly WeighIn[];
@@ -60,6 +64,8 @@ export function reviewDue({
   byHand?: boolean;
   /** The app was used: one runs when the review today is held to is a week old. */
   catchUp?: boolean;
+  /** The entries a review's Adaptive Window reads its Logged Days from. */
+  entries?: readonly WindowEntry[];
 }): Review | undefined {
   if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
   const heldTo = reviewFor(reviews, today);
@@ -69,7 +75,7 @@ export function reviewDue({
     (catchUp && heldTo !== undefined && daysBetween(heldTo.day, today) >= 7) ||
     (byHand && !reviews.some((review) => review.day === today));
   if (reviews.length > 0 && !asked) return undefined;
-  const review = newReview(profile, weighIns, today, goal);
+  const review = newReview(profile, weighIns, today, goal, { reviews, entries });
   return setsTargets(review.maintenanceKcal) ? review : undefined;
 }
 
@@ -135,10 +141,17 @@ export function newReview(
   weighIns: readonly WeighIn[],
   day: string,
   goal?: Goal,
+  history: {
+    /** The reviews already kept, whose latest before `day` a hold keeps. */
+    reviews: readonly Review[];
+    /** The entries its Adaptive Window's Logged Days are read from. */
+    entries: readonly WindowEntry[];
+  } = { reviews: [], entries: [] },
 ): Review {
   const trendKg = trendWeight(weighIns.filter((weighIn) => weighIn.day <= day));
   if (trendKg === undefined) throw new Error('A review needs a weigh-in');
-  const maintenanceKcal = seedMaintenance(profile, trendKg, day);
+  const maintenance = reviewMaintenance({ profile, weighIns, day, ...history });
+  const maintenanceKcal = maintenance.kcal;
   // A Goal never takes the budget under the Budget Floor, nor under maintenance where that is lower.
   const budgetKcal =
     goal === undefined
@@ -149,7 +162,8 @@ export function newReview(
         );
   return {
     day,
-    basis: 'seed',
+    basis: maintenance.basis,
+    ...(maintenance.heldReason && { heldReason: maintenance.heldReason }),
     trendKg,
     maintenanceKcal,
     budgetKcal,

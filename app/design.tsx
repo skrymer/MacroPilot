@@ -11,6 +11,7 @@ import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
+import { HeldLine } from '@/components/HeldLine';
 import { Link } from '@/components/Link';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
@@ -388,19 +389,24 @@ const AppearanceSwitch = () => {
 
 const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
 
-/** Six weekly reviews, for the ledger's specimen: a budget that rises, then eases. */
+/**
+ * Six weekly reviews, for the ledger's specimen: the seed, two held for a short history, then learnt,
+ * one held for the longest reason, whose line row wraps its figure; a budget that rises, then eases.
+ */
 const REVIEWS = (
   [
-    ['2026-10-24', 2458.75],
-    ['2026-10-31', 2478.75],
-    ['2026-11-07', 2528.75],
-    ['2026-11-14', 2510.25],
-    ['2026-11-21', 2478.75],
-    ['2026-11-28', 2478.75],
+    ['2026-10-24', 2458.75, 'seed'],
+    ['2026-10-31', 2458.75, 'short history'],
+    ['2026-11-07', 2458.75, 'short history'],
+    ['2026-11-14', 2510.25, 'adaptive'],
+    ['2026-11-21', 2510.25, 'log and scale disagree'],
+    ['2026-11-28', 2478.75, 'adaptive'],
   ] as const
-).map(([day, budgetKcal]): Review => ({
+).map(([day, budgetKcal, basis]): Review => ({
   day,
-  basis: 'seed',
+  ...(basis === 'seed' || basis === 'adaptive'
+    ? { basis }
+    : { basis: 'held' as const, heldReason: basis }),
   trendKg: 82,
   maintenanceKcal: budgetKcal,
   budgetKcal,
@@ -617,6 +623,10 @@ export default function Design() {
           onSee={() => {}}
           onClose={() => {}}
         />
+        {/* Under Today's verdict while the budget is held: quiet, and no fault. */}
+        <Card>
+          <HeldLine reason="thin log" />
+        </Card>
         <Card>
           <Failed words="Could not save entry. What you typed is still here." />
           <Action solid label="Log entry" />

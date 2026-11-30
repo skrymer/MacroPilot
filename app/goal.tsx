@@ -25,6 +25,7 @@ import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
+import { useWindowEntries } from '@/storage/useWindowEntries';
 
 /** The goal form's fields, in the order a fault among them is shown. */
 const FIELDS = ['targetKg', 'rateKgPerWeek'] as const;
@@ -124,11 +125,18 @@ export default function GoalPage() {
   const { reviews, readAgain: readReviewsAgain } = useReviews();
   const { goal, readAgain } = useGoal();
   const { profile } = useProfile();
-  if (goal === 'unreadable' || weighIns === 'unreadable' || reviews === 'unreadable') {
+  const { entries, readAgain: readEntriesAgain } = useWindowEntries(today);
+  if (
+    goal === 'unreadable' ||
+    weighIns === 'unreadable' ||
+    reviews === 'unreadable' ||
+    entries === 'unreadable'
+  ) {
     const retry = () => {
       void readAgain();
       void readWeighInsAgain();
       void readReviewsAgain();
+      void readEntriesAgain();
     };
     return (
       <InPlaceOfTheForm>
@@ -140,7 +148,8 @@ export default function GoalPage() {
     !Array.isArray(weighIns) ||
     !Array.isArray(reviews) ||
     !Array.isArray(goal) ||
-    !Array.isArray(profile)
+    !Array.isArray(profile) ||
+    !Array.isArray(entries)
   )
     return null;
   const trendKg = trendWeight(weighIns);
@@ -157,6 +166,6 @@ export default function GoalPage() {
   }
   // A Goal is refused when its deficit would take the budget under the floor, at the maintenance the
   // review it sets off will take: today's, and not an older review's.
-  const { maintenanceKcal } = newReview(details, weighIns, today);
+  const { maintenanceKcal } = newReview(details, weighIns, today, undefined, { reviews, entries });
   return <GoalForm trendKg={trendKg} maintenanceKcal={maintenanceKcal} set={goal[0]} />;
 }

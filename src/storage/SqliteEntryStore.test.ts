@@ -149,4 +149,21 @@ describe('SqliteEntryStore', () => {
     // Then there is nothing on it, rather than a fault
     expect(entries).toEqual([]);
   });
+
+  it('gives the day and calories of every entry from a day on, oldest first, none before it', async () => {
+    // Given estimates on the 13th, the 20th and the 14th
+    const store = new SqliteEntryStore(new BetterSqliteDatabase());
+    await store.add(estimatedEntry({ label: 'Lunch', calories: 500 }, '2026-11-13'));
+    await store.add(estimatedEntry({ label: 'Dinner', calories: 812.5 }, '2026-11-20'));
+    await store.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-14'));
+
+    // When the calories from the 14th on are read
+    const read = await store.listCaloriesFrom('2026-11-14');
+
+    // Then the 14th's and the 20th's, unrounded
+    expect(read).toEqual([
+      { day: '2026-11-14', calories: 600 },
+      { day: '2026-11-20', calories: 812.5 },
+    ]);
+  });
 });

@@ -1,8 +1,11 @@
+import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
+import { daysBefore } from '@/domain/day';
 import type { Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { type Review, reviewDue } from '@/domain/review';
 import type { WeighIn } from '@/domain/weighIn';
 
+import type { InMemoryEntryStore } from './InMemoryEntryStore';
 import type { InMemoryGoalStore } from './InMemoryGoalStore';
 import type { InMemoryProfileStore } from './InMemoryProfileStore';
 import type { InMemoryReviewStore } from './InMemoryReviewStore';
@@ -21,6 +24,8 @@ export class InMemoryReviewingStore implements ReviewingStore {
       weighIns: InMemoryWeighInStore;
       reviews: InMemoryReviewStore;
       goals: InMemoryGoalStore;
+      /** The entries a review's window reads; none when a test hands none. */
+      entries?: InMemoryEntryStore;
     },
   ) {}
 
@@ -72,6 +77,10 @@ export class InMemoryReviewingStore implements ReviewingStore {
       weighIns: await this.stores.weighIns.list(),
       reviews: await this.stores.reviews.list(),
       goal: await this.stores.goals.read(),
+      entries:
+        this.stores.entries === undefined
+          ? []
+          : await this.stores.entries.listCaloriesFrom(daysBefore(today, ADAPTIVE_WINDOW_DAYS)),
       today,
       ...saving,
     });

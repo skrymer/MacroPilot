@@ -91,6 +91,78 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('keeps the week’s maintenance when a Goal is set mid-week and the window cannot teach', () => {
+    // Given a review of the 21st at 2400 kcal, a weigh-in on the 25th alone, and no entries
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+    const weighIns = [{ day: '2026-11-25', kg: 82 }];
+    const goal = { setOn: '2026-11-25', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 };
+
+    // When a Goal of 0.5 kg a week is set on the 25th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-25',
+      goal,
+      goalSet: true,
+    });
+
+    // Then the 25th's review holds 2400 kcal, the budget 550 kcal under it
+    expect(due?.basis).toBe('held');
+    expect(due?.maintenanceKcal).toBe(2400);
+    expect(due?.budgetKcal).toBe(1850);
+  });
+
+  it('runs a review that learns from the window’s entries', () => {
+    // Given a review of the 15th, 100 kg then and 99 kg on the 29th, and 2000 kcal on ten days
+    const reviews = [{ ...REVIEW, day: '2026-11-15' }];
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map((d) => ({
+      day: `2026-11-${d}`,
+      calories: 2000,
+    }));
+
+    // When a review is run by hand on the 29th
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      entries,
+      today: '2026-11-29',
+      byHand: true,
+    });
+
+    // Then its maintenance is learnt: 2000 kcal plus a kilo lost over 14 days
+    expect(due?.basis).toBe('adaptive');
+    expect(due?.maintenanceKcal).toBeCloseTo(2550, 2);
+  });
+
+  it('reduces a Goal’s deficit at the floor under a learnt maintenance too', () => {
+    // Given the learning fortnight above (2550 kcal learnt) and a Goal of 1.5 kg a week, 1650 kcal a day
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map((d) => ({
+      day: `2026-11-${d}`,
+      calories: 2000,
+    }));
+    const goal = { setOn: '2026-11-01', startKg: 101, targetKg: 90, rateKgPerWeek: 1.5 };
+
+    // When the review is run on the 29th
+    const review = newReview(PROFILE, weighIns, '2026-11-29', goal, {
+      reviews: [{ ...REVIEW, day: '2026-11-15' }],
+      entries,
+    });
+
+    // Then the learnt maintenance carries only 1550 kcal of it: the budget is the floor
+    expect(review.basis).toBe('adaptive');
+    expect(review.budgetKcal).toBe(1000);
+  });
+
   it('runs none on a day with no weigh-in on or before it', () => {
     // Given a profile, no review, and a weigh-in only on the 30th (the clock since set back)
     const weighIns = [{ day: '2026-11-30', kg: 82 }];
@@ -281,6 +353,21 @@ describe('newReview', () => {
     expect(review.maintenanceKcal).toBeCloseTo(maintenance, 10);
     expect(review.budgetKcal).toBeCloseTo(maintenance, 10);
     expect(review.proteinFloorG).toBeCloseTo(163.6, 10);
+  });
+
+  it('holds the review before it, with the reason, where its window cannot teach', () => {
+    // Given a review of the 21st at 2400 kcal, a weigh-in on the 28th alone, and no entries
+    const reviews = [{ ...REVIEW, day: '2026-11-21' }];
+    const weighIns = [{ day: '2026-11-28', kg: 82 }];
+
+    // When the review of the 28th is run
+    const review = newReview(PROFILE, weighIns, '2026-11-28', undefined, { reviews, entries: [] });
+
+    // Then it holds 2400 kcal for a short history, and its budget is that maintenance
+    expect(review.basis).toBe('held');
+    expect(review.heldReason).toBe('short history');
+    expect(review.maintenanceKcal).toBe(2400);
+    expect(review.budgetKcal).toBe(2400);
   });
 
   it('reads no weigh-in dated after its own day', () => {

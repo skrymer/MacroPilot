@@ -125,18 +125,18 @@ Where a day stands against its targets, in words: *Over budget* past the **Toler
 How the first **Weekly Review** sets maintenance before there is a history to learn from: the basal rate from the **Profile** and the **Trend Weight**, times a fixed 1.4.
 
 **Adaptive Maintenance**:
-Maintenance learnt from the **Adaptive Window**: the average Calories of its **Logged Days**, plus the **Trend Weight**'s loss across it at 7700 kcal a kg, spread over the days it spans and at least 14. The loss is corrected for how much of a real change the smoothing has yet to show, at most doubling it. A result under the basal rate is refused, and maintenance is held.
+Maintenance learnt from the **Adaptive Window**: the average Calories of its **Logged Days**, plus the **Trend Weight**'s loss across it at 7700 kcal a kg, spread over the days it spans and at least 14. The loss is corrected for how much of a real change the smoothing has yet to show, at most doubling it. A result under the basal rate, or at 0 kcal or less, is refused, and maintenance is held.
 _Avoid_: TDEE, learnt burn
 
 **Adaptive Window**:
-The 14 days before a **Weekly Review**. It can teach maintenance once there is a **Weigh-in** on or before its first day, at least one inside it, and at least 10 **Logged Days**.
+The 14 days before a **Weekly Review**: their **Entries** are read, and none of the review's own day. It can teach maintenance once there is a **Weigh-in** on or before its first day, at least one after it (a **Weigh-in** on the review's own day counts, as the reference's), at least 10 **Logged Days**, and Calories in them above 0.
 
 **Held Maintenance**:
-The previous **Weekly Review**'s maintenance, kept when the **Adaptive Window** cannot teach a new one, with the reason: *log and scale disagree* (the sum came out under the basal rate), *short history* (no **Weigh-in** on or before the window's first day), *thin log* (fewer than 10 **Logged Days**), or *no weigh-in* (none inside the window), judged in that order. Maintenance is adaptive where it can be, held where it cannot, and the **Formula seed** only where there is no earlier review.
+The previous **Weekly Review**'s maintenance, kept when the **Adaptive Window** cannot teach a new one, with the reason: *log and scale disagree* (the sum came out under the basal rate, or at 0 kcal or less), *short history* (no **Weigh-in** on or before the window's first day), *thin log* (fewer than 10 **Logged Days**, or none of them with Calories), or *no weigh-in* (none inside the window), judged in that order. Maintenance is adaptive where it can be, held where it cannot, and the **Formula seed** only where there is no earlier review.
 _Avoid_: frozen, paused, stale
 
 **Logged Day**:
-A day with at least one **Entry**. A day without one is not a day of 0 kcal; it is left out.
+A day with at least one **Entry**, of 0 kcal or more. A day without one is not a day of 0 kcal; it is left out.
 
 ## Relationships
 

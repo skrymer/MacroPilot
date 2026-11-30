@@ -1,4 +1,7 @@
+import { estimatedEntry } from '@/domain/entry';
+
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
+import { SqliteEntryStore } from './SqliteEntryStore';
 import { SqliteGoalStore } from './SqliteGoalStore';
 import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
 import { SqliteReviewingStore } from './SqliteReviewingStore';
@@ -209,6 +212,26 @@ describe('SqliteReviewingStore', () => {
       '2026-11-28',
       '2026-12-05',
     ]);
+  });
+
+  it('runs a review by hand that learns from the window’s entries', async () => {
+    // Given the 28th's review and weigh-in, 81 kg on 12 December, and 2000 kcal on ten days between
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-12-12', kg: 81 });
+    const entries = new SqliteEntryStore(db);
+    for (const day of ['11-28', '11-29', '11-30', '12-01', '12-02', '12-03', '12-04', '12-05']) {
+      await entries.add(estimatedEntry({ label: 'Lunch', calories: 2000 }, `2026-${day}`));
+    }
+    for (const day of ['12-06', '12-07']) {
+      await entries.add(estimatedEntry({ label: 'Lunch', calories: 2000 }, `2026-${day}`));
+    }
+
+    // When a review is run by hand on 12 December
+    await new SqliteReviewingStore(db).runReviewByHand('2026-12-12');
+
+    // Then its maintenance is learnt from them
+    const reviews = await new SqliteReviewStore(db).list();
+    expect(reviews.find(({ day }) => day === '2026-12-12')?.basis).toBe('adaptive');
   });
 
   it('removes no review dated after the day a review is run for', async () => {

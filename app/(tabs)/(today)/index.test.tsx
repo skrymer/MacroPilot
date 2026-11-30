@@ -495,8 +495,13 @@ describe('Today’s catch-up', () => {
     // When Today opens on the 24th
     await openToday(new InMemoryEntryStore(), atNoon(), undefined, weighIns, profile, reviews);
 
-    // Then the ring holds the 24th's review: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
-    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+    // Then the 24th's review stands, holding the 17th's 2000 kcal for a short history
+    expect(
+      await screen.findByText(
+        'Your calorie budget is being held steady. Keep weighing in — MacroPilot needs a fortnight of readings to adapt it.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Nothing logged yet, 2000 kcal left/)).toBeOnTheScreen();
   });
 
   it('catches up when midnight passes with Today open, the latest review turning a week old', async () => {
@@ -522,8 +527,71 @@ describe('Today’s catch-up', () => {
     // When midnight passes
     await act(async () => clock.advance(2 * 60_000));
 
-    // Then the 25th's review stands: (820 + 1131.25 − 210 + 5) × 1.4 = 2444.75 kcal
-    expect(await screen.findByLabelText(/^Nothing logged yet, 2445 kcal left/)).toBeOnTheScreen();
+    // Then the 25th's review stands, holding the 18th's 2000 kcal for a short history
+    expect(
+      await screen.findByText(
+        'Your calorie budget is being held steady. Keep weighing in — MacroPilot needs a fortnight of readings to adapt it.',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Today’s held line', () => {
+  it('says the budget is held, and what would let it learn again', async () => {
+    // Given the 24th's review held the 17th's 2000 kcal for a thin log
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-17',
+      basis: 'seed',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+    await reviews.save({
+      day: '2026-11-24',
+      basis: 'held',
+      heldReason: 'thin log',
+      trendKg: 82,
+      maintenanceKcal: 2000,
+      budgetKcal: 2000,
+      proteinFloorG: 164,
+    });
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the line under the verdict says so, with the thin log's remedy
+    expect(
+      await screen.findByText(
+        'Your calorie budget is being held steady. Log more of the food you eat and MacroPilot can adapt it again.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('is read out with the day card’s verdict, which a screen reader hears as one', async () => {
+    // Given the 24th's review held the 17th's 2000 kcal for a thin log
+    const reviews = new InMemoryReviewStore();
+    for (const review of [
+      { day: '2026-11-17', basis: 'seed' as const },
+      { day: '2026-11-24', basis: 'held' as const, heldReason: 'thin log' as const },
+    ]) {
+      await reviews.save({
+        ...review,
+        trendKg: 82,
+        maintenanceKcal: 2000,
+        budgetKcal: 2000,
+        proteinFloorG: 164,
+      });
+    }
+
+    // When Today opens on the 24th
+    await openToday(new InMemoryEntryStore(), atNoon(), undefined, undefined, undefined, reviews);
+
+    // Then the card's spoken words end with the held line
+    expect(
+      await screen.findByLabelText(/kcal left, .*\. Your calorie budget is being held steady\./),
+    ).toBeOnTheScreen();
   });
 });
 
