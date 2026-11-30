@@ -16,8 +16,9 @@ appId: com.skrymer.macropilot
 - extendedWaitUntil:
     visible: 'Your weekly review changed your targets'
     timeout: 10000
-- assertVisible: 'Calorie Budget: 2445 → .* kcal'
-- assertVisible: 'Protein Floor: 164 → .* g'
+# The figure and its unit are joined by a no-break space (figures.ts), so the pattern takes any.
+- assertVisible: 'Calorie Budget: 2445 → [0-9]+.kcal'
+- assertVisible: 'Protein Floor: 164 → [0-9]+.g'
 - tapOn: 'See your review'
 - extendedWaitUntil:
     visible: 'Budget over 2 reviews.*'
