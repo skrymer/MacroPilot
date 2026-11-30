@@ -68,6 +68,15 @@ The rules are the `agent-device` skill's. They are here because the first tester
 | A flow's red (ADR 0011) | `METRO_PORT=<Metro's> node .claude/skills/drive-emulator/scripts/mutant-proxy.mjs '<source>' '<mutant>' &`, `adb reverse tcp:8083 tcp:8083`, then `npx agent-device test <flow> --maestro --platform android -e METRO_PORT=8083`. The proxy serves Metro's bundle with the one string replaced; its log must say it was replaced once, or the red proves nothing. A mutant that leaves the flow green is a gap in the flow, not in the mutant. **Take `<source>` from the bundle the app loads**, whose URL is the manifest's (`curl -H 'expo-platform: android' -H 'accept: application/expo+json' localhost:$METRO_PORT/`), with `transform.reactCompiler=true`: a bundle fetched without its parameters quotes differently (on #196 single quotes replaced nothing). **A bare class name also keys NativeWind's style registry**, so replacing it in both keeps them matched and changes nothing (on #196 `border-over` still drew lime): take it with its use's context (`? "border-accent-edge"`). Measuring a screen against a control photo taken through the same proxy with a no-op mutant gives a whole-screen diff for a corner or a gap |
 | A release bundle | Proxy Metro's manifest with `dev=true` rewritten to `dev=false&minify=true`, and load the proxy's port. Still the dev client's red box |
 
+## Test data
+
+**Data a check needs but does not test goes in by the seed link**, never by SQL and never by a minute of form-filling: `ad open "macropilot://seed?foods=12" --platform android`, or in a flow `- openLink: 'macropilot://seed?foods=12'` after `steps/start.yaml`, then wait for Today (`Nothing logged yet` on a fresh install). It keeps that many sample foods through the app's own store (`app/seed.tsx`), named in order, *Sample 01* to *Sample 12*, each 10 g protein, 20 g carbohydrate and 5 g fat per 100 g, then shows Today. Twelve is more than Log's list shows at the default size, so its foot is below the screen. A release build sends the link to Today and keeps nothing (`TODAY_IN_RELEASE`, tested in `app/_layout.test.tsx`).
+
+- **What a check tests goes in through the screens**: adding a food is `first-food`'s and the form flows', and stays so. A link seeds only what the check stands on.
+- **It adds, never replaces**: seeded twice is twice the foods. Start from `steps/start.yaml` (a cleared app) or `ad settings clear-app-state` for a known list.
+- **What it does not seed yet** (entries, a weight, the details) is added to `app/seed.tsx`, test-first, by the first check that needs it, as another parameter (`?entries=3`), never by a second route.
+- Used by `e2e/log-from-the-foot.yaml`, whose red was the scroll after a log taken out through the proxy (#199).
+
 ## Sizes
 
 ```bash
