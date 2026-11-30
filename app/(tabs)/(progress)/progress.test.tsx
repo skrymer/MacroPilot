@@ -138,4 +138,99 @@ describe('Progress’s ledger', () => {
     expect(screen.getByText('kcal budget')).toBeOnTheScreen();
     expect(screen.getByText('82.0 kg trend · 2529 kcal maint · 164 g protein')).toBeOnTheScreen();
   });
+
+  it('gives the newest budget’s change from the review before, read out in words', async () => {
+    // Given a review of the 21st at 2479 kcal, then the 28th's at 2529 kcal
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21', budgetKcal: 2478.75 }, REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the newest shows ▲ +50, heard as words
+    expect(await screen.findByText('▲ +50')).toBeOnTheScreen();
+    expect(screen.getByLabelText('up by 50 calories from the review before')).toBeOnTheScreen();
+  });
+
+  it('gives a fall as ▼ and a minus, read out as down', async () => {
+    // Given a review of the 21st at 2579 kcal, then the 28th's at 2529 kcal
+    const stores = await afterSetup({ ...REVIEW, day: '2026-11-21', budgetKcal: 2578.75 }, REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the newest shows ▼ −50, heard as down
+    expect(await screen.findByText('▼ −50')).toBeOnTheScreen();
+    expect(screen.getByLabelText('down by 50 calories from the review before')).toBeOnTheScreen();
+  });
+
+  it('gives no change on the first review, which has none before it', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the budget stands with no change beside it
+    await screen.findByText('kcal budget');
+    expect(screen.queryByLabelText(/from the review before/)).not.toBeOnTheScreen();
+  });
+
+  it('gives an earlier review one line, which opens in place to its trend, maintenance and floor', async () => {
+    // Given reviews of the 14th, the 21st at 81.5 kg and 2479 kcal, and the 28th
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-14', budgetKcal: 2458.75 },
+      {
+        ...REVIEW,
+        day: '2026-11-21',
+        trendKg: 81.5,
+        maintenanceKcal: 2478.75,
+        budgetKcal: 2478.75,
+      },
+      REVIEW,
+    );
+    await openProgress(stores);
+
+    // When the user opens the 21st's line
+    await userEvent.press(await screen.findByRole('button', { name: /21 Nov/ }));
+
+    // Then it says its budget and change, and its trend, maintenance and floor in full
+    expect(screen.getByText('2479 kcal')).toBeOnTheScreen();
+    expect(screen.getByText('▲ +50')).toBeOnTheScreen();
+    expect(
+      screen.getByText('81.5 kg trend · 2479 kcal maintenance · 164 g protein floor'),
+    ).toBeOnTheScreen();
+  });
+
+  it('gives an earlier line its own change, from the review before it', async () => {
+    // Given budgets of 2459 kcal on the 14th, 2479 kcal on the 21st, and 2479 kcal on the 28th
+    const stores = await afterSetup(
+      { ...REVIEW, day: '2026-11-14', budgetKcal: 2458.75 },
+      { ...REVIEW, day: '2026-11-21', budgetKcal: 2478.75 },
+      { ...REVIEW, budgetKcal: 2478.75 },
+    );
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the 21st's line alone shows a change, of 20 kcal
+    expect(await screen.findByText('▲ +20')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/from the review before/)).toHaveLength(1);
+  });
+
+  it('holds back reviews past the fifth until the user asks for all of them', async () => {
+    // Given six weekly reviews, from 24 October to the 28th
+    const days = ['10-24', '10-31', '11-07', '11-14', '11-21', '11-28'];
+    const stores = await afterSetup(...days.map((day) => ({ ...REVIEW, day: `2026-${day}` })));
+    await openProgress(stores);
+    await screen.findByRole('button', { name: /31 Oct/ });
+    const before = screen.queryByRole('button', { name: /24 Oct/ });
+
+    // When the user asks for all of them
+    await userEvent.press(screen.getByRole('button', { name: 'Show all 6' }));
+
+    // Then the oldest, held back until then, stands last, and the card offers less
+    expect(before).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /24 Oct/ })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
+  });
 });
