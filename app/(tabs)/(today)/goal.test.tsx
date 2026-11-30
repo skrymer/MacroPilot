@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -89,5 +89,32 @@ describe('Today’s goal row', () => {
     expect(
       screen.getByRole('button', { name: 'Goal, 8.6 kilograms to go, 14 percent, on pace' }),
     ).toBeOnTheScreen();
+  });
+
+  it('opens Progress when pressed', async () => {
+    // Given a running Goal and today's first weigh-in, and Today open
+    await openToday(await aDay([{ day: '2026-11-28', kg: 84.5 }]));
+    const user = userEvent.setup();
+
+    // When the user presses the goal row
+    await user.press(await screen.findByRole('button', { name: /^Goal, / }));
+
+    // Then Progress opens
+    expect(await screen.findByText('Progress, as the tab shows it')).toBeOnTheScreen();
+  });
+
+  it('is not there without a Goal', async () => {
+    // Given today's review and weigh-in, and no Goal
+    const stores = {
+      ...(await aDay([{ day: '2026-11-28', kg: 84.5 }])),
+      goals: new InMemoryGoalStore(),
+    };
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the day card ends at the weight
+    expect(await screen.findByLabelText('Weight today, 84.5 kilograms')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Goal, / })).not.toBeOnTheScreen();
   });
 });
