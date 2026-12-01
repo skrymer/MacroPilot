@@ -3,7 +3,7 @@ import { daysBefore } from '@/domain/day';
 import { reachedChange, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { reviewDue } from '@/domain/review';
-import type { WeighIn } from '@/domain/weighIn';
+import { type WeighIn, weighingIn } from '@/domain/weighIn';
 
 import type { ReviewingStore } from './ReviewingStore';
 import { listCaloriesFrom } from './SqliteEntryStore';
@@ -49,12 +49,12 @@ export class SqliteReviewingStore implements ReviewingStore {
   async saveWeighIn(weighIn: WeighIn): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      const replacedToday = (await listWeighIns(tx)).some(({ day }) => day === weighIn.day);
+      const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day);
       await writeWeighIn(tx, weighIn);
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
       const change = reachedChange(await readGoal(tx), await listWeighIns(tx), weighIn.day);
       if (change) await markReached(tx, change.reachedOn);
-      await runReview(tx, weighIn.day, { weighedIn: replacedToday ? 'replaced' : 'first' });
+      await runReview(tx, weighIn.day, { weighedIn });
     });
   }
 
