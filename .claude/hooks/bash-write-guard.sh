@@ -12,10 +12,16 @@
 # - The guarded set is probity's own: the `files` globs of probity.config.ts, so the two cannot
 #   drift. The config is read as text, not evaluated, to keep Node off every Bash call; a test
 #   pins the read to what the config exports.
-# - The command's checkout and the session's are snapshotted, plus any other worktree the
-#   command names by path or directory, each against its own config, so a command that cd's or
-#   names a path into another checkout is covered (follow the checkout, not the session). Unnamed worktrees are left out because other sessions edit them concurrently. A path
-#   built in a variable gets past this; the guard catches slipped discipline, not an adversary.
+# - The checkout the command runs in is snapshotted, plus any other worktree the command names by
+#   path or directory, each against its own config, so a command that cd's or names a path into
+#   another checkout is covered (follow the checkout, not the session). The session's checkout is
+#   not, unless the command runs in it or names it: a worktree agent's `npm ci` rolled back the
+#   main session's edits there (#242). A worktree's path inside another checkout does not name
+#   that checkout. Unnamed worktrees are left out because other sessions edit them concurrently. A
+#   path built in a variable gets past this; the guard catches slipped discipline, not an adversary.
+# - A checkout left bare, or where git fails, after the command is not judged: every file would
+#   read as changed, and the rollback would revert the session's work besides. `post` stops with
+#   exit 2 and says so, rolling nothing back (#242, after a test's `git init` set core.bare).
 # - Written and put back within the command (a mutant copied in, the suite run, the original copied
 #   back) is refused though nothing is left to roll back: content alone cannot tell it from a file
 #   left alone, so `post` also asks which guarded files are newer than the snapshot. Not when HEAD
@@ -79,19 +85,20 @@ hashes() {
 }
 
 roots() {
-  local -A own=()
-  local dir root dirs name
-  mapfile -t dirs < <(printf '%s\n' "${cwd:-$PWD}" "${CLAUDE_PROJECT_DIR:-}" | sed '/^$/d' | sort -u)
-  for dir in "${dirs[@]}"; do
-    root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" && own[$root]=1
-  done
-  for dir in "${dirs[@]}"; do
-    git -C "$dir" worktree list --porcelain 2>/dev/null |
-      awk '/^worktree / { p = substr($0, 10) } /^bare$/ { p = "" } /^$/ && p { print p; p = "" }'
-  done | sort -u | while read -r root; do
+  local own="" dir="${cwd:-$PWD}" root name named other
+  local -a trees
+  own="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)"
+  mapfile -t trees < <(git -C "$dir" worktree list --porcelain 2>/dev/null |
+    awk '/^worktree / { p = substr($0, 10) } /^bare$/ { p = "" } /^$/ && p { print p; p = "" }' | sort -u)
+  for root in "${trees[@]}"; do
     [ -f "$root/probity.config.ts" ] || continue
     name="${root##*/}"
-    [[ -n "${own[$root]:-}" || "$command" =~ (^|[^[:alnum:]_.-])"$name"($|[^[:alnum:]_.-]) ]] &&
+    # A worktree inside this one names this one's directory in its own path: that is not this one.
+    named="$command"
+    for other in "${trees[@]}"; do
+      [[ "$other" == "$root/"* ]] && named="${named//"$other"/}"
+    done
+    [[ "$root" == "$own" || "$named" =~ (^|[^[:alnum:]_.-])"$name"($|[^[:alnum:]_.-]) ]] &&
       echo "$root"
   done
 }
@@ -220,6 +227,25 @@ case "$mode" in
     ;;
   post)
     [ -d "$snapshot" ] || exit 0
+    # A repository the command broke shows every file as changed, and a rollback there would
+    # revert the session's own work besides (#242): stop, and say so.
+    broken="$(for file in "$snapshot"/*; do
+      root="$(head -1 "$file")"
+      if [ "$(git -C "$root" rev-parse --is-bare-repository 2>/dev/null)" != false ] ||
+        ! git -C "$root" status --porcelain >/dev/null 2>&1; then
+        echo "$root"
+      fi
+    done)"
+    if [ -n "$broken" ]; then
+      rm -rf "$snapshot"
+      {
+        echo "Git is broken in these checkouts since the command ran: the repository is bare, or git fails there."
+        sed 's/^/  /' <<<"$broken"
+        echo "Nothing was rolled back. Repair it before anything else: \`git config core.bare false\` if it was"
+        echo "set, then \`git status\` and \`git log\` for a commit the command made."
+      } >&2
+      exit 2
+    fi
     # Before the rollback, which writes what it puts back and would look the same.
     restored="$(for file in "$snapshot"/*; do touched "$file"; done)"
     changed="$(for file in "$snapshot"/*; do rollback "$file"; done)"

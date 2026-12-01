@@ -690,6 +690,77 @@ describe('bash-write-guard.sh', () => {
     expect(status).toBe(0);
   });
 
+  it("leaves the session's checkout alone when the command runs in a worktree of it", () => {
+    // Given a session in one checkout, an agent's worktree inside it, and the session's path kept
+    // where the command cannot see it
+    const session = guardedCheckout();
+    const worktree = path.join(session, '.claude/worktrees/agent-a');
+    git(session, 'worktree', 'add', '-q', worktree);
+    const pointer = path.join(directory('pointer'), 'target');
+    writeFileSync(pointer, session);
+
+    // When the session's file changes while a command runs in the worktree, as the session's own
+    // Edit would beside a worktree agent's `npm ci`
+    const { status } = guarded(`echo x > "$(cat ${pointer})/src/a.ts"`, worktree, session);
+
+    // Then the change stands
+    expect(srcA(session)).toBe('x\n');
+    expect(status).toBe(0);
+  });
+
+  it("does not take the session's checkout as named by the path of a worktree inside it", () => {
+    // Given a session in one checkout, an agent's worktree inside it, and the session's path kept
+    // where the command cannot see it
+    const session = guardedCheckout();
+    const worktree = path.join(session, '.claude/worktrees/agent-a');
+    git(session, 'worktree', 'add', '-q', worktree);
+    const pointer = path.join(directory('pointer'), 'target');
+    writeFileSync(pointer, session);
+
+    // When the session's file changes while a command cd's into the worktree by its absolute path
+    const { status } = guarded(
+      `cd ${worktree} && echo x > "$(cat ${pointer})/src/a.ts"`,
+      worktree,
+      session,
+    );
+
+    // Then the change stands
+    expect(srcA(session)).toBe('x\n');
+    expect(status).toBe(0);
+  });
+
+  it('stops, rolling nothing back, when the command left the repository bare', () => {
+    // Given a checkout with a committed test, and its source edited as the session's Edit would
+    const root = guardedCheckout();
+    commitFile(root, 'src/a.test.ts');
+
+    // When a command sets core.bare, as a test's `git init` once did through a hook's GIT_DIR, and
+    // the source changes meanwhile
+    const { status, stderr } = guarded('git config core.bare true && echo x > src/a.ts', root);
+
+    // Then nothing is put back, and Claude is told the repository is broken, not that it wrote
+    expect(srcA(root)).toBe('x\n');
+    expect(read(path.join(root, 'src/a.test.ts'))).toBe(ORIGINAL);
+    expect(status).toBe(2);
+    expect(stderr).toContain('bare');
+    expect(stderr).not.toContain('Rolled back');
+  });
+
+  it('stops, rolling nothing back, when git fails in the checkout after the command', () => {
+    // Given a checkout with a committed test, and its source edited as the session's Edit would
+    const root = guardedCheckout();
+    commitFile(root, 'src/a.test.ts');
+
+    // When a command corrupts the index, and the source changes meanwhile
+    const { status, stderr } = guarded('echo junk > .git/index && echo x > src/a.ts', root);
+
+    // Then nothing is put back, and Claude is told git is broken there
+    expect(srcA(root)).toBe('x\n');
+    expect(status).toBe(2);
+    expect(stderr).toContain('git fails there');
+    expect(stderr).not.toContain('Rolled back');
+  });
+
   it('passes over a bare repo among the worktrees, even one holding a probity config', () => {
     // Given a worktree of a bare repo, as this repo's checkouts are, with a stray config in it
     const bare = path.join(directory('bare'), 'repo');
