@@ -1,5 +1,7 @@
 import { defineConfig, enforceTdd } from '@nizos/probity';
 
+import { changedCommittedTests } from './.claude/hooks/committed-tests.mjs';
+
 /**
  * TDD enforcement, applied to the code and nowhere else.
  *
@@ -211,16 +213,44 @@ value, a partial match to a whole one), where
 nothing in the write drops, widens or skips an assertion, or changes a value the test is given or
 its name. Anything else in the same write is judged by the rule above.`;
 
-function testFirstRules(defaults: string) {
-  return [
-    scopeObservedFailureToProductionWrites(defaults),
-    PIXELS_RULE,
-    DEVICE_RULE,
-    FLOW_RULE,
-    REFACTOR_RULE,
-    CHANGED_TEST_RULE,
-  ].join('\n\n');
+/**
+ * Said in place of CHANGED_TEST_RULE when a write to a test file changes no test as committed: the
+ * validator sees the file on disk, not HEAD, so a test written minutes before reads to it as an
+ * existing one (on #223 three corrections of a red not yet committed were refused so; #254).
+ */
+const UNCOMMITTED_TEST_NOTE = `### A test not yet committed
+
+This write changes no committed test: every test it changes or removes was written since the last
+commit, and is the author's to correct under the rules above.`;
+
+function testFirstRules(changeToTests: string) {
+  return (defaults: string) =>
+    [
+      scopeObservedFailureToProductionWrites(defaults),
+      PIXELS_RULE,
+      DEVICE_RULE,
+      FLOW_RULE,
+      REFACTOR_RULE,
+      changeToTests,
+    ].join('\n\n');
 }
+
+const judgeCommittedTests = enforceTdd({
+  maxEvents: 20,
+  instructions: testFirstRules(CHANGED_TEST_RULE),
+});
+const judgeUncommittedTests = enforceTdd({
+  maxEvents: 20,
+  instructions: testFirstRules(UNCOMMITTED_TEST_NOTE),
+});
+
+/** Test-first, with a change to a test held to a decision only when the test is committed. */
+const testFirst: ReturnType<typeof enforceTdd> = (action, ctx) =>
+  action.kind === 'write' &&
+  /\.test\.tsx?$/.test(action.path) &&
+  changedCommittedTests(action.path, action.content).length === 0
+    ? judgeUncommittedTests(action, ctx)
+    : judgeCommittedTests(action, ctx);
 
 export default defineConfig({
   rules: [
@@ -232,7 +262,7 @@ export default defineConfig({
         'eslint.config.js',
         '!app/design.tsx',
       ],
-      rules: [enforceTdd({ maxEvents: 20, instructions: testFirstRules })],
+      rules: [testFirst],
     },
   ],
 });

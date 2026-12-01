@@ -1,14 +1,21 @@
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const CONFIG = pathToFileURL(path.join(__dirname, '../probity.config.ts')).href;
 
+/** The environment without git's own variables, which would point a throwaway repo at the real one. */
+const ISOLATED = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+);
+
 /**
  * The prompt the validator is handed for a write, from the config's own rule with a stand-in for the
  * model. Node loads the config, as Jest will not.
  */
-const prompt = () =>
+const prompt = (write = { path: 'src/a.ts', content: 'export const a = 1;' }) =>
   execFileSync(
     'node',
     [
@@ -17,11 +24,41 @@ const prompt = () =>
       '-e',
       `import config from '${CONFIG}';
        const agent = { reason: async (text) => { console.log(text); return { kind: 'pass' }; } };
-       const write = { kind: 'write', path: 'src/a.ts', content: 'export const a = 1;' };
+       const write = { kind: 'write', ...JSON.parse(process.env.WRITE) };
        await config.rules[0].rules[0](write, { agent });`,
     ],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', env: { ...ISOLATED, WRITE: JSON.stringify(write) } },
   );
+
+/** A test as `name` with `value` expected, in the shape of the app's tests. */
+const aTest = (name: string, value: number) => `
+it('${name}', () => {
+  // Given nothing
+
+  // When a is read
+  const read = a;
+
+  // Then it is the value
+  expect(read).toBe(${value});
+});
+`;
+
+const COMMITTED = `import { a } from './a';\n${aTest('is one', 1)}`;
+
+/** A repo whose HEAD holds `src/a.test.ts` as COMMITTED, with a test added to it uncommitted. */
+const repo = () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'probity-rules-'));
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, env: ISOLATED });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'a@b.c');
+  git('config', 'user.name', 'a');
+  mkdirSync(path.join(root, 'src'));
+  writeFileSync(path.join(root, 'src/a.test.ts'), COMMITTED);
+  git('add', '-A');
+  git('commit', '-q', '-m', 'tests');
+  writeFileSync(path.join(root, 'src/a.test.ts'), COMMITTED + aTest('is less than two', 1));
+  return path.join(root, 'src/a.test.ts');
+};
 
 describe("probity's rules", () => {
   it('let a test be added before it has failed, and are otherwise the defaults', () => {
@@ -115,5 +152,29 @@ describe("probity's rules", () => {
     expect(told).toContain('a case or an assertion added to an existing test');
     expect(told).toContain('a matcher made exact');
     expect(told).toContain('nothing in the write drops, widens or skips an assertion');
+  });
+
+  it('leave a test not yet committed to its author, judged by the defaults alone', () => {
+    // Given a test file whose committed test stands, beside a test added since and not committed
+    const file = repo();
+
+    // When a write corrects the uncommitted test
+    const told = prompt({ path: file, content: COMMITTED + aTest('is less than two', 0) });
+
+    // Then no record of a decision is asked for, and the validator is told why
+    expect(told).not.toContain('### A change to an existing test');
+    expect(told).toContain('This write changes no committed test');
+  });
+
+  it('hold a change to a committed test to a record of its decision', () => {
+    // Given a test file whose committed test stands, beside a test added since and not committed
+    const file = repo();
+
+    // When a write changes the committed test
+    const told = prompt({ path: file, content: `import { a } from './a';\n${aTest('is one', 2)}` });
+
+    // Then the rule on a change to an existing test judges it
+    expect(told).toContain('### A change to an existing test');
+    expect(told).not.toContain('This write changes no committed test');
   });
 });
