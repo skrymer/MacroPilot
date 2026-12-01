@@ -17,7 +17,7 @@ export function OpeningRow({
   below,
 }: {
   children: ReactNode;
-  opened: ReactNode;
+  opened?: ReactNode;
   below?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);

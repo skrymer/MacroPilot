@@ -25,8 +25,8 @@ function GoalLine({ goal }: { goal: Goal }) {
 }
 
 /**
- * *Past goals (n)*, opening in place to each ended Goal's target, rate, start weight and start date,
- * newest first: rows, never a card each (the reference's `GoalSection`).
+ * *Past goals (n)*, opening in place to a line an ended Goal, newest first, five then *Show all*:
+ * rows, never a card each (the reference's `GoalSection`; DESIGN.md, the Goal card on Profile).
  */
 export function PastGoals({ goals }: { goals: readonly Goal[] }) {
   const [all, setAll] = useState(false);
@@ -35,7 +35,6 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
     // stood the row 16 dp in from the card's text.
     <View className="-mx-grid-2">
       <OpeningRow
-        opened={null}
         // Under the row's button, not in it: inside, a screen reader heard every goal as the row's
         // name, and could not reach Show all.
         below={
