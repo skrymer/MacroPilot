@@ -4,29 +4,52 @@ import type { GoalStore } from './GoalStore';
 import { withSchema } from './schema';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
-type Row = { set_on: string; start_kg: number; target_kg: number; rate_kg_a_week: number };
+type Row = {
+  set_on: string;
+  start_kg: number;
+  target_kg: number;
+  rate_kg_a_week: number;
+  reached_on: string | null;
+};
 
-/** The one Goal, or undefined before one is set. */
+const goalOf = (row: Row): Goal => ({
+  setOn: row.set_on,
+  startKg: row.start_kg,
+  targetKg: row.target_kg,
+  rateKgPerWeek: row.rate_kg_a_week,
+  ...(row.reached_on !== null && { reachedOn: row.reached_on }),
+});
+
+/** The running Goal, or undefined before one is set. */
 export async function readGoal(db: SqlStatements): Promise<Goal | undefined> {
-  const [row] = await db.getAllAsync<Row>('SELECT * FROM goal WHERE id = 1', []);
-  if (row === undefined) return undefined;
-  return {
-    setOn: row.set_on,
-    startKg: row.start_kg,
-    targetKg: row.target_kg,
-    rateKgPerWeek: row.rate_kg_a_week,
-  };
+  const [row] = await db.getAllAsync<Row>('SELECT * FROM goals WHERE running = 1', []);
+  return row === undefined ? undefined : goalOf(row);
 }
 
-/** Keeps `goal` in place of the one before. */
+/** Keeps `goal` as the running one, ending the one before, which is kept. */
 export async function writeGoal(
   db: SqlStatements,
   { setOn, startKg, targetKg, rateKgPerWeek }: Goal,
 ): Promise<void> {
+  await db.runAsync('UPDATE goals SET running = 0 WHERE running = 1', []);
   await db.runAsync(
-    'INSERT OR REPLACE INTO goal (id, set_on, start_kg, target_kg, rate_kg_a_week) VALUES (1, ?, ?, ?, ?)',
+    'INSERT INTO goals (set_on, start_kg, target_kg, rate_kg_a_week, running) VALUES (?, ?, ?, ?, 1)',
     [setOn, startKg, targetKg, rateKgPerWeek],
   );
+}
+
+/** Marks the running Goal reached on `day`, as `2026-12-12`. */
+export async function markReached(db: SqlStatements, day: string): Promise<void> {
+  await db.runAsync('UPDATE goals SET reached_on = ? WHERE running = 1', [day]);
+}
+
+/** The Goals a later one ended, newest first. */
+export async function listPastGoals(db: SqlStatements): Promise<Goal[]> {
+  const rows = await db.getAllAsync<Row>(
+    'SELECT * FROM goals WHERE running = 0 ORDER BY id DESC',
+    [],
+  );
+  return rows.map(goalOf);
 }
 
 export class SqliteGoalStore implements GoalStore {

@@ -1,5 +1,5 @@
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
-import { SqliteGoalStore, writeGoal } from './SqliteGoalStore';
+import { listPastGoals, markReached, SqliteGoalStore, writeGoal } from './SqliteGoalStore';
 import { withSchema } from './schema';
 
 const GOAL = { setOn: '2026-11-28', startKg: 82.35, targetKg: 75.5, rateKgPerWeek: 0.55 };
@@ -29,6 +29,35 @@ describe('SqliteGoalStore', () => {
 
     // Then it is the second
     expect(read).toEqual({ setOn: '2026-11-29', startKg: 81, targetKg: 72, rateKgPerWeek: 1 });
+  });
+
+  it('gives back the day a Goal was reached, once it is marked', async () => {
+    // Given a Goal set, and marked reached on 12 December
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeGoal(db, GOAL);
+    await markReached(db, '2026-12-12');
+
+    // When the Goal is read
+    const read = await new SqliteGoalStore(db).read();
+
+    // Then it carries the day
+    expect(read).toEqual({ ...GOAL, reachedOn: '2026-12-12' });
+  });
+
+  it('keeps the Goals a new one ended, newest first, its reached day with it', async () => {
+    // Given a Goal reached on 12 December, then another set, then a third
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeGoal(db, GOAL);
+    await markReached(db, '2026-12-12');
+    const second = { setOn: '2026-12-13', startKg: 75.4, targetKg: 72, rateKgPerWeek: 0.5 };
+    await writeGoal(db, second);
+    await writeGoal(db, { setOn: '2026-12-20', startKg: 74, targetKg: 70, rateKgPerWeek: 0.25 });
+
+    // When the past Goals are read
+    const past = await listPastGoals(db);
+
+    // Then the two ended, the second first, the first with its reached day
+    expect(past).toEqual([second, { ...GOAL, reachedOn: '2026-12-12' }]);
   });
 
   it('has none before one is set', async () => {
