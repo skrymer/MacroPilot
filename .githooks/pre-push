@@ -8,9 +8,9 @@
 # absent in a clone that skipped the command above. The gate that actually binds
 # is the required status check on CI.
 #
-# The tests run here too. Waiting on a suite trains people to reach for
-# --no-verify, but today it takes seconds. Drop it from this hook the
-# first time a push has to wait for it.
+# The tests do not run here. They did, until the suite grew past a minute and two pushes
+# waited on it beside the run sign-off had just made (the user's word, 1 December 2026):
+# feature-sign-off runs the suite before a commit, and CI runs it on every pull request.
 set -euo pipefail
 
 repo="$(git rev-parse --show-toplevel)"
@@ -24,8 +24,5 @@ npm run --silent lint
 
 echo "pre-push: prettier"
 npm run --silent format:check
-
-echo "pre-push: tests"
-npm test --silent -- --silent
 
 echo "pre-push: ok"
