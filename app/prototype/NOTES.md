@@ -15,6 +15,6 @@
 
 **Settled while grilling:** a Goal and its past Goals (CONTEXT.md, *Goal*: "the one replaced is kept as a past Goal"). Rows, never a card each (DESIGN.md, *Lists and rows*; #223). Figures in the weighed face (DESIGN.md, *Figures*).
 
-**Verdict (date):**
+**Verdict (2 December 2026):** **B**, the user's choice on the phone. *Past goals* stays open when Profile's tab is left and come back to, and closed again after a relaunch. The user asked for research first: Apple's tab bars and Material's bottom navigation both keep a destination's state, and NN/g says an item opened stays open until the user changes it. The review ledger's rows already behave so.
 
 **Teardown:** delete `app/prototype/past-goals.tsx`, this file and the directory; the *Past goals prototype* link in `app/design.tsx` and its `Link` import; then `.claude/skills/prototype/scripts/exempt.sh off`.
