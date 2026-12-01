@@ -136,6 +136,26 @@ describe('The goal form', () => {
     expect(screen.getByDisplayValue('0.5')).toBeOnTheScreen();
   });
 
+  it('opens empty to set a lower goal once the one set is reached, never filled with its target', async () => {
+    // Given a goal of 82.5 kg reached, the trend at 82.4 kg
+    const stores = await setUp();
+    await stores.goals.save({
+      setOn: '2026-11-01',
+      startKg: 86,
+      targetKg: 82.5,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-28',
+    });
+
+    // When the goal form opens
+    await openApp('/goal', stores);
+
+    // Then the target and rate are empty: the reached target is not below the trend
+    await screen.findByLabelText('Starting weight, 82.4 kilograms');
+    expect(screen.getByLabelText('Target weight (kg)')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Rate (kg a week)')).toHaveDisplayValue('');
+  });
+
   it('keeps what was typed when the save fails, and says so above the button', async () => {
     // Given the form filled over a goal store that cannot be written
     const stores = await setUp();
