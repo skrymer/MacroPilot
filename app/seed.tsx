@@ -45,8 +45,8 @@ export default function Seed() {
           macros: { protein: 10, carbohydrate: 20, fat: 5 },
         });
       }
+      const today = dayAt(clock, clock.now());
       if (heldForWeighIn !== undefined) {
-        const today = dayAt(clock, clock.now());
         const setUpOn = daysBefore(today, 21);
         await reviewing.saveProfile(DETAILS, setUpOn);
         await reviewing.saveWeighIn({ day: setUpOn, kg: Number(heldForWeighIn) });
@@ -56,7 +56,6 @@ export default function Seed() {
         }
       }
       if (setupWeekAgo !== undefined) {
-        const today = dayAt(clock, clock.now());
         const weekAgo = daysBefore(today, 7);
         await reviewing.saveProfile(DETAILS, weekAgo);
         await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) });
