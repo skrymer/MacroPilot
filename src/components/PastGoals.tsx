@@ -26,8 +26,9 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
     <OpeningRow
       opened={
         <View className="gap-grid-2 pt-grid-1">
-          {goals.map((goal) => (
-            <View key={`${goal.setOn}-${goal.targetKg}`} className="flex-row flex-wrap gap-grid-1">
+          {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
+          {goals.map((goal, place) => (
+            <View key={place} className="flex-row flex-wrap gap-grid-1">
               <Figure label="Target weight" value={kg(goal.targetKg)} />
               <Figure label="Rate" value={kgAWeek(goal.rateKgPerWeek)} />
               <Figure label="Start weight" value={kg(goal.startKg)} />
