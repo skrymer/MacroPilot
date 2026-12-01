@@ -1,0 +1,42 @@
+# A Goal reached, then Maintenance Mode: Setup a week ago at 82 kg and 81 kg today, by the seed link (a
+# flow cannot move the phone's clock), make a trend of 81.48 kg. A Goal of 81.4 kg at 0.25 kg a week is
+# not reached when set; today's weigh-in replaced with 80 kg brings the trend to 80.96 kg, under it, so
+# the save marks it reached and Today asks how to go on, above every other card. Switch to maintenance
+# ends the Goal and runs today's review again; the card goes and the day card ends with the
+# maintaining row, the drift gathering data. The happy path of Reached and Maintenance Mode (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=82&weighToday=81'
+- extendedWaitUntil:
+    visible: 'Weight today, 81.0 kilograms'
+    timeout: 10000
+- tapOn:
+    text: 'Profile'
+    rightOf: 'Foods'
+- tapOn: 'Set a goal'
+- tapOn: 'Target weight \(kg\)'
+- inputText: '81.4'
+- tapOn: 'Rate \(kg a week\)'
+- inputText: '0.25'
+- tapOn: 'Set goal'
+- extendedWaitUntil:
+    visible: '81.5 → 81.4 kg'
+    timeout: 10000
+- tapOn: 'Today'
+- assertNotVisible: 'You reached your goal!'
+- tapOn: 'Edit today’s weight'
+- eraseText: 10
+- inputText: '80'
+- tapOn: 'Save weight'
+- extendedWaitUntil:
+    visible: 'You reached your goal!'
+    timeout: 10000
+- tapOn: 'Switch to maintenance'
+- extendedWaitUntil:
+    notVisible: 'You reached your goal!'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Maintaining, 81.0 kilograms, gathering data.*'
+    direction: DOWN
+    timeout: 20000
