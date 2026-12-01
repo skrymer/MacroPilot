@@ -174,6 +174,34 @@ describe('Profile’s goal card', () => {
     expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
   });
 
+  it('lists five past Goals whole, with no Show all', async () => {
+    // Given five ended Goals, set on the 1st of July to November, and one running
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const goals = new InMemoryGoalStore();
+    for (const month of ['07', '08', '09', '10', '11']) {
+      await goals.save({
+        setOn: `2026-${month}-01`,
+        startKg: 90,
+        targetKg: 86,
+        rateKgPerWeek: 0.5,
+      });
+    }
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 78, rateKgPerWeek: 0.5 });
+    await openProfile(profile, weighIns, reviews, goals);
+
+    // When the user opens Past goals
+    await userEvent.press(await screen.findByRole('button', { name: 'Past goals (5)' }));
+
+    // Then all five are listed, the oldest too, and nothing offers more
+    expect(screen.getByText('1 Jul 2026')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeOnTheScreen();
+  });
+
   it('lists no past Goals while the first Goal runs', async () => {
     // Given details, today's weight and review, and the one Goal ever set, running
     const profile = new InMemoryProfileStore();
