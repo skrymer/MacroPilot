@@ -80,7 +80,7 @@ A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05
 _Avoid_: target (alone), plan
 
 **Reached**:
-A **Goal** is reached once the **Trend Weight** is at or below its target, judged when a **Weigh-in** is saved or replaced. It stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
+A **Goal** is reached once the **Trend Weight** is at or below its target, judged when a **Weigh-in** is saved or replaced. Reached on a day, it is judged again when that day's Weigh-in is replaced, and cleared if the trend is back above the target, so a mistyped weight does not stand (the user's decision of 1 December 2026, #251; the reference latches it). From the next day it stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
 
 **Maintenance Mode**:
 No **Goal** running: the **Calorie Budget** is maintenance, which keeps adapting, and the **Protein Floor** is unchanged. Entered by switching to it once a Goal is **Reached**, left by setting a Goal.
@@ -142,7 +142,7 @@ _Avoid_: TDEE, learnt burn
 The 14 days before a **Weekly Review**: their **Entries** are read, and none of the review's own day. It can teach maintenance once there is a **Weigh-in** on or before its first day, at least one after it (a **Weigh-in** on the review's own day counts, as the reference's), at least 10 **Logged Days**, and Calories in them above 0.
 
 **Held Maintenance**:
-The previous **Weekly Review**'s maintenance, kept when the **Adaptive Window** cannot teach a new one, with the reason: *log and scale disagree* (the sum came out under the basal rate, or at 0 kcal or less), *short history* (no **Weigh-in** on or before the window's first day), *thin log* (fewer than 10 **Logged Days**, or none of them with Calories), or *no weigh-in* (none inside the window), judged in that order. Maintenance is adaptive where it can be, held where it cannot, and the **Formula seed** only where there is no earlier review.
+The previous **Weekly Review**'s maintenance, kept when the **Adaptive Window** cannot teach a new one, with the reason: *log and scale disagree* (the sum came out under the basal rate, or at 0 kcal or less), *short history* (no **Weigh-in** on or before the window's first day), *thin log* (fewer than 10 **Logged Days**, or none of them with Calories), or *no weigh-in* (none inside the window), judged in that order. A review held for *no weigh-in* waits for one: the next **Weigh-in** runs that day's review at once, as a replaced one does, rather than at the next week's (the user's decision of 1 December 2026, #240; the reference re-runs nothing). Maintenance is adaptive where it can be, held where it cannot, and the **Formula seed** only where there is no earlier review.
 _Avoid_: frozen, paused, stale
 
 **Logged Day**:

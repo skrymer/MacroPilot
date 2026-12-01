@@ -38,6 +38,59 @@ describe('reviewDue', () => {
     expect(otherwise).toBeUndefined();
   });
 
+  it('runs today’s again on a first weigh-in when the review today is held to waits for one', () => {
+    // Given yesterday's review, held for no weigh-in, and today's first weigh-in of 82 kg
+    const reviews = [
+      { ...REVIEW, day: '2026-11-27', basis: 'held' as const, heldReason: 'no weigh-in' as const },
+    ];
+    const weighIns = [
+      { day: '2026-11-01', kg: 84 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+
+    // When it is asked whether a review is due, today's weigh-in just saved
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      weighedInToday: true,
+    });
+
+    // Then today's runs
+    expect(due?.day).toBe('2026-11-28');
+  });
+
+  it('runs none on a first weigh-in when the review today is held to waits for nothing', () => {
+    // Given yesterday's reviews, one held for a thin log and one set from the seed, and today's
+    // first weigh-in of 82 kg
+    const thin = {
+      ...REVIEW,
+      day: '2026-11-27',
+      basis: 'held' as const,
+      heldReason: 'thin log' as const,
+    };
+    const seed = { ...REVIEW, day: '2026-11-27' };
+    const weighIns = [
+      { day: '2026-11-01', kg: 84 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+
+    // When it is asked whether a review is due after each, today's weigh-in just saved
+    const due = [thin, seed].map((review) =>
+      reviewDue({
+        profile: PROFILE,
+        weighIns,
+        reviews: [review],
+        today: '2026-11-28',
+        weighedInToday: true,
+      }),
+    );
+
+    // Then none runs: the week's review stands
+    expect(due).toEqual([undefined, undefined]);
+  });
+
   it('runs one dated today by hand, and none by hand on a day that has one', () => {
     // Given a review on the 21st, and a weigh-in that day
     const reviews = [{ ...REVIEW, day: '2026-11-21' }];

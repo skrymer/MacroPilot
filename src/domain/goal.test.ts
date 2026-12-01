@@ -8,7 +8,7 @@ import {
   leavesFood,
   maintenanceSince,
   newGoal,
-  newlyReachedOn,
+  reachedChange,
   ratePast,
   reachedOn,
   roomForGoal,
@@ -218,23 +218,50 @@ describe('maintenanceSince', () => {
   });
 });
 
-describe('newlyReachedOn', () => {
-  it('gives the day to mark only for a running Goal not yet reached whose target the trend has come to', () => {
-    // Given a Goal for 80 kg, the trend at 79.5 kg on the 21st, and the same Goal reached already
-    const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };
-    const at = [{ day: '2026-11-21', kg: 79.5 }];
-    const above = [{ day: '2026-11-21', kg: 80.5 }];
+describe('reachedChange', () => {
+  it('clears a Reached set that day once the day’s weigh-in is replaced above the target', () => {
+    // Given a Goal for 80 kg reached on the 21st, and the 21st's weigh-in replaced by 81 kg
+    const goal = {
+      setOn: '2026-11-01',
+      startKg: 85,
+      targetKg: 80,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-21',
+    };
 
-    // When each is judged on the 21st
+    // When the change is asked for on the 21st
+    const change = reachedChange(goal, [{ day: '2026-11-21', kg: 81 }], '2026-11-21');
+
+    // Then it is reached on no day
+    expect(change).toEqual({ reachedOn: undefined });
+  });
+
+  it('marks a Goal not yet reached on the day the trend comes to its target', () => {
+    // Given a Goal for 80 kg not reached, and the trend at 79.5 kg on the 21st
+    const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };
+
+    // When the change is asked for on the 21st
+    const change = reachedChange(goal, [{ day: '2026-11-21', kg: 79.5 }], '2026-11-21');
+
+    // Then it is reached on the 21st
+    expect(change).toEqual({ reachedOn: '2026-11-21' });
+  });
+
+  it('gives nothing where a weigh-in leaves Reached as it was', () => {
+    // Given a Goal for 80 kg not reached, the same reached on the 19th, and on the 21st
+    const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };
+    const above = [{ day: '2026-11-21', kg: 81 }];
+    const at = [{ day: '2026-11-21', kg: 79 }];
+
+    // When each is judged on the 21st, with the trend above the target, back above, and still at it
     const judged = [
-      newlyReachedOn(goal, at, '2026-11-21'),
-      newlyReachedOn({ ...goal, reachedOn: '2026-11-19' }, at, '2026-11-21'),
-      newlyReachedOn(goal, above, '2026-11-21'),
-      newlyReachedOn(undefined, at, '2026-11-21'),
+      reachedChange(goal, above, '2026-11-21'),
+      reachedChange({ ...goal, reachedOn: '2026-11-19' }, above, '2026-11-21'),
+      reachedChange({ ...goal, reachedOn: '2026-11-21' }, at, '2026-11-21'),
     ];
 
-    // Then the 21st to mark, and nothing for one reached already, above its target, or none running
-    expect(judged).toEqual(['2026-11-21', undefined, undefined, undefined]);
+    // Then none changes: not reached, latched from an earlier day, and still reached that day
+    expect(judged).toEqual([undefined, undefined, undefined]);
   });
 });
 
@@ -253,5 +280,24 @@ describe('reachedOn', () => {
 
     // Then not above the target, reached at it, and still reached on that day after the rise
     expect([first, second, third]).toEqual([undefined, '2026-11-21', '2026-11-21']);
+  });
+
+  it('judges again a Goal reached that same day, the day’s weigh-in replaced', () => {
+    // Given a Goal for 80 kg reached on the 21st from 71 kg, a typo for 81
+    const goal = {
+      setOn: '2026-11-01',
+      startKg: 85,
+      targetKg: 80,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-21',
+    };
+    const fixed = [{ day: '2026-11-21', kg: 81 }];
+    const stillAt = [{ day: '2026-11-21', kg: 79 }];
+
+    // When the 21st's weigh-in is replaced by 81 kg, and by 79 kg, and judged that day
+    const judged = [reachedOn(goal, fixed, '2026-11-21'), reachedOn(goal, stillAt, '2026-11-21')];
+
+    // Then it is no longer reached above the target, and still reached at or below it
+    expect(judged).toEqual([undefined, '2026-11-21']);
   });
 });

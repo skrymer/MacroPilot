@@ -15,7 +15,7 @@ export type Goal = {
   startKg: number;
   targetKg: number;
   rateKgPerWeek: number;
-  /** As `2026-11-21`: the day it was Reached, kept whatever the trend does after. */
+  /** As `2026-11-21`: the day it was Reached, kept whatever the trend does on later days. */
   reachedOn?: string;
 };
 
@@ -33,26 +33,29 @@ export function maintenanceSince(
 }
 
 /**
- * The day to mark `goal` Reached on, judged on `day`, as `2026-11-21`, from the weigh-ins oldest
- * first: only a running Goal not yet reached whose target the Trend Weight has come to.
+ * What a weigh-in on `day`, as `2026-11-21`, changes of whether the running `goal` is Reached, from
+ * the weigh-ins oldest first: the day it is now reached on, undefined when it no longer is.
  */
-export const newlyReachedOn = (
-  goal: Goal | undefined,
+export function reachedChange(
+  goal: Goal,
   weighIns: readonly WeighIn[],
   day: string,
-): string | undefined =>
-  goal === undefined || goal.reachedOn !== undefined ? undefined : reachedOn(goal, weighIns, day);
+): { reachedOn: string | undefined } | undefined {
+  const now = reachedOn(goal, weighIns, day);
+  return now === goal.reachedOn ? undefined : { reachedOn: now };
+}
 
 /**
  * The day `goal` is Reached, judged on `day`, as `2026-11-21`, from the weigh-ins oldest first: the
- * one it was, or `day` once the Trend Weight is at or below its target (CONTEXT.md, *Reached*).
+ * one it was, or `day` once the Trend Weight is at or below its target (CONTEXT.md, *Reached*). A
+ * Goal reached on `day` itself is judged again, so a weigh-in replaced that day can undo it.
  */
 export function reachedOn(
   goal: Goal,
   weighIns: readonly WeighIn[],
   day: string,
 ): string | undefined {
-  if (goal.reachedOn !== undefined) return goal.reachedOn;
+  if (goal.reachedOn !== undefined && goal.reachedOn !== day) return goal.reachedOn;
   const trendKg = trendWeight(weighIns);
   return trendKg !== undefined && trendKg <= goal.targetKg ? day : undefined;
 }

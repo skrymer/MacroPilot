@@ -1,6 +1,6 @@
 import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
 import { daysBefore } from '@/domain/day';
-import { newlyReachedOn, type Goal } from '@/domain/goal';
+import { reachedChange, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { type Review, reviewDue } from '@/domain/review';
 import type { WeighIn } from '@/domain/weighIn';
@@ -40,12 +40,13 @@ export class InMemoryReviewingStore implements ReviewingStore {
       a.day.localeCompare(b.day),
     );
     const replacedToday = before.some(({ day }) => day === weighIn.day);
-    const due = await this.due(weighIn.day, { weighIns, replacedToday });
+    const due = await this.due(weighIn.day, { weighIns, replacedToday, weighedInToday: true });
     // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
-    const reached = newlyReachedOn(await this.stores.goals.read(), weighIns, weighIn.day);
+    const goal = await this.stores.goals.read();
+    const change = goal && reachedChange(goal, weighIns, weighIn.day);
     await this.keep(due, async () => {
       await this.stores.weighIns.save(weighIn);
-      if (reached) await this.stores.goals.markReached(reached);
+      if (change) await this.stores.goals.markReached(change.reachedOn);
     });
   }
 
