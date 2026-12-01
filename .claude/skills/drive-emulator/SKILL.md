@@ -74,7 +74,7 @@ The rules are the `agent-device` skill's. They are here because the first tester
 
 - **What a check tests goes in through the screens**: adding a food is `first-food`'s and the form flows', and stays so. A link seeds only what the check stands on.
 - **It adds, never replaces**: seeded twice is twice the foods. Start from `steps/start.yaml` (a cleared app) or `ad settings clear-app-state` for a known list.
-- **What it does not seed yet** (entries, a weight, the details) is added to `app/seed.tsx`, test-first, by the first check that needs it, as another parameter (`?entries=3`), never by a second route.
+- **What it does not seed yet** (entries, a weight, the details) is added to `app/seed.tsx`, test-first, as another parameter (`?entries=3`), never by a second route, **in the build**, as soon as the issue's criteria name a state the seed cannot make: added at verify, after the code gates, it re-ran every one of them (#240's `heldForWeighIn`: a second code review and two more Stryker runs). **Its test opens the link with Today already mounted**, as the device does: a Today rendered only after the seed caught up from the finished data, while on the emulator the open Today caught up as Setup completed and held for a thin log (#240). Where the fake cannot re-render an open Today, the order is measured on the emulator before the parameter is called done.
 - Used by `e2e/log-from-the-foot.yaml`, whose red was the scroll after a log taken out through the proxy (#199).
 
 ## Sizes

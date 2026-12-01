@@ -16,7 +16,7 @@ Runtime evidence that a change works. Tests already ran. Who verifies what is [`
 
 ## Part 0: the flows
 
-Run the whole suite before anything else ([`0011`](../../../docs/adr/0011-happy-paths-and-what-jest-cannot-drive-are-maestro-flows.md)), unpiped, and save its report as evidence. Start it with `run_in_background` and read `flows.xml` when it ends: 16 flows took 12 minutes on #202, past a foreground command's 10.
+Run the whole suite before anything else ([`0011`](../../../docs/adr/0011-happy-paths-and-what-jest-cannot-drive-are-maestro-flows.md)), unpiped, and save its report as evidence. Start it with `run_in_background` and read `flows.xml` when it ends: 16 flows took 12 minutes on #202, past a foreground command's 10. **On a Metro this session started** (step 1), never one another session left running: on #240 such a Metro stopped with its session, and the rerun died at once. **Nothing under `app/` or `src/` is edited while it runs**: Metro serves the edit to the flow in progress, and on #240 `catch-up.yaml` failed on a half-written `seed.tsx`, costing a third run of the suite.
 
 ```bash
 # emulator.sh wakes the screen and sets Metro's reverse. Asleep, the first flow fails at its link;
