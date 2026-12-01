@@ -91,6 +91,28 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('runs today’s review again at maintenance when the Goal ends, today having one with its deficit', () => {
+    // Given a review of the 21st at 2400 kcal, and today's review of the 25th under a Goal at 1850
+    const reviews = [
+      { ...REVIEW, day: '2026-11-21' },
+      { ...REVIEW, day: '2026-11-25', budgetKcal: 1850, basis: 'held' as const },
+    ];
+    const weighIns = [{ day: '2026-11-25', kg: 82 }];
+
+    // When the Goal ends on the 25th, the user switching to maintenance
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-25',
+      goalEnded: true,
+    });
+
+    // Then the 25th's review runs again with no Goal: the budget is the held 2400 kcal itself
+    expect(due?.day).toBe('2026-11-25');
+    expect(due?.budgetKcal).toBe(2400);
+  });
+
   it('keeps the week’s maintenance when a Goal is set mid-week and the window cannot teach', () => {
     // Given a review of the 21st at 2400 kcal, a weigh-in on the 25th alone, and no entries
     const reviews = [{ ...REVIEW, day: '2026-11-21' }];

@@ -46,6 +46,7 @@ export function reviewDue({
   replacedToday = false,
   goal,
   goalSet = false,
+  goalEnded = false,
   byHand = false,
   catchUp = false,
   entries = [],
@@ -60,6 +61,8 @@ export function reviewDue({
   goal?: Goal;
   /** A Goal was just set. */
   goalSet?: boolean;
+  /** The Goal was just ended: the user switched to Maintenance Mode. */
+  goalEnded?: boolean;
   /** The user asked for one, which runs unless today has one. */
   byHand?: boolean;
   /** The app was used: one runs when the review today is held to is a week old. */
@@ -72,6 +75,7 @@ export function reviewDue({
   const asked =
     replacedToday ||
     goalSet ||
+    goalEnded ||
     (catchUp && heldTo !== undefined && daysBetween(heldTo.day, today) >= 7) ||
     (byHand && !reviews.some((review) => review.day === today));
   if (reviews.length > 0 && !asked) return undefined;
