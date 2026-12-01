@@ -430,9 +430,12 @@ export default function Design() {
         <Card>
           <GoalRow progress={GOAL_WAITING} onPress={() => {}} />
         </Card>
-        {[GOAL_ON_PACE, GOAL_STALLED].map((progress) => (
-          <GoalCard key={progress.pace} goal={SPECIMEN_GOAL} progress={progress} nowKg={84.5} />
-        ))}
+        {/* Apart as the page's other cards are. */}
+        <View className="gap-3">
+          {[GOAL_ON_PACE, GOAL_STALLED].map((progress) => (
+            <GoalCard key={progress.pace} goal={SPECIMEN_GOAL} progress={progress} nowKg={84.5} />
+          ))}
+        </View>
       </Section>
 
       <Section
