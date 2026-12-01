@@ -80,6 +80,67 @@ describe('Profile’s goal card', () => {
     expect(screen.queryByRole('button', { name: 'Set a goal' })).not.toBeOnTheScreen();
   });
 
+  it('says since when the user is maintaining, once a reached Goal ended, and offers to cut again', async () => {
+    // Given details, today's weight and review, and a Goal reached on the 20th and since ended
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const goals = new InMemoryGoalStore();
+    await goals.save({
+      setOn: '2026-10-01',
+      startKg: 86,
+      targetKg: 82.2,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-20',
+    });
+    await goals.end();
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, goals);
+
+    // Then the card says since when, in the reference's words, with Set a goal
+    expect(await screen.findByText('You’re maintaining since 20 Nov 2026.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('No active goal — your budget holds at maintenance. Ready to cut again?'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Set a goal' })).toBeOnTheScreen();
+  });
+
+  it('lists the past Goals newest first, opening to each one’s figures, while one runs', async () => {
+    // Given a Goal of 1 October (90 → 86 kg), one of 1 November (85.5 → 83 kg), and one running
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-10-01', startKg: 90, targetKg: 86, rateKgPerWeek: 0.75 });
+    await goals.save({ setOn: '2026-11-01', startKg: 85.5, targetKg: 83, rateKgPerWeek: 0.5 });
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 78, rateKgPerWeek: 0.5 });
+    await openProfile(profile, weighIns, reviews, goals);
+    const user = userEvent.setup();
+
+    // When the user opens Past goals
+    await user.press(await screen.findByRole('button', { name: 'Past goals (2)' }));
+
+    // Then each ended Goal's start date, the newer first, with its target, rate and start weight
+    const started = screen.getAllByText(/^1 (Nov|Oct) 2026$/).map((d) => d.children.join(''));
+    expect(started).toEqual(['1 Nov 2026', '1 Oct 2026']);
+    const nbsp = String.fromCharCode(0xa0);
+    for (const figure of [
+      `86.0${nbsp}kg`,
+      `0.75${nbsp}kg a week`,
+      `90.0${nbsp}kg`,
+      `85.5${nbsp}kg`,
+    ]) {
+      expect(screen.getByText(figure)).toBeOnTheScreen();
+    }
+  });
+
   it('says the budget is maintenance with no goal, and offers to set one', async () => {
     // Given details, today's weight and today's review of 2529 kcal, and no Goal
     const profile = new InMemoryProfileStore();

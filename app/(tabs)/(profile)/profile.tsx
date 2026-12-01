@@ -6,6 +6,7 @@ import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { dateWords } from '@/components/DateField';
+import { PastGoals } from '@/components/PastGoals';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
 import { Notice } from '@/components/Notice';
@@ -19,6 +20,7 @@ import { reviewFor } from '@/domain/review';
 import { trendWeight } from '@/domain/trend';
 import { useToday } from '@/lifecycle/useToday';
 import { useGoal } from '@/storage/useGoal';
+import { usePastGoals } from '@/storage/usePastGoals';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
@@ -54,6 +56,7 @@ function GoalCard({ details }: { details: Details }) {
   const { reviews } = useReviews();
   const { weighIns } = useWeighIns();
   const { goal: found, readAgain } = useGoal();
+  const { past } = usePastGoals();
   if (found === 'unreadable') {
     return (
       <GoalFrame>
@@ -90,6 +93,22 @@ function GoalCard({ details }: { details: Details }) {
             </Text>
           </View>
           <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
+          {Array.isArray(past) && past.length > 0 ? <PastGoals goals={past} /> : null}
+        </>
+      ) : Array.isArray(past) && past[0] ? (
+        // Maintenance Mode: a Goal ended, and none since.
+        <>
+          <View className="gap-1">
+            <Text className="font-language text-body text-ink">
+              {past[0].reachedOn
+                ? `You’re maintaining since ${dateWords(past[0].reachedOn)}.`
+                : 'You’re maintaining.'}
+            </Text>
+            <Text className="font-language text-label text-ink-mid">
+              No active goal — your budget holds at maintenance. Ready to cut again?
+            </Text>
+          </View>
+          <Button label="Set a goal" onPress={() => router.navigate('/goal')} secondary />
         </>
       ) : room === 'no budget' ? (
         <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
