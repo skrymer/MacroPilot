@@ -63,4 +63,8 @@ export class SqliteGoalStore implements GoalStore {
   async read(): Promise<Goal | undefined> {
     return readGoal(await withSchema(this.db));
   }
+
+  async listPast(): Promise<Goal[]> {
+    return listPastGoals(await withSchema(this.db));
+  }
 }

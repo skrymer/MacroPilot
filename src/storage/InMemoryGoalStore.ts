@@ -24,6 +24,11 @@ export class InMemoryGoalStore implements GoalStore {
     return this.goal;
   }
 
+  async listPast(): Promise<Goal[]> {
+    if (this.unreadable) throw new Error('The goals cannot be read');
+    return [...this.past];
+  }
+
   async save(goal: Goal): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The goal cannot be written');

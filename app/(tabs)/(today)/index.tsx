@@ -16,6 +16,7 @@ import { entryFigures, entryWords, tallyWords, totalsWords } from '@/components/
 import { kg, spokenKg } from '@/components/figures';
 import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
+import { MaintainingRow } from '@/components/MaintainingRow';
 import { Hairline } from '@/components/Hairline';
 import { useLogged } from '@/components/LoggedContext';
 import { proteinWords } from '@/components/proteinWords';
@@ -30,7 +31,8 @@ import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
 import { isReduced } from '@/domain/goal';
-import { goalProgress } from '@/domain/progress';
+import { drift, goalProgress } from '@/domain/progress';
+import { observedRate, trendWeight } from '@/domain/trend';
 import { reviewFor, targetsChanged, type Review } from '@/domain/review';
 import { givesNoBudget, missingForSetup } from '@/domain/setup';
 import { shownName } from '@/domain/shownName';
@@ -42,6 +44,7 @@ import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useClosedCards } from '@/storage/useClosedCards';
 import { useGoal } from '@/storage/useGoal';
+import { usePastGoals } from '@/storage/usePastGoals';
 import { useReading } from '@/storage/useReading';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
@@ -289,6 +292,10 @@ export default function Today() {
       setSwitchFailed(true);
     }
   };
+  // Maintenance Mode: no Goal running, and one ended before it (CONTEXT.md).
+  const { past } = usePastGoals();
+  const maintaining = running === undefined && Array.isArray(past) && past.length > 0;
+  const trendKg = Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
   // Where the trend stands on the running Goal, told in the day card's last row.
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;
@@ -414,6 +421,13 @@ export default function Today() {
             heldTo ? (
               <RingCard totals={totals} count={listed.length} review={heldTo}>
                 {weightRow}
+                {maintaining && trendKg !== undefined && Array.isArray(weighIns) ? (
+                  <MaintainingRow
+                    trendKg={trendKg}
+                    drift={drift(observedRate(weighIns, day))}
+                    onPress={() => router.navigate('/progress')}
+                  />
+                ) : null}
                 {progress ? (
                   <GoalRow
                     progress={progress}
