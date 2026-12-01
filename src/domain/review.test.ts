@@ -28,7 +28,7 @@ describe('reviewDue', () => {
       weighIns,
       reviews,
       today: '2026-11-28',
-      replacedToday: true,
+      weighedIn: 'replaced',
     });
     const otherwise = reviewDue({ profile: PROFILE, weighIns, reviews, today: '2026-11-28' });
 
@@ -54,7 +54,7 @@ describe('reviewDue', () => {
       weighIns,
       reviews,
       today: '2026-11-28',
-      weighedInToday: true,
+      weighedIn: 'first',
     });
 
     // Then today's runs
@@ -101,7 +101,7 @@ describe('reviewDue', () => {
         weighIns,
         reviews: [review],
         today: '2026-11-28',
-        weighedInToday: true,
+        weighedIn: 'first',
       }),
     );
 

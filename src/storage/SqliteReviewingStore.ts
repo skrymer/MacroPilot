@@ -20,7 +20,7 @@ async function runReview(
   today: string,
   why: Pick<
     Parameters<typeof reviewDue>[0],
-    'replacedToday' | 'weighedInToday' | 'goalSet' | 'goalEnded' | 'byHand' | 'catchUp'
+    'weighedIn' | 'goalSet' | 'goalEnded' | 'byHand' | 'catchUp'
   >,
 ): Promise<void> {
   const due = reviewDue({
@@ -54,7 +54,7 @@ export class SqliteReviewingStore implements ReviewingStore {
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
       const change = reachedChange(await readGoal(tx), await listWeighIns(tx), weighIn.day);
       if (change) await markReached(tx, change.reachedOn);
-      await runReview(tx, weighIn.day, { replacedToday, weighedInToday: true });
+      await runReview(tx, weighIn.day, { weighedIn: replacedToday ? 'replaced' : 'first' });
     });
   }
 

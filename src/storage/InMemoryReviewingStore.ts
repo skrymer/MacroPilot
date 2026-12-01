@@ -40,7 +40,10 @@ export class InMemoryReviewingStore implements ReviewingStore {
       a.day.localeCompare(b.day),
     );
     const replacedToday = before.some(({ day }) => day === weighIn.day);
-    const due = await this.due(weighIn.day, { weighIns, replacedToday, weighedInToday: true });
+    const due = await this.due(weighIn.day, {
+      weighIns,
+      weighedIn: replacedToday ? 'replaced' : 'first',
+    });
     // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
     const change = reachedChange(await this.stores.goals.read(), weighIns, weighIn.day);
     await this.keep(due, async () => {

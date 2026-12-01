@@ -44,8 +44,7 @@ export function reviewDue({
   weighIns,
   reviews,
   today,
-  replacedToday = false,
-  weighedInToday = false,
+  weighedIn,
   goal,
   goalSet = false,
   goalEnded = false,
@@ -57,10 +56,11 @@ export function reviewDue({
   weighIns: readonly WeighIn[];
   reviews: readonly Review[];
   today: string;
-  /** Today's weigh-in was just saved over one already there. */
-  replacedToday?: boolean;
-  /** A weigh-in for today was just saved: today's review runs again if it waits for one. */
-  weighedInToday?: boolean;
+  /**
+   * A weigh-in for today was just saved: the day's first, or over one already there. A replaced one
+   * runs today's review again; either does when the review today is held to waits for one.
+   */
+  weighedIn?: 'first' | 'replaced';
   /** The Goal in force, whose deficit the budget takes. */
   goal?: Goal;
   /** A Goal was just set. */
@@ -77,8 +77,8 @@ export function reviewDue({
   if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
   const heldTo = reviewFor(reviews, today);
   const asked =
-    replacedToday ||
-    (weighedInToday && heldTo?.heldReason === 'no weigh-in') ||
+    weighedIn === 'replaced' ||
+    (weighedIn !== undefined && heldTo?.heldReason === 'no weigh-in') ||
     goalSet ||
     goalEnded ||
     (catchUp && heldTo !== undefined && daysBetween(heldTo.day, today) >= 7) ||
