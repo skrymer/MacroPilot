@@ -49,7 +49,7 @@ export function GoalCard({
         accessibilityRole="progressbar"
         accessibilityLabel="Goal completion"
         accessibilityValue={{ min: 0, max: 100, now: Math.round(progress.percent) }}
-        className="h-2 overflow-hidden rounded-full bg-line"
+        className="h-grid-1 overflow-hidden rounded-full bg-line"
       >
         <View className="h-full rounded-full bg-within" style={{ width: `${progress.percent}%` }} />
       </View>
