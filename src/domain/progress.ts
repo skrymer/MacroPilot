@@ -21,6 +21,20 @@ export type GoalProgress = {
 /** The Observed Rate against a Goal's (CONTEXT.md, *Pace*). */
 export type Pace = 'stalled' | 'behind' | 'on pace' | 'ahead';
 
+/** Which way the Trend Weight moves in Maintenance Mode (CONTEXT.md, *Drift*). */
+export type Drift = 'holding' | 'drifting up' | 'drifting down' | 'gathering data';
+
+/** The Drift of an Observed Rate, in kg a week, a loss above 0; none yet gathers data. */
+export function drift(observedRate: number | undefined): Drift {
+  if (observedRate === undefined) return 'gathering data';
+  if (observedRate > DRIFT_BAND_KG_A_WEEK) return 'drifting down';
+  if (observedRate < -DRIFT_BAND_KG_A_WEEK) return 'drifting up';
+  return 'holding';
+}
+
+/** How far from no move at all, in kg a week either way, a trend still holds. */
+const DRIFT_BAND_KG_A_WEEK = 0.1;
+
 /** How far from a Goal's rate an Observed Rate is still on pace, either way, as a share of it. */
 const PACE_BAND = 0.2;
 
