@@ -90,6 +90,7 @@ describe('Log weight, reaching the Goal', () => {
 
     // Then the Goal is reached on no day, and Today does not say it was
     await waitFor(async () => expect((await stores.goals.read())?.reachedOn).toBeUndefined());
+    expect(await screen.findByText(/^Goal · .+ to go$/)).toBeOnTheScreen();
     expect(screen.queryByText('You reached your goal!')).not.toBeOnTheScreen();
   });
 });
