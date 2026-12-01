@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { Goal } from '@/domain/goal';
 
 import { dateWords } from './DateField';
-import { kg, kgAWeek } from './figures';
+import { kg, kgAWeek, spokenKg } from './figures';
 import { OpeningRow } from './OpeningRow';
 import { ShowAll } from './ShowAll';
 import { Text } from './Text';
@@ -12,7 +12,11 @@ import { Text } from './Text';
 /** One past Goal on a line: when it started and its weights, its rate under. */
 function GoalLine({ goal }: { goal: Goal }) {
   return (
-    <View className="gap-1 py-grid-1">
+    <View
+      accessible
+      accessibilityLabel={`Set ${dateWords(goal.setOn)}, ${goal.startKg.toFixed(1)} to ${spokenKg(goal.targetKg)}, ${Number(goal.rateKgPerWeek.toFixed(2))} kilograms a week`}
+      className="gap-1 py-grid-1"
+    >
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <Text className="font-language text-body text-ink">{dateWords(goal.setOn)}</Text>
         <Text className="ml-auto font-weighed text-body text-ink">

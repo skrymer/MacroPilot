@@ -195,6 +195,28 @@ describe('Profile’s goal card', () => {
     expect(screen.getByRole('button', { name: 'Past goals (2)' })).toBeExpanded();
   });
 
+  it('reads each past Goal to a screen reader as one line, in words', async () => {
+    // Given a Goal of 1 October, 90 → 86 kg at 0.75 kg a week, ended, and one running
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-10-01', startKg: 90, targetKg: 86, rateKgPerWeek: 0.75 });
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 78, rateKgPerWeek: 0.5 });
+    await openProfile(profile, weighIns, reviews, goals);
+
+    // When the user opens Past goals
+    await userEvent.press(await screen.findByRole('button', { name: 'Past goals (1)' }));
+
+    // Then the goal is heard as one line: its start, its weights and its rate, in words
+    expect(
+      screen.getByLabelText('Set 1 Oct 2026, 90.0 to 86.0 kilograms, 0.75 kilograms a week'),
+    ).toBeOnTheScreen();
+  });
+
   it('lists five past Goals whole, with no Show all', async () => {
     // Given five ended Goals, set on the 1st of July to November, and one running
     const profile = new InMemoryProfileStore();
