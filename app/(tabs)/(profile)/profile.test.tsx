@@ -164,12 +164,15 @@ describe('Profile’s goal card', () => {
     const user = userEvent.setup();
     await user.press(await screen.findByRole('button', { name: 'Past goals (6)' }));
     const before = screen.queryByText('1 Jun 2026');
+    const fifth = screen.queryByText('1 Jul 2026');
 
     // When the user asks for all of them
     await user.press(screen.getByRole('button', { name: 'Show all 6' }));
 
-    // Then the oldest, held back until then, is listed, and the card offers less
+    // Then the oldest, held back until then, is listed, the fifth having been shown already, and
+    // the card offers less
     expect(before).not.toBeOnTheScreen();
+    expect(fifth).toBeOnTheScreen();
     expect(screen.getByText('1 Jun 2026')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
   });
