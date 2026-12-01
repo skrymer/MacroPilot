@@ -2,7 +2,7 @@ import { estimatedEntry } from '@/domain/entry';
 
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteEntryStore } from './SqliteEntryStore';
-import { SqliteGoalStore } from './SqliteGoalStore';
+import { SqliteGoalStore, writeGoal } from './SqliteGoalStore';
 import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
 import { SqliteReviewingStore } from './SqliteReviewingStore';
 import { SqliteReviewStore, writeReview } from './SqliteReviewStore';
@@ -284,5 +284,17 @@ describe('SqliteReviewingStore', () => {
       '2026-12-05',
       '2026-12-12',
     ]);
+  });
+
+  it('marks the running Goal reached on the day a weigh-in brings the trend to its target', async () => {
+    // Given Setup complete at 82 kg, and a Goal for 81.95 kg
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+
+    // When 81 kg is saved for the 29th: a trend of 81.9 kg
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 81 });
+
+    // Then the Goal is reached on the 29th
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-29');
   });
 });
