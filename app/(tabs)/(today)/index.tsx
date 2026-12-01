@@ -25,6 +25,7 @@ import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
+import { ReachedCard } from '@/components/ReachedCard';
 import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
@@ -376,6 +377,14 @@ export default function Today() {
               noBudget={Array.isArray(reviews) && givesNoBudget(profile[0], weighIns, day, reviews)}
               onProfile={() => router.navigate('/profile')}
               onWeighIn={() => router.navigate('/log-weight')}
+            />
+          ) : null}
+          {/* First of the cards above the day: it asks for a choice. */}
+          {running?.reachedOn ? (
+            <ReachedCard
+              targetKg={running.targetKg}
+              onMaintain={() => void reviewing.switchToMaintenance(day)}
+              onLower={() => router.navigate('/goal')}
             />
           ) : null}
           {changed ? (

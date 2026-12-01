@@ -19,6 +19,7 @@ export function TellingCard({
   children,
   action,
   onAction,
+  then,
   onClose,
 }: {
   sign: { ios: SFSymbol; android: AndroidSymbol };
@@ -26,6 +27,8 @@ export function TellingCard({
   children: ReactNode;
   action: string;
   onAction: () => void;
+  /** A second way on, under the first. */
+  then?: { label: string; onPress: () => void };
   onClose?: () => void;
 }) {
   const tint = useTint();
@@ -40,6 +43,7 @@ export function TellingCard({
       <Text className="text-center font-language-bold text-body text-ink">{title}</Text>
       {children}
       <Button label={action} onPress={onAction} secondary />
+      {then ? <Button label={then.label} onPress={then.onPress} secondary /> : null}
     </View>
   );
 }
