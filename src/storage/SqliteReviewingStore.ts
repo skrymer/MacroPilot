@@ -1,13 +1,13 @@
 import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
 import { daysBefore } from '@/domain/day';
-import type { Goal } from '@/domain/goal';
+import { newlyReachedOn, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { reviewDue } from '@/domain/review';
 import type { WeighIn } from '@/domain/weighIn';
 
 import type { ReviewingStore } from './ReviewingStore';
 import { listCaloriesFrom } from './SqliteEntryStore';
-import { readGoal, writeGoal } from './SqliteGoalStore';
+import { endGoal, markReached, readGoal, writeGoal } from './SqliteGoalStore';
 import { readProfile, writeProfile } from './SqliteProfileStore';
 import { listReviews, writeReview } from './SqliteReviewStore';
 import { listWeighIns, writeWeighIn } from './SqliteWeighInStore';
@@ -18,7 +18,10 @@ import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 async function runReview(
   tx: SqlStatements,
   today: string,
-  why: { replacedToday?: boolean; goalSet?: boolean; byHand?: boolean; catchUp?: boolean },
+  why: Pick<
+    Parameters<typeof reviewDue>[0],
+    'replacedToday' | 'goalSet' | 'goalEnded' | 'byHand' | 'catchUp'
+  >,
 ): Promise<void> {
   const due = reviewDue({
     profile: await readProfile(tx),
@@ -48,6 +51,9 @@ export class SqliteReviewingStore implements ReviewingStore {
     await db.withTransactionAsync(async (tx) => {
       const replacedToday = (await listWeighIns(tx)).some(({ day }) => day === weighIn.day);
       await writeWeighIn(tx, weighIn);
+      // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
+      const reached = newlyReachedOn(await readGoal(tx), await listWeighIns(tx), weighIn.day);
+      if (reached) await markReached(tx, reached);
       await runReview(tx, weighIn.day, { replacedToday });
     });
   }
@@ -57,6 +63,14 @@ export class SqliteReviewingStore implements ReviewingStore {
     await db.withTransactionAsync(async (tx) => {
       await writeProfile(tx, profile);
       await runReview(tx, today, {});
+    });
+  }
+
+  async switchToMaintenance(today: string): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.withTransactionAsync(async (tx) => {
+      await endGoal(tx);
+      await runReview(tx, today, { goalEnded: true });
     });
   }
 

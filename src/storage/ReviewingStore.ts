@@ -19,6 +19,11 @@ export interface ReviewingStore {
    * the first, when it completes Setup. A change of details runs none (ADR 0012).
    */
   saveProfile(profile: Profile, today: string): Promise<void>;
+  /**
+   * Ends the running Goal, which is kept past, and runs the review dated `today`, as `2026-11-28`,
+   * again with none: Maintenance Mode.
+   */
+  switchToMaintenance(today: string): Promise<void>;
   /** Runs a review dated `today`, as `2026-11-28`, unless one is: the user asked for it. */
   runReviewByHand(today: string): Promise<void>;
   /**

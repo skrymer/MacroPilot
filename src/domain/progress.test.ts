@@ -1,4 +1,4 @@
-import { goalProgress, pace } from './progress';
+import { drift, goalProgress, pace } from './progress';
 
 /** A Goal set on 1 November at a trend of 90 kg, for 80 kg at 0.5 kg a week. */
 const GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
@@ -82,6 +82,25 @@ describe('goalProgress, a weight that has not moved', () => {
     expect(progress?.observedRate).toBe(0);
     expect(progress?.pace).toBe('stalled');
     expect(progress?.observedFinish).toBeUndefined();
+  });
+});
+
+describe('drift', () => {
+  it('is Holding within 0.1 kg a week either way, Drifting past it, Gathering data with no rate', () => {
+    // Given Observed Rates at each edge of the band and either side of it, and none
+
+    // When each is judged
+    const judged = [undefined, -0.101, -0.1, 0, 0.1, 0.101].map((rate) => drift(rate));
+
+    // Then a gain past the band drifts up, a loss past it down, and no rate gathers data
+    expect(judged).toEqual([
+      'gathering data',
+      'drifting up',
+      'holding',
+      'holding',
+      'holding',
+      'drifting down',
+    ]);
   });
 });
 

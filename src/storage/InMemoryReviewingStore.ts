@@ -1,6 +1,6 @@
 import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
 import { daysBefore } from '@/domain/day';
-import type { Goal } from '@/domain/goal';
+import { newlyReachedOn, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { type Review, reviewDue } from '@/domain/review';
 import type { WeighIn } from '@/domain/weighIn';
@@ -41,12 +41,22 @@ export class InMemoryReviewingStore implements ReviewingStore {
     );
     const replacedToday = before.some(({ day }) => day === weighIn.day);
     const due = await this.due(weighIn.day, { weighIns, replacedToday });
-    await this.keep(due, () => this.stores.weighIns.save(weighIn));
+    // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
+    const reached = newlyReachedOn(await this.stores.goals.read(), weighIns, weighIn.day);
+    await this.keep(due, async () => {
+      await this.stores.weighIns.save(weighIn);
+      if (reached) await this.stores.goals.markReached(reached);
+    });
   }
 
   async saveProfile(profile: Profile, today: string): Promise<void> {
     const due = await this.due(today, { profile });
     await this.keep(due, () => this.stores.profile.save(profile));
+  }
+
+  async switchToMaintenance(today: string): Promise<void> {
+    const due = await this.due(today, { goal: undefined, goalEnded: true });
+    await this.keep(due, () => this.stores.goals.end());
   }
 
   async runReviewByHand(today: string): Promise<void> {

@@ -1,5 +1,7 @@
 import { DAYS_A_WEEK } from './day';
 import { setsTargets } from './maintenance';
+import { trendWeight } from './trend';
+import type { WeighIn } from './weighIn';
 
 /** The energy in a kg of body fat, which a rate of loss is reckoned in. */
 const KCAL_PER_KG = 7700;
@@ -8,7 +10,52 @@ const KCAL_PER_KG = 7700;
  * A weight to lose down to, at a rate: from the Trend Weight on the day it was set, as
  * `2026-11-24`. One at a time; setting another replaces it.
  */
-export type Goal = { setOn: string; startKg: number; targetKg: number; rateKgPerWeek: number };
+export type Goal = {
+  setOn: string;
+  startKg: number;
+  targetKg: number;
+  rateKgPerWeek: number;
+  /** As `2026-11-21`: the day it was Reached, kept whatever the trend does after. */
+  reachedOn?: string;
+};
+
+/**
+ * Maintenance Mode (CONTEXT.md): no Goal `running` and one in `past`, newest first, ended; since
+ * the day that one was reached, when it was. Undefined otherwise.
+ */
+export function maintenanceSince(
+  running: Goal | undefined,
+  past: readonly Goal[],
+): { since?: string } | undefined {
+  const [ended] = past;
+  if (running !== undefined || ended === undefined) return undefined;
+  return ended.reachedOn === undefined ? {} : { since: ended.reachedOn };
+}
+
+/**
+ * The day to mark `goal` Reached on, judged on `day`, as `2026-11-21`, from the weigh-ins oldest
+ * first: only a running Goal not yet reached whose target the Trend Weight has come to.
+ */
+export const newlyReachedOn = (
+  goal: Goal | undefined,
+  weighIns: readonly WeighIn[],
+  day: string,
+): string | undefined =>
+  goal === undefined || goal.reachedOn !== undefined ? undefined : reachedOn(goal, weighIns, day);
+
+/**
+ * The day `goal` is Reached, judged on `day`, as `2026-11-21`, from the weigh-ins oldest first: the
+ * one it was, or `day` once the Trend Weight is at or below its target (CONTEXT.md, *Reached*).
+ */
+export function reachedOn(
+  goal: Goal,
+  weighIns: readonly WeighIn[],
+  day: string,
+): string | undefined {
+  if (goal.reachedOn !== undefined) return goal.reachedOn;
+  const trendKg = trendWeight(weighIns);
+  return trendKg !== undefined && trendKg <= goal.targetKg ? day : undefined;
+}
 
 /** A Goal set on `day`, from the Trend Weight and maintenance then. */
 export function newGoal(

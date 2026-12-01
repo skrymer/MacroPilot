@@ -75,6 +75,28 @@ describe('The goal form', () => {
     expect(screen.getByLabelText('Rate (kg a week)')).toBeOnTheScreen();
   });
 
+  it('opens from Profile in Maintenance Mode, to cut again', async () => {
+    // Given Setup complete and a reached Goal since ended, and Profile open
+    const stores = await setUp();
+    await stores.goals.save({
+      setOn: '2026-10-01',
+      startKg: 86,
+      targetKg: 82.5,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-20',
+    });
+    await stores.goals.end();
+    await openApp('/profile', stores);
+    const user = userEvent.setup();
+
+    // When the user presses Set a goal under the maintaining words
+    await screen.findByText('You’re maintaining since 20 Nov 2026.');
+    await user.press(screen.getByRole('button', { name: 'Set a goal' }));
+
+    // Then the goal form opens, from the trend
+    expect(await screen.findByLabelText('Starting weight, 82.4 kilograms')).toBeOnTheScreen();
+  });
+
   it('sets the goal, from the trend weight, and Profile shows it', async () => {
     // Given Setup complete, and the form opened from Profile with a target and a rate typed
     const stores = await setUp();
@@ -112,6 +134,26 @@ describe('The goal form', () => {
     // Then the form holds its target and rate
     await waitFor(() => expect(screen.queryByDisplayValue('75')).toBeOnTheScreen());
     expect(screen.getByDisplayValue('0.5')).toBeOnTheScreen();
+  });
+
+  it('opens empty to set a lower goal once the one set is reached, never filled with its target', async () => {
+    // Given a goal of 82.5 kg reached, the trend at 82.4 kg
+    const stores = await setUp();
+    await stores.goals.save({
+      setOn: '2026-11-01',
+      startKg: 86,
+      targetKg: 82.5,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-28',
+    });
+
+    // When the goal form opens
+    await openApp('/goal', stores);
+
+    // Then the target and rate are empty: the reached target is not below the trend
+    await screen.findByLabelText('Starting weight, 82.4 kilograms');
+    expect(screen.getByLabelText('Target weight (kg)')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Rate (kg a week)')).toHaveDisplayValue('');
   });
 
   it('keeps what was typed when the save fails, and says so above the button', async () => {

@@ -167,5 +167,13 @@ export default function GoalPage() {
   // A Goal is refused when its deficit would take the budget under the floor, at the maintenance the
   // review it sets off will take: today's, and not an older review's.
   const { maintenanceKcal } = newReview(details, weighIns, today, undefined, { reviews, entries });
-  return <GoalForm trendKg={trendKg} maintenanceKcal={maintenanceKcal} set={goal[0]} />;
+  // A reached Goal's target is not below the trend: setting a lower one starts from nothing.
+  const [set] = goal;
+  return (
+    <GoalForm
+      trendKg={trendKg}
+      maintenanceKcal={maintenanceKcal}
+      set={set?.reachedOn ? undefined : set}
+    />
+  );
 }

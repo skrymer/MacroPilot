@@ -16,6 +16,7 @@ import { entryFigures, entryWords, tallyWords, totalsWords } from '@/components/
 import { kg, spokenKg } from '@/components/figures';
 import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
+import { MaintainingRow } from '@/components/MaintainingRow';
 import { Hairline } from '@/components/Hairline';
 import { useLogged } from '@/components/LoggedContext';
 import { proteinWords } from '@/components/proteinWords';
@@ -25,11 +26,13 @@ import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
+import { ReachedCard } from '@/components/ReachedCard';
 import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
-import { isReduced } from '@/domain/goal';
-import { goalProgress } from '@/domain/progress';
+import { isReduced, maintenanceSince } from '@/domain/goal';
+import { drift, goalProgress } from '@/domain/progress';
+import { observedRate, trendWeight } from '@/domain/trend';
 import { reviewFor, targetsChanged, type Review } from '@/domain/review';
 import { givesNoBudget, missingForSetup } from '@/domain/setup';
 import { shownName } from '@/domain/shownName';
@@ -41,6 +44,7 @@ import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useClosedCards } from '@/storage/useClosedCards';
 import { useGoal } from '@/storage/useGoal';
+import { usePastGoals } from '@/storage/usePastGoals';
 import { useReading } from '@/storage/useReading';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
@@ -278,6 +282,21 @@ export default function Today() {
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
+  // Switching to maintenance from the reached card; a failure is said on the card.
+  const [switchFailed, setSwitchFailed] = useState(false);
+  const maintain = async () => {
+    setSwitchFailed(false);
+    try {
+      await reviewing.switchToMaintenance(day);
+    } catch {
+      setSwitchFailed(true);
+    }
+  };
+  // Maintenance Mode (CONTEXT.md), judged only once both Goal readings are in.
+  const { past } = usePastGoals();
+  const maintaining =
+    Array.isArray(goal) && Array.isArray(past) && maintenanceSince(goal[0], past) !== undefined;
+  const trendKg = maintaining && Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
   // Where the trend stands on the running Goal, told in the day card's last row.
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;
@@ -378,6 +397,15 @@ export default function Today() {
               onWeighIn={() => router.navigate('/log-weight')}
             />
           ) : null}
+          {/* First of the cards above the day: it asks for a choice. */}
+          {running?.reachedOn ? (
+            <ReachedCard
+              targetKg={running.targetKg}
+              onMaintain={() => void maintain()}
+              onLower={() => router.navigate('/goal')}
+              failed={switchFailed}
+            />
+          ) : null}
           {changed ? (
             <ChangedCard
               changed={changed}
@@ -394,8 +422,19 @@ export default function Today() {
             heldTo ? (
               <RingCard totals={totals} count={listed.length} review={heldTo}>
                 {weightRow}
+                {maintaining && trendKg !== undefined && Array.isArray(weighIns) ? (
+                  <MaintainingRow
+                    trendKg={trendKg}
+                    drift={drift(observedRate(weighIns, day))}
+                    onPress={() => router.navigate('/progress')}
+                  />
+                ) : null}
                 {progress ? (
-                  <GoalRow progress={progress} onPress={() => router.navigate('/progress')} />
+                  <GoalRow
+                    progress={progress}
+                    reachedKg={running?.reachedOn ? running.targetKg : undefined}
+                    onPress={() => router.navigate('/progress')}
+                  />
                 ) : null}
               </RingCard>
             ) : (

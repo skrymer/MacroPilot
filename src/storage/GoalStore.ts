@@ -5,6 +5,8 @@ import type { Goal } from '@/domain/goal';
  * that fails rejects.
  */
 export interface GoalStore {
-  /** Undefined until one is set. */
+  /** The running Goal: undefined until one is set, and in Maintenance Mode. */
   read(): Promise<Goal | undefined>;
+  /** The Goals a later one or a switch to maintenance ended, newest first. */
+  listPast(): Promise<Goal[]>;
 }

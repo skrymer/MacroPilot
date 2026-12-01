@@ -6,8 +6,11 @@ import {
   isReduced,
   isTargetWeight,
   leavesFood,
+  maintenanceSince,
   newGoal,
+  newlyReachedOn,
   ratePast,
+  reachedOn,
   roomForGoal,
 } from './goal';
 
@@ -193,5 +196,62 @@ describe('dailyDeficit', () => {
 
     // Then it is 550 kcal
     expect(deficit).toBe(550);
+  });
+});
+
+describe('maintenanceSince', () => {
+  it('is Maintenance Mode with no Goal running and one ended, since the day that one was reached', () => {
+    // Given a Goal reached on the 20th and ended, one ended unreached, and one running
+    const reached = { setOn: '2026-10-01', startKg: 86, targetKg: 82, rateKgPerWeek: 0.5 };
+    const ended = { ...reached, reachedOn: '2026-11-20' };
+
+    // When each state is judged
+    const judged = [
+      maintenanceSince(undefined, [ended]),
+      maintenanceSince(undefined, [reached]),
+      maintenanceSince(reached, [ended]),
+      maintenanceSince(undefined, []),
+    ];
+
+    // Then since the 20th; maintaining with no day; not while a Goal runs; not with none ever set
+    expect(judged).toEqual([{ since: '2026-11-20' }, {}, undefined, undefined]);
+  });
+});
+
+describe('newlyReachedOn', () => {
+  it('gives the day to mark only for a running Goal not yet reached whose target the trend has come to', () => {
+    // Given a Goal for 80 kg, the trend at 79.5 kg on the 21st, and the same Goal reached already
+    const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };
+    const at = [{ day: '2026-11-21', kg: 79.5 }];
+    const above = [{ day: '2026-11-21', kg: 80.5 }];
+
+    // When each is judged on the 21st
+    const judged = [
+      newlyReachedOn(goal, at, '2026-11-21'),
+      newlyReachedOn({ ...goal, reachedOn: '2026-11-19' }, at, '2026-11-21'),
+      newlyReachedOn(goal, above, '2026-11-21'),
+      newlyReachedOn(undefined, at, '2026-11-21'),
+    ];
+
+    // Then the 21st to mark, and nothing for one reached already, above its target, or none running
+    expect(judged).toEqual(['2026-11-21', undefined, undefined, undefined]);
+  });
+});
+
+describe('reachedOn', () => {
+  it('reaches a Goal on the day the trend comes to its target, and keeps that day once reached', () => {
+    // Given a Goal for 80 kg, and trends of 80.01 kg, then 80 kg, then back up at 81 kg
+    const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };
+    const above = [{ day: '2026-11-20', kg: 80.01 }];
+    const at = [{ day: '2026-11-21', kg: 80 }];
+    const back = [{ day: '2026-11-28', kg: 81 }];
+
+    // When each weigh-in is judged on its day, the reached day kept from the one before
+    const first = reachedOn(goal, above, '2026-11-20');
+    const second = reachedOn({ ...goal, reachedOn: first }, at, '2026-11-21');
+    const third = reachedOn({ ...goal, reachedOn: second }, back, '2026-11-28');
+
+    // Then not above the target, reached at it, and still reached on that day after the rise
+    expect([first, second, third]).toEqual([undefined, '2026-11-21', '2026-11-21']);
   });
 });

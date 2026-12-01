@@ -12,6 +12,8 @@ import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
+import { MaintainingRow } from '@/components/MaintainingRow';
+import { ReachedCard } from '@/components/ReachedCard';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
@@ -422,13 +424,22 @@ export default function Design() {
 
       <Section
         title="The goal"
-        note="On Today, the day card's last row: one small arc in within, the kg to go, the percent and the pace, opening Progress. On Progress, the Goal card above the reviews; a Stalled pace has no observed finish, said in words."
+        note="On Today, the day card's last row: one small arc in within, the kg to go, the percent and the pace; once reached, Goal reached; in Maintenance Mode, the trend and its drift. Each opens Progress. Reached, a card above every other asks how to go on. On Progress, the Goal card above the reviews; a Stalled pace has no observed finish, said in words."
       >
+        <View className="mb-3">
+          <ReachedCard targetKg={82} onMaintain={() => {}} onLower={() => {}} />
+        </View>
         <Card>
           <GoalRow progress={GOAL_ON_PACE} onPress={() => {}} />
         </Card>
         <Card>
           <GoalRow progress={GOAL_WAITING} onPress={() => {}} />
+        </Card>
+        <Card>
+          <GoalRow progress={GOAL_WAITING} reachedKg={82} onPress={() => {}} />
+        </Card>
+        <Card>
+          <MaintainingRow trendKg={82.4} drift="drifting up" onPress={() => {}} />
         </Card>
         {/* Apart as the page's other cards are. */}
         <View className="gap-3">

@@ -63,12 +63,14 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS changed_card_closed (
     day TEXT PRIMARY KEY
   );
-  CREATE TABLE IF NOT EXISTS goal (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
+  CREATE TABLE IF NOT EXISTS goals (
+    id INTEGER PRIMARY KEY,
     set_on TEXT NOT NULL,
     start_kg REAL NOT NULL,
     target_kg REAL NOT NULL,
-    rate_kg_a_week REAL NOT NULL
+    rate_kg_a_week REAL NOT NULL,
+    reached_on TEXT,
+    running INTEGER NOT NULL CHECK (running IN (0, 1))
   );
 `;
 

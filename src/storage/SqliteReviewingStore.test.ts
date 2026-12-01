@@ -2,7 +2,7 @@ import { estimatedEntry } from '@/domain/entry';
 
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteEntryStore } from './SqliteEntryStore';
-import { SqliteGoalStore } from './SqliteGoalStore';
+import { listPastGoals, SqliteGoalStore, writeGoal } from './SqliteGoalStore';
 import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
 import { SqliteReviewingStore } from './SqliteReviewingStore';
 import { SqliteReviewStore, writeReview } from './SqliteReviewStore';
@@ -284,5 +284,115 @@ describe('SqliteReviewingStore', () => {
       '2026-12-05',
       '2026-12-12',
     ]);
+  });
+
+  it('ends the Goal on a switch to maintenance, kept past, and runs today’s review at maintenance', async () => {
+    // Given Setup complete, and a Goal set today taking 550 kcal off the budget
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await store.saveGoal(GOAL);
+
+    // When the user switches to maintenance today
+    await store.switchToMaintenance('2026-11-28');
+
+    // Then no Goal runs, the one there was is past, and today's budget is maintenance again
+    expect(await new SqliteGoalStore(db).read()).toBeUndefined();
+    expect(await listPastGoals(db)).toEqual([GOAL]);
+    expect((await new SqliteReviewStore(db).list()).map(({ budgetKcal }) => budgetKcal)).toEqual([
+      2528.75,
+    ]);
+  });
+
+  it('keeps the Goal running and the review as it was when the switch’s review cannot be written', async () => {
+    // Given a Goal set today, and a reviews table that refuses a new row from now on
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await store.saveGoal(GOAL);
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When the user switches to maintenance
+    const switching = store.switchToMaintenance('2026-11-28');
+
+    // Then it fails with that fault, the Goal still runs, none is past, and the review stands
+    await expect(switching).rejects.toThrow('refused');
+    expect(await new SqliteGoalStore(db).read()).toEqual(GOAL);
+    expect(await listPastGoals(db)).toEqual([]);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('switches after a switch that failed, and overlapping switches end the one Goal once', async () => {
+    // Given a Goal set today, a switch that failed on a refused review, and the refusal since dropped
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await store.saveGoal(GOAL);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+    await store.switchToMaintenance('2026-11-28').catch(() => {});
+    await db.execAsync('DROP TRIGGER refuse');
+
+    // When two switches are pressed at once
+    await Promise.all([
+      store.switchToMaintenance('2026-11-28'),
+      store.switchToMaintenance('2026-11-28'),
+    ]);
+
+    // Then the Goal is past once, and today's budget is maintenance
+    expect(await listPastGoals(db)).toEqual([GOAL]);
+    expect((await new SqliteReviewStore(db).list()).map(({ budgetKcal }) => budgetKcal)).toEqual([
+      2528.75,
+    ]);
+  });
+
+  it('keeps the Goal and the review as they were when ending the Goal fails, with its fault', async () => {
+    // Given a Goal set today, and a goals table that refuses a change from now on
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await store.saveGoal(GOAL);
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON goals BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When the user switches to maintenance
+    const switching = store.switchToMaintenance('2026-11-28');
+
+    // Then it fails with that fault, the Goal still runs, and no review was run again
+    await expect(switching).rejects.toThrow('refused');
+    expect(await new SqliteGoalStore(db).read()).toEqual(GOAL);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('marks no Goal reached and keeps no weigh-in when the reaching save’s review cannot be written', async () => {
+    // Given Setup complete at 82 kg, a Goal for 81.95 kg, and a reviews table that refuses a new row
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When today's 82 kg is replaced with 81 kg, which would reach it and runs today's review again
+    const saving = new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 81 });
+
+    // Then it fails with that fault, the Goal is not reached, and the weigh-ins are as they were
+    await expect(saving).rejects.toThrow('refused');
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
+
+  it('marks the running Goal reached on the day a weigh-in brings the trend to its target', async () => {
+    // Given Setup complete at 82 kg, and a Goal for 81.95 kg
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+
+    // When 81 kg is saved for the 29th: a trend of 81.9 kg
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 81 });
+
+    // Then the Goal is reached on the 29th
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-29');
   });
 });

@@ -6,19 +6,21 @@ import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { dateWords } from '@/components/DateField';
+import { PastGoals } from '@/components/PastGoals';
 import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
 import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { dailyDeficit, goalRoom } from '@/domain/goal';
+import { dailyDeficit, goalRoom, maintenanceSince } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
 import { reviewMaintenance } from '@/domain/adaptive';
 import { reviewFor } from '@/domain/review';
 import { trendWeight } from '@/domain/trend';
 import { useToday } from '@/lifecycle/useToday';
 import { useGoal } from '@/storage/useGoal';
+import { usePastGoals } from '@/storage/usePastGoals';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
@@ -54,6 +56,7 @@ function GoalCard({ details }: { details: Details }) {
   const { reviews } = useReviews();
   const { weighIns } = useWeighIns();
   const { goal: found, readAgain } = useGoal();
+  const { past } = usePastGoals();
   if (found === 'unreadable') {
     return (
       <GoalFrame>
@@ -73,6 +76,8 @@ function GoalCard({ details }: { details: Details }) {
   // The review today is held to, which there is only once Setup is complete.
   const heldTo = reviewFor(reviews, today);
   const [goal] = found;
+  // Maintenance Mode (CONTEXT.md), and since when.
+  const maintaining = Array.isArray(past) ? maintenanceSince(goal, past) : undefined;
   return (
     <GoalFrame>
       {heldTo === undefined ? (
@@ -90,6 +95,21 @@ function GoalCard({ details }: { details: Details }) {
             </Text>
           </View>
           <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
+          {Array.isArray(past) && past.length > 0 ? <PastGoals goals={past} /> : null}
+        </>
+      ) : maintaining ? (
+        <>
+          <View className="gap-1">
+            <Text className="font-language text-body text-ink">
+              {maintaining.since
+                ? `You’re maintaining since ${dateWords(maintaining.since)}.`
+                : 'You’re maintaining.'}
+            </Text>
+            <Text className="font-language text-label text-ink-mid">
+              No active goal — your budget holds at maintenance. Ready to cut again?
+            </Text>
+          </View>
+          <Button label="Set a goal" onPress={() => router.navigate('/goal')} secondary />
         </>
       ) : room === 'no budget' ? (
         <Text className="font-language text-body text-ink-mid">{NO_BUDGET}</Text>
