@@ -61,6 +61,24 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('runs none without a weigh-in, though the review today is held to waits for one', () => {
+    // Given yesterday's review, held for no weigh-in, and a weigh-in on 1 November
+    const reviews = [
+      { ...REVIEW, day: '2026-11-27', basis: 'held' as const, heldReason: 'no weigh-in' as const },
+    ];
+
+    // When it is asked whether a review is due with nothing saved, as a change of details asks
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: [{ day: '2026-11-01', kg: 82 }],
+      reviews,
+      today: '2026-11-28',
+    });
+
+    // Then none runs
+    expect(due).toBeUndefined();
+  });
+
   it('runs none on a first weigh-in when the review today is held to waits for nothing', () => {
     // Given yesterday's reviews, one held for a thin log and one set from the seed, and today's
     // first weigh-in of 82 kg
