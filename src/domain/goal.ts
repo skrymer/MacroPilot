@@ -20,6 +20,30 @@ export type Goal = {
 };
 
 /**
+ * Maintenance Mode (CONTEXT.md): no Goal `running` and one in `past`, newest first, ended; since
+ * the day that one was reached, when it was. Undefined otherwise.
+ */
+export function maintenanceSince(
+  running: Goal | undefined,
+  past: readonly Goal[],
+): { since?: string } | undefined {
+  const [ended] = past;
+  if (running !== undefined || ended === undefined) return undefined;
+  return ended.reachedOn === undefined ? {} : { since: ended.reachedOn };
+}
+
+/**
+ * The day to mark `goal` Reached on, judged on `day`, as `2026-11-21`, from the weigh-ins oldest
+ * first: only a running Goal not yet reached whose target the Trend Weight has come to.
+ */
+export const newlyReachedOn = (
+  goal: Goal | undefined,
+  weighIns: readonly WeighIn[],
+  day: string,
+): string | undefined =>
+  goal === undefined || goal.reachedOn !== undefined ? undefined : reachedOn(goal, weighIns, day);
+
+/**
  * The day `goal` is Reached, judged on `day`, as `2026-11-21`, from the weigh-ins oldest first: the
  * one it was, or `day` once the Trend Weight is at or below its target (CONTEXT.md, *Reached*).
  */
