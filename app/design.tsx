@@ -10,9 +10,11 @@ import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
+import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { MaintainingRow } from '@/components/MaintainingRow';
+import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
@@ -377,6 +379,17 @@ const REVIEWS = (
 /** From 90 kg to 80 at 0.5 kg a week. */
 const SPECIMEN_GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
 
+/** Seven ended Goals, newest first: five show, then Show all 7. */
+const SPECIMEN_PAST = [
+  { setOn: '2026-10-05', startKg: 84.2, targetKg: 81.5, rateKgPerWeek: 0.5 },
+  { setOn: '2026-07-14', startKg: 86, targetKg: 84, rateKgPerWeek: 0.25 },
+  { setOn: '2026-05-02', startKg: 88.7, targetKg: 86, rateKgPerWeek: 0.5 },
+  { setOn: '2026-02-16', startKg: 91.3, targetKg: 88.5, rateKgPerWeek: 0.75 },
+  { setOn: '2025-11-03', startKg: 90.1, targetKg: 87, rateKgPerWeek: 0.5 },
+  { setOn: '2025-08-11', startKg: 93.4, targetKg: 90, rateKgPerWeek: 1 },
+  { setOn: '2025-05-19', startKg: 95, targetKg: 93, rateKgPerWeek: 0.5 },
+];
+
 /** That Goal 55% of the way at 4.5 kg to go: on pace, before a pace, and Stalled. */
 const GOAL_WAITING: GoalProgress = { kgToGo: 4.5, percent: 55, plannedFinish: '2027-01-30' };
 const GOAL_ON_PACE: GoalProgress = {
@@ -424,7 +437,7 @@ export default function Design() {
 
       <Section
         title="The goal"
-        note="On Today, the day card's last row: one small arc in within, the kg to go, the percent and the pace; once reached, Goal reached; in Maintenance Mode, the trend and its drift. Each opens Progress. Reached, a card above every other asks how to go on. On Progress, the Goal card above the reviews; a Stalled pace has no observed finish, said in words."
+        note="On Today, the day card's last row: one small arc in within, the kg to go, the percent and the pace; once reached, Goal reached; in Maintenance Mode, the trend and its drift. Each opens Progress. Reached, a card above every other asks how to go on. On Progress, the Goal card above the reviews; a Stalled pace has no observed finish, said in words. On Profile, Past goals: a line a goal, five, then Show all."
       >
         <View className="mb-3">
           <ReachedCard targetKg={82} onMaintain={() => {}} onLower={() => {}} />
@@ -446,6 +459,10 @@ export default function Design() {
           {[GOAL_ON_PACE, GOAL_STALLED].map((progress) => (
             <GoalCard key={progress.pace} goal={SPECIMEN_GOAL} progress={progress} nowKg={84.5} />
           ))}
+          {/* Profile's Goal card with seven past Goals: open it. */}
+          <GoalFrame>
+            <PastGoals goals={SPECIMEN_PAST} />
+          </GoalFrame>
         </View>
       </Section>
 
