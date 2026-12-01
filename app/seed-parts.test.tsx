@@ -35,7 +35,7 @@ const openApp = (initialUrl: string, foods = new InMemoryFoodStore()) => {
 };
 
 // A file of its own, apart from seed.test.tsx: a seeded Setup leaves the catch-up's reads running
-// for the tests after it in a file, so the one that seeds a Setup stands last here.
+// for the tests after it in a file, so the ones that seed a Setup stand last here (#259).
 describe('Seed, its parts', () => {
   it('keeps no details or weight when a link asks only for foods', async () => {
     // Given a phone with nothing kept
@@ -58,5 +58,21 @@ describe('Seed, its parts', () => {
 
     // Then today has no weigh-in
     expect(await screen.findByText('No weight logged today')).toBeOnTheScreen();
+  });
+
+  it('completes Setup three weeks ago and logs the last fortnight, so Today waits for a weigh-in', async () => {
+    // Given a phone with nothing kept, on 24 November 2026
+
+    // When a link asks for a budget held for want of a weigh-in, Setup at 82 kg
+    await openApp('/seed?heldForWeighIn=82');
+
+    // Then Today's catch-up holds the budget, and asks for a weigh-in
+    // A fortnight of entries is kept one by one before Today has a budget.
+    expect(await screen.findByText('kcal left', {}, { timeout: 4000 })).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Your calorie budget is being held steady. Weigh in once and MacroPilot can adapt it again.',
+      ),
+    ).toBeOnTheScreen();
   });
 });
