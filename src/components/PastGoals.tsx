@@ -31,24 +31,28 @@ function GoalLine({ goal }: { goal: Goal }) {
 export function PastGoals({ goals }: { goals: readonly Goal[] }) {
   const [all, setAll] = useState(false);
   return (
-    <OpeningRow
-      opened={
-        <View className="gap-grid-2 pt-grid-1">
-          {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
-          {(all ? goals : goals.slice(0, 5)).map((goal, place) => (
-            <GoalLine key={place} goal={goal} />
-          ))}
-          {goals.length > 5 ? (
-            <ShowAll
-              label={all ? 'Show less' : `Show all ${goals.length}`}
-              opens={all ? 'up' : 'down'}
-              onPress={() => setAll(!all)}
-            />
-          ) : null}
-        </View>
-      }
-    >
-      <Text className="font-language text-body text-ink">{`Past goals (${goals.length})`}</Text>
-    </OpeningRow>
+    // OpeningRow pads itself as a row of a card with no padding; the Goal card has its own, which
+    // stood the row 16 dp in from the card's text.
+    <View className="-mx-grid-2">
+      <OpeningRow
+        opened={
+          <View className="gap-grid-2 pt-grid-1">
+            {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
+            {(all ? goals : goals.slice(0, 5)).map((goal, place) => (
+              <GoalLine key={place} goal={goal} />
+            ))}
+            {goals.length > 5 ? (
+              <ShowAll
+                label={all ? 'Show less' : `Show all ${goals.length}`}
+                opens={all ? 'up' : 'down'}
+                onPress={() => setAll(!all)}
+              />
+            ) : null}
+          </View>
+        }
+      >
+        <Text className="font-language text-body text-ink">{`Past goals (${goals.length})`}</Text>
+      </OpeningRow>
+    </View>
   );
 }
