@@ -1,9 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
 import { daysBefore } from '@/domain/day';
+import { estimatedEntry } from '@/domain/entry';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
+import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 
@@ -18,16 +21,21 @@ const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories
  * - `foods=12`: that many sample foods, named in order (*Sample 01*, *Sample 02*, …).
  * - `setupWeekAgo=82`: Setup completed seven days ago with a weigh-in of that many kg, so that day has
  *   the first review; with `weighToday=90`, a weigh-in today as well.
+ * - `heldForWeighIn=82`: Setup completed 21 days ago with a weigh-in of that many kg, and an estimate
+ *   of 2400 kcal on each day of the Adaptive Window before today, so Today's catch-up holds the
+ *   budget for want of a weigh-in.
  */
 export default function Seed() {
   const router = useRouter();
   const store = useFoodStore();
   const reviewing = useReviewingStore();
   const clock = useClock();
-  const { foods, setupWeekAgo, weighToday } = useLocalSearchParams<{
+  const entries = useEntryStore();
+  const { foods, setupWeekAgo, weighToday, heldForWeighIn } = useLocalSearchParams<{
     foods?: string;
     setupWeekAgo?: string;
     weighToday?: string;
+    heldForWeighIn?: string;
   }>();
   useEffect(() => {
     void (async () => {
@@ -37,8 +45,19 @@ export default function Seed() {
           macros: { protein: 10, carbohydrate: 20, fat: 5 },
         });
       }
+      const today = dayAt(clock, clock.now());
+      if (heldForWeighIn !== undefined) {
+        // The fortnight first: a Today already open catches up as soon as Setup completes, and on
+        // the emulator it held for a thin log when the entries came after.
+        for (let n = 1; n <= ADAPTIVE_WINDOW_DAYS; n++) {
+          const day = daysBefore(today, n);
+          await entries.add(estimatedEntry({ label: 'Seeded day', calories: 2400 }, day));
+        }
+        const setUpOn = daysBefore(today, 21);
+        await reviewing.saveProfile(DETAILS, setUpOn);
+        await reviewing.saveWeighIn({ day: setUpOn, kg: Number(heldForWeighIn) });
+      }
       if (setupWeekAgo !== undefined) {
-        const today = dayAt(clock, clock.now());
         const weekAgo = daysBefore(today, 7);
         await reviewing.saveProfile(DETAILS, weekAgo);
         await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) });
@@ -48,6 +67,6 @@ export default function Seed() {
       }
       router.dismissTo('/');
     })();
-  }, [store, reviewing, clock, foods, setupWeekAgo, weighToday, router]);
+  }, [store, reviewing, entries, clock, foods, setupWeekAgo, weighToday, heldForWeighIn, router]);
   return null;
 }

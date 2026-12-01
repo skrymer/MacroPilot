@@ -156,6 +156,28 @@ describe('SqliteReviewingStore', () => {
     expect(await new SqliteReviewStore(db).list()).toEqual(before);
   });
 
+  it('runs today’s review on a first weigh-in when the review standing was held for no weigh-in', async () => {
+    // Given Setup complete on the 28th, and a review on 5 December held for no weigh-in
+    const db = await setUp();
+    await writeReview(db, {
+      day: '2026-12-05',
+      basis: 'held',
+      heldReason: 'no weigh-in',
+      trendKg: 82,
+      maintenanceKcal: 2528.5,
+      budgetKcal: 2528.5,
+      proteinFloorG: 164,
+    });
+
+    // When the first weigh-in of 6 December is saved, at 80 kg
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-12-06', kg: 80 });
+
+    // Then a review dated that day is run, from a trend moved toward 80 kg
+    const latest = (await new SqliteReviewStore(db).list()).at(-1);
+    expect(latest?.day).toBe('2026-12-06');
+    expect(latest?.trendKg).toBeLessThan(82);
+  });
+
   it('runs today’s review again when today’s weigh-in is replaced, an earlier day weighed too', async () => {
     // Given Setup complete on the 28th, and a weigh-in on the 27th as well
     const db = await setUp();
@@ -382,6 +404,20 @@ describe('SqliteReviewingStore', () => {
     await expect(saving).rejects.toThrow('refused');
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
     expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
+
+  it('clears a Goal reached today once today’s weigh-in is fixed back above its target', async () => {
+    // Given Setup complete at 82 kg, and a Goal for 81.95 kg reached today by 71 kg, a typo for 82
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const store = new SqliteReviewingStore(db);
+    await store.saveWeighIn({ day: '2026-11-28', kg: 71 });
+
+    // When today's weigh-in is fixed to 82 kg
+    await store.saveWeighIn({ day: '2026-11-28', kg: 82 });
+
+    // Then the Goal is no longer reached
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
   });
 
   it('marks the running Goal reached on the day a weigh-in brings the trend to its target', async () => {

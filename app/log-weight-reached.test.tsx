@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -73,5 +73,24 @@ describe('Log weight, reaching the Goal', () => {
     // Then the Goal is reached today, and Today asks how to go on
     expect(await screen.findByText('You reached your goal!')).toBeOnTheScreen();
     expect((await stores.goals.read())?.reachedOn).toBe('2026-11-28');
+  });
+
+  it('is no longer reached once today’s mistyped weight is fixed back above the target', async () => {
+    // Given the Goal reached today by 71 kg, a typo for 82, and the form open
+    const stores = await aDay();
+    await stores.weighIns.save({ day: '2026-11-28', kg: 71 });
+    await stores.goals.markReached('2026-11-28');
+    await openApp('/log-weight', stores);
+    const user = userEvent.setup();
+
+    // When the user saves today's weight as 82 kg
+    await user.clear(await screen.findByLabelText('Weight (kg)'));
+    await user.type(screen.getByLabelText('Weight (kg)'), '82');
+    await user.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then the Goal is reached on no day, and Today does not say it was
+    await waitFor(async () => expect((await stores.goals.read())?.reachedOn).toBeUndefined());
+    expect(await screen.findByText(/^Goal · .+ to go$/)).toBeOnTheScreen();
+    expect(screen.queryByText('You reached your goal!')).not.toBeOnTheScreen();
   });
 });

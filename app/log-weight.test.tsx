@@ -148,6 +148,35 @@ describe('Log weight', () => {
     expect((await reviews.list()).map(({ day }) => day)).toEqual(['2026-11-28']);
   });
 
+  it('runs today’s review on a first weigh-in when the week’s review waits for one', async () => {
+    // Given a weigh-in on 1 November, and yesterday's review held for no weigh-in since
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-01', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-27',
+      trendKg: 82,
+      maintenanceKcal: 2445,
+      budgetKcal: 2445,
+      proteinFloorG: 164,
+      basis: 'held',
+      heldReason: 'no weigh-in',
+    });
+    await openApp('/log-weight', weighIns, onTheDay(), profile, reviews);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Weight (kg)'), '80');
+
+    // When the user saves today's first weigh-in
+    await user.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then a review dated today is run beside yesterday's
+    await waitFor(async () =>
+      expect((await reviews.list()).map(({ day }) => day)).toEqual(['2026-11-27', '2026-11-28']),
+    );
+  });
+
   it('runs no review for a new day’s first weigh-in, the week’s review still standing', async () => {
     // Given yesterday's weigh-in and its review, and the form opened from Today with today's weight
     const profile = new InMemoryProfileStore();
