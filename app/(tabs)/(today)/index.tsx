@@ -415,7 +415,11 @@ export default function Today() {
               <RingCard totals={totals} count={listed.length} review={heldTo}>
                 {weightRow}
                 {progress ? (
-                  <GoalRow progress={progress} onPress={() => router.navigate('/progress')} />
+                  <GoalRow
+                    progress={progress}
+                    reachedKg={running?.reachedOn ? running.targetKg : undefined}
+                    onPress={() => router.navigate('/progress')}
+                  />
                 ) : null}
               </RingCard>
             ) : (

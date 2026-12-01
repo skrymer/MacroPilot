@@ -104,6 +104,31 @@ describe('Today, once the Goal is reached', () => {
     expect(await screen.findByLabelText(/^Nothing logged yet, 2500 kcal left/)).toBeOnTheScreen();
   });
 
+  it('says on the goal row that the Goal is reached, and its target, heard as words', async () => {
+    // Given a Goal for 82 kg reached today
+    await openToday(await aDay());
+
+    // When Today has read it
+    const row = await screen.findByRole('button', { name: 'Goal reached, 82.0 kilograms' });
+
+    // Then the row says so, and that a choice waits
+    expect(row).toBeOnTheScreen();
+    expect(screen.getByText(`Goal reached · 82.0${String.fromCharCode(0xa0)}kg`)).toBeOnTheScreen();
+    expect(screen.getByText('Choose how to continue')).toBeOnTheScreen();
+  });
+
+  it('opens the goal form on Set a lower goal', async () => {
+    // Given a Goal reached today, and Today open
+    await openToday(await aDay());
+    const user = userEvent.setup();
+
+    // When the user presses Set a lower goal
+    await user.press(await screen.findByRole('button', { name: 'Set a lower goal' }));
+
+    // Then the goal form opens
+    expect(await screen.findByText('The goal form')).toBeOnTheScreen();
+  });
+
   it('says on the card when the switch fails, the Goal still running', async () => {
     // Given a Goal reached today, and a goal store that refuses to write
     const stores = await aDay();
