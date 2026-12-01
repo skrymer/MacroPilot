@@ -347,6 +347,43 @@ describe('SqliteReviewingStore', () => {
     ]);
   });
 
+  it('keeps the Goal and the review as they were when ending the Goal fails, with its fault', async () => {
+    // Given a Goal set today, and a goals table that refuses a change from now on
+    const db = await setUp();
+    const store = new SqliteReviewingStore(db);
+    await store.saveGoal(GOAL);
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON goals BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When the user switches to maintenance
+    const switching = store.switchToMaintenance('2026-11-28');
+
+    // Then it fails with that fault, the Goal still runs, and no review was run again
+    await expect(switching).rejects.toThrow('refused');
+    expect(await new SqliteGoalStore(db).read()).toEqual(GOAL);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
+  it('marks no Goal reached and keeps no weigh-in when the reaching save’s review cannot be written', async () => {
+    // Given Setup complete at 82 kg, a Goal for 81.95 kg, and a reviews table that refuses a new row
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When today's 82 kg is replaced with 81 kg, which would reach it and runs today's review again
+    const saving = new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 81 });
+
+    // Then it fails with that fault, the Goal is not reached, and the weigh-ins are as they were
+    await expect(saving).rejects.toThrow('refused');
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
+
   it('marks the running Goal reached on the day a weigh-in brings the trend to its target', async () => {
     // Given Setup complete at 82 kg, and a Goal for 81.95 kg
     const db = await setUp();
