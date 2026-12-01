@@ -7,12 +7,17 @@ import { kg, kgAWeek } from './figures';
 import { OpeningRow } from './OpeningRow';
 import { Text } from './Text';
 
-/** One of a past Goal's figures, its label over it. */
-function Figure({ label, value }: { label: string; value: string }) {
+/** One past Goal on a line: when it started and its weights, its rate under. */
+function GoalLine({ goal }: { goal: Goal }) {
   return (
-    <View className="min-w-name flex-1">
-      <Text className="font-language text-label text-ink-mid">{label}</Text>
-      <Text className="font-language text-body text-ink">{value}</Text>
+    <View className="gap-1">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
+        <Text className="font-language text-body text-ink">{dateWords(goal.setOn)}</Text>
+        <Text className="ml-auto font-weighed text-body text-ink">
+          {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
+        </Text>
+      </View>
+      <Text className="font-language text-label text-ink-mid">{kgAWeek(goal.rateKgPerWeek)}</Text>
     </View>
   );
 }
@@ -28,12 +33,7 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
         <View className="gap-grid-2 pt-grid-1">
           {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
           {goals.map((goal, place) => (
-            <View key={place} className="flex-row flex-wrap gap-grid-1">
-              <Figure label="Target weight" value={kg(goal.targetKg)} />
-              <Figure label="Rate" value={kgAWeek(goal.rateKgPerWeek)} />
-              <Figure label="Start weight" value={kg(goal.startKg)} />
-              <Figure label="Started" value={dateWords(goal.setOn)} />
-            </View>
+            <GoalLine key={place} goal={goal} />
           ))}
         </View>
       }

@@ -127,15 +127,16 @@ describe('Profile’s goal card', () => {
     // When the user opens Past goals
     await user.press(await screen.findByRole('button', { name: 'Past goals (2)' }));
 
-    // Then each ended Goal's start date, the newer first, with its target, rate and start weight
+    // Then each ended Goal's start date, the newer first, with its start and target weights on its
+    // line and its rate under
     const started = screen.getAllByText(/^1 (Nov|Oct) 2026$/).map((d) => d.children.join(''));
     expect(started).toEqual(['1 Nov 2026', '1 Oct 2026']);
     const nbsp = String.fromCharCode(0xa0);
     for (const figure of [
-      `86.0${nbsp}kg`,
+      `90.0 → 86.0${nbsp}kg`,
       `0.75${nbsp}kg a week`,
-      `90.0${nbsp}kg`,
-      `85.5${nbsp}kg`,
+      `85.5 → 83.0${nbsp}kg`,
+      `0.5${nbsp}kg a week`,
     ]) {
       expect(screen.getByText(figure)).toBeOnTheScreen();
     }
