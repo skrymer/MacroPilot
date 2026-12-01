@@ -12,7 +12,7 @@ import { Text } from './Text';
 /** One past Goal on a line: when it started and its weights, its rate under. */
 function GoalLine({ goal }: { goal: Goal }) {
   return (
-    <View className="gap-1">
+    <View className="gap-1 py-grid-1">
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <Text className="font-language text-body text-ink">{dateWords(goal.setOn)}</Text>
         <Text className="ml-auto font-weighed text-body text-ink">
@@ -36,17 +36,27 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
     <View className="-mx-grid-2">
       <OpeningRow
         opened={
-          <View className="gap-grid-2 pt-grid-1">
+          <View className="pt-grid-1">
             {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
             {(all ? goals : goals.slice(0, 5)).map((goal, place) => (
-              <GoalLine key={place} goal={goal} />
+              <View key={place}>
+                {/* As wide as the text: Hairline insets itself for a card with no padding. */}
+                <View className="border-t border-line" />
+                <GoalLine goal={goal} />
+              </View>
             ))}
             {goals.length > 5 ? (
-              <ShowAll
-                label={all ? 'Show less' : `Show all ${goals.length}`}
-                opens={all ? 'up' : 'down'}
-                onPress={() => setAll(!all)}
-              />
+              <>
+                <View className="border-t border-line" />
+                {/* ShowAll pads itself as OpeningRow does, inside a row already padded. */}
+                <View className="-mx-grid-2">
+                  <ShowAll
+                    label={all ? 'Show less' : `Show all ${goals.length}`}
+                    opens={all ? 'up' : 'down'}
+                    onPress={() => setAll(!all)}
+                  />
+                </View>
+              </>
             ) : null}
           </View>
         }
