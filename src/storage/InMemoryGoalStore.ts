@@ -9,6 +9,8 @@ export class InMemoryGoalStore implements GoalStore {
   unwritable = false;
   private writable: Promise<void> = Promise.resolve();
   private goal?: Goal;
+  /** The Goals a later one or a switch ended, newest first. */
+  private readonly past: Goal[] = [];
 
   /** Every write waits from here until what this gives back is called. */
   holdWrites(): () => void {
@@ -25,6 +27,15 @@ export class InMemoryGoalStore implements GoalStore {
   async save(goal: Goal): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The goal cannot be written');
+    if (this.goal) this.past.unshift(this.goal);
     this.goal = goal;
+  }
+
+  /** Ends the running Goal, which is kept past. */
+  async end(): Promise<void> {
+    await this.writable;
+    if (this.unwritable) throw new Error('The goal cannot be written');
+    if (this.goal) this.past.unshift(this.goal);
+    this.goal = undefined;
   }
 }

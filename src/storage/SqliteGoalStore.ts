@@ -38,6 +38,11 @@ export async function writeGoal(
   );
 }
 
+/** Ends the running Goal, if any, which is kept past. */
+export async function endGoal(db: SqlStatements): Promise<void> {
+  await db.runAsync('UPDATE goals SET running = 0 WHERE running = 1', []);
+}
+
 /** Marks the running Goal reached on `day`, as `2026-12-12`. */
 export async function markReached(db: SqlStatements, day: string): Promise<void> {
   await db.runAsync('UPDATE goals SET reached_on = ? WHERE running = 1', [day]);

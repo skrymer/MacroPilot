@@ -7,7 +7,7 @@ import type { WeighIn } from '@/domain/weighIn';
 
 import type { ReviewingStore } from './ReviewingStore';
 import { listCaloriesFrom } from './SqliteEntryStore';
-import { markReached, readGoal, writeGoal } from './SqliteGoalStore';
+import { endGoal, markReached, readGoal, writeGoal } from './SqliteGoalStore';
 import { readProfile, writeProfile } from './SqliteProfileStore';
 import { listReviews, writeReview } from './SqliteReviewStore';
 import { listWeighIns, writeWeighIn } from './SqliteWeighInStore';
@@ -18,7 +18,13 @@ import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 async function runReview(
   tx: SqlStatements,
   today: string,
-  why: { replacedToday?: boolean; goalSet?: boolean; byHand?: boolean; catchUp?: boolean },
+  why: {
+    replacedToday?: boolean;
+    goalSet?: boolean;
+    goalEnded?: boolean;
+    byHand?: boolean;
+    catchUp?: boolean;
+  },
 ): Promise<void> {
   const due = reviewDue({
     profile: await readProfile(tx),
@@ -61,6 +67,14 @@ export class SqliteReviewingStore implements ReviewingStore {
     await db.withTransactionAsync(async (tx) => {
       await writeProfile(tx, profile);
       await runReview(tx, today, {});
+    });
+  }
+
+  async switchToMaintenance(today: string): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.withTransactionAsync(async (tx) => {
+      await endGoal(tx);
+      await runReview(tx, today, { goalEnded: true });
     });
   }
 
