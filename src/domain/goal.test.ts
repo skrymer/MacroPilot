@@ -8,6 +8,7 @@ import {
   leavesFood,
   newGoal,
   ratePast,
+  reachedOn,
   roomForGoal,
 } from './goal';
 
@@ -193,5 +194,23 @@ describe('dailyDeficit', () => {
 
     // Then it is 550 kcal
     expect(deficit).toBe(550);
+  });
+});
+
+describe('reachedOn', () => {
+  it('reaches a Goal on the day the trend comes to its target, and keeps that day once reached', () => {
+    // Given a Goal for 80 kg, and trends of 80.01 kg, then 80 kg, then back up at 81 kg
+    const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };
+    const above = [{ day: '2026-11-20', kg: 80.01 }];
+    const at = [{ day: '2026-11-21', kg: 80 }];
+    const back = [{ day: '2026-11-28', kg: 81 }];
+
+    // When each weigh-in is judged on its day, the reached day kept from the one before
+    const first = reachedOn(goal, above, '2026-11-20');
+    const second = reachedOn({ ...goal, reachedOn: first }, at, '2026-11-21');
+    const third = reachedOn({ ...goal, reachedOn: second }, back, '2026-11-28');
+
+    // Then not above the target, reached at it, and still reached on that day after the rise
+    expect([first, second, third]).toEqual([undefined, '2026-11-21', '2026-11-21']);
   });
 });
