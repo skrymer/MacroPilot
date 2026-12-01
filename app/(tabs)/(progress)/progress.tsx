@@ -21,7 +21,7 @@ import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
 
 const DETAIL =
-  'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight.';
+  'Each week MacroPilot reviews your calorie budget and protein floor from your trend weight.';
 
 /** Runs a review dated today, the day read at the press; a failure is said under the button. */
 function RunReview() {

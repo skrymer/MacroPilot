@@ -67,7 +67,7 @@ describe('Progress before Setup', () => {
     expect(await screen.findByText('No weekly reviews yet')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Add your details and log your weight, and your first review will appear here.',
+        'Each week MacroPilot reviews your calorie budget and protein floor from your trend weight. Add your details and log your weight, and your first review will appear here.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Add your details' })).toBeOnTheScreen();
@@ -82,7 +82,7 @@ describe('Progress before Setup', () => {
 
     expect(
       await screen.findByText(
-        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Log your weight, and your first review will appear here.',
+        'Each week MacroPilot reviews your calorie budget and protein floor from your trend weight. Log your weight, and your first review will appear here.',
       ),
     ).toBeOnTheScreen();
 
@@ -154,7 +154,7 @@ describe('Progress before Setup', () => {
     // Then it names the details alone
     expect(
       await screen.findByText(
-        'Each week MacroPilot recalculates your calorie budget and protein floor from your trend weight. Add your details, and your first review will appear here.',
+        'Each week MacroPilot reviews your calorie budget and protein floor from your trend weight. Add your details, and your first review will appear here.',
       ),
     ).toBeOnTheScreen();
   });
