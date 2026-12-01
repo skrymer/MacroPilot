@@ -55,7 +55,11 @@ if ! npx jest -t "$name" -- "$pattern" >"$root/$mutant.out" 2>&1; then
   exit 1
 fi
 rm -f "$root/$mutant.out"
+# Said in words, so a filter over the output (grep control, tail) cannot take the mutant's failing run
+# below for the control's: on #222 a grep for "control" kept the control's heading above the
+# mutant's "1 failed", and a real red was filed as a broken control.
+echo "control passes"
 
 copy "$to"
-echo "== $name, against $source with: $from -> $to"
+echo "== mutant: $name, against $source with: $from -> $to"
 npx jest -t "$name" -- "$pattern" 2>&1 | clean || true
