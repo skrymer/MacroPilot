@@ -23,7 +23,9 @@ export function OpeningRow({
   const [open, setOpen] = useState(false);
   const tint = useTint();
   return (
-    <>
+    // One child to its parent, open or closed: a parent's gap would otherwise part the row from what
+    // stands below it.
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -38,6 +40,6 @@ export function OpeningRow({
         {open ? opened : null}
       </Pressable>
       {open ? below : null}
-    </>
+    </View>
   );
 }

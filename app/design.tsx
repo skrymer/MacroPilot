@@ -10,6 +10,7 @@ import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
+import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { MaintainingRow } from '@/components/MaintainingRow';
@@ -458,11 +459,10 @@ export default function Design() {
           {[GOAL_ON_PACE, GOAL_STALLED].map((progress) => (
             <GoalCard key={progress.pace} goal={SPECIMEN_GOAL} progress={progress} nowKg={84.5} />
           ))}
-          {/* Profile's Goal card, padded as it is there, with seven past Goals: open it. */}
-          <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
-            <CardHeading title="Goal" icon={HEADING_ICON.goal} />
+          {/* Profile's Goal card with seven past Goals: open it. */}
+          <GoalFrame>
             <PastGoals goals={SPECIMEN_PAST} />
-          </View>
+          </GoalFrame>
         </View>
       </Section>
 

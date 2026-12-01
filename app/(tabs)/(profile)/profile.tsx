@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { NO_BUDGET, noRoom } from '@/components/budgetWords';
 import { Button } from '@/components/Button';
-import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { dateWords } from '@/components/DateField';
+import { GoalFrame } from '@/components/GoalFrame';
 import { PastGoals } from '@/components/PastGoals';
-import { cm, kcal, kg, kgAWeek, spokenCm } from '@/components/figures';
+import { cm, kcal, kgAWeek, kgFromTo, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
 import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
@@ -35,16 +35,6 @@ function Detail({ label, value, spoken }: { label: string; value: string; spoken
     >
       <Text className="font-language text-body text-ink">{label}</Text>
       <Text className="font-language text-body text-ink-mid">{value}</Text>
-    </View>
-  );
-}
-
-/** The Goal's card, its heading first, around whatever it says. */
-function GoalFrame({ children }: { children: ReactNode }) {
-  return (
-    <View className="gap-grid-2 rounded-card bg-surface p-grid-2">
-      <CardHeading title="Goal" icon={HEADING_ICON.goal} />
-      {children}
     </View>
   );
 }
@@ -88,7 +78,7 @@ function GoalCard({ details }: { details: Details }) {
         <>
           <View>
             <Text className="font-weighed text-title text-ink">
-              {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
+              {kgFromTo(goal.startKg, goal.targetKg)}
             </Text>
             <Text className="font-language text-label text-ink-mid">
               {`${kgAWeek(goal.rateKgPerWeek)}, ${kcal(dailyDeficit(goal.rateKgPerWeek))} a day under maintenance`}

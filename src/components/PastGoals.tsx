@@ -4,10 +4,14 @@ import { View } from 'react-native';
 import type { Goal } from '@/domain/goal';
 
 import { dateWords } from './DateField';
-import { kg, kgAWeek, spokenKg } from './figures';
+import { kgAWeek, kgFromTo, spokenKg } from './figures';
+import { Hairline } from './Hairline';
 import { OpeningRow } from './OpeningRow';
 import { ShowAll } from './ShowAll';
 import { Text } from './Text';
+
+/** How many past Goals show before the card's own Show all. */
+const SHOWN = 5;
 
 /** One past Goal on a line: when it started and its weights, its rate under. */
 function GoalLine({ goal }: { goal: Goal }) {
@@ -15,12 +19,12 @@ function GoalLine({ goal }: { goal: Goal }) {
     <View
       accessible
       accessibilityLabel={`Set ${dateWords(goal.setOn)}, ${goal.startKg.toFixed(1)} to ${spokenKg(goal.targetKg)}, ${Number(goal.rateKgPerWeek.toFixed(2))} kilograms a week`}
-      className="gap-1 py-grid-1"
+      className="gap-1 px-grid-2 py-grid-1"
     >
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <Text className="font-language text-body text-ink">{dateWords(goal.setOn)}</Text>
         <Text className="ml-auto font-weighed text-body text-ink">
-          {`${goal.startKg.toFixed(1)} → ${kg(goal.targetKg)}`}
+          {kgFromTo(goal.startKg, goal.targetKg)}
         </Text>
       </View>
       <Text className="font-language text-label text-ink-mid">{kgAWeek(goal.rateKgPerWeek)}</Text>
@@ -35,8 +39,8 @@ function GoalLine({ goal }: { goal: Goal }) {
 export function PastGoals({ goals }: { goals: readonly Goal[] }) {
   const [all, setAll] = useState(false);
   return (
-    // OpeningRow pads itself as a row of a card with no padding; the Goal card has its own, which
-    // stood the row 16 dp in from the card's text.
+    // The row and its list pad themselves as rows of a card with no padding do (OpeningRow,
+    // Hairline, ShowAll); taking the Goal card's own padding back lines them up with its text.
     <View className="-mx-grid-2">
       <OpeningRow
         // Under the row's button, not in it: inside, a screen reader heard every goal as the row's
@@ -44,18 +48,15 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
         below={
           <View>
             {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
-            {(all ? goals : goals.slice(0, 5)).map((goal, place) => (
-              <View key={place} className="px-grid-2">
-                {/* As wide as the text: Hairline insets itself for a card with no padding. */}
-                <View className="border-t border-line" />
+            {(all ? goals : goals.slice(0, SHOWN)).map((goal, place) => (
+              <View key={place}>
+                <Hairline />
                 <GoalLine goal={goal} />
               </View>
             ))}
-            {goals.length > 5 ? (
+            {goals.length > SHOWN ? (
               <>
-                <View className="px-grid-2">
-                  <View className="border-t border-line" />
-                </View>
+                <Hairline />
                 <ShowAll
                   label={all ? 'Show less' : `Show all ${goals.length}`}
                   opens={all ? 'up' : 'down'}
