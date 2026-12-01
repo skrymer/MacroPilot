@@ -20,5 +20,12 @@ export function newWeighIn(weighIn: WeighIn, today: string): WeighIn {
 export const weighInOn = (weighIns: readonly WeighIn[], day: string): WeighIn | undefined =>
   weighIns.find((weighIn) => weighIn.day === day);
 
+/**
+ * What a weigh-in saved for `day`, as `2026-11-24`, is against the weigh-ins kept before it: the
+ * day's first, or one replacing the weigh-in already there.
+ */
+export const weighingIn = (before: readonly WeighIn[], day: string): 'first' | 'replaced' =>
+  weighInOn(before, day) === undefined ? 'first' : 'replaced';
+
 /** In kg, the ends included. */
 export const isWeight = (kg: number) => kg >= MIN_WEIGHT_KG && kg <= MAX_WEIGHT_KG;
