@@ -78,6 +78,8 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 - **Assert the unknowns.** For every test that a figure renders, a sibling asserts it is *absent* when the domain cannot compute it. A food with no protein figure is the standing example: a stated unknown, never `0 g` and never a dash. A known zero gets its own test, and is shown.
 - For mutually-exclusive states, assert the alternatives are absent (`queryBy*` + `.not.toBeOnTheScreen()`). A positive-only check still passes if a regression renders "nothing logged" beside a total.
 - Never assert on styles, component internals, or props passed to a child.
+- **A route stubbed in a screen test proves only that it opens.** When a button opens another screen in a state that screen was never opened in before (a reached Goal, Maintenance Mode), that screen's own test file gets a case from that state that completes its way on (a save). On #223 *Set a lower goal* opened the goal form prefilled with the reached target, which the form refused; `reached.test` stubbed the form (`goal: () => <Text>The goal form</Text>`), so only break-it found it.
+- **Order is read within each row (`within(row)`), never by a pattern over the screen, and no two figures in a fixture share a value.** On #223 `/^8[36]\.0\skg$/` meant to read two targets in order also matched a start weight of 86.0 beside them, and probity refused three corrections.
 - **A no-break space is seen only with `normalizer: (text) => text`**: the default normalizer folds it into a space, so a test of a figure joined to its unit passes either way. Write it in a test as `String.fromCharCode(0xa0)` (rn-dev, *Gotchas*: the no-break space and the Edit tool).
 - Run the suite after writing; proceed only when green.
 

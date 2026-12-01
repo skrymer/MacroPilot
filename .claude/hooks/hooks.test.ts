@@ -966,6 +966,69 @@ describe('gate-pipe-guard.sh', () => {
     // Then it runs
     expect(status).toBe(0);
   });
+
+  /** Runs the guard on `command`, from a session in a guarded checkout `root`. */
+  const gateIn = (root: string, command: string) =>
+    runHook(GATE, [], bashCall(command, root), root);
+
+  /** A guarded checkout with `file` written since its commit. */
+  const changedCheckout = (file: string) => {
+    const root = guardedCheckout();
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), 'export const a = 2;\n');
+    return root;
+  };
+
+  it.each([
+    ['a filtered run', 'src/a.ts', 'npx jest src/storage 2>&1 | grep -E "^Tests:|●" | head -4'],
+    ['a tailed npm test', 'src/a.ts', 'npm test -- src/storage 2>&1 | tail -20'],
+    ['a new test file under app/', 'app/x.test.tsx', 'cd /tmp && npx jest app | head -5'],
+    ['a changed lint rule', 'eslint-rules/x.ts', 'CI=1 jest eslint-rules |& grep -c ok'],
+  ])(
+    'refuses %s piped through a filter while a file probity judges differs from HEAD',
+    (_, file, command) => {
+      // Given a checkout in which a file under probity's globs has changed
+      const root = changedCheckout(file);
+
+      // When a test run whose output is filtered is about to run
+      const { status, stderr } = gateIn(root, command);
+
+      // Then it is refused, and told to keep the run whole in a file
+      expect(status).toBe(2);
+      expect(stderr).toContain('probity');
+      expect(stderr).toContain('npx jest >"$log" 2>&1; echo $?');
+    },
+  );
+
+  it.each([
+    ['a run kept in a file', 'src/a.ts', 'log=$(mktemp); npx jest src >"$log" 2>&1; echo $?'],
+    ['a run read whole', 'src/a.ts', 'npx jest src 2>&1'],
+    ['a pipe of something else', 'src/a.ts', 'git log --oneline | head -3; npx tsc | head -5'],
+    ['a search that names jest', 'src/a.ts', 'grep -rn jest src | head -3'],
+    ['a pipe while only docs changed', 'docs/x.md', 'npx jest 2>&1 | tail -5'],
+    ['a pipe while only the design page changed', 'app/design.tsx', 'npx jest | tail -5'],
+    ['a message that talks of it', 'src/a.ts', 'echo "never npx jest | tail -5"'],
+  ])('lets through %s', (_, file, command) => {
+    // Given a checkout in which a file has changed
+    const root = changedCheckout(file);
+
+    // When a command that leaves probity a test run whole is about to run
+    const { status } = gateIn(root, command);
+
+    // Then it runs
+    expect(status).toBe(0);
+  });
+
+  it('lets a filtered run through when the tree is clean', () => {
+    // Given a checkout in which nothing has changed since its commit
+    const root = guardedCheckout();
+
+    // When a filtered test run is about to run
+    const { status } = gateIn(root, 'npx jest src/storage 2>&1 | grep -E "^Tests:|●" | head -4');
+
+    // Then it runs
+    expect(status).toBe(0);
+  });
 });
 
 const REFACTOR = path.join(__dirname, 'refactor.mjs');
