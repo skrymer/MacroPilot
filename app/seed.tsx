@@ -47,13 +47,15 @@ export default function Seed() {
       }
       const today = dayAt(clock, clock.now());
       if (heldForWeighIn !== undefined) {
-        const setUpOn = daysBefore(today, 21);
-        await reviewing.saveProfile(DETAILS, setUpOn);
-        await reviewing.saveWeighIn({ day: setUpOn, kg: Number(heldForWeighIn) });
+        // The fortnight first: a Today already open catches up as soon as Setup completes, and on
+        // the emulator it held for a thin log when the entries came after.
         for (let n = 1; n <= ADAPTIVE_WINDOW_DAYS; n++) {
           const day = daysBefore(today, n);
           await entries.add(estimatedEntry({ label: 'Seeded day', calories: 2400 }, day));
         }
+        const setUpOn = daysBefore(today, 21);
+        await reviewing.saveProfile(DETAILS, setUpOn);
+        await reviewing.saveWeighIn({ day: setUpOn, kg: Number(heldForWeighIn) });
       }
       if (setupWeekAgo !== undefined) {
         const weekAgo = daysBefore(today, 7);
