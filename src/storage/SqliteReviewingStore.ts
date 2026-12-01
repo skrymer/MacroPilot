@@ -52,8 +52,7 @@ export class SqliteReviewingStore implements ReviewingStore {
       const replacedToday = (await listWeighIns(tx)).some(({ day }) => day === weighIn.day);
       await writeWeighIn(tx, weighIn);
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
-      const goal = await readGoal(tx);
-      const change = goal && reachedChange(goal, await listWeighIns(tx), weighIn.day);
+      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), weighIn.day);
       if (change) await markReached(tx, change.reachedOn);
       await runReview(tx, weighIn.day, { replacedToday, weighedInToday: true });
     });
