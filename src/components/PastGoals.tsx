@@ -35,11 +35,14 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
     // stood the row 16 dp in from the card's text.
     <View className="-mx-grid-2">
       <OpeningRow
-        opened={
-          <View className="pt-grid-1">
+        opened={null}
+        // Under the row's button, not in it: inside, a screen reader heard every goal as the row's
+        // name, and could not reach Show all.
+        below={
+          <View>
             {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
             {(all ? goals : goals.slice(0, 5)).map((goal, place) => (
-              <View key={place}>
+              <View key={place} className="px-grid-2">
                 {/* As wide as the text: Hairline insets itself for a card with no padding. */}
                 <View className="border-t border-line" />
                 <GoalLine goal={goal} />
@@ -47,15 +50,14 @@ export function PastGoals({ goals }: { goals: readonly Goal[] }) {
             ))}
             {goals.length > 5 ? (
               <>
-                <View className="border-t border-line" />
-                {/* ShowAll pads itself as OpeningRow does, inside a row already padded. */}
-                <View className="-mx-grid-2">
-                  <ShowAll
-                    label={all ? 'Show less' : `Show all ${goals.length}`}
-                    opens={all ? 'up' : 'down'}
-                    onPress={() => setAll(!all)}
-                  />
+                <View className="px-grid-2">
+                  <View className="border-t border-line" />
                 </View>
+                <ShowAll
+                  label={all ? 'Show less' : `Show all ${goals.length}`}
+                  opens={all ? 'up' : 'down'}
+                  onPress={() => setAll(!all)}
+                />
               </>
             ) : null}
           </View>

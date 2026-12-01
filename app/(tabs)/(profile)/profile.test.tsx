@@ -174,6 +174,27 @@ describe('Profile’s goal card', () => {
     expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
   });
 
+  it('keeps the past Goals out of the row’s name once it is open, heard as open', async () => {
+    // Given two ended Goals and one running
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-10-01', startKg: 90, targetKg: 86, rateKgPerWeek: 0.75 });
+    await goals.save({ setOn: '2026-11-01', startKg: 85.5, targetKg: 83, rateKgPerWeek: 0.5 });
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 78, rateKgPerWeek: 0.5 });
+    await openProfile(profile, weighIns, reviews, goals);
+
+    // When the user opens Past goals
+    await userEvent.press(await screen.findByRole('button', { name: 'Past goals (2)' }));
+
+    // Then the row is still named Past goals (2) alone, and heard as open
+    expect(screen.getByRole('button', { name: 'Past goals (2)' })).toBeExpanded();
+  });
+
   it('lists five past Goals whole, with no Show all', async () => {
     // Given five ended Goals, set on the 1st of July to November, and one running
     const profile = new InMemoryProfileStore();
