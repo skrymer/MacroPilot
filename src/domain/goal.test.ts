@@ -247,6 +247,16 @@ describe('reachedChange', () => {
     expect(change).toEqual({ reachedOn: '2026-11-21' });
   });
 
+  it('gives nothing with no Goal running', () => {
+    // Given no Goal, and a trend of 79.5 kg on the 21st
+
+    // When the change is asked for on the 21st
+    const change = reachedChange(undefined, [{ day: '2026-11-21', kg: 79.5 }], '2026-11-21');
+
+    // Then there is none
+    expect(change).toBeUndefined();
+  });
+
   it('gives nothing where a weigh-in leaves Reached as it was', () => {
     // Given a Goal for 80 kg not reached, the same reached on the 19th, and on the 21st
     const goal = { setOn: '2026-11-01', startKg: 85, targetKg: 80, rateKgPerWeek: 0.5 };

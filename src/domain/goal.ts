@@ -34,13 +34,15 @@ export function maintenanceSince(
 
 /**
  * What a weigh-in on `day`, as `2026-11-21`, changes of whether the running `goal` is Reached, from
- * the weigh-ins oldest first: the day it is now reached on, undefined when it no longer is.
+ * the weigh-ins oldest first: the day it is now reached on, undefined when it no longer is. Nothing
+ * when it does not change, or no Goal runs.
  */
 export function reachedChange(
-  goal: Goal,
+  goal: Goal | undefined,
   weighIns: readonly WeighIn[],
   day: string,
 ): { reachedOn: string | undefined } | undefined {
+  if (goal === undefined) return undefined;
   const now = reachedOn(goal, weighIns, day);
   return now === goal.reachedOn ? undefined : { reachedOn: now };
 }
