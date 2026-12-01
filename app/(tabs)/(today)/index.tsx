@@ -15,6 +15,7 @@ import { EmptyLine } from '@/components/EmptyLine';
 import { entryFigures, entryWords, tallyWords, totalsWords } from '@/components/entryWords';
 import { kg, spokenKg } from '@/components/figures';
 import { FIGURE_SET } from '@/components/figureSet';
+import { GoalRow } from '@/components/GoalRow';
 import { Hairline } from '@/components/Hairline';
 import { useLogged } from '@/components/LoggedContext';
 import { proteinWords } from '@/components/proteinWords';
@@ -28,6 +29,7 @@ import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
 import { isReduced } from '@/domain/goal';
+import { goalProgress } from '@/domain/progress';
 import { reviewFor, targetsChanged, type Review } from '@/domain/review';
 import { givesNoBudget, missingForSetup } from '@/domain/setup';
 import { shownName } from '@/domain/shownName';
@@ -276,6 +278,9 @@ export default function Today() {
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
+  // Where the trend stands on the running Goal, told in the day card's last row.
+  const progress =
+    running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;
   // An entry can be written after the user has come here from its form.
   const [logged] = useLogged();
   const navigation = useNavigation();
@@ -389,6 +394,9 @@ export default function Today() {
             heldTo ? (
               <RingCard totals={totals} count={listed.length} review={heldTo}>
                 {weightRow}
+                {progress ? (
+                  <GoalRow progress={progress} onPress={() => router.navigate('/progress')} />
+                ) : null}
               </RingCard>
             ) : (
               <Totals totals={totals} count={listed.length}>

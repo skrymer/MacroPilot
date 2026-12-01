@@ -1,9 +1,8 @@
+import { DAYS_A_WEEK } from './day';
 import { setsTargets } from './maintenance';
 
 /** The energy in a kg of body fat, which a rate of loss is reckoned in. */
 const KCAL_PER_KG = 7700;
-
-const DAYS_A_WEEK = 7;
 
 /**
  * A weight to lose down to, at a rate: from the Trend Weight on the day it was set, as

@@ -13,23 +13,26 @@ export type Standing = 'within' | 'slightly-over' | 'over';
 
 /**
  * One of the ring's arcs over its track, both `width` dp wide at `radius`, the arc drawn clockwise
- * from the top to `share` of the way round in `stroke`; none on nothing, where a round end draws a dot.
+ * from the top to `share` of the way round in `stroke`, about the point `centre` dp in from each edge;
+ * none on nothing, where a round end draws a dot.
  */
-function Arc({
+export function Arc({
   radius,
   width,
   share,
   stroke,
   track,
+  centre = RING / 2,
 }: {
   radius: number;
   width: number;
   share: number;
   stroke: string | undefined;
   track: string | undefined;
+  centre?: number;
 }) {
   const { around, flat, drawn, start } = arcDash(share, radius, width);
-  const shape = { cx: RING / 2, cy: RING / 2, r: radius, strokeWidth: width, fill: 'none' };
+  const shape = { cx: centre, cy: centre, r: radius, strokeWidth: width, fill: 'none' };
   return (
     <>
       <Circle {...shape} stroke={track} />
@@ -40,7 +43,7 @@ function Arc({
           strokeLinecap={flat ? 'butt' : 'round'}
           strokeDasharray={`${drawn} ${around}`}
           rotation={start}
-          origin={`${RING / 2}, ${RING / 2}`}
+          origin={`${centre}, ${centre}`}
         />
       ) : null}
     </>
