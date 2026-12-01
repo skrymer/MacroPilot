@@ -1,3 +1,4 @@
+import { Failure } from './Failure';
 import { kg } from './figures';
 import { TellingCard, TellingLine } from './TellingCard';
 
@@ -9,10 +10,13 @@ export function ReachedCard({
   targetKg,
   onMaintain,
   onLower,
+  failed = false,
 }: {
   targetKg: number;
   onMaintain: () => void;
   onLower: () => void;
+  /** The last switch to maintenance failed: said above the buttons, where it happened. */
+  failed?: boolean;
 }) {
   return (
     <TellingCard
@@ -25,6 +29,7 @@ export function ReachedCard({
       <TellingLine>
         {`Your trend weight has reached your target of ${kg(targetKg)}. Choose how to continue.`}
       </TellingLine>
+      {failed ? <Failure words="Could not switch to maintenance" /> : null}
     </TellingCard>
   );
 }

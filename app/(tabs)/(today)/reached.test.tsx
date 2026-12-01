@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
+import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
@@ -19,17 +20,25 @@ const atNoon = () => {
   return clock;
 };
 
-/** Today's review, a weigh-in of 81.8 kg today, and a Goal for 82 kg reached today. */
+/**
+ * A man's details, a review of the 5th at 2500 kcal and today's holding it under a Goal at 1950, a
+ * weigh-in of 81.8 kg today, and a Goal for 82 kg reached today.
+ */
 const aDay = async () => {
+  const profile = new InMemoryProfileStore();
+  await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
   const reviews = new InMemoryReviewStore();
-  await reviews.save({
-    day: '2026-12-12',
-    trendKg: 81.8,
-    maintenanceKcal: 2500,
-    budgetKcal: 1950,
-    proteinFloorG: 164,
-    basis: 'seed',
-  });
+  for (const review of [
+    { day: '2026-12-05', budgetKcal: 2500, basis: 'seed' as const },
+    {
+      day: '2026-12-12',
+      budgetKcal: 1950,
+      basis: 'held' as const,
+      heldReason: 'thin log' as const,
+    },
+  ]) {
+    await reviews.save({ ...review, trendKg: 81.8, maintenanceKcal: 2500, proteinFloorG: 164 });
+  }
   const goals = new InMemoryGoalStore();
   await goals.save({
     setOn: '2026-11-01',
@@ -40,7 +49,7 @@ const aDay = async () => {
   });
   const weighIns = new InMemoryWeighInStore();
   await weighIns.save({ day: '2026-12-12', kg: 81.8 });
-  return { reviews, goals, weighIns, entries: new InMemoryEntryStore() };
+  return { profile, reviews, goals, weighIns, entries: new InMemoryEntryStore() };
 };
 
 /** Opens the app on Today, over the stores given. */
@@ -78,5 +87,35 @@ describe('Today, once the Goal is reached', () => {
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Switch to maintenance' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Set a lower goal' })).toBeOnTheScreen();
+  });
+
+  it('ends the Goal on Switch to maintenance, the card gone and today’s budget maintenance', async () => {
+    // Given a Goal for 82 kg reached today, and today's budget 550 kcal under 2500 kcal maintenance
+    const stores = await aDay();
+    await openToday(stores);
+    const user = userEvent.setup();
+
+    // When the user presses Switch to maintenance
+    await user.press(await screen.findByRole('button', { name: 'Switch to maintenance' }));
+
+    // Then no Goal runs, the card goes, and the ring stands on 2500 kcal
+    await waitFor(() => expect(screen.queryByText('You reached your goal!')).not.toBeOnTheScreen());
+    expect(await stores.goals.read()).toBeUndefined();
+    expect(await screen.findByLabelText(/^Nothing logged yet, 2500 kcal left/)).toBeOnTheScreen();
+  });
+
+  it('says on the card when the switch fails, the Goal still running', async () => {
+    // Given a Goal reached today, and a goal store that refuses to write
+    const stores = await aDay();
+    stores.goals.unwritable = true;
+    await openToday(stores);
+    const user = userEvent.setup();
+
+    // When the user presses Switch to maintenance
+    await user.press(await screen.findByRole('button', { name: 'Switch to maintenance' }));
+
+    // Then the card says it could not, and stays
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not switch to maintenance');
+    expect(screen.getByText('You reached your goal!')).toBeOnTheScreen();
   });
 });

@@ -279,6 +279,16 @@ export default function Today() {
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const reduced = heldTo !== undefined && isReduced(running, heldTo.maintenanceKcal);
   const weighedToday = Array.isArray(weighIns) ? weighInOn(weighIns, day) : undefined;
+  // Switching to maintenance from the reached card; a failure is said on the card.
+  const [switchFailed, setSwitchFailed] = useState(false);
+  const maintain = async () => {
+    setSwitchFailed(false);
+    try {
+      await reviewing.switchToMaintenance(day);
+    } catch {
+      setSwitchFailed(true);
+    }
+  };
   // Where the trend stands on the running Goal, told in the day card's last row.
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;
@@ -383,8 +393,9 @@ export default function Today() {
           {running?.reachedOn ? (
             <ReachedCard
               targetKg={running.targetKg}
-              onMaintain={() => void reviewing.switchToMaintenance(day)}
+              onMaintain={() => void maintain()}
               onLower={() => router.navigate('/goal')}
+              failed={switchFailed}
             />
           ) : null}
           {changed ? (
