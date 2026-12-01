@@ -12,6 +12,7 @@ import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
+import { Link } from '@/components/Link';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { ReachedCard } from '@/components/ReachedCard';
 import { ReviewLedger } from '@/components/ReviewLedger';
@@ -412,6 +413,14 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
+      {__DEV__ ? (
+        <Link
+          href="/prototype/past-goals"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Past goals prototype
+        </Link>
+      ) : null}
 
       <Section
         title="The day ring"
