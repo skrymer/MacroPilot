@@ -9,7 +9,7 @@ Runtime evidence that a change works. Tests already ran. Who verifies what is [`
 
 ## Before the first probe
 
-1. Start Metro with the `debug` skill.
+1. Start Metro with the `debug` skill, then run `.claude/skills/debug/scripts/new-classes.sh`: a status of 1 names classes no file used before, which draw nothing until Metro restarts with `--clear` (on #222 a bar measured 0 dp through three edits, and a false fix was committed).
 2. Boot and drive the emulator with the `drive-emulator` skill.
 3. **Confirm the device fetched the bundle**: Metro's log shows a fresh `Android Bundled` line after the latest edit. Without it every probe tests old code.
 4. A schema change needs `clear-app-state`, or the old database stays.
