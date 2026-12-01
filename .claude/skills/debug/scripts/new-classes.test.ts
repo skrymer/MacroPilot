@@ -6,9 +6,19 @@ import path from 'node:path';
 const NEW_CLASSES = path.join(__dirname, 'new-classes.sh');
 const METRO = path.join(__dirname, 'metro.sh');
 
+/**
+ * The environment without git's own variables. A git hook (the pre-push one runs this suite) sets
+ * `GIT_DIR` and friends, and git obeys them over the working directory: these throwaway repos would
+ * commit into the real one and mark it bare (they did, once).
+ */
+const ISOLATED = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+);
+
 const git = (root: string, ...args: string[]) =>
   spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
     cwd: root,
+    env: ISOLATED,
     encoding: 'utf8',
   });
 
@@ -31,7 +41,7 @@ const marker = (root: string) => path.join(root, 'metro-cleared');
 const run = (root: string) =>
   spawnSync('bash', [NEW_CLASSES, 'main'], {
     cwd: root,
-    env: { ...process.env, METRO_CLEARED: marker(root) },
+    env: { ...ISOLATED, METRO_CLEARED: marker(root) },
     encoding: 'utf8',
   });
 
@@ -138,7 +148,7 @@ describe('metro.sh', () => {
   const start = (cleared: string, ...args: string[]) => {
     const log = path.join(mkdtempSync(path.join(tmpdir(), 'metro-log-')), 'metro.log');
     return spawnSync('bash', [METRO, log, ...args], {
-      env: { ...process.env, PATH: `${standIns()}:${process.env.PATH}`, METRO_CLEARED: cleared },
+      env: { ...ISOLATED, PATH: `${standIns()}:${process.env.PATH}`, METRO_CLEARED: cleared },
       encoding: 'utf8',
     });
   };
