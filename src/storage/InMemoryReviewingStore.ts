@@ -3,7 +3,7 @@ import { daysBefore } from '@/domain/day';
 import { reachedChange, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { type Review, reviewDue } from '@/domain/review';
-import type { WeighIn } from '@/domain/weighIn';
+import { type WeighIn, weighingIn } from '@/domain/weighIn';
 
 import type { InMemoryEntryStore } from './InMemoryEntryStore';
 import type { InMemoryGoalStore } from './InMemoryGoalStore';
@@ -39,8 +39,10 @@ export class InMemoryReviewingStore implements ReviewingStore {
     const weighIns = [...before.filter(({ day }) => day !== weighIn.day), weighIn].sort((a, b) =>
       a.day.localeCompare(b.day),
     );
-    const replacedToday = before.some(({ day }) => day === weighIn.day);
-    const due = await this.due(weighIn.day, { weighIns, replacedToday, weighedInToday: true });
+    const due = await this.due(weighIn.day, {
+      weighIns,
+      weighedIn: weighingIn(before, weighIn.day),
+    });
     // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
     const change = reachedChange(await this.stores.goals.read(), weighIns, weighIn.day);
     await this.keep(due, async () => {

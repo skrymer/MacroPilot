@@ -1,4 +1,4 @@
-import { isWeight, newWeighIn, weighInOn } from './weighIn';
+import { isWeight, newWeighIn, weighingIn, weighInOn } from './weighIn';
 
 describe('weighInOn', () => {
   it('finds the weigh-in of a day, and none for a day without one', () => {
@@ -13,6 +13,22 @@ describe('weighInOn', () => {
 
     // Then the 28th's is found, and the 29th has none
     expect(found).toEqual([{ day: '2026-11-28', kg: 82.4 }, undefined]);
+  });
+});
+
+describe('weighingIn', () => {
+  it('is the first of a day without one, and a replacement on a day that has one', () => {
+    // Given weigh-ins kept on the 27th and the 28th
+    const before = [
+      { day: '2026-11-27', kg: 83 },
+      { day: '2026-11-28', kg: 82.4 },
+    ];
+
+    // When a weigh-in is saved for the 28th, and for the 29th
+    const saved = [weighingIn(before, '2026-11-28'), weighingIn(before, '2026-11-29')];
+
+    // Then the 28th's replaces the one there, and the 29th's is its first
+    expect(saved).toEqual(['replaced', 'first']);
   });
 });
 

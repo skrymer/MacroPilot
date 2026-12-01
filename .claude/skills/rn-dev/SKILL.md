@@ -29,9 +29,9 @@ The stores share **one** expo-sqlite connection, and SQLite keeps one transactio
 async saveWeighIn(weighIn: WeighIn): Promise<void> {
   const db = await withSchema(this.db); // before the transaction: a pragma inside one does nothing
   await db.withTransactionAsync(async (tx) => {
-    const replacedToday = (await listWeighIns(tx)).some(({ day }) => day === weighIn.day);
+    const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day);
     await writeWeighIn(tx, weighIn);
-    await runReview(tx, weighIn.day, { replacedToday });
+    await runReview(tx, weighIn.day, { weighedIn });
   });
 }
 ```
