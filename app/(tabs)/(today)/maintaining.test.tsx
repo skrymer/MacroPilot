@@ -82,6 +82,24 @@ describe('Today in Maintenance Mode', () => {
     ).toBeOnTheScreen();
   });
 
+  it('has no maintaining row while a Goal runs, past ones or not', async () => {
+    // Given the ended Goal, and a new one set since and running
+    const stores = await aDay();
+    await stores.goals.save({
+      setOn: '2026-12-12',
+      startKg: 82.4,
+      targetKg: 80,
+      rateKgPerWeek: 0.5,
+    });
+
+    // When the user opens Today
+    await openToday(stores);
+
+    // Then the day card ends with the goal row, and no maintaining row
+    expect(await screen.findByRole('button', { name: /^Goal, / })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Maintaining, / })).not.toBeOnTheScreen();
+  });
+
   it('opens Progress from the maintaining row, as the goal row does', async () => {
     // Given Maintenance Mode, and Today open
     await openToday(await aDay());

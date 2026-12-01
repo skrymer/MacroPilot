@@ -75,6 +75,28 @@ describe('The goal form', () => {
     expect(screen.getByLabelText('Rate (kg a week)')).toBeOnTheScreen();
   });
 
+  it('opens from Profile in Maintenance Mode, to cut again', async () => {
+    // Given Setup complete and a reached Goal since ended, and Profile open
+    const stores = await setUp();
+    await stores.goals.save({
+      setOn: '2026-10-01',
+      startKg: 86,
+      targetKg: 82.5,
+      rateKgPerWeek: 0.5,
+      reachedOn: '2026-11-20',
+    });
+    await stores.goals.end();
+    await openApp('/profile', stores);
+    const user = userEvent.setup();
+
+    // When the user presses Set a goal under the maintaining words
+    await screen.findByText('You’re maintaining since 20 Nov 2026.');
+    await user.press(screen.getByRole('button', { name: 'Set a goal' }));
+
+    // Then the goal form opens, from the trend
+    expect(await screen.findByLabelText('Starting weight, 82.4 kilograms')).toBeOnTheScreen();
+  });
+
   it('sets the goal, from the trend weight, and Profile shows it', async () => {
     // Given Setup complete, and the form opened from Profile with a target and a rate typed
     const stores = await setUp();

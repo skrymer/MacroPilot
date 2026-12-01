@@ -60,6 +60,19 @@ describe('SqliteGoalStore', () => {
     expect(past).toEqual([second, { ...GOAL, reachedOn: '2026-12-12' }]);
   });
 
+  it('gives the past Goals to a store opened again', async () => {
+    // Given a Goal set, then another
+    const db = await withSchema(new BetterSqliteDatabase());
+    await writeGoal(db, GOAL);
+    await writeGoal(db, { setOn: '2026-12-13', startKg: 75.4, targetKg: 72, rateKgPerWeek: 0.5 });
+
+    // When the past Goals are read through a store opened again
+    const past = await new SqliteGoalStore(db).listPast();
+
+    // Then the first
+    expect(past).toEqual([GOAL]);
+  });
+
   it('has none before one is set', async () => {
     // Given a database no Goal was set in
     const store = new SqliteGoalStore(new BetterSqliteDatabase());

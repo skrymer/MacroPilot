@@ -141,6 +141,25 @@ describe('Profile’s goal card', () => {
     }
   });
 
+  it('lists no past Goals while the first Goal runs', async () => {
+    // Given details, today's weight and review, and the one Goal ever set, running
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save(REVIEW);
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-28', startKg: 82, targetKg: 78, rateKgPerWeek: 0.5 });
+
+    // When the user opens Profile
+    await openProfile(profile, weighIns, reviews, goals);
+
+    // Then the card shows the Goal, and no Past goals
+    expect(await screen.findByRole('button', { name: 'Change goal' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Past goals/ })).not.toBeOnTheScreen();
+  });
+
   it('says the budget is maintenance with no goal, and offers to set one', async () => {
     // Given details, today's weight and today's review of 2529 kcal, and no Goal
     const profile = new InMemoryProfileStore();

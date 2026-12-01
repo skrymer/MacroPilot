@@ -129,6 +129,17 @@ describe('Today, once the Goal is reached', () => {
     expect(await screen.findByText('The goal form')).toBeOnTheScreen();
   });
 
+  it('says no fault on the card before any switch', async () => {
+    // Given a Goal reached today
+    await openToday(await aDay());
+
+    // When Today has read it
+    await screen.findByText('You reached your goal!');
+
+    // Then nothing says the switch failed
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+
   it('says on the card when the switch fails, the Goal still running', async () => {
     // Given a Goal reached today, and a goal store that refuses to write
     const stores = await aDay();
