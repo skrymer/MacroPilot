@@ -8,7 +8,7 @@ MacroPilot is a personal macro and calorie tracker for **iOS and Android**. Ever
 
 ## Status
 
-**Epics 1, 2 and 3 have passed** the user's test on the iPhone (26 and 30 November, 2 December 2026). Epic 3's finding, Past goals' layout, goes to a `/prototype` first (#7, the test's comment). Epic 3's post-mortem lessons wait to be applied (#7). Low-priority findings wait for a bug bash branch (#210–#214, and epic 3's on #7). Tabs: Today (the day's ring, totals and entries, the goal row), Progress (the Goal card and the Weekly Review ledger), Foods (a list, and Add food), Profile (the details, the Goal and past Goals) and Developer (development builds only); Log (a weighed food, or an estimate) is a sheet opened by Today's + (#199). The EAS project is `@skrymer/macropilot`; its iOS development build is of 30 November, and epic 3 added no native package.
+**Epics 1, 2 and 3 have passed** the user's test on the iPhone (26 and 30 November, 2 December 2026). Epic 3's finding, Past goals' layout, is built from its prototype's verdict (#269, PR #272). Epic 3's post-mortem lessons wait to be applied (#7). Low-priority findings wait for a bug bash branch (#210–#214, and epic 3's on #7). Tabs: Today (the day's ring, totals and entries, the goal row), Progress (the Goal card and the Weekly Review ledger), Foods (a list, and Add food), Profile (the details, the Goal and past Goals) and Developer (development builds only); Log (a weighed food, or an estimate) is a sheet opened by Today's + (#199). The EAS project is `@skrymer/macropilot`; its iOS development build is of 30 November, and epic 3 added no native package.
 
 ## Communication
 
