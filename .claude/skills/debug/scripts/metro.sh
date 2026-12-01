@@ -3,6 +3,7 @@
 # read. Run it with `run_in_background`.
 #
 #   metro.sh <metro.log> [--clear]   on METRO_PORT, 8081 when unset; the rest goes to `expo start`
+#   (--clear also touches the mark new-classes.sh reads)
 #
 # - A Metro of this checkout's already on that port is stopped first, or it keeps serving the phone.
 #   One belonging to another checkout is left alone and this exits 3: the port is shared between
@@ -39,5 +40,11 @@ echo "metro.sh: logging to $log; the phone, on the same Wi-Fi, should reach http
 echo "metro.sh: force-quit and reopen the app on the phone to pick this server up"
 
 cd "$root"
+# The mark new-classes.sh reads: a class added after it draws nothing until the next --clear.
+for arg in "$@"; do
+  if [ "$arg" = --clear ]; then
+    touch "${METRO_CLEARED:-$(git rev-parse --absolute-git-dir)/metro-cleared}"
+  fi
+done
 unset CI
 npx expo start --dev-client --lan --port "$port" "$@" </dev/null 2>&1 | tee "$log"

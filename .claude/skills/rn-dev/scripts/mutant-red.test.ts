@@ -67,6 +67,19 @@ describe('mutant-red.sh', () => {
     expect(status).toBe(0);
     expect(calls()).toHaveLength(2);
   });
+
+  it("says the control passed, and heads the mutant's run as the mutant's", () => {
+    // Given a checkout whose test passes against the unmutated source
+    const root = checkout();
+    const { env } = jestStandIn(root, 'exit 0');
+
+    // When the script is asked for a mutant
+    const { stdout } = runWith(env, root, MUTANT);
+
+    // Then a filter for either word keeps a line that says which run it is reading
+    expect(stdout).toContain('control passes');
+    expect(stdout).toContain("== mutant: x, against src/a.ts with: === 'left' -> === 'right'");
+  });
 });
 
 /** A mutant of `src/a.ts` that is found exactly once. */
