@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { Goal } from '@/domain/goal';
@@ -5,6 +6,7 @@ import type { Goal } from '@/domain/goal';
 import { dateWords } from './DateField';
 import { kg, kgAWeek } from './figures';
 import { OpeningRow } from './OpeningRow';
+import { ShowAll } from './ShowAll';
 import { Text } from './Text';
 
 /** One past Goal on a line: when it started and its weights, its rate under. */
@@ -27,14 +29,22 @@ function GoalLine({ goal }: { goal: Goal }) {
  * newest first: rows, never a card each (the reference's `GoalSection`).
  */
 export function PastGoals({ goals }: { goals: readonly Goal[] }) {
+  const [all, setAll] = useState(false);
   return (
     <OpeningRow
       opened={
         <View className="gap-grid-2 pt-grid-1">
           {/* By place: two Goals can share a day and a target, and the list only grows at its head. */}
-          {goals.map((goal, place) => (
+          {(all ? goals : goals.slice(0, 5)).map((goal, place) => (
             <GoalLine key={place} goal={goal} />
           ))}
+          {goals.length > 5 ? (
+            <ShowAll
+              label={all ? 'Show less' : `Show all ${goals.length}`}
+              opens={all ? 'up' : 'down'}
+              onPress={() => setAll(!all)}
+            />
+          ) : null}
         </View>
       }
     >
