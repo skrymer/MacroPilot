@@ -30,9 +30,7 @@ export class InMemoryGoalStore implements GoalStore {
   }
 
   async save(goal: Goal): Promise<void> {
-    await this.writable;
-    if (this.unwritable) throw new Error('The goal cannot be written');
-    if (this.goal) this.past.unshift(this.goal);
+    await this.end();
     this.goal = goal;
   }
 

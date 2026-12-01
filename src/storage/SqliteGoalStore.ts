@@ -31,7 +31,7 @@ export async function writeGoal(
   db: SqlStatements,
   { setOn, startKg, targetKg, rateKgPerWeek }: Goal,
 ): Promise<void> {
-  await db.runAsync('UPDATE goals SET running = 0 WHERE running = 1', []);
+  await endGoal(db);
   await db.runAsync(
     'INSERT INTO goals (set_on, start_kg, target_kg, rate_kg_a_week, running) VALUES (?, ?, ?, ?, 1)',
     [setOn, startKg, targetKg, rateKgPerWeek],

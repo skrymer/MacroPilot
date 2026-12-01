@@ -1,6 +1,6 @@
 import { ADAPTIVE_WINDOW_DAYS } from '@/domain/adaptive';
 import { daysBefore } from '@/domain/day';
-import { reachedOn, type Goal } from '@/domain/goal';
+import { newlyReachedOn, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { reviewDue } from '@/domain/review';
 import type { WeighIn } from '@/domain/weighIn';
@@ -18,13 +18,10 @@ import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 async function runReview(
   tx: SqlStatements,
   today: string,
-  why: {
-    replacedToday?: boolean;
-    goalSet?: boolean;
-    goalEnded?: boolean;
-    byHand?: boolean;
-    catchUp?: boolean;
-  },
+  why: Pick<
+    Parameters<typeof reviewDue>[0],
+    'replacedToday' | 'goalSet' | 'goalEnded' | 'byHand' | 'catchUp'
+  >,
 ): Promise<void> {
   const due = reviewDue({
     profile: await readProfile(tx),
@@ -55,9 +52,8 @@ export class SqliteReviewingStore implements ReviewingStore {
       const replacedToday = (await listWeighIns(tx)).some(({ day }) => day === weighIn.day);
       await writeWeighIn(tx, weighIn);
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
-      const goal = await readGoal(tx);
-      const reached = goal && reachedOn(goal, await listWeighIns(tx), weighIn.day);
-      if (goal && reached !== goal.reachedOn && reached) await markReached(tx, reached);
+      const reached = newlyReachedOn(await readGoal(tx), await listWeighIns(tx), weighIn.day);
+      if (reached) await markReached(tx, reached);
       await runReview(tx, weighIn.day, { replacedToday });
     });
   }

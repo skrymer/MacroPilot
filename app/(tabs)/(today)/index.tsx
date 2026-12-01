@@ -30,7 +30,7 @@ import { ReachedCard } from '@/components/ReachedCard';
 import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
-import { isReduced } from '@/domain/goal';
+import { isReduced, maintenanceSince } from '@/domain/goal';
 import { drift, goalProgress } from '@/domain/progress';
 import { observedRate, trendWeight } from '@/domain/trend';
 import { reviewFor, targetsChanged, type Review } from '@/domain/review';
@@ -292,10 +292,11 @@ export default function Today() {
       setSwitchFailed(true);
     }
   };
-  // Maintenance Mode: no Goal running, and one ended before it (CONTEXT.md).
+  // Maintenance Mode (CONTEXT.md), judged only once both Goal readings are in.
   const { past } = usePastGoals();
-  const maintaining = running === undefined && Array.isArray(past) && past.length > 0;
-  const trendKg = Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
+  const maintaining =
+    Array.isArray(goal) && Array.isArray(past) && maintenanceSince(goal[0], past) !== undefined;
+  const trendKg = maintaining && Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
   // Where the trend stands on the running Goal, told in the day card's last row.
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;

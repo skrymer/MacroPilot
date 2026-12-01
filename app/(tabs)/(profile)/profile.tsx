@@ -13,7 +13,7 @@ import { Notice } from '@/components/Notice';
 import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { dailyDeficit, goalRoom } from '@/domain/goal';
+import { dailyDeficit, goalRoom, maintenanceSince } from '@/domain/goal';
 import type { Profile as Details } from '@/domain/profile';
 import { reviewMaintenance } from '@/domain/adaptive';
 import { reviewFor } from '@/domain/review';
@@ -76,6 +76,8 @@ function GoalCard({ details }: { details: Details }) {
   // The review today is held to, which there is only once Setup is complete.
   const heldTo = reviewFor(reviews, today);
   const [goal] = found;
+  // Maintenance Mode (CONTEXT.md), and since when.
+  const maintaining = Array.isArray(past) ? maintenanceSince(goal, past) : undefined;
   return (
     <GoalFrame>
       {heldTo === undefined ? (
@@ -95,13 +97,12 @@ function GoalCard({ details }: { details: Details }) {
           <Button label="Change goal" onPress={() => router.navigate('/goal')} secondary />
           {Array.isArray(past) && past.length > 0 ? <PastGoals goals={past} /> : null}
         </>
-      ) : Array.isArray(past) && past[0] ? (
-        // Maintenance Mode: a Goal ended, and none since.
+      ) : maintaining ? (
         <>
           <View className="gap-1">
             <Text className="font-language text-body text-ink">
-              {past[0].reachedOn
-                ? `You’re maintaining since ${dateWords(past[0].reachedOn)}.`
+              {maintaining.since
+                ? `You’re maintaining since ${dateWords(maintaining.since)}.`
                 : 'You’re maintaining.'}
             </Text>
             <Text className="font-language text-label text-ink-mid">
