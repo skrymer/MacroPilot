@@ -36,6 +36,13 @@ export class InMemoryGoalStore implements GoalStore {
     this.goal = goal;
   }
 
+  /** Marks the running Goal reached on `day`, as `2026-11-28`. */
+  async markReached(day: string): Promise<void> {
+    await this.writable;
+    if (this.unwritable) throw new Error('The goal cannot be written');
+    if (this.goal) this.goal = { ...this.goal, reachedOn: day };
+  }
+
   /** Ends the running Goal, which is kept past. */
   async end(): Promise<void> {
     await this.writable;
