@@ -55,8 +55,12 @@ export class InMemoryEntryStore implements EntryStore {
     return release;
   }
 
+  /** Held by `holdNextRead`, as `listOn` is, and unreadable as it was when asked. */
   async tallyWeighedBetween(from: string, to: string): Promise<Tally[]> {
-    if (this.unreadable) throw new Error('The entries cannot be read');
+    const { unreadable, readable } = this;
+    this.readable = Promise.resolve();
+    await readable;
+    if (unreadable) throw new Error('The entries cannot be read');
     const tallies = new Map<number, Tally>();
     for (const entry of this.entries) {
       if (isEstimated(entry) || entry.day < from || entry.day > to) continue;
