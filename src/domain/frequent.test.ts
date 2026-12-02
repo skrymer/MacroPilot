@@ -1,4 +1,25 @@
-import { frequentWindow, rankFrequent } from './frequent';
+import { frequentFoods, frequentWindow, rankFrequent } from './frequent';
+
+describe('frequentFoods', () => {
+  it('gives the ranked foods themselves, leaving out one no longer kept', () => {
+    // Given foods 1 and 2 kept, and tallies for 2, 9 (deleted since) and 1
+    const foods = [
+      { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } },
+      { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0 } },
+    ];
+    const tallies = [
+      { foodId: 2, count: 5, latestDay: '2026-12-01' },
+      { foodId: 9, count: 4, latestDay: '2026-12-01' },
+      { foodId: 1, count: 3, latestDay: '2026-12-01' },
+    ];
+
+    // When the frequent foods are given
+    const frequent = frequentFoods(tallies, foods);
+
+    // Then they are Skyr then Oats, the deleted one gone
+    expect(frequent.map(({ name }) => name)).toEqual(['Skyr', 'Oats']);
+  });
+});
 
 describe('frequentWindow', () => {
   it('is the 30 days ending today, both ends counted', () => {

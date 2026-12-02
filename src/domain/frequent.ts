@@ -25,5 +25,14 @@ export const frequentWindow = (today: string) => ({
   to: today,
 });
 
+/** The frequent foods themselves, in rank order; one tallied but no longer kept is left out. */
+export function frequentFoods<F extends { id: number }>(
+  tallies: readonly Tally[],
+  foods: readonly F[],
+): F[] {
+  const byId = new Map(foods.map((food) => [food.id, food]));
+  return rankFrequent(tallies).flatMap((id) => byId.get(id) ?? []);
+}
+
 /** How many frequent foods are kept: a shortlist. */
 export const FREQUENT_KEPT = 10;
