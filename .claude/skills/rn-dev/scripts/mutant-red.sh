@@ -9,7 +9,7 @@
 # which a copy in the scratchpad does not (`Cannot find module 'react/compiler-runtime'`). Then runs a
 # throwaway copy of <test file> beside it, with the source mapped to the mutant by `jest.mock`, and
 # prints the run: the red is that test failing, read for the right reason. The control runs first,
-# the same test against the copy left as it is, and a control that fails stops the run. Both copies are removed on
+# the same test against the copy left as it is, then the whole file, and a control that fails stops the run. Both copies are removed on
 # exit, however it ends. The throwaway test mocks the unit, which ADR 0001 refuses in a committed test:
 # it is never committed. Run it from the repo's root, with the new test already in <test file>, or as
 # the copy of it the probity refusal asks for.
@@ -52,6 +52,14 @@ echo "== control: $name, against $source as it is"
 if ! npx jest -t "$name" -- "$pattern" >"$root/$mutant.out" 2>&1; then
   clean <"$root/$mutant.out"; rm -f "$root/$mutant.out"
   echo "control fails: the test's figure is wrong, work it out from the reference or by hand first" >&2
+  exit 1
+fi
+rm -f "$root/$mutant.out"
+# The control again, the whole file: a test that passes alone can fail after the file's others, which
+# leave state behind (on #220 a seed test leaked into the next), and its mutant's red would say nothing.
+if ! npx jest -- "$pattern" >"$root/$mutant.out" 2>&1; then
+  clean <"$root/$mutant.out"; rm -f "$root/$mutant.out"
+  echo "control fails: the test passes alone but the whole file fails; find what the other tests leave behind" >&2
   exit 1
 fi
 rm -f "$root/$mutant.out"
