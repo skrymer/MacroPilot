@@ -503,6 +503,23 @@ describe('Add food’s tags', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
+  it('asks for a name when Add is pressed with nothing typed, and adds no chip', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await screen.findByLabelText('New tag');
+
+    // When Add is pressed with only spaces typed
+    await user.type(screen.getByLabelText('New tag'), '   ');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then it asks for a name, and Breakfast is still the only chip
+    expect(screen.getByText('Enter a name for this tag')).toBeOnTheScreen();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
   it('saves the food with the Tags that are on', async () => {
     // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
     const foods = new InMemoryFoodStore();

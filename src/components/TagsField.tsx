@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { tagNameFault } from '@/domain/tag';
+
 import { Button } from './Button';
 import { FieldFrame } from './FieldFrame';
 import { Input } from './Input';
@@ -22,6 +24,7 @@ export function TagsField({
   onAdd: (name: string) => void;
 }) {
   const [typed, setTyped] = useState('');
+  const [fault, setFault] = useState<ReturnType<typeof tagNameFault>>();
   return (
     <FieldFrame label="Tags, optional">
       <View className="gap-grid-1">
@@ -51,11 +54,17 @@ export function TagsField({
             label="Add"
             secondary
             onPress={() => {
+              const judged = tagNameFault(typed);
+              setFault(judged);
+              if (judged) return;
               onAdd(typed);
               setTyped('');
             }}
           />
         </View>
+        {fault ? (
+          <Text className="font-language text-label text-fault">Enter a name for this tag</Text>
+        ) : null}
       </View>
     </FieldFrame>
   );
