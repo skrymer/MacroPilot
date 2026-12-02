@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import type { FieldErrors, FieldValues, UseFormReturn } from 'react-hook-form';
 
-import { daysAfter } from '@/domain/day';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 
+import { dateOf, type LogDay } from './DayChoice';
 import { useLogged, type Logged } from './LoggedContext';
 import { useSave } from './useSave';
 
@@ -17,8 +17,7 @@ export function useLogEntry<Typed extends FieldValues, Said>({
   onRefused,
 }: {
   form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError'>;
-  /** Which day the entry is for, of the two it can be. */
-  day: 'today' | 'tomorrow';
+  day: LogDay;
   entryOn: (said: Said, day: string) => Logged;
   onRefused?: (faults: FieldErrors<Typed>) => void;
 }) {
@@ -30,8 +29,7 @@ export function useLogEntry<Typed extends FieldValues, Said>({
   const log = useSave({
     form,
     write: async (said) => {
-      const today = dayAt(clock, clock.now());
-      const logged = entryOn(said, day === 'tomorrow' ? daysAfter(today, 1) : today);
+      const logged = entryOn(said, dateOf(day, dayAt(clock, clock.now())));
       await store.add(logged.entry);
       setLogged(logged);
     },

@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import type { LogDay } from './DayChoice';
 import { kcal } from './figures';
 import { Text } from './Text';
 
@@ -17,7 +18,7 @@ export function OverLine({
   standing: 'slightly over' | 'over budget';
   budgetKcal: number;
   /** The day the entry is for, whose budget it is. */
-  day: 'today' | 'tomorrow';
+  day: LogDay;
 }) {
   return (
     <View className="flex-row items-center gap-grid-1">

@@ -3,19 +3,16 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { dayWords } from '@/components/dayWords';
+import { DayChoice, type LogDay } from '@/components/DayChoice';
 import { estimateForm } from '@/components/estimateForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { OverLine } from '@/components/OverLine';
-import { Segments } from '@/components/Segments';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
-import { daysAfter } from '@/domain/day';
 import { estimatedEntry } from '@/domain/entry';
-import { useToday } from '@/lifecycle/useToday';
 
 export default function LogEstimate() {
   const {
@@ -29,8 +26,7 @@ export default function LogEstimate() {
     defaultValues: { label: '', calories: '', protein: '' },
   });
   const { scroll, onLayoutOf, show } = useFirstFault(['label', 'calories', 'protein']);
-  const today = useToday();
-  const [day, setDay] = useState<'today' | 'tomorrow'>('today');
+  const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form: { handleSubmit, setError },
     day,
@@ -68,15 +64,7 @@ export default function LogEstimate() {
           keyboardType="decimal-pad"
         />
       </View>
-      <Segments
-        label="Day to log for"
-        options={[
-          { label: `Today · ${dayWords(today)}`, value: 'today' },
-          { label: `Tomorrow · ${dayWords(daysAfter(today, 1))}`, value: 'tomorrow' },
-        ]}
-        value={day}
-        onChange={setDay}
-      />
+      <DayChoice value={day} onChange={setDay} />
     </FormPage>
   );
 }

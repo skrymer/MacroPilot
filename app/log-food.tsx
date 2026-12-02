@@ -5,22 +5,19 @@ import { useForm, useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DayChoice, type LogDay } from '@/components/DayChoice';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
-import { dayWords } from '@/components/dayWords';
 import { OverLine } from '@/components/OverLine';
-import { Segments } from '@/components/Segments';
 import { Text } from '@/components/Text';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
-import { daysAfter } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
-import { useToday } from '@/lifecycle/useToday';
 import { useFoods } from '@/storage/useFoods';
 
 function GramsForm({ food }: { food: Food }) {
@@ -34,13 +31,12 @@ function GramsForm({ food }: { food: Food }) {
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: '' },
   });
-  const [day, setDay] = useState<'today' | 'tomorrow'>('today');
+  const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form: { handleSubmit, setError },
     day,
     entryOn: ({ grams }, day) => ({ name: food.name, entry: weighedEntry(food, grams, day) }),
   });
-  const today = useToday();
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(
     (on) => (typed.success ? weighedEntry(food, typed.data.grams, on).calories : undefined),
@@ -66,15 +62,7 @@ function GramsForm({ food }: { food: Food }) {
         keyboardType="decimal-pad"
         autoFocus
       />
-      <Segments
-        label="Day to log for"
-        options={[
-          { label: `Today · ${dayWords(today)}`, value: 'today' },
-          { label: `Tomorrow · ${dayWords(daysAfter(today, 1))}`, value: 'tomorrow' },
-        ]}
-        value={day}
-        onChange={setDay}
-      />
+      <DayChoice value={day} onChange={setDay} />
     </FormPage>
   );
 }
