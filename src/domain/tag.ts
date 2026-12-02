@@ -19,6 +19,14 @@ export const sameTagName = (a: string, b: string): boolean => a.toLowerCase() ==
 /** The longest a Tag's name is, in characters. */
 export const TAG_NAME_MAX = 30;
 
+/** What is wrong with a name typed for a Tag, or nothing: the rules `tagName` keeps, for a form. */
+export function tagNameFault(given: string): 'blank' | 'too long' | undefined {
+  const name = given.trim();
+  if (name === '') return 'blank';
+  if (name.length > TAG_NAME_MAX) return 'too long';
+  return undefined;
+}
+
 /** A Tag's name as it is kept: trimmed, refused when blank or longer than `TAG_NAME_MAX`. */
 export function tagName(given: string): string {
   const name = given.trim();

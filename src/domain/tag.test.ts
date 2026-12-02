@@ -1,4 +1,22 @@
-import { sameTagName, tagName } from './tag';
+import { sameTagName, tagName, tagNameFault } from './tag';
+
+describe('tagNameFault', () => {
+  it.each([
+    ['', 'blank'],
+    ['   ', 'blank'],
+    ['a'.repeat(31), 'too long'],
+    [` ${'a'.repeat(30)} `, undefined],
+  ])('judges %j as %s', (given, fault) => {
+    // Given a name as typed
+    const typed = given;
+
+    // When it is judged
+    const judged = tagNameFault(typed);
+
+    // Then the fault is named, or there is none
+    expect(judged).toBe(fault);
+  });
+});
 
 describe('tagName', () => {
   it.each(['', '   '])('refuses a blank name, %j', (given) => {
