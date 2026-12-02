@@ -248,6 +248,15 @@ function Tomorrow({ today }: { today: string }) {
   const { found, readAgain } = useReading(list);
   const [all, setAll] = useState(false);
   const deletion = useEntryDelete(readAgain);
+  // An entry for tomorrow can be written after the user has come here from its form, as today's can.
+  const [logged] = useLogged();
+  const navigation = useNavigation();
+  const readIt = useEffectEvent(() => {
+    if (navigation.isFocused()) void readAgain();
+  });
+  useEffect(() => {
+    if (logged) readIt();
+  }, [logged]);
   if (found === 'unreadable') {
     return (
       <View className="pt-grid-2">

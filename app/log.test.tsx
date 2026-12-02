@@ -690,6 +690,27 @@ describe('Logging for tomorrow', () => {
     expect(await screen.findByText('Logged for tomorrow: Rolled oats')).toBeOnTheScreen();
   });
 
+  it('is under Tomorrow on Today once it is written, where the user had gone there by then', async () => {
+    // Given an entry for tomorrow still being written, with the user gone back and on to Today
+    const stores = await storesOf(OATS);
+    const written = stores.entries.holdWrites();
+    await openLog(stores);
+    const user = userEvent.setup();
+    await weigh(user, /^Log Rolled oats/, '80');
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+    await user.press(screen.getByRole('button', { name: 'Log for tomorrow' }));
+    await act(() => router.back());
+    await act(() => router.navigate('/'));
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+
+    // When it is written
+    await act(async () => written());
+
+    // Then Today has it under Tomorrow
+    expect(await screen.findByRole('header', { name: 'Tomorrow · Wed 25 Nov' })).toBeOnTheScreen();
+    expect(screen.getByText('80 g, 10 g protein')).toBeOnTheScreen();
+  });
+
   it('opens the estimate’s form on today', async () => {
     // Given Log open on Tuesday 24 November
     await openLog(await storesOf());
