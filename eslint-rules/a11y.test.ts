@@ -2,6 +2,52 @@ import { lint } from './lint';
 
 const SCREEN = 'app/day.tsx';
 
+describe('a11y/font-scale-in-a-helper', () => {
+  it('reports the text scale capped with Math in a component', () => {
+    // Given a component that sizes something from the text scale itself
+    const source = `const w = 144 * Math.min(fontScale, 2);`;
+
+    // When it is linted
+    const reported = lint(source, 'src/components/Tile.tsx');
+
+    // Then the rule reports it, for a pure helper with its own test
+    expect(reported).toContain('a11y/font-scale-in-a-helper');
+  });
+
+  it('reports the text scale read off the window in arithmetic', () => {
+    // Given a component that multiplies the window's text scale
+    const source = `const w = useWindowDimensions().fontScale * 144;`;
+
+    // When it is linted
+    const reported = lint(source, 'src/components/Tile.tsx');
+
+    // Then the rule reports it
+    expect(reported).toContain('a11y/font-scale-in-a-helper');
+  });
+
+  it('accepts the text scale handed to a helper, as a component should', () => {
+    // Given a component that passes the text scale to a pure helper
+    const source = `const { fontScale } = useWindowDimensions(); const w = tileWidth(fontScale);`;
+
+    // When it is linted
+    const reported = lint(source, 'src/components/Tile.tsx');
+
+    // Then nothing is reported
+    expect(reported).not.toContain('a11y/font-scale-in-a-helper');
+  });
+
+  it('accepts arithmetic on the text scale in a pure helper, where its test lives', () => {
+    // Given the helper itself
+    const source = `export const tileWidth = (fontScale: number) => 144 * Math.min(fontScale, 2);`;
+
+    // When it is linted as a .ts file
+    const reported = lint(source, 'src/components/tileWidth.ts');
+
+    // Then nothing is reported
+    expect(reported).not.toContain('a11y/font-scale-in-a-helper');
+  });
+});
+
 describe('a11y/touch-target', () => {
   it.each([
     ['no size at all', `const c = <Pressable accessibilityRole="button" />;`],
