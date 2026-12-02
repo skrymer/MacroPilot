@@ -29,10 +29,10 @@ export function tagNameFault(given: string): 'blank' | 'too long' | undefined {
 
 /** A Tag's name as it is kept: trimmed, refused when blank or longer than `TAG_NAME_MAX`. */
 export function tagName(given: string): string {
-  const name = given.trim();
-  if (name === '') throw new Error('a Tag name must not be blank');
-  if (name.length > TAG_NAME_MAX) {
+  const fault = tagNameFault(given);
+  if (fault === 'blank') throw new Error('a Tag name must not be blank');
+  if (fault === 'too long') {
     throw new Error(`a Tag name must be at most ${TAG_NAME_MAX} characters`);
   }
-  return name;
+  return given.trim();
 }
