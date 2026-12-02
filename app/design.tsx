@@ -10,7 +10,7 @@ import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { FilterField } from '@/components/FilterField';
-import { FrequentTile } from '@/components/FrequentTile';
+import { FrequentFoods } from '@/components/FrequentFoods';
 import { filterWords } from '@/components/filterWords';
 import { NothingFound } from '@/components/NothingFound';
 import { Failure } from '@/components/Failure';
@@ -560,17 +560,14 @@ export default function Design() {
         title="A list"
         note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name."
       >
-        <View className="mb-3 gap-grid-1">
-          <Text className="font-language-bold text-body text-ink">Frequent foods</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="gap-grid-1"
-          >
-            {FREQUENT_SAMPLE.map((food) => (
-              <FrequentTile key={food.id} food={food} onLog={() => {}} />
-            ))}
-          </ScrollView>
+        <View className="mb-3">
+          <FrequentFoods
+            frequent={FREQUENT_SAMPLE}
+            unreadable={false}
+            nothingLogged={false}
+            onLog={() => {}}
+            onRetry={() => {}}
+          />
         </View>
         <View className="mb-3 rounded-card bg-surface px-page">
           <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 pb-grid-1 pt-grid-2">

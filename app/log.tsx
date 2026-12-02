@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, FlatList, Platform, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -11,7 +11,7 @@ import { entryFigures } from '@/components/entryWords';
 import { FilterField } from '@/components/FilterField';
 import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
-import { FrequentTile } from '@/components/FrequentTile';
+import { FrequentFoods } from '@/components/FrequentFoods';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { NothingFound } from '@/components/NothingFound';
@@ -19,13 +19,12 @@ import { Hairline } from '@/components/Hairline';
 import { useLogged, type Logged } from '@/components/LoggedContext';
 import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
-import { Unreadable } from '@/components/Unreadable';
 import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
 import { logDayOf } from '@/domain/day';
 import type { Food } from '@/domain/food';
 import { narrowFoods } from '@/domain/foodFilter';
-import { frequentWindow, rankFrequent } from '@/domain/frequent';
+import { frequentFoods, frequentWindow } from '@/domain/frequent';
 import { shownName } from '@/domain/shownName';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
@@ -76,9 +75,7 @@ export default function Log() {
     return entries.tallyWeighedBetween(from, to);
   }, [entries, today]);
   const { found: tallies, readAgain: readTalliesAgain } = useReading(tally);
-  const frequent = Array.isArray(tallies)
-    ? rankFrequent(tallies).flatMap((id) => kept.filter((food) => food.id === id))
-    : [];
+  const frequent = Array.isArray(tallies) ? frequentFoods(tallies, kept) : [];
   const [logged, setLogged] = useLogged();
   // Once the sheet is gone, rather than on focus: a food's form opens over Log, and Log is not left
   // by it.
@@ -140,33 +137,15 @@ export default function Log() {
               secondary
             />
             {/* Gone while filtering, so that only matching foods show. */}
-            {query.trim() ? null : tallies === 'unreadable' ? (
-              <Unreadable
-                words="Couldn’t load your frequent foods"
+            {query.trim() ? null : (
+              <FrequentFoods
+                frequent={frequent}
+                unreadable={tallies === 'unreadable'}
+                nothingLogged={narrowable && Array.isArray(tallies) && frequent.length === 0}
+                onLog={openForm}
                 onRetry={() => void readTalliesAgain()}
               />
-            ) : narrowable && Array.isArray(tallies) && frequent.length === 0 ? (
-              <Text className="font-language text-body text-ink-mid">
-                Nothing logged in the last 30 days, so there is no rotation to show yet.
-              </Text>
-            ) : frequent.length > 0 ? (
-              <View className="gap-grid-1">
-                <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-                  Frequent foods
-                </Text>
-                {/* One row of tiles, scrolled sideways to the screen's edge (DESIGN.md, Lists and rows). */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  className="-mx-page"
-                  contentContainerClassName="gap-grid-1 px-page"
-                >
-                  {frequent.map((food) => (
-                    <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
+            )}
             {listed.length > 0 ? (
               <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
             ) : null}
