@@ -125,6 +125,24 @@ describe('Frequent foods on Log', () => {
     expect(screen.getByRole('button', { name: /^Log Rolled oats, / })).toBeOnTheScreen();
   });
 
+  it('puts a food weighed for the first time among the tiles, once Log is back', async () => {
+    // Given Log open on foods with nothing logged
+    const { kept: _kept, ...stores } = await aCatalog();
+    await openLog(stores);
+    const user = userEvent.setup();
+    await screen.findByText(
+      'Nothing logged in the last 30 days, so there is no rotation to show yet.',
+    );
+
+    // When the oats are weighed from the list
+    await user.press(screen.getByRole('button', { name: /^Log Rolled oats, / }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '80');
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then they are a tile on Log
+    expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
+  });
+
   it('opens a tile’s food for its grams', async () => {
     // Given rolled oats weighed today, a tile on Log
     const { kept, ...stores } = await aCatalog();
