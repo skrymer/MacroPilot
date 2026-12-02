@@ -1,0 +1,46 @@
+# Log's filter narrows the list to the food whose name holds part of a word, and that food is logged
+# from the narrowed list, the filter kept. The happy path of the filter (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Coffee
+      PROTEIN: '0'
+      CARBOHYDRATE: '0'
+      FAT: '0'
+
+# Part of one name, typed, leaves that food alone under Matching foods.
+- openLink: 'macropilot://log'
+- tapOn: 'Filter foods'
+- inputText: 'at'
+- extendedWaitUntil:
+    visible: 'Matching foods'
+    timeout: 10000
+- assertVisible: 'Log Oats, .*'
+- assertNotVisible: 'Log Coffee, .*'
+
+# Logged from the narrowed list, it is said on Log, and the filter still holds.
+- tapOn: 'Log Oats, .*'
+- inputText: '200'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Oats, 200 grams, 660 calories, 26 grams of protein'
+    timeout: 10000
+- assertVisible: 'Matching foods'
+- assertNotVisible: 'Log Coffee, .*'
+
+# The X puts every food back.
+- tapOn: 'Clear filter'
+- extendedWaitUntil:
+    visible: 'All foods'
+    timeout: 10000
+- assertVisible: 'Log Coffee, .*'

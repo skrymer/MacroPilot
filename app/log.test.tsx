@@ -618,3 +618,130 @@ describe('Log', () => {
     expect(await screen.findByText('Logged: Rolled oats')).toBeOnTheScreen();
   });
 });
+
+describe('Log’s filter', () => {
+  it('narrows the list to the foods whose name holds what is typed', async () => {
+    // Given Log open on two foods
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+
+    // When part of one name is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'oat');
+
+    // Then that food alone is listed
+    expect(await screen.findByRole('button', { name: /^Log Rolled oats/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Coffee/ })).not.toBeOnTheScreen();
+  });
+
+  it('heads a filtered list Matching foods', async () => {
+    // Given Log open on two foods
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+
+    // When part of a name is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'oat');
+
+    // Then the list is headed Matching foods, not All foods
+    expect(await screen.findByRole('header', { name: 'Matching foods' })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'All foods' })).not.toBeOnTheScreen();
+  });
+
+  it('says no foods match what is typed, when none do', async () => {
+    // Given Log open on two foods
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+
+    // When a filter no name holds is typed
+    await user.type(await screen.findByLabelText('Filter foods'), 'sk');
+
+    // Then the list says so, and lists nothing
+    expect(await screen.findByText('No foods match “sk”.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Rolled oats/ })).not.toBeOnTheScreen();
+  });
+
+  it('puts the whole list back with one press of Clear filter', async () => {
+    // Given Log filtered to one of two foods
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'oat');
+
+    // When the filter is cleared
+    await user.press(await screen.findByRole('button', { name: 'Clear filter' }));
+
+    // Then both foods are listed under All foods, and the field is empty
+    expect(await screen.findByRole('button', { name: /^Log Coffee/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'All foods' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Filter foods')).toHaveDisplayValue('');
+  });
+
+  it('filters nothing for spaces, and offers nothing to clear', async () => {
+    // Given Log open on two foods
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+
+    // When only spaces are typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), '   ');
+
+    // Then both foods stay under All foods, with no Clear filter
+    expect(screen.getByRole('button', { name: /^Log Coffee/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'All foods' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Clear filter' })).not.toBeOnTheScreen();
+  });
+
+  it('starts empty each time Log is opened', async () => {
+    // Given Log filtered, and closed to Today
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'oat');
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('header', { name: 'Today' });
+
+    // When Log is opened again
+    await act(() => router.navigate('/log'));
+
+    // Then its filter is empty, and every food is listed
+    expect(await screen.findByLabelText('Filter foods')).toHaveDisplayValue('');
+    expect(screen.getByRole('button', { name: /^Log Coffee/ })).toBeOnTheScreen();
+  });
+
+  it('keeps the filter when a food is logged from the filtered list', async () => {
+    // Given Log filtered to one of two foods, and 80 g of it typed
+    await openLog(await storesOf(OATS, COFFEE));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'oat');
+    await weigh(user, /^Log Rolled oats/, '80');
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then Log says so, still filtered
+    expect(await screen.findByText('Logged: Rolled oats')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Filter foods')).toHaveDisplayValue('oat');
+    expect(screen.queryByRole('button', { name: /^Log Coffee/ })).not.toBeOnTheScreen();
+  });
+
+  it('offers no filter while there is no food to narrow', async () => {
+    // Given no foods kept
+    const stores = await storesOf();
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it asks for a first food, with no filter above it
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
+
+  it('offers no filter over foods that could not be read', async () => {
+    // Given foods that cannot be read
+    const stores = await storesOf(OATS);
+    stores.foods.unreadable = true;
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it says so, with no filter above it
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
+});
