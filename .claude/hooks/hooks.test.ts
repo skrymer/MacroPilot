@@ -431,6 +431,27 @@ describe('probity.sh', () => {
     expect(status).toBe(0);
   });
 
+  it('tells Claude what it put back when probity refuses the way it does: exit 0, a deny on stdout', () => {
+    // Given a message of two edits: the first, to src/b.ts, landed; the second refused as the real
+    // probity refuses
+    const { root, edit } = message();
+    standIn(
+      root,
+      'probity',
+      'input="$(cat)"; case "$input" in *src/a.ts*) echo \'{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no red"}}\' ;; esac; exit 0',
+    );
+    writeFileSync(path.join(root, 'src/b.ts'), ORIGINAL);
+    edit('first', 'src/b.ts');
+    writeFileSync(path.join(root, 'src/b.ts'), 'export const b = 2;\n');
+
+    // When the second is refused
+    const { stdout } = edit('second', 'src/a.ts');
+
+    // Then the refusal Claude reads names src/b.ts as put back: stderr is not shown on exit 0
+    expect(stdout).toContain('Put back');
+    expect(stdout).toContain('src/b.ts');
+  });
+
   it('puts nothing back for a refused edit whose message is not yet in the transcript', () => {
     // Given an edit to src/a.ts refused, then src/a.ts written since by an edit that landed
     const { root, edit } = message();
