@@ -256,4 +256,30 @@ describe('SqliteFoodStore', () => {
       expect(await db.getAllAsync('SELECT * FROM food_tags', [])).toEqual([]);
     },
   );
+
+  it('adds a food after one that failed, and two added at once each keep their own Tags', async () => {
+    // Given a food that failed on a refused link, and the refusal since dropped
+    const db = new BetterSqliteDatabase();
+    const store = new SqliteFoodStore(db);
+    const macros = { protein: 10, carbohydrate: 4, fat: 0 };
+    await store.list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+    await store.add({ name: 'Lost', macros }, ['Lunch']).catch(() => {});
+    await db.execAsync('DROP TRIGGER refuse');
+
+    // When two foods are added at once, each with a Tag of its own
+    await Promise.all([
+      store.add({ name: 'Skyr', macros }, ['Breakfast']),
+      store.add({ name: 'Soup', macros }, ['Dinner']),
+    ]);
+
+    // Then both are kept, each carrying its own Tag and no other
+    const foods = await store.list();
+    expect(foods.map(({ name, tags }) => [name, tags?.map((tag) => tag.name)])).toEqual([
+      ['Skyr', ['Breakfast']],
+      ['Soup', ['Dinner']],
+    ]);
+  });
 });
