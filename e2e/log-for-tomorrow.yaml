@@ -30,3 +30,14 @@ appId: com.skrymer.macropilot
 # agent-device reads the tally by what it shows, not by the label TalkBack speaks (ADR 0011).
 - assertVisible: '1 entry · 660.kcal'
 - assertVisible: 'Nothing logged yet'
+
+# Swiped open and answered, tomorrow's entry goes, and with it the tomorrow card. Jest cannot swipe.
+- swipe:
+    from: 'Oats, 200 grams, .*'
+    direction: LEFT
+- assertVisible: 'Delete this entry?'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: 'Tomorrow · .*'
+    timeout: 10000
+- assertNotVisible: 'Oats, 200 grams, .*'
