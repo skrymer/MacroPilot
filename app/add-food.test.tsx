@@ -455,4 +455,19 @@ describe('Add food’s tags', () => {
     // Then it is on
     expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
   });
+
+  it('turns a chip that is on off again when pressed', async () => {
+    // Given Add food with Breakfast turned on
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('checkbox', { name: 'Breakfast' }));
+
+    // When it is pressed again
+    await user.press(screen.getByRole('checkbox', { name: 'Breakfast' }));
+
+    // Then it is off
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+  });
 });
