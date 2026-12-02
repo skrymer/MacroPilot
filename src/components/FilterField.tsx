@@ -2,16 +2,20 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 
 import { Input } from './Input';
+import { CLEAR_SIGN, SEARCH_SIGN } from './signs';
 import { useTint } from './useTint';
 
-const SEARCH = { ios: 'magnifyingglass', android: 'search' } as const;
-const CLEAR = { ios: 'xmark.circle.fill', android: 'cancel' } as const;
-
-/** A field that narrows a list as it is typed in, with a magnifying glass before what is typed. */
+/**
+ * A field that narrows a list as it is typed in, with a magnifying glass before what is typed, and an X
+ * that empties it once there is more than blanks in it.
+ */
 export function FilterField({
+  label,
   query,
   onChange,
 }: {
+  /** Said as its placeholder and to a screen reader. */
+  label: string;
   query: string;
   onChange: (query: string) => void;
 }) {
@@ -19,11 +23,11 @@ export function FilterField({
   return (
     <View className="justify-center">
       <View pointerEvents="none" className="absolute left-3 z-10">
-        <SymbolView name={SEARCH} size={18} tintColor={tint['ink-mid']} />
+        <SymbolView name={SEARCH_SIGN} size={18} tintColor={tint['ink-mid']} />
       </View>
       <Input
-        accessibilityLabel="Filter foods"
-        placeholder="Filter foods"
+        accessibilityLabel={label}
+        placeholder={label}
         value={query}
         onChangeText={onChange}
         autoCorrect={false}
@@ -36,7 +40,7 @@ export function FilterField({
           onPress={() => onChange('')}
           className="absolute right-0 min-h-target min-w-target items-center justify-center"
         >
-          <SymbolView name={CLEAR} size={20} tintColor={tint['ink-mid']} />
+          <SymbolView name={CLEAR_SIGN} size={20} tintColor={tint['ink-mid']} />
         </Pressable>
       ) : null}
     </View>

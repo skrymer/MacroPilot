@@ -9,6 +9,8 @@ import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { FilterField } from '@/components/FilterField';
+import { filterWords } from '@/components/filterWords';
+import { NothingFound } from '@/components/NothingFound';
 import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
 import { GoalFrame } from '@/components/GoalFrame';
@@ -590,8 +592,8 @@ export default function Design() {
           </Text>
           <LogAction />
         </View>
-        <View className="mb-3 rounded-card bg-surface p-grid-2">
-          <Text className="font-language text-body text-ink-mid">No foods match “sk”.</Text>
+        <View className="mb-3">
+          <NothingFound words={filterWords('sk').nothingFound} />
         </View>
         <QuietEmpty />
       </Section>
@@ -619,7 +621,7 @@ export default function Design() {
         note="The system's bar. A tab goes to a page. There is no More. Log is a sheet, opened by the + at the top right of Today's bar: iOS's round glass button, Android's top app bar action, heard as Log. A logged entry keeps it open; its X closes it. Its first thing is the Filter foods field, scrolling with the page, its X there once something is typed."
       >
         <View className="mb-3">
-          <FilterField query="sk" onChange={() => {}} />
+          <FilterField label="Filter foods" query="sk" onChange={() => {}} />
         </View>
         <Card>
           {TABS.map((tab) => (

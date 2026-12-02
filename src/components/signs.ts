@@ -8,3 +8,7 @@ type Sign = { ios: SFSymbol; android: AndroidSymbol };
  */
 export const FAULT_SIGN: Sign = { ios: 'exclamationmark.triangle.fill', android: 'warning' };
 export const VALID_SIGN: Sign = { ios: 'checkmark.circle.fill', android: 'check_circle' };
+
+/** A field that narrows a list, and the way to empty it. */
+export const SEARCH_SIGN: Sign = { ios: 'magnifyingglass', android: 'search' };
+export const CLEAR_SIGN: Sign = { ios: 'xmark.circle.fill', android: 'cancel' };

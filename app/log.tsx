@@ -13,6 +13,7 @@ import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
+import { NothingFound } from '@/components/NothingFound';
 import { Hairline } from '@/components/Hairline';
 import { useLogged, type Logged } from '@/components/LoggedContext';
 import { VALID_SIGN } from '@/components/signs';
@@ -55,7 +56,9 @@ export default function Log() {
   const { bottom } = useSafeAreaInsets();
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
-  const listed = Array.isArray(foods) ? narrowFoods(foods, query) : [];
+  const kept = Array.isArray(foods) ? foods : [];
+  const listed = narrowFoods(kept, query);
+  const words = filterWords(query);
   const [logged, setLogged] = useLogged();
   // Once the sheet is gone, rather than on focus: a food's form opens over Log, and Log is not left
   // by it.
@@ -95,12 +98,8 @@ export default function Log() {
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">
-            {Array.isArray(foods) && foods.length > 0 ? (
-              <View className="rounded-card bg-surface p-grid-2">
-                <Text className="font-language text-body text-ink-mid">
-                  {filterWords(query).nothingFound}
-                </Text>
-              </View>
+            {kept.length > 0 ? (
+              <NothingFound words={words.nothingFound} />
             ) : (
               <FoodsNotice foods={foods} readAgain={readAgain} />
             )}
@@ -109,14 +108,14 @@ export default function Log() {
         ListHeaderComponent={
           <View className="gap-grid-2">
             {logged ? <LoggedLine logged={logged} /> : null}
-            <FilterField query={query} onChange={setQuery} />
+            <FilterField label="Filter foods" query={query} onChange={setQuery} />
             <Button
               label="Log an estimate instead"
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
             {listed.length > 0 ? (
-              <ListHeading title={filterWords(query).heading} icon={HEADING_ICON.foods} />
+              <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
             ) : null}
           </View>
         }
