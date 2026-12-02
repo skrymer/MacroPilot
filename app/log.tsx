@@ -15,6 +15,7 @@ import { FrequentFoods } from '@/components/FrequentFoods';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { NothingFound } from '@/components/NothingFound';
+import { TagChips } from '@/components/TagChips';
 import { Hairline } from '@/components/Hairline';
 import { useLogged, type Logged } from '@/components/LoggedContext';
 import { VALID_SIGN } from '@/components/signs';
@@ -26,6 +27,7 @@ import type { Food } from '@/domain/food';
 import { narrowFoods } from '@/domain/foodFilter';
 import { frequentFoods, frequentWindow } from '@/domain/frequent';
 import { shownName } from '@/domain/shownName';
+import { tagsCarried } from '@/domain/tag';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useFoods } from '@/storage/useFoods';
@@ -136,6 +138,7 @@ export default function Log() {
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
+            <TagChips tags={tagsCarried(kept)} />
             {/* Gone while filtering, so that only matching foods show. */}
             {query.trim() ? null : (
               <FrequentFoods

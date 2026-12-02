@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -935,5 +935,23 @@ describe('Log’s filter', () => {
     // Then Skyr's row stands alone, without its Tags
     await screen.findByRole('button', { name: /^Log Skyr, / });
     expect(screen.queryByLabelText(/^Tags on Skyr/)).not.toBeOnTheScreen();
+  });
+});
+
+describe('Log’s tag chips', () => {
+  it('offers All, chosen, then each Tag a food carries, as a group called Filter by tag', async () => {
+    // Given Skyr carrying Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+
+    // When Log opens
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+
+    // Then the group holds All, chosen, and Breakfast, not
+    const group = within(await screen.findByLabelText('Filter by tag'));
+    expect(group.getByRole('radio', { name: 'All' })).toBeChecked();
+    expect(group.getByRole('radio', { name: 'Breakfast' })).not.toBeChecked();
   });
 });

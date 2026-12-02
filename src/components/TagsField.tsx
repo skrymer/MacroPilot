@@ -22,12 +22,23 @@ const FAULT_WORDS = {
  * A Tag that is on or off: on, filled in `accent` with a tick and its name in `on-accent`; off,
  * outlined in `edge` with its name in `ink`; with the platform's press (DESIGN.md, *Forms*).
  */
-function TagChip({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) {
+export function TagChip({
+  name,
+  on,
+  onPress,
+  role = 'checkbox',
+}: {
+  name: string;
+  on: boolean;
+  onPress: () => void;
+  /** A radio where one of a group is chosen at a time, as on Log. */
+  role?: 'checkbox' | 'radio';
+}) {
   const tint = useTint();
   const ripple = useRipple(on ? 'on-accent' : 'ink');
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      accessibilityRole={role}
       accessibilityState={{ checked: on }}
       accessibilityLabel={name}
       onPress={onPress}

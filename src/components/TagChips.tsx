@@ -1,0 +1,24 @@
+import { View } from 'react-native';
+
+import type { Tag } from '@/domain/tag';
+
+import { TagChip } from './TagsField';
+
+/**
+ * Log's chips: *All*, then each Tag a food carries, heard as a group called *Filter by tag*, one
+ * chosen at a time, in Add food's look (DESIGN.md, *Lists and rows*).
+ */
+export function TagChips({ tags }: { tags: readonly Tag[] }) {
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel="Filter by tag"
+      className="flex-row gap-grid-1"
+    >
+      <TagChip role="radio" name="All" on onPress={() => {}} />
+      {tags.map((tag) => (
+        <TagChip key={tag.id} role="radio" name={tag.name} on={false} onPress={() => {}} />
+      ))}
+    </View>
+  );
+}
