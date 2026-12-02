@@ -27,6 +27,7 @@ import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
 import { TagPills } from '@/components/TagPills';
 import { TagsField } from '@/components/TagsField';
+import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
@@ -379,9 +380,7 @@ function ChipsSample() {
     <TagsField
       offered={['Breakfast', 'Dinner', 'Lunch', 'Snack']}
       chosen={chosen}
-      onToggle={(name) =>
-        setChosen((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name]))
-      }
+      onToggle={(name) => setChosen((was) => toggled(was, name))}
       onAdd={() => {}}
     />
   );

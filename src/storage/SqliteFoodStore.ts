@@ -1,5 +1,5 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
-import { inTagOrder, tagName } from '@/domain/tag';
+import { foldedTagName, inTagOrder, tagName } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
@@ -39,11 +39,11 @@ export class SqliteFoodStore implements FoodStore {
       for (const tag of names) {
         await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
           tag,
-          tag.toLowerCase(),
+          foldedTagName(tag),
         ]);
         await tx.runAsync(
           'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
-          [added!.id, tag.toLowerCase()],
+          [added!.id, foldedTagName(tag)],
         );
       }
     });

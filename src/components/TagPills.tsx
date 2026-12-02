@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
 
+import { Pill } from './Pill';
 import { tagPills } from './tagPills';
 import { Text } from './Text';
 
@@ -29,12 +30,9 @@ export function TagPills({ food }: { food: Food }) {
         </Text>
       ))}
       {more > 0 ? (
-        <Text
-          accessibilityLabel={`${more} more tags on ${name}`}
-          className="rounded-full border border-edge px-2 font-language text-label text-ink-mid"
-        >
-          {`+${more}`}
-        </Text>
+        <View accessible accessibilityLabel={`${more} more tags on ${name}`}>
+          <Pill words={`+${more}`} />
+        </View>
       ) : null}
     </View>
   );

@@ -13,8 +13,11 @@ export function tagsCarried(foods: readonly { tags?: readonly Tag[] }[]): Tag[] 
   return inTagOrder([...byId.values()]);
 }
 
+/** A Tag's name folded for matching: case gone, across the whole of Unicode; accents kept. */
+export const foldedTagName = (name: string): string => name.toLowerCase();
+
 /** Whether two names are one Tag's: equal but for case, across the whole of Unicode; accents count. */
-export const sameTagName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+export const sameTagName = (a: string, b: string): boolean => foldedTagName(a) === foldedTagName(b);
 
 /** The offered Tag a typed name is, in its kept spelling, or none: a new Tag (CONTEXT.md, Tag). */
 export const knownTag = (offered: readonly string[], typed: string): string | undefined =>

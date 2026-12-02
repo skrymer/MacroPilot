@@ -13,7 +13,8 @@ import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
-import { sameTagName, tagsCarried } from '@/domain/tag';
+import { toggled } from '@/components/toggled';
+import { knownTag, tagsCarried } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
 
@@ -85,14 +86,12 @@ export default function AddFood() {
         offered={offered}
         chosen={chosen}
         onAdd={(typed) => {
-          // A name already offered in another case is that Tag (CONTEXT.md, Tag).
-          const name = offered.find((kept) => sameTagName(kept, typed)) ?? typed;
-          if (name === typed && !offered.includes(typed)) setAdded((was) => [...was, name]);
+          const kept = knownTag(offered, typed);
+          if (!kept) setAdded((was) => [...was, typed]);
+          const name = kept ?? typed;
           setChosen((was) => (was.includes(name) ? was : [...was, name]));
         }}
-        onToggle={(name) =>
-          setChosen((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name]))
-        }
+        onToggle={(name) => setChosen((was) => toggled(was, name))}
       />
     </FormPage>
   );
