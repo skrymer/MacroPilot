@@ -7,6 +7,6 @@ export function filterWords(query: string, tag?: string) {
   const tagged = tag && (trimmed ? `${tag} foods matching “${trimmed}”` : `${tag} foods`);
   return {
     heading: tagged || (trimmed ? 'Matching foods' : 'All foods'),
-    nothingFound: `No foods match “${trimmed}”.`,
+    nothingFound: `No ${tag ? `${tag} ` : ''}foods match “${trimmed}”.`,
   };
 }

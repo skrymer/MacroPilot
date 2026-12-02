@@ -47,4 +47,15 @@ describe('filterWords', () => {
     // Then the heading names the Tag, and the query when there is one
     expect(words.heading).toBe(heading);
   });
+
+  it('says no foods of the Tag match the query when none do', () => {
+    // Given Breakfast chosen and a query
+    const typed = ' sk ';
+
+    // When the list's words are given
+    const words = filterWords(typed, 'Breakfast');
+
+    // Then its empty words name the Tag and quote the query
+    expect(words.nothingFound).toBe('No Breakfast foods match “sk”.');
+  });
 });
