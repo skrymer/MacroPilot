@@ -440,4 +440,19 @@ describe('Add food’s tags', () => {
     // Then Breakfast is offered, not chosen
     expect(await screen.findByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
   });
+
+  it('turns a chip on when pressed', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    const chip = await screen.findByRole('checkbox', { name: 'Breakfast' });
+
+    // When it is pressed
+    await user.press(chip);
+
+    // Then it is on
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+  });
 });

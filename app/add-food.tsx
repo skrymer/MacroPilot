@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -28,6 +29,7 @@ const FIELDS = [
 export default function AddFood() {
   const store = useFoodStore();
   const { foods } = useFoods();
+  const [chosen, setChosen] = useState<readonly string[]>([]);
   const router = useRouter();
   const {
     control,
@@ -73,7 +75,13 @@ export default function AddFood() {
           />
         </View>
       ))}
-      <TagsField offered={tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name)} />
+      <TagsField
+        offered={tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name)}
+        chosen={chosen}
+        onToggle={(name) =>
+          setChosen((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name]))
+        }
+      />
     </FormPage>
   );
 }
