@@ -11,10 +11,13 @@ export function OverLine({
   overKcal,
   standing,
   budgetKcal,
+  day,
 }: {
   overKcal: number;
   standing: 'slightly over' | 'over budget';
   budgetKcal: number;
+  /** The day the entry is for, whose budget it is. */
+  day: 'today' | 'tomorrow';
 }) {
   return (
     <View className="flex-row items-center gap-grid-1">
@@ -24,7 +27,7 @@ export function OverLine({
       <Text
         className={`flex-1 font-language-bold text-body ${standing === 'over budget' ? 'text-over' : 'text-slightly-over'}`}
       >
-        {`This puts you about ${kcal(overKcal)} over your ${kcal(budgetKcal)} budget.`}
+        {`This puts you about ${kcal(overKcal)} over ${day === 'tomorrow' ? 'tomorrow’s' : 'your'} ${kcal(budgetKcal)} budget.`}
       </Text>
     </View>
   );

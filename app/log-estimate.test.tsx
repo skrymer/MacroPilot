@@ -63,4 +63,18 @@ describe('The estimate form’s over line', () => {
       ).toBeOnTheScreen(),
     );
   });
+
+  it('judges the estimate again when tomorrow is chosen', async () => {
+    // Given 1520 kcal logged today against 1840, nothing tomorrow, and 400 kcal typed
+    await openEstimate(await aDay());
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Calories'), '400');
+    await screen.findByText(/^This puts you about 80\skcal over/);
+
+    // When tomorrow is chosen
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Sun 29 Nov' }));
+
+    // Then tomorrow would stand at 400, under its budget: no line
+    await waitFor(() => expect(screen.queryByText(/^This puts you about/)).not.toBeOnTheScreen());
+  });
 });

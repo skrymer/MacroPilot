@@ -618,3 +618,133 @@ describe('Log', () => {
     expect(await screen.findByText('Logged: Rolled oats')).toBeOnTheScreen();
   });
 });
+
+describe('Logging for tomorrow', () => {
+  it('opens a food’s form on today', async () => {
+    // Given Log open on a food, on Tuesday 24 November
+    await openLog(await storesOf(OATS));
+    const user = userEvent.setup();
+
+    // When the food's form opens
+    await user.press(await screen.findByRole('button', { name: /^Log Rolled oats/ }));
+
+    // Then today is the day chosen
+    expect(await screen.findByRole('radio', { name: 'Today · Tue 24 Nov' })).toBeChecked();
+  });
+
+  it('says the entry is for tomorrow once tomorrow is chosen', async () => {
+    // Given a food's form open on Tuesday 24 November
+    await openLog(await storesOf(OATS));
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: /^Log Rolled oats/ }));
+
+    // When tomorrow is chosen
+    await user.press(await screen.findByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+
+    // Then the button says it logs for tomorrow
+    expect(await screen.findByRole('button', { name: 'Log for tomorrow' })).toBeOnTheScreen();
+  });
+
+  it('logs a food on tomorrow’s date', async () => {
+    // Given 80 g typed in a food's form on Tuesday 24 November, and tomorrow chosen
+    const stores = await storesOf(OATS);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await weigh(user, /^Log Rolled oats/, '80');
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log for tomorrow' }));
+
+    // Then it is on the 25th, and not on the 24th
+    await screen.findByText('80 g, 235 kcal, 10 g protein');
+    expect(await stores.entries.listOn('2026-11-25')).toMatchObject([{ grams: 80 }]);
+    expect(await stores.entries.listOn('2026-11-24')).toHaveLength(0);
+  });
+
+  it('says on Log that it was logged for tomorrow', async () => {
+    // Given 80 g typed in a food's form, and tomorrow chosen
+    await openLog(await storesOf(OATS));
+    const user = userEvent.setup();
+    await weigh(user, /^Log Rolled oats/, '80');
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log for tomorrow' }));
+
+    // Then Log says it was logged for tomorrow
+    expect(await screen.findByText('Logged for tomorrow: Rolled oats')).toBeOnTheScreen();
+  });
+
+  it('says an estimate is for tomorrow once tomorrow is chosen', async () => {
+    // Given the estimate's form open on Tuesday 24 November
+    await openLog(await storesOf());
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Log an estimate instead' }));
+
+    // When tomorrow is chosen
+    await user.press(await screen.findByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+
+    // Then the button says it logs the estimate for tomorrow
+    expect(
+      await screen.findByRole('button', { name: 'Log estimate for tomorrow' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('logs an estimate on tomorrow’s date', async () => {
+    // Given an estimate filled on Tuesday 24 November, and tomorrow chosen
+    const stores = await storesOf();
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Log an estimate instead' }));
+    await user.type(await screen.findByLabelText('Label'), 'packed lunch');
+    await user.type(screen.getByLabelText('Calories'), '600');
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log estimate for tomorrow' }));
+
+    // Then Log says so, and it is on the 25th, not the 24th
+    expect(await screen.findByText('Logged for tomorrow: Packed lunch')).toBeOnTheScreen();
+    expect(await stores.entries.listOn('2026-11-25')).toMatchObject([{ label: 'packed lunch' }]);
+    expect(await stores.entries.listOn('2026-11-24')).toHaveLength(0);
+  });
+
+  it('names the new days once midnight passes with a form open', async () => {
+    // Given a food's form open at 23:59:50 on Tuesday 24 November
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 23, 59, 50));
+    await openLog(await storesOf(OATS), clock);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: /^Log Rolled oats/ }));
+    await screen.findByRole('radio', { name: 'Tomorrow · Wed 25 Nov' });
+
+    // When midnight passes, and the form looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then today is Wednesday, and tomorrow Thursday
+    expect(await screen.findByRole('radio', { name: 'Today · Wed 25 Nov' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tomorrow · Thu 26 Nov' })).toBeOnTheScreen();
+  });
+
+  it('logs for the tomorrow shown at the press, once midnight has passed with the form open', async () => {
+    // Given 80 g typed and tomorrow chosen at 23:59:50 on the 24th, and midnight passed since
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 23, 59, 50));
+    const stores = await storesOf(OATS);
+    await openLog(stores, clock);
+    const user = userEvent.setup();
+    await weigh(user, /^Log Rolled oats/, '80');
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Wed 25 Nov' }));
+    await act(async () => clock.advance(20_000));
+    await screen.findByRole('radio', { name: 'Tomorrow · Thu 26 Nov' });
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log for tomorrow' }));
+
+    // Then it is on Thursday the 26th, the tomorrow shown
+    await screen.findByText('Logged for tomorrow: Rolled oats');
+    expect(await stores.entries.listOn('2026-11-26')).toHaveLength(1);
+    expect(await stores.entries.listOn('2026-11-25')).toHaveLength(0);
+  });
+});

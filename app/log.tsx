@@ -19,10 +19,12 @@ import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
+import { useToday } from '@/lifecycle/useToday';
 import { useFoods } from '@/storage/useFoods';
 
 function LoggedLine({ logged: { name, entry } }: { logged: Logged }) {
-  const title = `Logged: ${shownName(name)}`;
+  const today = useToday();
+  const title = `${entry.day > today ? 'Logged for tomorrow' : 'Logged'}: ${shownName(name)}`;
   const words = entryFigures(entry);
   const spoken = `${title}, ${words.spoken}`;
   const tint = useTint();
