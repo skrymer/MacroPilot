@@ -1,4 +1,4 @@
-import { screen, userEvent, within } from '@testing-library/react-native';
+import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -32,13 +32,16 @@ const aCatalog = async () => {
 };
 
 /** Opens Log over those stores. */
-const openLog = (stores: { foods: InMemoryFoodStore; entries: InMemoryEntryStore }) =>
+const openLog = (
+  stores: { foods: InMemoryFoodStore; entries: InMemoryEntryStore },
+  clock = atNoon(),
+) =>
   renderRouter(
     { _layout: () => <Stack />, log: Log, 'log-food': LogFood },
     {
       initialUrl: '/log',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders clock={atNoon()} {...stores}>
+        <TestProviders clock={clock} {...stores}>
           {children}
         </TestProviders>
       ),
@@ -160,6 +163,74 @@ describe('Frequent foods on Log', () => {
     expect(tiles).toHaveLength(2);
     expect(tiles[0]).toHaveAccessibleName('Log Rolled oats');
     expect(tiles[1]).toHaveAccessibleName('Log Coffee');
+  });
+
+  it('moves its 30 days on at midnight with Log open', async () => {
+    // Given oats weighed only on 26 October, the first of the 30 days, and Log open at 23:59:50 on 24 November
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-10-26'));
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 23, 59, 50));
+    await openLog(stores, clock);
+    await screen.findByRole('button', { name: 'Log Rolled oats' });
+
+    // When midnight passes, and Log looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then 26 October is outside the 30 days, and nothing is left to show
+    expect(
+      await screen.findByText(
+        'Nothing logged in the last 30 days, so there is no rotation to show yet.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Log Rolled oats' })).not.toBeOnTheScreen();
+  });
+
+  it('reads frequent foods again on their Retry', async () => {
+    // Given oats weighed today, entries unreadable on opening and readable since
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-11-24'));
+    stores.entries.unreadable = true;
+    await openLog(stores);
+    await screen.findByText('Couldn’t load your frequent foods');
+    stores.entries.unreadable = false;
+    const user = userEvent.setup();
+
+    // When Retry is pressed
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the oats are a tile
+    expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
+  });
+
+  it('keeps Frequent foods for a query of spaces, which is no filter', async () => {
+    // Given rolled oats weighed today, a tile on Log
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-11-24'));
+    await openLog(stores);
+    const user = userEvent.setup();
+
+    // When only spaces are typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), '   ');
+
+    // Then the tile stays
+    expect(screen.getByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
+  });
+
+  it('says nothing of frequent foods on an empty catalog', async () => {
+    // Given no foods kept
+    const stores = { foods: new InMemoryFoodStore(), entries: new InMemoryEntryStore() };
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it asks for a first food, with neither Frequent foods nor its empty words
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Nothing logged in the last 30 days/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Frequent foods' })).not.toBeOnTheScreen();
   });
 
   it('opens a tile’s food for its grams', async () => {
