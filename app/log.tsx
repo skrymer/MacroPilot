@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, FlatList, Platform, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -149,11 +149,16 @@ export default function Log() {
               <Text className="font-language text-body text-ink-mid">
                 Nothing logged in the last 30 days, so there is no rotation to show yet.
               </Text>
-            ) : (
-              frequent.map((food) => (
-                <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
-              ))
-            )}
+            ) : frequent.length > 0 ? (
+              <View className="gap-grid-1">
+                <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
+                  Frequent foods
+                </Text>
+                {frequent.map((food) => (
+                  <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
+                ))}
+              </View>
+            ) : null}
             {listed.length > 0 ? (
               <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
             ) : null}

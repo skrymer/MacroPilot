@@ -143,6 +143,25 @@ describe('Frequent foods on Log', () => {
     expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
   });
 
+  it('heads the tiles Frequent foods, in rank order', async () => {
+    // Given coffee weighed once and oats twice today
+    const { kept, ...stores } = await aCatalog();
+    const [coffee, oats] = kept;
+    await stores.entries.add(weighedEntry(coffee!, 250, '2026-11-24'));
+    await stores.entries.add(weighedEntry(oats!, 80, '2026-11-24'));
+    await stores.entries.add(weighedEntry(oats!, 40, '2026-11-24'));
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then the tiles stand under their heading, the oats first
+    expect(await screen.findByRole('header', { name: 'Frequent foods' })).toBeOnTheScreen();
+    const tiles = screen.getAllByRole('button', { name: /^Log (Rolled oats|Coffee)$/ });
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0]).toHaveAccessibleName('Log Rolled oats');
+    expect(tiles[1]).toHaveAccessibleName('Log Coffee');
+  });
+
   it('opens a tile’s food for its grams', async () => {
     // Given rolled oats weighed today, a tile on Log
     const { kept, ...stores } = await aCatalog();
