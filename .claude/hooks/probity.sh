@@ -80,7 +80,13 @@ if [ "$status" = 2 ] || grep -q '"permissionDecision": *"deny"' <<<"$verdict"; t
 if [ -n "$denied" ] && [ -n "$refused" ] && [ -f "$transcript" ]; then
   # Claude Code writes each block of a message as a line of its own, under the message's id.
   message="$(jq -r --arg id "$id" 'select(.type == "assistant") | select(any(.message.content[]?; .type == "tool_use" and .id == $id)) | .message.id' "$transcript" | head -1)"
-  [ -n "$message" ] && jq -r --arg m "$message" 'select(.message.id? == $m) | .message.content[]? | select(.type == "tool_use") | .id' "$transcript" >"$refused"
+  # A message not yet on disk names no writes: the list left by an earlier refusal is not this one's,
+  # and put back a test file as it stood hours before (#283).
+  if [ -n "$message" ]; then
+    jq -r --arg m "$message" 'select(.message.id? == $m) | .message.content[]? | select(.type == "tool_use") | .id' "$transcript" >"$refused"
+  else
+    : >"$refused"
+  fi
   # The message's writes before this one landed: each is put back as it stood. Those after it have
   # not run, and are refused unjudged above.
   if [ -n "$before" ] && [ -f "$refused" ]; then

@@ -430,6 +430,20 @@ describe('probity.sh', () => {
     expect(stderr).toContain('probity ran');
     expect(status).toBe(0);
   });
+
+  it('puts nothing back for a refused edit whose message is not yet in the transcript', () => {
+    // Given an edit to src/a.ts refused, then src/a.ts written since by an edit that landed
+    const { root, edit } = message();
+    edit('first', 'src/a.ts');
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+
+    // When a later edit is refused before its message has reached the transcript
+    edit('ghost', 'src/a.ts');
+
+    // Then src/a.ts keeps what landed since, and no earlier message's file is restored (on #283 a
+    // stale list restored a test file to its version from hours before)
+    expect(readFileSync(path.join(root, 'src/a.ts'), 'utf8')).toBe('export const a = 2;\n');
+  });
 });
 
 /** Runs git in `cwd`, committing as a throwaway identity. */
