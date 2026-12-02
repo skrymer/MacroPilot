@@ -16,6 +16,7 @@ import { usePagePresentation } from '@/components/PageStack';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
+import { useUnderBar } from '@/components/useUnderBar';
 import { caloriesPer100g, type Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
 
@@ -380,6 +381,8 @@ export default function LogSheetPrototype() {
   const [query, setQuery] = useState('');
   const form = useFormPresentation();
   const page = usePagePresentation();
+  const under = useUnderBar();
+  const pinned = screen === 'log' && filter === 'pinned';
   // One place sets the bar, so the search bar is not cleared by a second `Stack.Screen`.
   const searchBar =
     screen === 'log' && filter === 'bar'
@@ -400,16 +403,20 @@ export default function LogSheetPrototype() {
             : { ...page, title: 'Foods', headerSearchBarOptions: undefined }
         }
       />
-      {screen === 'log' && filter === 'pinned' ? (
-        <View className="bg-ground px-page pt-grid-2">
-          <FilterField query={query} onChange={setQuery} />
+      {pinned ? (
+        // As Log's page: iOS's glass bar stands over the page, so what is outside the scroll view
+        // starts below it, and the scroll view then takes no inset of its own.
+        <View className="bg-ground" style={{ paddingTop: under }}>
+          <View className="px-page pt-grid-2">
+            <FilterField query={query} onChange={setQuery} />
+          </View>
         </View>
       ) : null}
       <ScrollView
         // Remounted per filter, so the system's search bar comes and goes with it.
         key={`${screen}-${filter}`}
         className="flex-1 bg-ground"
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior={pinned ? 'never' : 'automatic'}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-grid-2 px-page pb-16 pt-grid-2"
       >
