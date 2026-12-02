@@ -154,9 +154,17 @@ export default function Log() {
                 <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
                   Frequent foods
                 </Text>
-                {frequent.map((food) => (
-                  <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
-                ))}
+                {/* One row of tiles, scrolled sideways to the screen's edge (DESIGN.md, Lists and rows). */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  className="-mx-page"
+                  contentContainerClassName="gap-grid-1 px-page"
+                >
+                  {frequent.map((food) => (
+                    <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
+                  ))}
+                </ScrollView>
               </View>
             ) : null}
             {listed.length > 0 ? (
