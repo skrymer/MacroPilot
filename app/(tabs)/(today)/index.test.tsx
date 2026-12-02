@@ -1253,8 +1253,11 @@ describe('Today', () => {
     // When the user opens Today
     await openToday(entries);
 
-    // Then a screen reader is told at once
-    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load today’s summary');
+    // Then a screen reader is told at once, of today's first and then of tomorrow's, read by the same store
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]).toHaveTextContent('Couldn’t load today’s summary');
+    expect(alerts[1]).toHaveTextContent('Couldn’t load tomorrow’s entries');
   });
 
   it('says it could not read the day, rather than that it is empty, and reads it when asked', async () => {
@@ -1263,7 +1266,8 @@ describe('Today', () => {
     await entries.add(weighedEntry(OATS, 80, '2026-11-24'));
     entries.unreadable = true;
     await openToday(entries);
-    const tryAgain = await screen.findByRole('button', { name: 'Retry' });
+    // Today's Retry, the first; tomorrow, read by the same store, says it could not be read too.
+    const [tryAgain] = await screen.findAllByRole('button', { name: 'Retry' });
     expect(screen.getByText('Couldn’t load today’s summary')).toBeOnTheScreen();
     expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
     expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
