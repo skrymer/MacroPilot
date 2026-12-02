@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, FlatList, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +8,8 @@ import { Button } from '@/components/Button';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
 import { entryFigures } from '@/components/entryWords';
+import { FilterField } from '@/components/FilterField';
+import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
@@ -18,6 +20,7 @@ import { Text } from '@/components/Text';
 import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
 import type { Food } from '@/domain/food';
+import { narrowFoods } from '@/domain/foodFilter';
 import { shownName } from '@/domain/shownName';
 import { useFoods } from '@/storage/useFoods';
 
@@ -51,7 +54,8 @@ export default function Log() {
   const under = useUnderBar();
   const { bottom } = useSafeAreaInsets();
   const { foods, readAgain } = useFoods();
-  const listed = Array.isArray(foods) ? foods : [];
+  const [query, setQuery] = useState('');
+  const listed = Array.isArray(foods) ? narrowFoods(foods, query) : [];
   const [logged, setLogged] = useLogged();
   // Once the sheet is gone, rather than on focus: a food's form opens over Log, and Log is not left
   // by it.
@@ -69,8 +73,7 @@ export default function Log() {
     // iOS's sheet bar is glass over the page, so the page starts below it there; Android's bar is
     // above the page already. The list's top is then its offset 0, where a logged entry scrolls it:
     // with the insets iOS asks for instead, offset 0 left the Logged line hidden under the bar (the
-    // user's word, 30 November 2026: "start Log's page below the bar on iOS"). A search field will
-    // stand here, above the list and outside what scrolls (DESIGN.md, Navigation).
+    // user's word, 30 November 2026: "start Log's page below the bar on iOS").
     <View className="flex-1" style={{ paddingTop: under }}>
       {/* DESIGN.md, Navigation: the sheet is presented as a form is, its X closing it to Today. */}
       {/* Not `back`: a link can open the sheet with no Today beneath it. */}
@@ -92,18 +95,29 @@ export default function Log() {
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">
-            <FoodsNotice foods={foods} readAgain={readAgain} />
+            {Array.isArray(foods) && foods.length > 0 ? (
+              <View className="rounded-card bg-surface p-grid-2">
+                <Text className="font-language text-body text-ink-mid">
+                  {filterWords(query).nothingFound}
+                </Text>
+              </View>
+            ) : (
+              <FoodsNotice foods={foods} readAgain={readAgain} />
+            )}
           </View>
         }
         ListHeaderComponent={
           <View className="gap-grid-2">
             {logged ? <LoggedLine logged={logged} /> : null}
+            <FilterField query={query} onChange={setQuery} />
             <Button
               label="Log an estimate instead"
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
-            {listed.length > 0 ? <ListHeading title="All foods" icon={HEADING_ICON.foods} /> : null}
+            {listed.length > 0 ? (
+              <ListHeading title={filterWords(query).heading} icon={HEADING_ICON.foods} />
+            ) : null}
           </View>
         }
       />
