@@ -1,7 +1,7 @@
 ---
 name: post-mortem-miner
 description: Mines a finished piece of work for lessons the next session should not have to learn again, and names the one file each belongs in. Spawned in a fresh context by the post-mortem skill after verify. Read-only: it proposes, and the author applies.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 model: inherit
 ---
 
