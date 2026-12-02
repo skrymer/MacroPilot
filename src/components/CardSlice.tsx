@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 /**
- * One row's part of the card a list stands in, rounded where the card begins or ends. A list's rows are
- * a `FlatList`'s items, and iOS needs the list as the page's root, so each row draws its own part.
+ * One row's part of the card a list stands in, rounded where the card begins or ends. Slices stacked in
+ * a plain `View`, not a `FlatList`'s rows, stand on a wrapper carrying the card's surface
+ * (`rounded-card bg-surface`), or a pixel of ground shows between two slices at fractional heights
+ * (on #281, tomorrow's card).
  */
 export function CardSlice({
   first,
