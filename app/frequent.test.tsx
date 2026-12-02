@@ -76,6 +76,23 @@ describe('Frequent foods on Log', () => {
     expect(within(tile).getByText('13 g protein per 100 g')).toBeOnTheScreen();
   });
 
+  it('hides Frequent foods while the filter is on, and shows them again once it is cleared', async () => {
+    // Given rolled oats weighed today, a tile on Log, and the filter typed
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-11-24'));
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'oat');
+    expect(screen.queryByRole('button', { name: 'Log Rolled oats' })).not.toBeOnTheScreen();
+
+    // When the filter is cleared
+    await user.press(screen.getByRole('button', { name: 'Clear filter' }));
+
+    // Then the tile is back
+    expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
+  });
+
   it('opens a tile’s food for its grams', async () => {
     // Given rolled oats weighed today, a tile on Log
     const { kept, ...stores } = await aCatalog();

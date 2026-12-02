@@ -138,9 +138,12 @@ export default function Log() {
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
-            {frequent.map((food) => (
-              <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
-            ))}
+            {/* Gone while filtering, so that only matching foods show. */}
+            {query.trim()
+              ? null
+              : frequent.map((food) => (
+                  <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
+                ))}
             {listed.length > 0 ? (
               <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
             ) : null}
