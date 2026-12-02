@@ -440,6 +440,12 @@ export default function Design() {
           >
             Tag field prototype
           </Link>
+          <Link
+            href="/prototype/log-sheet"
+            className="font-language-bold text-body text-ink underline"
+          >
+            Log sheet prototype
+          </Link>
         </>
       ) : null}
 
