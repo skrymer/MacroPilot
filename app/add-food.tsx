@@ -13,7 +13,7 @@ import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
-import { tagsCarried } from '@/domain/tag';
+import { sameTagName, tagsCarried } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
 
@@ -32,6 +32,10 @@ export default function AddFood() {
   const [chosen, setChosen] = useState<readonly string[]>([]);
   // A New tag is kept with the food, so it is offered from here until then.
   const [added, setAdded] = useState<readonly string[]>([]);
+  const offered = [
+    ...tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name),
+    ...added,
+  ];
   const router = useRouter();
   const {
     control,
@@ -78,14 +82,13 @@ export default function AddFood() {
         </View>
       ))}
       <TagsField
-        offered={[
-          ...tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name),
-          ...added,
-        ]}
+        offered={offered}
         chosen={chosen}
-        onAdd={(name) => {
-          setAdded((was) => [...was, name]);
-          setChosen((was) => [...was, name]);
+        onAdd={(typed) => {
+          // A name already offered in another case is that Tag (CONTEXT.md, Tag).
+          const name = offered.find((kept) => sameTagName(kept, typed)) ?? typed;
+          if (name === typed && !offered.includes(typed)) setAdded((was) => [...was, name]);
+          setChosen((was) => (was.includes(name) ? was : [...was, name]));
         }}
         onToggle={(name) =>
           setChosen((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name]))
