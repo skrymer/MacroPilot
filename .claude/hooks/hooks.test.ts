@@ -1038,6 +1038,48 @@ describe('gate-pipe-guard.sh', () => {
     expect(status).toBe(0);
   });
 
+  it.each([
+    [
+      'a mutant’s red read through grep',
+      '.claude/skills/rn-dev/scripts/mutant-red.sh src/a.ts "x" "y" src/a.test.ts "t" | grep -E "control|FAIL"',
+    ],
+    ['a Stryker run tailed', 'npx stryker run --mutate "src/a.ts" 2>&1 | tail -30'],
+    [
+      'a pull request opened after a push that may have failed',
+      'git push -u origin b; gh pr create --fill',
+    ],
+    ['an issue commented after a push, on a new line', 'git push\ngh issue comment 7 --body done'],
+  ])('refuses %s', (_, command) => {
+    // Given a command that reads a red through a filter, or posts over a push it did not check
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused, and told to read the whole output or check the push first
+    expect(status).toBe(2);
+    expect(stderr).toMatch(/whole|status/);
+  });
+
+  it.each([
+    [
+      'a mutant’s red kept whole',
+      '.claude/skills/rn-dev/scripts/mutant-red.sh src/a.ts "x" "y" t.ts "t"',
+    ],
+    ['a Stryker run in a log', 'npx stryker run --mutate "src/a.ts" > s.log 2>&1; echo $?'],
+    [
+      'a pull request opened only on a push that passed',
+      'git push -u origin b && gh pr create --fill',
+    ],
+  ])('lets through %s', (_, command) => {
+    // Given a command that keeps a red whole, or posts only after the push passed
+
+    // When it is about to run
+    const { status } = gate(command);
+
+    // Then it runs
+    expect(status).toBe(0);
+  });
+
   /** Runs the guard on `command`, from a session in a guarded checkout `root`. */
   const gateIn = (root: string, command: string) =>
     runHook(GATE, [], bashCall(command, root), root);
