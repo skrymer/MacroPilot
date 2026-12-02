@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, four refusals (3 and 4 are below, beside their checks).
+# PreToolUse on Bash, five refusals (3 to 5 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -46,6 +46,20 @@ if grep -Eq 'git[[:space:]]+push[^;&|]*(;|$)' <<<"$code" &&
   {
     echo "A pull request or issue is posted after a push in the same command, whatever the push's status."
     echo "Check the push first: git push ...; echo \$? in one command, then gh in the next (or join them with &&)."
+  } >&2
+  exit 2
+fi
+
+# 5. A commit after a gate in the same command only when the gate passed (&&): after `;` or a new
+#    line it commits over a red, as on #281, where `npm test > $L 2>&1; echo test=$?; ...; git add
+#    ... && git commit` committed a slice with two Today tests red. A redirect's `&` is not a join.
+if perl -0ne '
+  s/\d*>&\d+|&>>?//g;
+  exit(/(?:^|[;&|(]|\b(?:then|do|else))[ \t]*(?:\w+=\S*[ \t]+)*(?:(?:npx|yarn|pnpm)[ \t]+)?(?:(?:node_modules\/\.bin\/)?(?:jest|tsc|eslint)\b|npm[ \t]+(?:test|t|run[ \t]+(?:-s[ \t]+)?(?:test|typecheck|lint))\b)[^;&|\n]*(?:;|\n).*?\bgit\s+commit\b/ms ? 0 : 1)
+' <<<"$code"; then
+  {
+    echo "A commit follows a gate in the same command, whatever the gate's status."
+    echo "Check the gate's status first: npx jest >\"\$log\" 2>&1; echo \$? in one command, then commit in the next (or join them with &&)."
   } >&2
   exit 2
 fi

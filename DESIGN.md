@@ -120,6 +120,8 @@ A target is at least 44pt on iOS and 48dp on Android, each platform's own floor,
 
 **An empty list under a summary is one line in the list's own card**, with its way on at the right: *Log a weighed food, or an estimate.* · *Log*. The summary above it already says the day is empty, so the line does not say it again. **A page with nothing else on it** (an empty Foods, Log with no foods) takes the quiet empty state: centred, a sign in `ink-mid`, a bold line, a detail and an outlined button, as the Health app's *No Data* and Material's empty state.
 
+**A card of rows stacked in a plain view, not a list's rows, stands on one surface**: its slices sit on a wrapper with the card's own surface (`rounded-card bg-surface`), or a pixel of `ground` shows between two slices at fractional heights, as it did on tomorrow's card (#281).
+
 ## Forms
 
 **A form opens the platform's way, and every form the same way**: on iOS the page sheet (`presentation: 'modal'`), full height, scrolling, the page behind it just seen at its top; on Android a page rising over the last, Material's full-screen dialog. This replaced epic 1's mix of pushed pages and a full-screen modal.
