@@ -266,7 +266,9 @@ function Tomorrow({ today }: { today: string }) {
   const shown = all ? found : found.slice(-LAST);
   const asksForRest = found.length > LAST;
   return (
-    <View className="pt-grid-2">
+    // The card's surface stands behind its slices: laid out at fractional heights, they left a pixel of
+    // ground between two of them, which a FlatList's rows do not.
+    <View className="mt-grid-2 rounded-card bg-surface">
       <DayHeading
         title={`Tomorrow · ${dayWords(day)}`}
         icon={HEADING_ICON.tomorrow}
