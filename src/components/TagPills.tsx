@@ -18,7 +18,8 @@ export function TagPills({ food }: { food: Food }) {
   return (
     <View
       accessible
-      accessibilityLabel={`Tags on ${name}`}
+      // One element to a screen reader, so its label carries the names (the user's word on #283).
+      accessibilityLabel={`Tags on ${name}: ${shown.join(', ')}${more > 0 ? `, and ${more} more` : ''}`}
       className="flex-row flex-wrap gap-grid-1 px-grid-2 pb-3"
     >
       {shown.map((tag) => (

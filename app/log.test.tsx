@@ -934,6 +934,6 @@ describe('Log’s filter', () => {
 
     // Then Skyr's row stands alone, without its Tags
     await screen.findByRole('button', { name: /^Log Skyr, / });
-    expect(screen.queryByLabelText('Tags on Skyr')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Tags on Skyr/)).not.toBeOnTheScreen();
   });
 });

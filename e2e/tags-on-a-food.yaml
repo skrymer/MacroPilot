@@ -44,7 +44,6 @@ appId: com.skrymer.macropilot
 
 # Both stand under the oats' row.
 - extendedWaitUntil:
-    visible: 'Tags on Oats'
+    visible: 'Tags on Oats: Breakfast, Lunch'
     timeout: 10000
-- assertVisible: 'Tags on Skyr'
-- assertVisible: 'Lunch'
+- assertVisible: 'Tags on Skyr: Breakfast'
