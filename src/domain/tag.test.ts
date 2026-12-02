@@ -1,4 +1,21 @@
-import { sameTagName, tagName, tagNameFault } from './tag';
+import { knownTag, sameTagName, tagName, tagNameFault } from './tag';
+
+describe('knownTag', () => {
+  it.each([
+    ['breakfast', 'Breakfast'],
+    ['Lunch', 'Lunch'],
+    ['Dinner', undefined],
+  ])('finds %j among Breakfast and Lunch as %j', (typed, found) => {
+    // Given Breakfast and Lunch offered
+    const offered = ['Breakfast', 'Lunch'];
+
+    // When a typed name is looked for
+    const kept = knownTag(offered, typed);
+
+    // Then it is the offered spelling, or none
+    expect(kept).toBe(found);
+  });
+});
 
 describe('tagNameFault', () => {
   it.each([

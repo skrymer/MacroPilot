@@ -16,6 +16,10 @@ export function tagsCarried(foods: readonly { tags?: readonly Tag[] }[]): Tag[] 
 /** Whether two names are one Tag's: equal but for case, across the whole of Unicode; accents count. */
 export const sameTagName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
+/** The offered Tag a typed name is, in its kept spelling, or none: a new Tag (CONTEXT.md, Tag). */
+export const knownTag = (offered: readonly string[], typed: string): string | undefined =>
+  offered.find((kept) => sameTagName(kept, typed));
+
 /** The longest a Tag's name is, in characters. */
 export const TAG_NAME_MAX = 30;
 
