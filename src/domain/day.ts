@@ -18,6 +18,10 @@ export type LogDay = 'today' | 'tomorrow';
 export const dateOf = (day: LogDay, today: string) =>
   day === 'tomorrow' ? daysAfter(today, 1) : today;
 
+/** Which `LogDay` an Entry's `day` is, from `today`: later than today is tomorrow. */
+export const logDayOf = (day: string, today: string): LogDay =>
+  day > today ? 'tomorrow' : 'today';
+
 /** The date `days` earlier, both as `2026-11-24`. */
 export function daysBefore(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) - days * MS_PER_DAY).toISOString().slice(0, 10);

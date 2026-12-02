@@ -1,4 +1,4 @@
-import { dayOf, daysBefore, daysBetween, yearsBefore } from './day';
+import { dayOf, daysBefore, daysBetween, logDayOf, yearsBefore } from './day';
 
 describe('daysBetween', () => {
   it('counts the whole days from one date to a later one, across a leap day', () => {
@@ -65,5 +65,21 @@ describe('dayOf', () => {
 
     // Then it is the date the phone shows
     expect(decided).toBe(day);
+  });
+});
+
+describe('logDayOf', () => {
+  it.each([
+    ['2026-11-24', 'today'],
+    ['2026-11-25', 'tomorrow'],
+  ] as const)('names %s as %s, on the 24th', (day, named) => {
+    // Given today, the 24th
+    const today = '2026-11-24';
+
+    // When an entry's day is named
+    const which = logDayOf(day, today);
+
+    // Then it is today or tomorrow
+    expect(which).toBe(named);
   });
 });
