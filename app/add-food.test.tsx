@@ -537,6 +537,22 @@ describe('Add food’s tags', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
+  it('takes a New tag trimmed, so spaces around an offered name still turn that Tag on', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When " breakfast " is added as a New tag
+    await user.type(await screen.findByLabelText('New tag'), ' breakfast ');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then Breakfast is on, and is the only chip
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
   it('saves the food with the Tags that are on', async () => {
     // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
     const foods = new InMemoryFoodStore();

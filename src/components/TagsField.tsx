@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { TAG_NAME_MAX, tagNameFault } from '@/domain/tag';
+import { TAG_NAME_MAX, tagName, tagNameFault } from '@/domain/tag';
 
 import { Button } from './Button';
 import { FieldFrame } from './FieldFrame';
@@ -63,7 +63,7 @@ export function TagsField({
               const judged = tagNameFault(typed);
               setFault(judged);
               if (judged) return;
-              onAdd(typed);
+              onAdd(tagName(typed));
               setTyped('');
             }}
           />
