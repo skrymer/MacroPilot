@@ -7,7 +7,6 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
-import { useFormPresentation } from '@/components/FormHeader';
 import { FoodRow } from '@/components/FoodRow';
 import { grams, kcal } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
@@ -379,7 +378,6 @@ export default function LogSheetPrototype() {
   );
   const [screen, setScreen] = useState<Screen>(params.screen === 'foods' ? 'foods' : 'log');
   const [query, setQuery] = useState('');
-  const form = useFormPresentation();
   const page = usePagePresentation();
   const under = useUnderBar();
   const pinned = screen === 'log' && filter === 'pinned';
@@ -399,7 +397,7 @@ export default function LogSheetPrototype() {
       <Stack.Screen
         options={
           screen === 'log'
-            ? { ...form, title: 'Log', headerSearchBarOptions: searchBar }
+            ? { ...page, title: 'Log', headerSearchBarOptions: searchBar }
             : { ...page, title: 'Foods', headerSearchBarOptions: undefined }
         }
       />
