@@ -158,4 +158,51 @@ describe('Tomorrow on Today', () => {
     expect(screen.queryByText('Packed')).not.toBeOnTheScreen();
     expect(await entries.listOn('2026-11-25')).toMatchObject([{ label: 'snack' }]);
   });
+
+  it('says tomorrow could not be read, rather than show it empty', async () => {
+    // Given entries that cannot be read
+    const entries = await lunchesOn(new InMemoryEntryStore(), '2026-11-25', 'packed lunch');
+    entries.unreadable = true;
+
+    // When Today opens
+    await openToday(entries);
+
+    // Then tomorrow says so, under no heading and with no tally
+    expect(await screen.findByText('Couldn’t load tomorrow’s entries')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Tomorrow · Wed 25 Nov' })).not.toBeOnTheScreen();
+  });
+
+  it('reads tomorrow again on its Retry', async () => {
+    // Given tomorrow said to be unreadable, and the entries readable now
+    const entries = await lunchesOn(new InMemoryEntryStore(), '2026-11-25', 'packed lunch');
+    entries.unreadable = true;
+    await openToday(entries);
+    await screen.findByText('Couldn’t load tomorrow’s entries');
+    entries.unreadable = false;
+    const user = userEvent.setup();
+
+    // When tomorrow's Retry is pressed, the last of the page's two
+    await user.press(screen.getAllByRole('button', { name: 'Retry' }).at(-1)!);
+
+    // Then tomorrow is shown
+    expect(await screen.findByRole('header', { name: 'Tomorrow · Wed 25 Nov' })).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t load tomorrow’s entries')).not.toBeOnTheScreen();
+  });
+
+  it('turns tomorrow into today at midnight, with no tomorrow left', async () => {
+    // Given an entry for Wednesday shown under tomorrow at 23:59:50 on Tuesday
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 24, 23, 59, 50));
+    const entries = await lunchesOn(new InMemoryEntryStore(), '2026-11-25', 'packed lunch');
+    await openToday(entries, clock);
+    await screen.findByRole('header', { name: 'Tomorrow · Wed 25 Nov' });
+
+    // When midnight passes, and Today looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then it is today's entry, and there is no tomorrow
+    expect(await screen.findByRole('header', { name: 'Today · Wed 25 Nov' })).toBeOnTheScreen();
+    expect(screen.getByText('Packed lunch')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: /^Tomorrow/ })).not.toBeOnTheScreen();
+  });
 });

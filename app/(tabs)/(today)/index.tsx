@@ -267,6 +267,13 @@ function Tomorrow({ today }: { today: string }) {
     failed: 'Could not delete entry',
     onDeleted: readAgain,
   });
+  if (found === 'unreadable') {
+    return (
+      <View className="pt-grid-2">
+        <Unreadable words="Couldn’t load tomorrow’s entries" onRetry={() => void readAgain()} />
+      </View>
+    );
+  }
   if (!Array.isArray(found) || found.length === 0) return null;
   const { count, calories, caloriesKind, spoken } = tallyWords(found.length, totalsOf(found));
   const shown = all ? found : found.slice(-LAST);
