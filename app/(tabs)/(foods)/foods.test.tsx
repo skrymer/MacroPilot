@@ -426,6 +426,26 @@ describe('Foods’ tags', () => {
     expect(pills.getByLabelText('2 more tags on Skyr')).toHaveTextContent('+2');
   });
 
+  it('shows five Tags whole, with nothing said of more', async () => {
+    // Given Skyr carrying five Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+      'Dairy',
+      'Lunch',
+      'Protein',
+      'Snack',
+    ]);
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then Snack, the fifth, shows, and no count of more
+    const pills = within(await screen.findByLabelText('Tags on Skyr'));
+    expect(pills.getByText('Snack')).toBeOnTheScreen();
+    expect(pills.queryByLabelText(/more tags on Skyr$/)).not.toBeOnTheScreen();
+  });
+
   it('shows no Tags under a food that carries none', async () => {
     // Given oats with no Tags
     const foods = new InMemoryFoodStore();

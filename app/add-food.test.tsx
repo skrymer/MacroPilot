@@ -606,6 +606,20 @@ describe('Add food’s tags', () => {
     expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
   });
 
+  it('empties the New tag field once its Tag is added', async () => {
+    // Given Add food with Lunch typed as a New tag
+    const foods = new InMemoryFoodStore();
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+
+    // When it is added
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then the field is empty, ready for another
+    expect(screen.getByLabelText('New tag')).toHaveDisplayValue('');
+  });
+
   it('saves the food with the Tags that are on', async () => {
     // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
     const foods = new InMemoryFoodStore();

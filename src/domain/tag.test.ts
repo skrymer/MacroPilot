@@ -86,4 +86,15 @@ describe('sameTagName', () => {
     // Then they are one Tag when they differ only in case, and accents are letters of their own
     expect(same).toBe(one);
   });
+
+  it('keeps Straße and STRASSE apart, folding to lower case rather than upper', () => {
+    // Given ß, whose capital is two letters
+    const names = ['Straße', 'STRASSE'] as const;
+
+    // When they are compared
+    const same = sameTagName(...names);
+
+    // Then they are two Tags
+    expect(same).toBe(false);
+  });
 });
