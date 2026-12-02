@@ -1109,6 +1109,47 @@ describe('gate-pipe-guard.sh', () => {
     expect(status).toBe(0);
   });
 
+  it.each([
+    [
+      'a commit after a suite whose status was only echoed',
+      'npm test > $L 2>&1; echo test=$?; git add src && git commit -m x',
+    ],
+    ['a commit on a new line after a typecheck', 'npx tsc --noEmit\ngit commit -m x'],
+    ['a commit after a lint', 'npm run lint; git commit -m x'],
+    [
+      'a commit after an eslint run kept in a log',
+      'npx eslint . >l 2>&1; echo $?; git commit -m x',
+    ],
+  ])('refuses %s', (_, command) => {
+    // Given a command that commits after a gate, whatever the gate's status (#281 committed a slice
+    // with two Today tests red)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused, and told to check the gate's status before committing
+    expect(status).toBe(2);
+    expect(stderr).toContain('status');
+    expect(stderr).toContain('&&');
+  });
+
+  it.each([
+    [
+      'a commit only on a suite that passed',
+      'npx jest >j.log 2>&1 && git add -A && git commit -m x',
+    ],
+    ['a commit of a file named for a gate', 'git add jest.config.js; git commit -m x'],
+    ['a gate after the commit', 'git commit -m x; npm run lint'],
+  ])('lets through %s', (_, command) => {
+    // Given a command that commits only after its gate passed, or runs no gate before it
+
+    // When it is about to run
+    const { status } = gate(command);
+
+    // Then it runs
+    expect(status).toBe(0);
+  });
+
   /** Runs the guard on `command`, from a session in a guarded checkout `root`. */
   const gateIn = (root: string, command: string) =>
     runHook(GATE, [], bashCall(command, root), root);

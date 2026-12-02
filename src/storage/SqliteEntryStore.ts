@@ -1,5 +1,6 @@
 import type { WindowEntry } from '@/domain/adaptive';
 import { isEstimated, type Entry } from '@/domain/entry';
+import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { withSchema } from './schema';
@@ -57,6 +58,16 @@ export class SqliteEntryStore implements EntryStore {
 
   async listCaloriesFrom(from: string): Promise<WindowEntry[]> {
     return listCaloriesFrom(await withSchema(this.db), from);
+  }
+
+  /** Each food's count of Weighed Entries dated `from` to `to`, both kept, and its latest day. */
+  async tallyWeighedBetween(from: string, to: string): Promise<Tally[]> {
+    const db = await withSchema(this.db);
+    return db.getAllAsync<Tally>(
+      `SELECT food_id AS foodId, COUNT(*) AS count, MAX(day) AS latestDay FROM entries
+       WHERE food_id IS NOT NULL AND day BETWEEN ? AND ? GROUP BY food_id`,
+      [from, to],
+    );
   }
 
   async listOn(day: string): Promise<LoggedEntry[]> {

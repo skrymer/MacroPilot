@@ -10,6 +10,7 @@ import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { FilterField } from '@/components/FilterField';
+import { FrequentFoods } from '@/components/FrequentFoods';
 import { filterWords } from '@/components/filterWords';
 import { NothingFound } from '@/components/NothingFound';
 import { Failure } from '@/components/Failure';
@@ -357,6 +358,17 @@ const AppearanceSwitch = () => {
 
 const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
 
+/** Three foods as Frequent foods shows them. */
+const FREQUENT_SAMPLE = [
+  { id: 1, name: 'Skyr natural', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } },
+  {
+    id: 2,
+    name: 'Rolled oats with a long name',
+    macros: { protein: 13, carbohydrate: 56, fat: 6 },
+  },
+  { id: 3, name: 'Banana', macros: { protein: 1.1, carbohydrate: 23, fat: 0.3 } },
+];
+
 /**
  * Six weekly reviews, for the ledger's specimen: the seed, two held for a short history, then learnt,
  * one held for the longest reason, whose line row wraps its figure; a budget that rises, then eases.
@@ -546,8 +558,17 @@ export default function Design() {
 
       <Section
         title="A list"
-        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row."
+        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name."
       >
+        <View className="mb-3">
+          <FrequentFoods
+            frequent={FREQUENT_SAMPLE}
+            unreadable={false}
+            nothingLogged={false}
+            onLog={() => {}}
+            onRetry={() => {}}
+          />
+        </View>
         <View className="mb-3 rounded-card bg-surface px-page">
           <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 pb-grid-1 pt-grid-2">
             <CardHeading title="Today · Thu 26 Nov" icon={HEADING_ICON.day} />

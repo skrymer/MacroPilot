@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, FlatList, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { entryFigures } from '@/components/entryWords';
 import { FilterField } from '@/components/FilterField';
 import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
+import { FrequentFoods } from '@/components/FrequentFoods';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { NothingFound } from '@/components/NothingFound';
@@ -23,9 +24,12 @@ import { useUnderBar } from '@/components/useUnderBar';
 import { logDayOf } from '@/domain/day';
 import type { Food } from '@/domain/food';
 import { narrowFoods } from '@/domain/foodFilter';
+import { frequentFoods, frequentWindow } from '@/domain/frequent';
 import { shownName } from '@/domain/shownName';
 import { useToday } from '@/lifecycle/useToday';
+import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useReading } from '@/storage/useReading';
 
 function LoggedLine({ logged: { name, entry } }: { logged: Logged }) {
   const today = useToday();
@@ -64,6 +68,14 @@ export default function Log() {
   const narrowable = kept.length > 0;
   const listed = narrowFoods(kept, query);
   const words = filterWords(query);
+  const entries = useEntryStore();
+  const today = useToday();
+  const tally = useCallback(() => {
+    const { from, to } = frequentWindow(today);
+    return entries.tallyWeighedBetween(from, to);
+  }, [entries, today]);
+  const { found: tallies, readAgain: readTalliesAgain } = useReading(tally);
+  const frequent = Array.isArray(tallies) ? frequentFoods(tallies, kept) : [];
   const [logged, setLogged] = useLogged();
   // Once the sheet is gone, rather than on focus: a food's form opens over Log, and Log is not left
   // by it.
@@ -124,6 +136,17 @@ export default function Log() {
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
+            {/* Gone while filtering, so that only matching foods show. */}
+            {query.trim() ? null : (
+              <FrequentFoods
+                frequent={frequent}
+                // An empty catalog can have no rotation: its dead end stands alone.
+                unreadable={narrowable && tallies === 'unreadable'}
+                nothingLogged={narrowable && Array.isArray(tallies) && frequent.length === 0}
+                onLog={openForm}
+                onRetry={() => void readTalliesAgain()}
+              />
+            )}
             {listed.length > 0 ? (
               <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
             ) : null}

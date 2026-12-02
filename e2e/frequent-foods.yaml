@@ -1,0 +1,35 @@
+# A food weighed once is a tile under Frequent foods on returning to Log, and is logged again from its
+# tile. The happy path of Frequent foods (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# Nothing weighed yet: Log says so in the tiles' place.
+- openLink: 'macropilot://log'
+- extendedWaitUntil:
+    visible: 'Nothing logged in the last 30 days, so there is no rotation to show yet.'
+    timeout: 10000
+
+# Weighed from the list, the oats are a tile once Log is back.
+- tapOn: 'Log Oats, .*'
+- inputText: '200'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Frequent foods'
+    timeout: 10000
+- assertVisible: 'Log Oats'
+
+# Logged again from the tile, it is said on Log.
+- tapOn: 'Log Oats'
+- inputText: '100'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Oats, 100 grams, 330 calories, 13 grams of protein'
+    timeout: 10000
