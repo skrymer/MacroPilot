@@ -1267,7 +1267,7 @@ describe('Today', () => {
     entries.unreadable = true;
     await openToday(entries);
     // Today's Retry, the first; tomorrow, read by the same store, says it could not be read too.
-    const [tryAgain] = await screen.findAllByRole('button', { name: 'Retry' });
+    const tryAgain = (await screen.findAllByRole('button', { name: 'Retry' }))[0]!;
     expect(screen.getByText('Couldn’t load today’s summary')).toBeOnTheScreen();
     expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
     expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();

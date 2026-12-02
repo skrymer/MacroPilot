@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { DayChoice, type LogDay } from '@/components/DayChoice';
+import { DayChoice } from '@/components/DayChoice';
 import { estimateForm } from '@/components/estimateForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
@@ -12,6 +12,7 @@ import { OverLine } from '@/components/OverLine';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
+import type { LogDay } from '@/domain/day';
 import { estimatedEntry } from '@/domain/entry';
 
 export default function LogEstimate() {

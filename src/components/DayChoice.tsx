@@ -1,15 +1,8 @@
-import { daysAfter } from '@/domain/day';
+import { dateOf, type LogDay } from '@/domain/day';
 import { useToday } from '@/lifecycle/useToday';
 
 import { dayWords } from './dayWords';
 import { Segments } from './Segments';
-
-/** Which of the two days an entry can be logged on it is for. */
-export type LogDay = 'today' | 'tomorrow';
-
-/** The date a `LogDay` is, from `today`. */
-export const dateOf = (day: LogDay, today: string) =>
-  day === 'tomorrow' ? daysAfter(today, 1) : today;
 
 /**
  * Today or tomorrow, each with its date, named from the phone's day as it stands: a form left open

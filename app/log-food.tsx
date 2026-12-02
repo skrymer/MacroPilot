@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { DayChoice, type LogDay } from '@/components/DayChoice';
+import { DayChoice } from '@/components/DayChoice';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
@@ -15,6 +15,7 @@ import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
+import type { LogDay } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';

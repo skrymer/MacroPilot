@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
-import type { LogDay } from './DayChoice';
+import type { LogDay } from '@/domain/day';
+
 import { kcal } from './figures';
 import { Text } from './Text';
 

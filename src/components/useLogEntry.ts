@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import type { FieldErrors, FieldValues, UseFormReturn } from 'react-hook-form';
 
+import { dateOf, type LogDay } from '@/domain/day';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 
-import { dateOf, type LogDay } from './DayChoice';
 import { useLogged, type Logged } from './LoggedContext';
 import { useSave } from './useSave';
 
