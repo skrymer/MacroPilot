@@ -553,6 +553,24 @@ describe('Add food’s tags', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
+  it('keeps the chips as they were when the save fails', async () => {
+    // Given the oats typed, Breakfast on, and foods that cannot be written
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('checkbox', { name: 'Breakfast' }));
+    foods.unwritable = true;
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the save is said to have failed, and Breakfast is still on
+    expect(await screen.findByText(/Could not add food/)).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+  });
+
   it('saves the food with the Tags that are on', async () => {
     // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
     const foods = new InMemoryFoodStore();
