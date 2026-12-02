@@ -72,4 +72,18 @@ describe('narrowFoods', () => {
     // Then every food is kept, in its order
     expect(narrowed).toEqual([OATS, TUNA, OIL]);
   });
+
+  it('keeps the foods carrying the chosen Tag that also hold the query', () => {
+    // Given oats and tuna carrying Breakfast, oil none
+    const breakfast = { id: 7, name: 'Breakfast' };
+    const oats = { ...OATS, tags: [breakfast] };
+    const tuna = { ...TUNA, tags: [breakfast] };
+    const oil = { ...OIL, tags: [] };
+
+    // When the catalog is narrowed to Breakfast and "o", which the oats and the oil both hold
+    const narrowed = narrowFoods([oats, tuna, oil], 'o', breakfast.id);
+
+    // Then the oats alone: Breakfast and "o" together
+    expect(narrowed).toEqual([oats]);
+  });
 });
