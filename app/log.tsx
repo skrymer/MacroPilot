@@ -139,11 +139,15 @@ export default function Log() {
               secondary
             />
             {/* Gone while filtering, so that only matching foods show. */}
-            {query.trim()
-              ? null
-              : frequent.map((food) => (
-                  <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
-                ))}
+            {query.trim() ? null : narrowable && Array.isArray(tallies) && frequent.length === 0 ? (
+              <Text className="font-language text-body text-ink-mid">
+                Nothing logged in the last 30 days, so there is no rotation to show yet.
+              </Text>
+            ) : (
+              frequent.map((food) => (
+                <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
+              ))
+            )}
             {listed.length > 0 ? (
               <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
             ) : null}

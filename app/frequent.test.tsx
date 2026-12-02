@@ -93,6 +93,24 @@ describe('Frequent foods on Log', () => {
     expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
   });
 
+  it('says nothing has been logged in 30 days, where there are foods but no rotation', async () => {
+    // Given oats weighed 30 days before today, just outside the window
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-10-25'));
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it says so, with no tile
+    expect(
+      await screen.findByText(
+        'Nothing logged in the last 30 days, so there is no rotation to show yet.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Log Rolled oats' })).not.toBeOnTheScreen();
+  });
+
   it('opens a tile’s food for its grams', async () => {
     // Given rolled oats weighed today, a tile on Log
     const { kept, ...stores } = await aCatalog();
