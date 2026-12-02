@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -380,5 +380,27 @@ describe('Foods', () => {
     // Then the foods are listed, and nothing says they could not be read
     expect(await screen.findByText('Oats')).toBeOnTheScreen();
     expect(screen.queryByText('Couldn’t load your foods')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Foods’ tags', () => {
+  it('shows a food’s Tags under its row, alphabetical, heard as Tags on it', async () => {
+    // Given Skyr carrying Lunch and Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Lunch',
+      'Breakfast',
+    ]);
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then its Tags stand under it, Breakfast then Lunch
+    const pills = within(await screen.findByLabelText('Tags on Skyr')).getAllByText(
+      /^(Breakfast|Lunch)$/,
+    );
+    expect(pills).toHaveLength(2);
+    expect(pills[0]).toHaveTextContent('Breakfast');
+    expect(pills[1]).toHaveTextContent('Lunch');
   });
 });

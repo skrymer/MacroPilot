@@ -7,6 +7,7 @@ import { Hairline } from '@/components/Hairline';
 import { DeletableRow } from '@/components/DeletableRow';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
+import { TagPills } from '@/components/TagPills';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
@@ -50,6 +51,7 @@ export default function Foods() {
             fault={item.id === deletion.fault?.id ? deletion.fault.why : undefined}
           >
             <FoodRow food={item} onDelete={() => void deletion.begin(item)} />
+            <TagPills food={item} />
           </DeletableRow>
         </CardSlice>
       )}
