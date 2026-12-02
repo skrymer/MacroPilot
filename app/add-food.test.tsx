@@ -442,6 +442,19 @@ describe('Add food’s tags', () => {
     expect(await screen.findByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
   });
 
+  it('shows the New tag field alone while no food carries a Tag', async () => {
+    // Given no food with a Tag
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS });
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then there is a New tag field and no chip
+    expect(await screen.findByLabelText('New tag')).toBeOnTheScreen();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
   it('turns a chip on when pressed', async () => {
     // Given Add food offering Breakfast
     const foods = new InMemoryFoodStore();
