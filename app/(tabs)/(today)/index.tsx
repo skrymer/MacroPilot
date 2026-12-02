@@ -291,7 +291,10 @@ function Tomorrow({ today }: { today: string }) {
         return (
           <CardSlice key={entry.id} first={false} last={index === shown.length - 1 && !asksForRest}>
             {index > 0 ? <Hairline /> : null}
-            <DeletableRow onDelete={() => void deletion.begin(entry)}>
+            <DeletableRow
+              onDelete={() => void deletion.begin(entry)}
+              fault={entry.id === deletion.fault?.id ? deletion.fault.why : undefined}
+            >
               <Row
                 name={name}
                 {...entryWords(name, entry)}

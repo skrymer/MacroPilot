@@ -189,6 +189,23 @@ describe('Tomorrow on Today', () => {
     expect(screen.queryByText('Couldn’t load tomorrow’s entries')).not.toBeOnTheScreen();
   });
 
+  it('leaves a tomorrow entry whose delete fails, and says so over its name', async () => {
+    // Given an entry for tomorrow, and a store that cannot be written
+    const entries = await lunchesOn(new InMemoryEntryStore(), '2026-11-25', 'packed lunch');
+    entries.unwritable = true;
+    const ask = new ScriptedAsk();
+    await openToday(entries, atNoon(), ask);
+    await deleteFrom(/^Packed lunch, /);
+
+    // When the user says to delete it
+    await act(async () => ask.answer(true));
+
+    // Then it stays, with the failure said over its name
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete entry');
+    const met = await screen.findAllByText(/^(Could not delete entry|Packed lunch)$/);
+    expect(met.map((text) => text.children[0])).toEqual(['Could not delete entry', 'Packed lunch']);
+  });
+
   it('turns tomorrow into today at midnight, with no tomorrow left', async () => {
     // Given an entry for Wednesday shown under tomorrow at 23:59:50 on Tuesday
     const clock = new ScriptedClock();
