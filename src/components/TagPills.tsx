@@ -7,6 +7,7 @@ import { Text } from './Text';
 
 /** A food's Tags as quiet pills under its row on Foods, heard as *Tags on Skyr* (DESIGN.md, *Lists and rows*). */
 export function TagPills({ food }: { food: Food }) {
+  if (!food.tags?.length) return null;
   return (
     <View
       accessible

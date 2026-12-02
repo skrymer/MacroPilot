@@ -403,4 +403,17 @@ describe('Foods’ tags', () => {
     expect(pills[0]).toHaveTextContent('Breakfast');
     expect(pills[1]).toHaveTextContent('Lunch');
   });
+
+  it('shows no Tags under a food that carries none', async () => {
+    // Given oats with no Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then its row stands alone, with nothing heard as its Tags
+    await screen.findByLabelText(/^Oats, /);
+    expect(screen.queryByLabelText('Tags on Oats')).not.toBeOnTheScreen();
+  });
 });
