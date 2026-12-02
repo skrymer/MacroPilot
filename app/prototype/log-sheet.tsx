@@ -21,7 +21,7 @@ import { shownName } from '@/domain/shownName';
 
 type Frequent = 'grid' | 'rows' | 'sideways';
 type ChipFlow = 'wrap' | 'sideways';
-type Filter = 'field' | 'bar';
+type Filter = 'field' | 'pinned' | 'bar';
 type Screen = 'log' | 'foods';
 type Tagged = Food & { tags: string[] };
 
@@ -267,12 +267,15 @@ function LogSheet({
   frequent,
   flow,
   filter,
+  query,
+  setQuery,
 }: {
   frequent: Frequent;
   flow: ChipFlow;
   filter: Filter;
+  query: string;
+  setQuery: (q: string) => void;
 }) {
-  const [query, setQuery] = useState('');
   const [tag, setTag] = useState<string>();
   const filtering = query.trim() !== '' || tag !== undefined;
   const listed = FOODS.filter(
@@ -289,19 +292,6 @@ function LogSheet({
   const none = tag ? `No ${tag} foods match “${q}”.` : `No foods match “${q}”.`;
   return (
     <>
-      {filter === 'bar' ? (
-        <Stack.Screen
-          options={{
-            headerSearchBarOptions: {
-              placeholder: 'Filter foods',
-              hideWhenScrolling: false,
-              autoCapitalize: 'none',
-              onChangeText: (e) => setQuery(e.nativeEvent.text),
-              onCancelButtonPress: () => setQuery(''),
-            },
-          }}
-        />
-      ) : null}
       {filter === 'field' ? <FilterField query={query} onChange={setQuery} /> : null}
       <Button label="Log an estimate instead" onPress={() => undefined} secondary />
       <TagChips flow={flow} chosen={tag} onChoose={setTag} />
@@ -378,24 +368,43 @@ function FoodsList() {
 }
 
 export default function LogSheetPrototype() {
-  const params = useLocalSearchParams<{ frequent?: string; screen?: string }>();
+  const params = useLocalSearchParams<{ frequent?: string; screen?: string; filter?: string }>();
   const [frequent, setFrequent] = useState<Frequent>(
-    params.frequent === 'rows' || params.frequent === 'sideways' ? params.frequent : 'grid',
+    params.frequent === 'rows' || params.frequent === 'sideways' ? params.frequent : 'sideways',
   );
-  const [flow, setFlow] = useState<ChipFlow>('wrap');
-  const [filter, setFilter] = useState<Filter>('field');
+  const [flow, setFlow] = useState<ChipFlow>('sideways');
+  const [filter, setFilter] = useState<Filter>(
+    params.filter === 'bar' || params.filter === 'pinned' ? params.filter : 'field',
+  );
   const [screen, setScreen] = useState<Screen>(params.screen === 'foods' ? 'foods' : 'log');
+  const [query, setQuery] = useState('');
   const form = useFormPresentation();
   const page = usePagePresentation();
+  // One place sets the bar, so the search bar is not cleared by a second `Stack.Screen`.
+  const searchBar =
+    screen === 'log' && filter === 'bar'
+      ? {
+          placeholder: 'Filter foods',
+          hideWhenScrolling: false,
+          autoCapitalize: 'none' as const,
+          onChangeText: (e: { nativeEvent: { text: string } }) => setQuery(e.nativeEvent.text),
+          onCancelButtonPress: () => setQuery(''),
+        }
+      : undefined;
   return (
     <>
       <Stack.Screen
         options={
           screen === 'log'
-            ? { ...form, title: 'Log', headerSearchBarOptions: undefined }
+            ? { ...form, title: 'Log', headerSearchBarOptions: searchBar }
             : { ...page, title: 'Foods', headerSearchBarOptions: undefined }
         }
       />
+      {screen === 'log' && filter === 'pinned' ? (
+        <View className="bg-ground px-page pt-grid-2">
+          <FilterField query={query} onChange={setQuery} />
+        </View>
+      ) : null}
       <ScrollView
         // Remounted per filter, so the system's search bar comes and goes with it.
         key={`${screen}-${filter}`}
@@ -435,6 +444,7 @@ export default function LogSheetPrototype() {
               <BarChips
                 chips={[
                   { value: 'field', label: 'Field' },
+                  { value: 'pinned', label: 'Field pinned' },
                   { value: 'bar', label: 'Search bar' },
                 ]}
                 chosen={filter}
@@ -444,7 +454,13 @@ export default function LogSheetPrototype() {
           ) : null}
         </View>
         {screen === 'log' ? (
-          <LogSheet frequent={frequent} flow={flow} filter={filter} />
+          <LogSheet
+            frequent={frequent}
+            flow={flow}
+            filter={filter}
+            query={query}
+            setQuery={setQuery}
+          />
         ) : (
           <FoodsList />
         )}

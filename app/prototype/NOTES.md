@@ -47,11 +47,11 @@
 
 - **Frequent foods.** *Grid*: the reference's two columns of tiles, each with its name on up to two lines, its kcal, and its protein per 100 g. *Rows*: a card of rows under a *Frequent foods* heading, like *All foods*. *Sideways*: one row of the same tiles, scrolled sideways.
 - **The chips.** *Chips wrap*: onto as many lines as they take. *Chips scroll*: one line, scrolled sideways, running to the screen's edge.
-- **The filter.** *Field*: a field at the top of the sheet, with a magnifying glass and a clear X. *Search bar*: the system's own, in the bar (iOS's search bar under the title; on Android, react-native-screens' search in the top app bar).
+- **The filter.** *Field*: a field at the top of the sheet, with a magnifying glass and a clear X, scrolling with it. *Field pinned*: the same field above what scrolls, so it stays while the list moves. *Search bar*: the system's own, in the bar (iOS's search bar under the title; on Android, react-native-screens' search in the top app bar).
 - **Log | Foods rows.** *Foods rows*: Foods' list, each row with its tags under it as quiet pills, five shown whole, or four and *+2* (*Mixed nuts* has six). The *+N* is text until epic 6's Edit food.
 
 **Settled while grilling:** CONTEXT.md's **Tag**; the reference's behaviour as listed above; Log is a sheet presented as a form is (DESIGN.md, *Navigation*). The prototype is a page with the form's bar, so iOS's sheet itself is not shown.
 
-**Verdict (2 December 2026):** Sideways frequent foods, chips scrolled on one line, the field (the user, on the iPhone: *use selected*). Foods' tag pills as shown. Recorded in DESIGN.md, *Lists and rows*.
+**Verdict (2 December 2026):** Sideways frequent foods, chips scrolled on one line (the user, on the iPhone: *use selected*). The filter is judged again: the system's search bar never showed on iOS, since a second `Stack.Screen` cleared it, so *Field pinned* (a field above what scrolls) was added and the bar fixed. Foods' tag pills as shown. Recorded in DESIGN.md, *Lists and rows*.
 
 **Teardown:** delete `app/prototype/log-sheet.tsx` and this section; the *Log sheet prototype* link in `app/design.tsx`.
