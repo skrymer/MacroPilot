@@ -1,0 +1,54 @@
+import { sameTagName, tagName } from './tag';
+
+describe('tagName', () => {
+  it.each(['', '   '])('refuses a blank name, %j', (given) => {
+    // Given a name of nothing, or of blanks
+    const typed = given;
+
+    // When it is made a Tag's name
+    const naming = () => tagName(typed);
+
+    // Then it is refused
+    expect(naming).toThrow('a Tag name must not be blank');
+  });
+
+  it('keeps a name of 30 characters, and refuses one of 31', () => {
+    // Given a name of 30 characters and one of 31
+    const thirty = 'a'.repeat(30);
+
+    // When each is made a Tag's name
+    const naming = () => tagName(`${thirty}b`);
+
+    // Then the 30 is kept and the 31 refused
+    expect(tagName(thirty)).toBe(thirty);
+    expect(naming).toThrow('a Tag name must be at most 30 characters');
+  });
+
+  it('keeps a name trimmed, in the case it was typed', () => {
+    // Given a name with blanks around it, in mixed case
+    const typed = '  High Protein ';
+
+    // When it is made a Tag's name
+    const name = tagName(typed);
+
+    // Then it is trimmed, and its case kept
+    expect(name).toBe('High Protein');
+  });
+});
+
+describe('sameTagName', () => {
+  it.each([
+    ['Breakfast', 'breakfast', true],
+    ['ÆBLE', 'æble', true],
+    ['Café', 'Cafe', false],
+  ])('takes %s and %s as one Tag: %s', (a, b, one) => {
+    // Given two names
+    const names = [a, b] as const;
+
+    // When they are compared
+    const same = sameTagName(...names);
+
+    // Then they are one Tag when they differ only in case, and accents are letters of their own
+    expect(same).toBe(one);
+  });
+});
