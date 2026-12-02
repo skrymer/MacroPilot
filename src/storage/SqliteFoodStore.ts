@@ -1,5 +1,5 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
-import { foldedTagName, inTagOrder, tagName } from '@/domain/tag';
+import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
@@ -64,10 +64,12 @@ export class SqliteFoodStore implements FoodStore {
       'SELECT food_tags.food_id, tags.id, tags.name FROM food_tags JOIN tags ON tags.id = food_tags.tag_id',
       [],
     );
-    const tagsOf = (food: number) =>
-      inTagOrder(
-        links.filter(({ food_id }) => food_id === food).map(({ id, name }) => ({ id, name })),
-      );
+    // Grouped once, so that a long catalog is read in one pass over its links.
+    const byFood = new Map<number, Tag[]>();
+    for (const { food_id, id, name } of links) {
+      byFood.set(food_id, [...(byFood.get(food_id) ?? []), { id, name }]);
+    }
+    const tagsOf = (food: number) => inTagOrder(byFood.get(food) ?? []);
     return inNameOrder(
       rows.map(({ id, name, protein, carbohydrate, fat, fibre, alcohol }) => ({
         id,
