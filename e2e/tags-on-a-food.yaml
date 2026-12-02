@@ -1,0 +1,49 @@
+# A food added with a Tag another food carries and a Tag new here shows both under its row on Foods.
+# The happy path of Tags on a food (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+
+# Skyr is added carrying Breakfast, a New tag.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- tapOn: 'Name'
+- inputText: 'Skyr'
+- tapOn: 'Protein per.*'
+- inputText: '11'
+- tapOn: 'Carbohydrate per.*'
+- inputText: '4'
+- tapOn: 'Fat per.*'
+- inputText: '0'
+- tapOn: 'New tag'
+- inputText: 'Breakfast'
+- tapOn: 'Add'
+- tapOn: 'Save food'
+- extendedWaitUntil:
+    visible: 'Skyr, .*'
+    timeout: 10000
+
+# Oats take Breakfast, offered as a chip, and Lunch, new.
+- tapOn: 'Add food'
+- tapOn: 'Name'
+- inputText: 'Oats'
+- tapOn: 'Protein per.*'
+- inputText: '13'
+- tapOn: 'Carbohydrate per.*'
+- inputText: '56'
+- tapOn: 'Fat per.*'
+- inputText: '6'
+- scrollUntilVisible:
+    element: 'Breakfast'
+    direction: DOWN
+- tapOn: 'Breakfast'
+- tapOn: 'New tag'
+- inputText: 'Lunch'
+- tapOn: 'Add'
+- tapOn: 'Save food'
+
+# Both stand under the oats' row.
+- extendedWaitUntil:
+    visible: 'Tags on Oats: Breakfast, Lunch'
+    timeout: 10000
+- assertVisible: 'Tags on Skyr: Breakfast'

@@ -1,3 +1,5 @@
+import type { Tag } from './tag';
+
 /** Grams of each per 100 g of a food. Fibre and alcohol are undefined where not stated, which is not zero. */
 export type Macros = {
   protein: number;
@@ -9,7 +11,8 @@ export type Macros = {
 
 export type NewFood = { name: string; macros: Macros };
 
-export type Food = NewFood & { id: number };
+/** A kept Food; its Tags alphabetical, as a store lists them. */
+export type Food = NewFood & { id: number; tags?: readonly Tag[] };
 
 /** Ignoring case, in the phone's own alphabet; foods of one name stay in the order they came in. */
 export function inNameOrder(foods: readonly Food[]): Food[] {

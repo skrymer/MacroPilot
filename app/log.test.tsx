@@ -921,4 +921,19 @@ describe('Log’s filter', () => {
     expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
   });
+
+  it('shows no Tags on its rows', async () => {
+    // Given Skyr carrying Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+
+    // When Log opens
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+
+    // Then Skyr's row stands alone, without its Tags
+    await screen.findByRole('button', { name: /^Log Skyr, / });
+    expect(screen.queryByLabelText(/^Tags on Skyr/)).not.toBeOnTheScreen();
+  });
 });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Appearance, Pressable, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { FilterField } from '@/components/FilterField';
+import { FoodRow } from '@/components/FoodRow';
 import { FrequentFoods } from '@/components/FrequentFoods';
 import { filterWords } from '@/components/filterWords';
 import { NothingFound } from '@/components/NothingFound';
@@ -24,6 +25,9 @@ import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
+import { TagPills } from '@/components/TagPills';
+import { TagsField } from '@/components/TagsField';
+import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
@@ -358,6 +362,30 @@ const AppearanceSwitch = () => {
 
 const TABS = ['Today', 'Progress', 'Foods', 'Profile'];
 
+/** A food with six Tags, so that its pills show four and +2. */
+const TAGGED_SAMPLE = {
+  id: 9,
+  name: 'Skyr natural',
+  macros: { protein: 11, carbohydrate: 4, fat: 0.2 },
+  tags: ['Breakfast', 'Dairy', 'Lunch', 'Protein', 'Snack', 'Sweet'].map((name, id) => ({
+    id,
+    name,
+  })),
+};
+
+/** Add food's Tags field, Breakfast on. */
+function ChipsSample() {
+  const [chosen, setChosen] = useState<readonly string[]>(['Breakfast']);
+  return (
+    <TagsField
+      offered={['Breakfast', 'Dinner', 'Lunch', 'Snack']}
+      chosen={chosen}
+      onToggle={(name) => setChosen((was) => toggled(was, name))}
+      onAdd={() => {}}
+    />
+  );
+}
+
 /** Three foods as Frequent foods shows them. */
 const FREQUENT_SAMPLE = [
   { id: 1, name: 'Skyr natural', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } },
@@ -449,12 +477,6 @@ export default function Design() {
             className="font-language-bold text-body text-ink underline"
           >
             Manage tags prototype
-          </Link>
-          <Link
-            href="/prototype/tag-field"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Tag field prototype
           </Link>
           <Link
             href="/prototype/log-sheet"
@@ -558,8 +580,12 @@ export default function Design() {
 
       <Section
         title="A list"
-        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name."
+        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N."
       >
+        <View className="mb-3 rounded-card bg-surface">
+          <FoodRow food={TAGGED_SAMPLE} />
+          <TagPills food={TAGGED_SAMPLE} />
+        </View>
         <View className="mb-3">
           <FrequentFoods
             frequent={FREQUENT_SAMPLE}
@@ -637,8 +663,11 @@ export default function Design() {
 
       <Section
         title="A form"
-        note="Its fields in one card. A fault in red with a sign, its words above the field; a valid field in green with a tick, judged once it is left. The button at the foot. A log page's last row is the day it logs to, Today or Tomorrow, and the button says which."
+        note="Its fields in one card. A fault in red with a sign, its words above the field; a valid field in green with a tick, judged once it is left. The button at the foot. A log page's last row is the day it logs to, Today or Tomorrow, and the button says which. Add food's Tags are chips, wrapped: on is filled in the accent with a tick, off is outlined; a New tag's Add puts it on."
       >
+        <View className="mb-3 rounded-card bg-surface p-grid-2">
+          <ChipsSample />
+        </View>
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <Field label="Label" value="Lunch at the canteen" state="valid" />
           <Field

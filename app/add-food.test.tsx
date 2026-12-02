@@ -1,10 +1,11 @@
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import { tagsCarried } from '@/domain/tag';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import Foods from './(tabs)/(foods)/foods';
@@ -423,5 +424,231 @@ describe('Add food', () => {
 
     // Then the food is in Foods
     expect(await screen.findByText('Rolled oats')).toBeOnTheScreen();
+  });
+});
+
+const MACROS = { protein: 10, carbohydrate: 4, fat: 0 };
+
+describe('Add food’s tags', () => {
+  it('offers each Tag as a chip, off', async () => {
+    // Given a food that carries Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then Breakfast is offered, not chosen
+    expect(await screen.findByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+  });
+
+  it('shows the New tag field alone while no food carries a Tag', async () => {
+    // Given no food with a Tag
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS });
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then there is a New tag field and no chip
+    expect(await screen.findByLabelText('New tag')).toBeOnTheScreen();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('turns a chip on when pressed', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    const chip = await screen.findByRole('checkbox', { name: 'Breakfast' });
+
+    // When it is pressed
+    await user.press(chip);
+
+    // Then it is on
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+  });
+
+  it('turns a chip that is on off again when pressed', async () => {
+    // Given Add food with Breakfast turned on
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('checkbox', { name: 'Breakfast' }));
+
+    // When it is pressed again
+    await user.press(screen.getByRole('checkbox', { name: 'Breakfast' }));
+
+    // Then it is off
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+  });
+
+  it('adds a New tag as a chip that is on', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When Lunch is typed as a New tag and added
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then Lunch is a chip, on, beside Breakfast, off
+    expect(screen.getByRole('checkbox', { name: 'Lunch' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+  });
+
+  it('turns an existing Tag on when its name is added in another case, with no second chip', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When breakfast is typed as a New tag and added
+    await user.type(await screen.findByLabelText('New tag'), 'breakfast');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then Breakfast is on, and is the only chip
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('asks for a name when Add is pressed with nothing typed, and adds no chip', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await screen.findByLabelText('New tag');
+
+    // When Add is pressed with only spaces typed
+    await user.type(screen.getByLabelText('New tag'), '   ');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then it asks for a name, and Breakfast is still the only chip
+    expect(screen.getByText('Enter a name for this tag')).toBeOnTheScreen();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('says a New tag of 31 characters is too long, and adds no chip', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When a name of 31 characters is added
+    await user.type(await screen.findByLabelText('New tag'), 'a'.repeat(31));
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then it says the most a name may be, and Breakfast is still the only chip
+    expect(screen.getByText('A tag name is at most 30 characters')).toBeOnTheScreen();
+    expect(screen.queryByText('Enter a name for this tag')).not.toBeOnTheScreen();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('takes a New tag trimmed, so spaces around an offered name still turn that Tag on', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When " breakfast " is added as a New tag
+    await user.type(await screen.findByLabelText('New tag'), ' breakfast ');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then Breakfast is on, and is the only chip
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('leaves no New tag behind when the food is discarded', async () => {
+    // Given Skyr carrying Breakfast, and over Foods a form with the oats typed and Lunch added
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    const ask = new ScriptedAsk();
+    await openApp('/foods', foods, ask);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await fill(user, OATS);
+    await user.type(screen.getByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // When the form is cancelled and discarded
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => ask.answer(true));
+
+    // Then the catalog carries Breakfast alone
+    await screen.findByRole('button', { name: 'Add food' });
+    expect(tagsCarried(await foods.list()).map(({ name }) => name)).toEqual(['Breakfast']);
+  });
+
+  it('keeps the chips as they were when the save fails', async () => {
+    // Given the oats typed, Breakfast on, and foods that cannot be written
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('checkbox', { name: 'Breakfast' }));
+    foods.unwritable = true;
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the save is said to have failed, and Breakfast is still on
+    expect(await screen.findByText(/Could not add food/)).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+  });
+
+  it('adds a New tag from the keyboard’s return key, as Add does', async () => {
+    // Given Add food
+    const foods = new InMemoryFoodStore();
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When Dinner is typed as a New tag and the keyboard's return key pressed
+    await user.type(await screen.findByLabelText('New tag'), 'Dinner', { submitEditing: true });
+
+    // Then Dinner is a chip, on
+    expect(screen.getByRole('checkbox', { name: 'Dinner' })).toBeChecked();
+  });
+
+  it('empties the New tag field once its Tag is added', async () => {
+    // Given Add food with Lunch typed as a New tag
+    const foods = new InMemoryFoodStore();
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+
+    // When it is added
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then the field is empty, ready for another
+    expect(screen.getByLabelText('New tag')).toHaveDisplayValue('');
+  });
+
+  it('saves the food with the Tags that are on', async () => {
+    // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast', 'Snack']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('checkbox', { name: 'Breakfast' }));
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept carrying Breakfast alone
+    await waitFor(async () => {
+      const oats = (await foods.list()).find(({ name }) => name === 'rolled oats');
+      expect(oats?.tags?.map(({ name }) => name)).toEqual(['Breakfast']);
+    });
   });
 });

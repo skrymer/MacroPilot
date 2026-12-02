@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -380,5 +380,86 @@ describe('Foods', () => {
     // Then the foods are listed, and nothing says they could not be read
     expect(await screen.findByText('Oats')).toBeOnTheScreen();
     expect(screen.queryByText('Couldn’t load your foods')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Foods’ tags', () => {
+  it('shows a food’s Tags under its row, alphabetical, heard as Tags on it', async () => {
+    // Given Skyr carrying Lunch and Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Lunch',
+      'Breakfast',
+    ]);
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then its Tags stand under it, Breakfast then Lunch
+    const pills = within(
+      await screen.findByLabelText('Tags on Skyr: Breakfast, Lunch'),
+    ).getAllByText(/^(Breakfast|Lunch)$/);
+    expect(pills).toHaveLength(2);
+    expect(pills[0]).toHaveTextContent('Breakfast');
+    expect(pills[1]).toHaveTextContent('Lunch');
+  });
+
+  it('shows four Tags and how many more past five, heard as more tags on the food', async () => {
+    // Given Skyr carrying six Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+      'Dairy',
+      'Lunch',
+      'Protein',
+      'Snack',
+      'Sweet',
+    ]);
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then the first four show, and +2 for the rest
+    const pills = within(
+      await screen.findByLabelText('Tags on Skyr: Breakfast, Dairy, Lunch, Protein, and 2 more'),
+    );
+    expect(pills.getByText('Protein')).toBeOnTheScreen();
+    expect(pills.queryByText('Snack')).not.toBeOnTheScreen();
+    expect(pills.getByLabelText('2 more tags on Skyr')).toHaveTextContent('+2');
+  });
+
+  it('shows five Tags whole, with nothing said of more', async () => {
+    // Given Skyr carrying five Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+      'Dairy',
+      'Lunch',
+      'Protein',
+      'Snack',
+    ]);
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then Snack, the fifth, shows, and no count of more
+    const pills = within(
+      await screen.findByLabelText('Tags on Skyr: Breakfast, Dairy, Lunch, Protein, Snack'),
+    );
+    expect(pills.getByText('Snack')).toBeOnTheScreen();
+    expect(pills.queryByLabelText(/more tags on Skyr$/)).not.toBeOnTheScreen();
+  });
+
+  it('shows no Tags under a food that carries none', async () => {
+    // Given oats with no Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+
+    // When the user opens Foods
+    await openFoods(foods);
+
+    // Then its row stands alone, with nothing heard as its Tags
+    await screen.findByLabelText(/^Oats, /);
+    expect(screen.queryByLabelText(/^Tags on Oats/)).not.toBeOnTheScreen();
   });
 });

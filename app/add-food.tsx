@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -10,8 +11,12 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
+import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
+import { toggled } from '@/components/toggled';
+import { knownTag, tagsCarried } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
+import { useFoods } from '@/storage/useFoods';
 
 const FIELDS = [
   ['name', 'Name'],
@@ -24,6 +29,14 @@ const FIELDS = [
 
 export default function AddFood() {
   const store = useFoodStore();
+  const { foods } = useFoods();
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  // A New tag is kept with the food, so it is offered from here until then.
+  const [added, setAdded] = useState<readonly string[]>([]);
+  const offered = [
+    ...tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name),
+    ...added,
+  ];
   const router = useRouter();
   const {
     control,
@@ -41,7 +54,7 @@ export default function AddFood() {
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.add(foodOf(said)),
+    write: (said) => store.add(foodOf(said), chosen),
     failed: 'Could not add food. What you typed is still here.',
     leave: () => {
       letGo();
@@ -69,6 +82,17 @@ export default function AddFood() {
           />
         </View>
       ))}
+      <TagsField
+        offered={offered}
+        chosen={chosen}
+        onAdd={(typed) => {
+          const kept = knownTag(offered, typed);
+          if (!kept) setAdded((was) => [...was, typed]);
+          const name = kept ?? typed;
+          setChosen((was) => (was.includes(name) ? was : [...was, name]));
+        }}
+        onToggle={(name) => setChosen((was) => toggled(was, name))}
+      />
     </FormPage>
   );
 }

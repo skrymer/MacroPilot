@@ -17,26 +17,6 @@
 
 **Teardown:** delete `app/prototype/manage-tags.tsx` and this section; the *Manage tags prototype* link in `app/design.tsx`.
 
-# PROTOTYPE — The Tags field on Add food (throwaway)
-
-**Question:** how Add food takes a food's Tags, the existing ones and a new one, on a phone. The reference uses a web multi-select combobox that creates a tag as it is typed, and neither platform has that control. Not in question: that a tag new here is saved with the food, and only on *Save food* (CONTEXT.md, **Tag**), that a name matching a tag in any case is that tag, or the other fields.
-
-**Run:** design page › **Tag field prototype**, or `macropilot://prototype/tag-field?variant=A` (`A` | `B` | `C`).
-
-**Variants:**
-
-- **A — chips.** Every tag as a chip under *Tags, optional*: on is filled in `accent` with a tick, off is outlined in `edge`. A *New tag* field with *Add* sits under them, and a tag added there comes on at once. This is Material 3's filter chips, and the tag page of Apple's Reminders.
-- **B — a page.** A row under *Tags, optional* says which tags are on (*None* when none are), with a chevron. It opens a *Tags* page: a *New tag* field with *Add*, then every tag with a tick on those that are on, and *Done*. This is iOS's checked list (Settings, Mail's mailboxes) and Material's list with checks.
-- **C — type to find.** The tags that are on stand as chips with an X. An *Add a tag* field lists the matching tags as it is typed, and *Add “…”* when none matches exactly. This is Material 3's input chips, and the closest to the reference.
-
-**The floating bar:** the variant; *7 tags* or *No tags yet* (a first food, before any tag). Each change clears the tags that are on.
-
-**Settled while grilling:** CONTEXT.md's **Tag**, and the user's decision of 2 December 2026 that a new tag is saved with the food. Tags are given on Add food only; changing them waits for epic 6's Edit food.
-
-**Verdict (2 December 2026):** A, chips. Recorded in DESIGN.md, *Forms*; Log's tag chips take the same look.
-
-**Teardown:** delete `app/prototype/tag-field.tsx` and this section; the *Tag field prototype* link in `app/design.tsx` and, with the last link, its `Link` import; then, with `app/prototype/` empty, `.claude/skills/prototype/scripts/exempt.sh off`.
-
 # PROTOTYPE — The Log sheet with frequent foods, a filter and tag chips; tags on Foods' rows (throwaway)
 
 **Question:** how the reference's Log page fits a phone. On the web it stacks a filter, *Log an estimate instead*, the tag chips and ten frequent foods in a two-column grid above *All foods*. On a phone that grid alone is about five rows of tiles, so *All foods* starts below the first screen. Three things are judged here: the shape of Frequent foods, how the chips flow, and where the filter stands. A fourth state shows how a Foods row carries its tags. Not in question: what each part says or does (the reference's code: the top ten foods logged by weight in thirty days, hidden while filtering; the filter folds case and accents; one chip at a time, *All* first, combined with the filter by AND; the list's heading *All foods*, *Matching foods*, *Breakfast foods*, *Breakfast foods matching “sk”*; *No foods match “x”.*), or the chips' look (the `tag-field` verdict).
