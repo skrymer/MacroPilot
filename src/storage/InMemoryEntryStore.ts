@@ -1,6 +1,7 @@
 import type { WindowEntry } from '@/domain/adaptive';
 import { isEstimated, type Entry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
+import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { held } from './held';
@@ -52,6 +53,21 @@ export class InMemoryEntryStore implements EntryStore {
     const { until, release } = held();
     this.readable = until;
     return release;
+  }
+
+  async tallyWeighedBetween(from: string, to: string): Promise<Tally[]> {
+    if (this.unreadable) throw new Error('The entries cannot be read');
+    const tallies = new Map<number, Tally>();
+    for (const entry of this.entries) {
+      if (isEstimated(entry) || entry.day < from || entry.day > to) continue;
+      const was = tallies.get(entry.foodId);
+      tallies.set(entry.foodId, {
+        foodId: entry.foodId,
+        count: (was?.count ?? 0) + 1,
+        latestDay: was && was.latestDay > entry.day ? was.latestDay : entry.day,
+      });
+    }
+    return [...tallies.values()];
   }
 
   /** For a fake's own use: the entries dated on or after `from`, as the phone's window reads them. */
