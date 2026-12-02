@@ -30,6 +30,7 @@ import { ReachedCard } from '@/components/ReachedCard';
 import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
+import { daysAfter } from '@/domain/day';
 import { isReduced, maintenanceSince } from '@/domain/goal';
 import { drift, goalProgress } from '@/domain/progress';
 import { observedRate, trendWeight } from '@/domain/trend';
@@ -251,6 +252,48 @@ function DayHeading({ day, count, totals }: { day: string; count: number; totals
 /** How many entries are shown before the rest are asked for. */
 const LAST = 3;
 
+/** What is logged for tomorrow, under today's entries. */
+function Tomorrow({ today }: { today: string }) {
+  const store = useEntryStore();
+  const day = daysAfter(today, 1);
+  const list = useCallback(() => store.listOn(day), [store, day]);
+  const { found } = useReading(list);
+  const [all, setAll] = useState(false);
+  if (!Array.isArray(found) || found.length === 0) return null;
+  const { count, calories, caloriesKind, spoken } = tallyWords(found.length, totalsOf(found));
+  const shown = all ? found : found.slice(-LAST);
+  const asksForRest = found.length > LAST;
+  return (
+    <View className="pt-grid-2">
+      <ListHeading title={`Tomorrow · ${dayWords(day)}`} icon={HEADING_ICON.tomorrow}>
+        <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
+          {`${count} · `}
+          <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
+        </Text>
+      </ListHeading>
+      {shown.map((entry, index) => {
+        const name = shownName(entry.name);
+        return (
+          <CardSlice key={entry.id} first={false} last={index === shown.length - 1 && !asksForRest}>
+            {index > 0 ? <Hairline /> : null}
+            <Row name={name} {...entryWords(name, entry)} />
+          </CardSlice>
+        );
+      })}
+      {asksForRest ? (
+        <CardSlice first={false} last>
+          <Hairline />
+          <ShowAll
+            label={all ? 'Show less' : `Show all ${found.length}`}
+            opens={all ? 'up' : 'down'}
+            onPress={() => setAll(!all)}
+          />
+        </CardSlice>
+      ) : null}
+    </View>
+  );
+}
+
 export default function Today() {
   const router = useRouter();
   const store = useEntryStore();
@@ -341,16 +384,20 @@ export default function Today() {
       contentInsetAdjustmentBehavior="automatic"
       data={shown}
       ListFooterComponent={
-        asksForRest ? (
-          <CardSlice first={false} last>
-            <Hairline />
-            <ShowAll
-              label={all ? 'Show less' : `Show all ${listed.length}`}
-              opens={all ? 'up' : 'down'}
-              onPress={() => setAll(!all)}
-            />
-          </CardSlice>
-        ) : undefined
+        <>
+          {asksForRest ? (
+            <CardSlice first={false} last>
+              <Hairline />
+              <ShowAll
+                label={all ? 'Show less' : `Show all ${listed.length}`}
+                opens={all ? 'up' : 'down'}
+                onPress={() => setAll(!all)}
+              />
+            </CardSlice>
+          ) : null}
+          {/* Under today's, so read after it. */}
+          {found === 'unread' ? null : <Tomorrow today={day} />}
+        </>
       }
       keyExtractor={({ id }) => String(id)}
       renderItem={({ item, index }) => {

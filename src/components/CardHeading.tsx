@@ -11,6 +11,7 @@ type Icon = { ios: SFSymbol; android: AndroidSymbol };
 /** Each heading's icon, an SF Symbol and its Material Symbol (DESIGN.md, *Pages*). */
 export const HEADING_ICON = {
   day: { ios: 'sun.max.fill', android: 'wb_sunny' },
+  tomorrow: { ios: 'sunrise.fill', android: 'wb_twilight' },
   foods: { ios: 'fork.knife', android: 'restaurant' },
   goal: { ios: 'flag.fill', android: 'flag' },
   details: { ios: 'person.fill', android: 'person' },
