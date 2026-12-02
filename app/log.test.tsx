@@ -690,6 +690,18 @@ describe('Logging for tomorrow', () => {
     expect(await screen.findByText('Logged for tomorrow: Rolled oats')).toBeOnTheScreen();
   });
 
+  it('opens the estimate’s form on today', async () => {
+    // Given Log open on Tuesday 24 November
+    await openLog(await storesOf());
+    const user = userEvent.setup();
+
+    // When the estimate's form opens
+    await user.press(await screen.findByRole('button', { name: 'Log an estimate instead' }));
+
+    // Then today is the day chosen
+    expect(await screen.findByRole('radio', { name: 'Today · Tue 24 Nov' })).toBeChecked();
+  });
+
   it('says an estimate is for tomorrow once tomorrow is chosen', async () => {
     // Given the estimate's form open on Tuesday 24 November
     await openLog(await storesOf());

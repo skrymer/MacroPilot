@@ -120,6 +120,19 @@ describe('Tomorrow on Today', () => {
     expect(screen.getByRole('button', { name: 'Show all 4' })).toBeOnTheScreen();
   });
 
+  it('shows a tomorrow of three whole, with nothing to ask for', async () => {
+    // Given three entries logged for tomorrow
+    const entries = await lunchesOn(new InMemoryEntryStore(), '2026-11-25', 'one', 'two', 'three');
+
+    // When Today opens
+    await openToday(entries);
+
+    // Then all three are shown, and no Show all
+    expect(await screen.findByText('One')).toBeOnTheScreen();
+    expect(screen.getByText('Three')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeOnTheScreen();
+  });
+
   it('shows all of tomorrow when asked, and the last three again', async () => {
     // Given four entries logged for tomorrow, all of them shown
     const entries = await lunchesOn(
