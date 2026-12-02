@@ -9,6 +9,10 @@ import type { SqlDatabase } from './SqlDatabase';
  *
  * There is one profile, in the row whose id is 1.
  *
+ * A Tag's name is kept as typed, and `folded` is it lower-cased the way JavaScript does, across the
+ * whole of Unicode, which SQLite's `lower()` and NOCASE do not; names that fold alike are one Tag. A
+ * food's link to a Tag goes with either.
+ *
  * Nothing is migrated in development (ADR 0008): after a change here, the app is deleted from the
  * phone before it is installed again.
  */
@@ -62,6 +66,16 @@ const SCHEMA = `
   );
   CREATE TABLE IF NOT EXISTS changed_card_closed (
     day TEXT PRIMARY KEY
+  );
+  CREATE TABLE IF NOT EXISTS tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    folded TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE IF NOT EXISTS food_tags (
+    food_id INTEGER NOT NULL REFERENCES foods (id) ON DELETE CASCADE,
+    tag_id INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+    PRIMARY KEY (food_id, tag_id)
   );
   CREATE TABLE IF NOT EXISTS goals (
     id INTEGER PRIMARY KEY,

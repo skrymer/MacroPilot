@@ -23,7 +23,7 @@ type Frequent = 'grid' | 'rows' | 'sideways';
 type ChipFlow = 'wrap' | 'sideways';
 type Filter = 'field' | 'pinned' | 'bar';
 type Screen = 'log' | 'foods';
-type Tagged = Food & { tags: string[] };
+type Tagged = Food & { tagNames: string[] };
 
 const food = (
   id: number,
@@ -31,8 +31,8 @@ const food = (
   protein: number,
   carbohydrate: number,
   fat: number,
-  tags: string[] = [],
-): Tagged => ({ id, name, macros: { protein, carbohydrate, fat }, tags });
+  tagNames: string[] = [],
+): Tagged => ({ id, name, macros: { protein, carbohydrate, fat }, tagNames });
 
 /** A catalog of about thirty foods someone eats each week, tagged by meal. */
 const FOODS: Tagged[] = [
@@ -200,7 +200,7 @@ function FilterField({ query, onChange }: { query: string; onChange: (q: string)
 }
 
 /** A frequent food as a tile: its name on up to two lines, its calories and protein per 100 g. */
-function Tile({ food, width }: { food: Food; width: string }) {
+function Tile({ food, width }: { food: Tagged; width: string }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -213,7 +213,9 @@ function Tile({ food, width }: { food: Food; width: string }) {
         {shownName(food.name)}
       </Text>
       <Text className="font-weighed text-label text-ink">{kcal(caloriesPer100g(food.macros))}</Text>
-      <Text className="font-language text-label text-ink-mid">{per100(food)}</Text>
+      <Text className="font-language text-label text-ink-mid">
+        {per100({ id: food.id, name: food.name, macros: food.macros })}
+      </Text>
     </Pressable>
   );
 }
@@ -226,7 +228,7 @@ function FrequentFoods({ shape }: { shape: Frequent }) {
         {FREQUENT.map((f) => (
           <View key={f.id}>
             <Hairline />
-            <FoodRow food={f} onLog={() => undefined} />
+            <FoodRow food={{ id: f.id, name: f.name, macros: f.macros }} onLog={() => undefined} />
           </View>
         ))}
       </View>
@@ -279,7 +281,7 @@ function LogSheet({
   const [tag, setTag] = useState<string>();
   const filtering = query.trim() !== '' || tag !== undefined;
   const listed = FOODS.filter(
-    (f) => fold(f.name).includes(fold(query)) && (!tag || f.tags.includes(tag)),
+    (f) => fold(f.name).includes(fold(query)) && (!tag || f.tagNames.includes(tag)),
   );
   const q = query.trim();
   const heading = !filtering
@@ -320,12 +322,12 @@ function LogSheet({
 
 /** Foods' row with its tags under it: five whole, or four and *+N* for the rest. */
 function TaggedRow({ food: f }: { food: Tagged }) {
-  const shown = f.tags.length > 5 ? f.tags.slice(0, 4) : f.tags;
-  const more = f.tags.length - shown.length;
+  const shown = f.tagNames.length > 5 ? f.tagNames.slice(0, 4) : f.tagNames;
+  const more = f.tagNames.length - shown.length;
   return (
     <View className="pb-3">
       <FoodRow food={f} />
-      {f.tags.length > 0 ? (
+      {f.tagNames.length > 0 ? (
         <View
           accessibilityLabel={`Tags on ${shownName(f.name)}`}
           className="-mt-3 flex-row flex-wrap gap-1 px-grid-2"
@@ -349,7 +351,7 @@ function TaggedRow({ food: f }: { food: Tagged }) {
 function FoodsList() {
   const many: Tagged = {
     ...food(25, 'Mixed nuts', 20, 13, 54),
-    tags: ['Breakfast', 'Drinks', 'High protein', 'Lunch', 'Pre-workout', 'Snacks'],
+    tagNames: ['Breakfast', 'Drinks', 'High protein', 'Lunch', 'Pre-workout', 'Snacks'],
   };
   const rows = [...FOODS.slice(0, 6), many, ...FOODS.slice(6, 12)];
   return (

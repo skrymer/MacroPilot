@@ -17,9 +17,14 @@ describe('SqliteFoodStore', () => {
     // When the foods are listed
     const foods = await reopened.list();
 
-    // Then the food is there, each macro in its own place
+    // Then the food is there, each macro in its own place, and with no Tags
     expect(foods).toEqual([
-      { id: 1, name: ' rolled OATS ', macros: { protein: 13.2, carbohydrate: 0, fat: 6.5 } },
+      {
+        id: 1,
+        name: ' rolled OATS ',
+        macros: { protein: 13.2, carbohydrate: 0, fat: 6.5 },
+        tags: [],
+      },
     ]);
   });
 
@@ -167,5 +172,18 @@ describe('SqliteFoodStore', () => {
 
     // Then it has an id of its own
     expect((await store.list()).map(({ id }) => id)).toEqual([1, 3]);
+  });
+
+  it('keeps a food with the tags it was added with, each made a Tag', async () => {
+    // Given a food added with two tag names, neither yet a Tag
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 10, carbohydrate: 4, fat: 0 };
+    await store.add({ name: 'Skyr', macros }, ['High protein', 'Breakfast']);
+
+    // When the foods are listed
+    const [skyr] = await store.list();
+
+    // Then it carries both, in alphabetical order
+    expect(skyr?.tags?.map(({ name }) => name)).toEqual(['Breakfast', 'High protein']);
   });
 });

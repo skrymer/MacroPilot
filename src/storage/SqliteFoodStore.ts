@@ -1,4 +1,5 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
+import { inTagOrder, tagName } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
@@ -17,8 +18,9 @@ type Row = {
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async add(food: NewFood): Promise<void> {
+  async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
     const { name, macros } = newFood(food);
+    const names = tagNames.map(tagName);
     const db = await withSchema(this.db);
     await db.runAsync(
       'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol) VALUES (?, ?, ?, ?, ?, ?)',
@@ -31,6 +33,17 @@ export class SqliteFoodStore implements FoodStore {
         macros.alcohol ?? null,
       ],
     );
+    const [added] = await db.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+    for (const tag of names) {
+      await db.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
+        tag,
+        tag.toLowerCase(),
+      ]);
+      await db.runAsync(
+        'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
+        [added!.id, tag.toLowerCase()],
+      );
+    }
   }
 
   async delete(id: number): Promise<'deleted' | 'logged'> {
@@ -44,10 +57,19 @@ export class SqliteFoodStore implements FoodStore {
   async list(): Promise<Food[]> {
     const db = await withSchema(this.db);
     const rows = await db.getAllAsync<Row>('SELECT * FROM foods ORDER BY id', []);
+    const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
+      'SELECT food_tags.food_id, tags.id, tags.name FROM food_tags JOIN tags ON tags.id = food_tags.tag_id',
+      [],
+    );
+    const tagsOf = (food: number) =>
+      inTagOrder(
+        links.filter(({ food_id }) => food_id === food).map(({ id, name }) => ({ id, name })),
+      );
     return inNameOrder(
       rows.map(({ id, name, protein, carbohydrate, fat, fibre, alcohol }) => ({
         id,
         name,
+        tags: tagsOf(id),
         macros: {
           protein,
           carbohydrate,
