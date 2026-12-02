@@ -186,4 +186,74 @@ describe('SqliteFoodStore', () => {
     // Then it carries both, in alphabetical order
     expect(skyr?.tags?.map(({ name }) => name)).toEqual(['Breakfast', 'High protein']);
   });
+
+  it('takes a name a Tag has in another case for that Tag, spelt as it was first', async () => {
+    // Given Breakfast made a Tag by one food
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 10, carbohydrate: 4, fat: 0 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+
+    // When another food is added with breakfast, in lower case
+    await store.add({ name: 'Oats', macros }, ['breakfast']);
+
+    // Then both carry the one Tag, Breakfast
+    const foods = await store.list();
+    expect(foods.map(({ tags }) => tags)).toEqual([
+      [{ id: 1, name: 'Breakfast' }],
+      [{ id: 1, name: 'Breakfast' }],
+    ]);
+  });
+
+  it('keeps a deleted food’s Tags, and takes only its links', async () => {
+    // Given the one food carrying Breakfast deleted
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 10, carbohydrate: 4, fat: 0 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+    expect(await store.delete(1)).toBe('deleted');
+
+    // When another food is added with breakfast
+    await store.add({ name: 'Oats', macros }, ['breakfast']);
+
+    // Then Breakfast is the Tag it was, carried by the one food left
+    const foods = await store.list();
+    expect(foods.map(({ name, tags }) => [name, tags])).toEqual([
+      ['Oats', [{ id: 1, name: 'Breakfast' }]],
+    ]);
+  });
+
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'food_tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps nothing of a food and its Tags when %s refuses a row, rejecting with its fault',
+    async (_table, refusal) => {
+      // Given a table that refuses a new row
+      const db = new BetterSqliteDatabase();
+      const store = new SqliteFoodStore(db);
+      await store.list();
+      await db.execAsync(refusal);
+
+      // When a food is added with a new Tag
+      const adding = store.add({ name: 'Skyr', macros: { protein: 10, carbohydrate: 4, fat: 0 } }, [
+        'Breakfast',
+      ]);
+
+      // Then it fails with that fault, and neither the food, nor the Tag, nor the link is kept
+      await expect(adding).rejects.toThrow('refused');
+      await db.execAsync('DROP TRIGGER refuse');
+      expect(await store.list()).toEqual([]);
+      expect(await db.getAllAsync('SELECT * FROM tags', [])).toEqual([]);
+      expect(await db.getAllAsync('SELECT * FROM food_tags', [])).toEqual([]);
+    },
+  );
 });

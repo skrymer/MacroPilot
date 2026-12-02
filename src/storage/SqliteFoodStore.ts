@@ -22,28 +22,31 @@ export class SqliteFoodStore implements FoodStore {
     const { name, macros } = newFood(food);
     const names = tagNames.map(tagName);
     const db = await withSchema(this.db);
-    await db.runAsync(
-      'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol) VALUES (?, ?, ?, ?, ?, ?)',
-      [
-        name,
-        macros.protein,
-        macros.carbohydrate,
-        macros.fat,
-        macros.fibre ?? null,
-        macros.alcohol ?? null,
-      ],
-    );
-    const [added] = await db.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-    for (const tag of names) {
-      await db.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
-        tag,
-        tag.toLowerCase(),
-      ]);
-      await db.runAsync(
-        'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
-        [added!.id, tag.toLowerCase()],
+    // The food, its new Tags and its links are kept together or not at all.
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync(
+        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          name,
+          macros.protein,
+          macros.carbohydrate,
+          macros.fat,
+          macros.fibre ?? null,
+          macros.alcohol ?? null,
+        ],
       );
-    }
+      const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+      for (const tag of names) {
+        await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
+          tag,
+          tag.toLowerCase(),
+        ]);
+        await tx.runAsync(
+          'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
+          [added!.id, tag.toLowerCase()],
+        );
+      }
+    });
   }
 
   async delete(id: number): Promise<'deleted' | 'logged'> {
