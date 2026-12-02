@@ -52,6 +52,6 @@
 
 **Settled while grilling:** CONTEXT.md's **Tag**; the reference's behaviour as listed above; Log is a sheet presented as a form is (DESIGN.md, *Navigation*). The prototype is a page under the bar, since a sheet's presentation set from inside the page left iOS with no bar at all; iOS's sheet itself is not shown.
 
-**Verdict (2 December 2026):** Sideways frequent foods, chips scrolled on one line (the user, on the iPhone: *use selected*). The filter is judged again: the system's search bar never showed on iOS, since a second `Stack.Screen` cleared it, so *Field pinned* (a field above what scrolls) was added and the bar fixed. Foods' tag pills as shown. Recorded in DESIGN.md, *Lists and rows*.
+**Verdict (2 December 2026):** Sideways frequent foods, chips scrolled on one line (the user, on the iPhone: *use selected*). The filter is judged again: the system's search bar never showed on iOS, since a second `Stack.Screen` cleared it, so *Field pinned* (a field above what scrolls) was added and the bar fixed. On the second judging the user chose *Field*, scrolling with the page: *skip pinned, a normal field is fine*. Foods' tag pills as shown. Recorded in DESIGN.md, *Lists and rows*.
 
 **Teardown:** delete `app/prototype/log-sheet.tsx` and this section; the *Log sheet prototype* link in `app/design.tsx`.
