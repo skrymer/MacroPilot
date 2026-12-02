@@ -606,6 +606,19 @@ describe('Add food’s tags', () => {
     expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
   });
 
+  it('adds a New tag from the keyboard’s return key, as Add does', async () => {
+    // Given Add food
+    const foods = new InMemoryFoodStore();
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When Dinner is typed as a New tag and the keyboard's return key pressed
+    await user.type(await screen.findByLabelText('New tag'), 'Dinner', { submitEditing: true });
+
+    // Then Dinner is a chip, on
+    expect(screen.getByRole('checkbox', { name: 'Dinner' })).toBeChecked();
+  });
+
   it('empties the New tag field once its Tag is added', async () => {
     // Given Add food with Lunch typed as a New tag
     const foods = new InMemoryFoodStore();

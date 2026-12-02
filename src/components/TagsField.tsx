@@ -61,6 +61,13 @@ export function TagsField({
 }) {
   const [typed, setTyped] = useState('');
   const [fault, setFault] = useState<ReturnType<typeof tagNameFault>>();
+  const add = () => {
+    const judged = tagNameFault(typed);
+    setFault(judged);
+    if (judged) return;
+    onAdd(tagName(typed));
+    setTyped('');
+  };
   return (
     <FieldFrame label="Tags, optional">
       <View className="gap-grid-1">
@@ -80,19 +87,11 @@ export function TagsField({
             placeholder="New tag"
             value={typed}
             onChangeText={setTyped}
+            // The return key adds, as the reference's field does on Enter.
+            onSubmitEditing={add}
             className="flex-1 border border-edge bg-surface-lift font-language text-body"
           />
-          <Button
-            label="Add"
-            secondary
-            onPress={() => {
-              const judged = tagNameFault(typed);
-              setFault(judged);
-              if (judged) return;
-              onAdd(tagName(typed));
-              setTyped('');
-            }}
-          />
+          <Button label="Add" secondary onPress={add} />
         </View>
         {fault ? (
           <Text className="font-language text-label text-fault">{FAULT_WORDS[fault]}</Text>
