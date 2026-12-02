@@ -22,5 +22,5 @@ export function useOverLine(entryKcal: (day: string) => number | undefined, day:
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, on) : undefined;
   if (!Array.isArray(found) || heldTo === undefined) return undefined;
   const line = overLine(totalsOf(found).calories, entryKcal(on), heldTo.budgetKcal);
-  return line && { ...line, budgetKcal: heldTo.budgetKcal, day };
+  return line && { ...line, budgetKcal: heldTo.budgetKcal };
 }

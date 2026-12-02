@@ -49,7 +49,7 @@ function GramsForm({ food }: { food: Food }) {
       title="Log entry"
       onCancel={leave}
       fault={errors.root?.message}
-      line={line ? <OverLine {...line} /> : undefined}
+      line={line ? <OverLine {...line} day={day} /> : undefined}
       action={day === 'tomorrow' ? 'Log for tomorrow' : 'Log entry'}
       onAction={log}
     >

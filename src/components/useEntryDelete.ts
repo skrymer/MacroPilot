@@ -1,9 +1,9 @@
+import { shownName } from '@/domain/shownName';
 import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 
 import { entryFigures } from './entryWords';
 import { useDelete } from './useDelete';
-import { shownName } from '@/domain/shownName';
 
 /** Deleting one of a day's entries, asked about by its name and figures, then reading the day again. */
 export function useEntryDelete(readAgain: () => Promise<void>) {

@@ -20,10 +20,10 @@ import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
+import { logDayOf } from '@/domain/day';
 import type { Food } from '@/domain/food';
 import { narrowFoods } from '@/domain/foodFilter';
 import { shownName } from '@/domain/shownName';
-import { logDayOf } from '@/domain/day';
 import { useToday } from '@/lifecycle/useToday';
 import { useFoods } from '@/storage/useFoods';
 

@@ -11,9 +11,9 @@ import { CardSlice } from '@/components/CardSlice';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayHeading } from '@/components/DayHeading';
 import { DayRing, type Standing } from '@/components/DayRing';
-import { DeletableRow } from '@/components/DeletableRow';
 import { EmptyLine } from '@/components/EmptyLine';
-import { entryWords, totalsWords } from '@/components/entryWords';
+import { EntryRow } from '@/components/EntryRow';
+import { totalsWords } from '@/components/entryWords';
 import { kg, spokenKg } from '@/components/figures';
 import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
@@ -21,7 +21,6 @@ import { MaintainingRow } from '@/components/MaintainingRow';
 import { Hairline } from '@/components/Hairline';
 import { useLogged } from '@/components/LoggedContext';
 import { proteinWords } from '@/components/proteinWords';
-import { Row } from '@/components/Row';
 import { ShowAll } from '@/components/ShowAll';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
@@ -37,7 +36,6 @@ import { drift, goalProgress } from '@/domain/progress';
 import { observedRate, trendWeight } from '@/domain/trend';
 import { reviewFor, targetsChanged, type Review } from '@/domain/review';
 import { givesNoBudget, missingForSetup } from '@/domain/setup';
-import { shownName } from '@/domain/shownName';
 import { againstBudget, againstFloor, dayVerdict, type Verdict } from '@/domain/verdict';
 import { weighInOn, type WeighIn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
@@ -275,24 +273,12 @@ function Tomorrow({ today }: { today: string }) {
         count={found.length}
         totals={totalsOf(found)}
       />
-      {shown.map((entry, index) => {
-        const name = shownName(entry.name);
-        return (
-          <CardSlice key={entry.id} first={false} last={index === shown.length - 1 && !asksForRest}>
-            {index > 0 ? <Hairline /> : null}
-            <DeletableRow
-              onDelete={() => void deletion.begin(entry)}
-              fault={entry.id === deletion.fault?.id ? deletion.fault.why : undefined}
-            >
-              <Row
-                name={name}
-                {...entryWords(name, entry)}
-                onDelete={() => void deletion.begin(entry)}
-              />
-            </DeletableRow>
-          </CardSlice>
-        );
-      })}
+      {shown.map((entry, index) => (
+        <CardSlice key={entry.id} first={false} last={index === shown.length - 1 && !asksForRest}>
+          {index > 0 ? <Hairline /> : null}
+          <EntryRow entry={entry} deletion={deletion} />
+        </CardSlice>
+      ))}
       {asksForRest ? (
         <CardSlice first={false} last>
           <Hairline />
@@ -413,22 +399,16 @@ export default function Today() {
         </>
       }
       keyExtractor={({ id }) => String(id)}
-      renderItem={({ item, index }) => {
-        const name = shownName(item.name);
-        const words = entryWords(name, item);
-        return (
-          // The day's heading begins the card.
-          <CardSlice first={false} last={index === shown.length - 1 && !asksForRest}>
-            <DeletableRow
-              ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
-              onDelete={() => void deletion.begin(item)}
-              fault={item.id === deletion.fault?.id ? deletion.fault.why : undefined}
-            >
-              <Row name={name} {...words} onDelete={() => void deletion.begin(item)} />
-            </DeletableRow>
-          </CardSlice>
-        );
-      }}
+      renderItem={({ item, index }) => (
+        // The day's heading begins the card.
+        <CardSlice first={false} last={index === shown.length - 1 && !asksForRest}>
+          <EntryRow
+            ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
+            entry={item}
+            deletion={deletion}
+          />
+        </CardSlice>
+      )}
       contentContainerClassName="px-page py-grid-2"
       ItemSeparatorComponent={Hairline}
       ListEmptyComponent={

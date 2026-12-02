@@ -41,7 +41,7 @@ export default function LogEstimate() {
       title="Log an estimate"
       onCancel={leave}
       fault={formFault({ errors, isSubmitted })}
-      line={line ? <OverLine {...line} /> : undefined}
+      line={line ? <OverLine {...line} day={day} /> : undefined}
       action={day === 'tomorrow' ? 'Log estimate for tomorrow' : 'Log estimated entry'}
       onAction={log}
       scroll={scroll}
