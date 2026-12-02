@@ -632,6 +632,20 @@ describe('Logging for tomorrow', () => {
     expect(await screen.findByRole('radio', { name: 'Today · Tue 24 Nov' })).toBeChecked();
   });
 
+  it('is heard as a choice of two days, with the one chosen', async () => {
+    // Given Log open on a food
+    await openLog(await storesOf(OATS));
+    const user = userEvent.setup();
+
+    // When the food's form opens
+    await user.press(await screen.findByRole('button', { name: /^Log Rolled oats/ }));
+
+    // Then a screen reader hears two days to choose from, today chosen and tomorrow not
+    expect(await screen.findAllByRole('radio')).toHaveLength(2);
+    expect(screen.getByRole('radio', { name: 'Today · Tue 24 Nov' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tomorrow · Wed 25 Nov' })).not.toBeChecked();
+  });
+
   it('says the entry is for tomorrow once tomorrow is chosen', async () => {
     // Given a food's form open on Tuesday 24 November
     await openLog(await storesOf(OATS));
