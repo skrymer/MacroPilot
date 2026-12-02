@@ -1094,9 +1094,11 @@ describe('Today', () => {
     // When it has been in Los Angeles, where it is still the 23rd, for two seconds and not less
     await act(async () => clock.advance(1));
 
-    // Then it is that day, and the entry has kept its own
+    // Then it is that day, holding the coffee alone, and the entry has kept its own day, now tomorrow
     expect(await screen.findByText('Coffee')).toBeOnTheScreen();
-    expect(screen.queryByText('Rolled oats')).not.toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Today · Mon 23 Nov' })).toBeOnTheScreen();
+    expect(screen.getByText('1 entry · 0 kcal')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Tomorrow · Tue 24 Nov' })).toBeOnTheScreen();
     expect(await entries.listOn('2026-11-24')).toHaveLength(1);
   });
 
