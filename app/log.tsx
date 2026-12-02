@@ -111,7 +111,9 @@ export default function Log() {
         ListHeaderComponent={
           <View className="gap-grid-2">
             {logged ? <LoggedLine logged={logged} /> : null}
-            <FilterField label="Filter foods" query={query} onChange={setQuery} />
+            {kept.length > 0 ? (
+              <FilterField label="Filter foods" query={query} onChange={setQuery} />
+            ) : null}
             <Button
               label="Log an estimate instead"
               onPress={() => router.navigate('/log-estimate')}

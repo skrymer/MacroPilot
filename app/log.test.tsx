@@ -719,4 +719,16 @@ describe('Log’s filter', () => {
     expect(screen.getByLabelText('Filter foods')).toHaveDisplayValue('oat');
     expect(screen.queryByRole('button', { name: /^Log Coffee/ })).not.toBeOnTheScreen();
   });
+
+  it('offers no filter while there is no food to narrow', async () => {
+    // Given no foods kept
+    const stores = await storesOf();
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it asks for a first food, with no filter above it
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
 });
