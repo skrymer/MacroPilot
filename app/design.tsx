@@ -618,7 +618,7 @@ export default function Design() {
 
       <Section
         title="Navigation"
-        note="The system's bar. A tab goes to a page. There is no More. Log is a sheet, opened by the + at the top right of Today's bar: iOS's round glass button, Android's top app bar action, heard as Log. A logged entry keeps it open; its X closes it. Its first thing is the Filter foods field, scrolling with the page, its X there once something is typed."
+        note="The system's bar. A tab goes to a page. There is no More. Log is a sheet, opened by the + at the top right of Today's bar: iOS's round glass button, Android's top app bar action, heard as Log. A logged entry keeps it open; its X closes it. Its first thing is the Filter foods field, scrolling with the page, its X there once something is typed; it stands only once there is a food to narrow."
       >
         <View className="mb-3">
           <FilterField label="Filter foods" query="sk" onChange={() => {}} />

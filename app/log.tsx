@@ -57,6 +57,8 @@ export default function Log() {
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
   const kept = Array.isArray(foods) ? foods : [];
+  // A filter, and words that it matched nothing, only where there is a food to narrow.
+  const narrowable = kept.length > 0;
   const listed = narrowFoods(kept, query);
   const words = filterWords(query);
   const [logged, setLogged] = useLogged();
@@ -101,7 +103,7 @@ export default function Log() {
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">
-            {kept.length > 0 ? (
+            {narrowable ? (
               <NothingFound words={words.nothingFound} />
             ) : (
               <FoodsNotice foods={foods} readAgain={readAgain} />
@@ -111,7 +113,7 @@ export default function Log() {
         ListHeaderComponent={
           <View className="gap-grid-2">
             {logged ? <LoggedLine logged={logged} /> : null}
-            {kept.length > 0 ? (
+            {narrowable ? (
               <FilterField label="Filter foods" query={query} onChange={setQuery} />
             ) : null}
             <Button
