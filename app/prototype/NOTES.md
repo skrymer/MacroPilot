@@ -52,6 +52,6 @@
 
 **Settled while grilling:** CONTEXT.md's **Tag**; the reference's behaviour as listed above; Log is a sheet presented as a form is (DESIGN.md, *Navigation*). The prototype is a page with the form's bar, so iOS's sheet itself is not shown.
 
-**Verdict (date):**
+**Verdict (2 December 2026):** Sideways frequent foods, chips scrolled on one line, the field (the user, on the iPhone: *use selected*). Foods' tag pills as shown. Recorded in DESIGN.md, *Lists and rows*.
 
 **Teardown:** delete `app/prototype/log-sheet.tsx` and this section; the *Log sheet prototype* link in `app/design.tsx`.
