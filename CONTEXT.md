@@ -4,6 +4,8 @@ A personal macro and calorie tracker. One person, on one phone, logs what they e
 
 This is the ubiquitous language: use these words in code, tests, issues and on screen. Terms are added as they are settled.
 
+An _Avoid_ names a word the code, tests and issues do not use for a term. On screen the app keeps the reference's words for a ported screen (*Log weight*, *readings*, *Target weight*), unless the user decides otherwise for a word, as they did for *reviews* (#253). No lint rule holds the app's strings to the _Avoid_ lines: the user dropped it on 2 December 2026 (epic 3's post-mortem, #7). A clash is caught where a port takes the reference's words (rn-dev) and at check-adrs.
+
 ## Language
 
 ### People
