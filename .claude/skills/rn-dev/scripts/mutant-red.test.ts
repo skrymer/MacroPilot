@@ -63,8 +63,23 @@ describe('mutant-red.sh', () => {
     // When the script is asked for a mutant
     const { status } = runWith(env, root, MUTANT);
 
-    // Then the control and the mutant both run
+    // Then the control, the whole file and the mutant run
     expect(status).toBe(0);
+    expect(calls()).toHaveLength(3);
+  });
+
+  it('stops without the mutant when the test passes alone but the whole file fails', () => {
+    // Given a checkout whose test passes alone, but fails once the file's other tests run before it,
+    // as a test leaving state behind makes it (#220's seed tests)
+    const root = checkout();
+    const { env, calls } = jestStandIn(root, 'case "$*" in *-t*) exit 0 ;; *) exit 1 ;; esac');
+
+    // When the script is asked for a mutant
+    const { status, stdout, stderr } = runWith(env, root, MUTANT);
+
+    // Then it says the file fails as a whole, fails, and never runs the mutant
+    expect(status).toBe(1);
+    expect(stdout + stderr).toContain('the whole file fails');
     expect(calls()).toHaveLength(2);
   });
 
