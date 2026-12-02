@@ -4,15 +4,16 @@ import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
 import { NO_BUDGET } from '@/components/budgetWords';
-import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { HEADING_ICON } from '@/components/CardHeading';
 import { HeldLine } from '@/components/HeldLine';
 import { heldLine } from '@/components/heldWords';
 import { CardSlice } from '@/components/CardSlice';
 import { ChangedCard } from '@/components/ChangedCard';
+import { DayHeading } from '@/components/DayHeading';
 import { DayRing, type Standing } from '@/components/DayRing';
-import { DeletableRow } from '@/components/DeletableRow';
 import { EmptyLine } from '@/components/EmptyLine';
-import { entryFigures, entryWords, tallyWords, totalsWords } from '@/components/entryWords';
+import { EntryRow } from '@/components/EntryRow';
+import { totalsWords } from '@/components/entryWords';
 import { kg, spokenKg } from '@/components/figures';
 import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
@@ -20,26 +21,24 @@ import { MaintainingRow } from '@/components/MaintainingRow';
 import { Hairline } from '@/components/Hairline';
 import { useLogged } from '@/components/LoggedContext';
 import { proteinWords } from '@/components/proteinWords';
-import { Row } from '@/components/Row';
 import { ShowAll } from '@/components/ShowAll';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { Unreadable } from '@/components/Unreadable';
-import { useDelete } from '@/components/useDelete';
+import { useEntryDelete } from '@/components/useEntryDelete';
 import { ReachedCard } from '@/components/ReachedCard';
 import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
+import { dateOf } from '@/domain/day';
 import { isReduced, maintenanceSince } from '@/domain/goal';
 import { drift, goalProgress } from '@/domain/progress';
 import { observedRate, trendWeight } from '@/domain/trend';
 import { reviewFor, targetsChanged, type Review } from '@/domain/review';
 import { givesNoBudget, missingForSetup } from '@/domain/setup';
-import { shownName } from '@/domain/shownName';
 import { againstBudget, againstFloor, dayVerdict, type Verdict } from '@/domain/verdict';
 import { weighInOn, type WeighIn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
-import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useClosedCards } from '@/storage/useClosedCards';
@@ -236,20 +235,65 @@ function WeightRow({ weighIn, onLog }: { weighIn?: WeighIn; onLog: () => void })
   );
 }
 
-function DayHeading({ day, count, totals }: { day: string; count: number; totals: DayTotals }) {
-  const { count: entries, calories, caloriesKind, spoken } = tallyWords(count, totals);
-  return (
-    <ListHeading title={`Today · ${dayWords(day)}`} icon={HEADING_ICON.day}>
-      <Text accessibilityLabel={spoken} className="font-language text-label text-ink-mid">
-        {`${entries} · `}
-        <Text className={FIGURE_SET[caloriesKind]}>{calories}</Text>
-      </Text>
-    </ListHeading>
-  );
-}
-
 /** How many entries are shown before the rest are asked for. */
 const LAST = 3;
+
+/** What is logged for tomorrow, under today's entries. */
+function Tomorrow({ today }: { today: string }) {
+  const store = useEntryStore();
+  const day = dateOf('tomorrow', today);
+  const list = useCallback(() => store.listOn(day), [store, day]);
+  const { found, readAgain } = useReading(list);
+  const [all, setAll] = useState(false);
+  const deletion = useEntryDelete(readAgain);
+  // An entry for tomorrow can be written after the user has come here from its form, as today's can.
+  const [logged] = useLogged();
+  const navigation = useNavigation();
+  const readIt = useEffectEvent(() => {
+    if (navigation.isFocused()) void readAgain();
+  });
+  useEffect(() => {
+    if (logged) readIt();
+  }, [logged]);
+  if (found === 'unreadable') {
+    return (
+      <View className="pt-grid-2">
+        <Unreadable words="Couldn’t load tomorrow’s entries" onRetry={() => void readAgain()} />
+      </View>
+    );
+  }
+  if (!Array.isArray(found) || found.length === 0) return null;
+  const shown = all ? found : found.slice(-LAST);
+  const asksForRest = found.length > LAST;
+  return (
+    // The card's surface stands behind its slices: laid out at fractional heights, they left a pixel of
+    // ground between two of them, which a FlatList's rows do not.
+    <View className="mt-grid-2 rounded-card bg-surface">
+      <DayHeading
+        title={`Tomorrow · ${dayWords(day)}`}
+        icon={HEADING_ICON.tomorrow}
+        count={found.length}
+        totals={totalsOf(found)}
+      />
+      {shown.map((entry, index) => (
+        <CardSlice key={entry.id} first={false} last={index === shown.length - 1 && !asksForRest}>
+          {index > 0 ? <Hairline /> : null}
+          <EntryRow entry={entry} deletion={deletion} />
+        </CardSlice>
+      ))}
+      {asksForRest ? (
+        <CardSlice first={false} last>
+          <Hairline />
+          <ShowAll
+            label={all ? 'Show less' : `Show all ${found.length}`}
+            opens={all ? 'up' : 'down'}
+            onPress={() => setAll(!all)}
+          />
+        </CardSlice>
+      ) : null}
+    </View>
+  );
+}
 
 export default function Today() {
   const router = useRouter();
@@ -309,14 +353,7 @@ export default function Today() {
   useEffect(() => {
     if (logged) readIt();
   }, [logged]);
-  const deletion = useDelete<LoggedEntry>({
-    title: 'Delete this entry?',
-    message: (entry) =>
-      `${shownName(entry.name)}, ${entryFigures(entry).shown} will be removed, and that day’s totals re-derive without it.`,
-    remove: ({ id }) => store.delete(id),
-    failed: 'Could not delete entry',
-    onDeleted: readAgain,
-  });
+  const deletion = useEntryDelete(readAgain);
   const listed = Array.isArray(found) ? found : [];
   const totals = totalsOf(listed);
   // The day all of which was asked for, and no other day.
@@ -333,7 +370,14 @@ export default function Today() {
       <WeightRow weighIn={weighedToday} onLog={() => router.navigate('/log-weight')} />
     ) : null;
   const dayHeading =
-    listed.length > 0 ? <DayHeading day={day} count={listed.length} totals={totals} /> : null;
+    listed.length > 0 ? (
+      <DayHeading
+        title={`Today · ${dayWords(day)}`}
+        icon={HEADING_ICON.day}
+        count={listed.length}
+        totals={totals}
+      />
+    ) : null;
   return (
     <FlatList
       {...faultInView.list}
@@ -341,34 +385,32 @@ export default function Today() {
       contentInsetAdjustmentBehavior="automatic"
       data={shown}
       ListFooterComponent={
-        asksForRest ? (
-          <CardSlice first={false} last>
-            <Hairline />
-            <ShowAll
-              label={all ? 'Show less' : `Show all ${listed.length}`}
-              opens={all ? 'up' : 'down'}
-              onPress={() => setAll(!all)}
-            />
-          </CardSlice>
-        ) : undefined
+        <>
+          {asksForRest ? (
+            <CardSlice first={false} last>
+              <Hairline />
+              <ShowAll
+                label={all ? 'Show less' : `Show all ${listed.length}`}
+                opens={all ? 'up' : 'down'}
+                onPress={() => setAll(!all)}
+              />
+            </CardSlice>
+          ) : null}
+          {/* Under today's, so read after it. */}
+          {found === 'unread' ? null : <Tomorrow today={day} />}
+        </>
       }
       keyExtractor={({ id }) => String(id)}
-      renderItem={({ item, index }) => {
-        const name = shownName(item.name);
-        const words = entryWords(name, item);
-        return (
-          // The day's heading begins the card.
-          <CardSlice first={false} last={index === shown.length - 1 && !asksForRest}>
-            <DeletableRow
-              ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
-              onDelete={() => void deletion.begin(item)}
-              fault={item.id === deletion.fault?.id ? deletion.fault.why : undefined}
-            >
-              <Row name={name} {...words} onDelete={() => void deletion.begin(item)} />
-            </DeletableRow>
-          </CardSlice>
-        );
-      }}
+      renderItem={({ item, index }) => (
+        // The day's heading begins the card.
+        <CardSlice first={false} last={index === shown.length - 1 && !asksForRest}>
+          <EntryRow
+            ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
+            entry={item}
+            deletion={deletion}
+          />
+        </CardSlice>
+      )}
       contentContainerClassName="px-page py-grid-2"
       ItemSeparatorComponent={Hairline}
       ListEmptyComponent={

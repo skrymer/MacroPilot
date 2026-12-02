@@ -66,6 +66,27 @@ describe('reviewMaintenance', () => {
     expect(maintenance.kcal).toBeCloseTo(2550, 2);
   });
 
+  it('reads no entry logged for the day after the review’s, tomorrow when it runs', () => {
+    // Given the learnt case, and 9000 kcal logged for the 30th, the day after the review's
+    const weighIns = [
+      { day: '2026-11-15', kg: 100 },
+      { day: '2026-11-29', kg: 99 },
+    ];
+    const entries = [...eaten(2000, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24), ...eaten(9000, 30)];
+
+    // When the review of the 29th sets its maintenance
+    const maintenance = reviewMaintenance({
+      profile: PROFILE,
+      weighIns,
+      entries,
+      reviews: [BEFORE],
+      day: DAY,
+    });
+
+    // Then the 30th is not in it: 2550 kcal, as without it
+    expect(maintenance.kcal).toBeCloseTo(2550, 2);
+  });
+
   it('reads no weigh-in dated after the review’s day', () => {
     // Given the learnt case, and 90 kg on 1 December, after the review's day
     const weighIns = [

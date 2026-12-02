@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
+import { DayChoice } from '@/components/DayChoice';
 import { estimateForm } from '@/components/estimateForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
@@ -10,6 +12,7 @@ import { OverLine } from '@/components/OverLine';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
+import type { LogDay } from '@/domain/day';
 import { estimatedEntry } from '@/domain/entry';
 
 export default function LogEstimate() {
@@ -24,20 +27,22 @@ export default function LogEstimate() {
     defaultValues: { label: '', calories: '', protein: '' },
   });
   const { scroll, onLayoutOf, show } = useFirstFault(['label', 'calories', 'protein']);
+  const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form: { handleSubmit, setError },
+    day,
     entryOn: (estimate, day) => ({ name: estimate.label, entry: estimatedEntry(estimate, day) }),
     onRefused: show,
   });
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
-  const line = useOverLine(() => (typed.success ? typed.data : undefined));
+  const line = useOverLine(() => (typed.success ? typed.data : undefined), day);
   return (
     <FormPage
       title="Log an estimate"
       onCancel={leave}
       fault={formFault({ errors, isSubmitted })}
-      line={line ? <OverLine {...line} /> : undefined}
-      action="Log estimated entry"
+      line={line ? <OverLine {...line} day={day} /> : undefined}
+      action={day === 'tomorrow' ? 'Log estimate for tomorrow' : 'Log estimated entry'}
       onAction={log}
       scroll={scroll}
     >
@@ -60,6 +65,7 @@ export default function LogEstimate() {
           keyboardType="decimal-pad"
         />
       </View>
+      <DayChoice value={day} onChange={setDay} />
     </FormPage>
   );
 }

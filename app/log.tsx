@@ -20,13 +20,16 @@ import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
+import { logDayOf } from '@/domain/day';
 import type { Food } from '@/domain/food';
 import { narrowFoods } from '@/domain/foodFilter';
 import { shownName } from '@/domain/shownName';
+import { useToday } from '@/lifecycle/useToday';
 import { useFoods } from '@/storage/useFoods';
 
 function LoggedLine({ logged: { name, entry } }: { logged: Logged }) {
-  const title = `Logged: ${shownName(name)}`;
+  const today = useToday();
+  const title = `${logDayOf(entry.day, today) === 'tomorrow' ? 'Logged for tomorrow' : 'Logged'}: ${shownName(name)}`;
   const words = entryFigures(entry);
   const spoken = `${title}, ${words.spoken}`;
   const tint = useTint();

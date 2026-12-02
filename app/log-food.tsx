@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DayChoice } from '@/components/DayChoice';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
@@ -13,6 +15,7 @@ import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
+import type { LogDay } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
@@ -29,13 +32,16 @@ function GramsForm({ food }: { food: Food }) {
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: '' },
   });
+  const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form: { handleSubmit, setError },
+    day,
     entryOn: ({ grams }, day) => ({ name: food.name, entry: weighedEntry(food, grams, day) }),
   });
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
-  const line = useOverLine((day) =>
-    typed.success ? weighedEntry(food, typed.data.grams, day).calories : undefined,
+  const line = useOverLine(
+    (on) => (typed.success ? weighedEntry(food, typed.data.grams, on).calories : undefined),
+    day,
   );
   return (
     // The bar holds one line, so it says what the form does, and the page names the food whole.
@@ -43,8 +49,8 @@ function GramsForm({ food }: { food: Food }) {
       title="Log entry"
       onCancel={leave}
       fault={errors.root?.message}
-      line={line ? <OverLine {...line} /> : undefined}
-      action="Log entry"
+      line={line ? <OverLine {...line} day={day} /> : undefined}
+      action={day === 'tomorrow' ? 'Log for tomorrow' : 'Log entry'}
       onAction={log}
     >
       <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
@@ -57,6 +63,7 @@ function GramsForm({ food }: { food: Food }) {
         keyboardType="decimal-pad"
         autoFocus
       />
+      <DayChoice value={day} onChange={setDay} />
     </FormPage>
   );
 }

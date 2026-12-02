@@ -1,4 +1,4 @@
-import { estimatedEntry, weighedEntry } from './entry';
+import { estimatedEntry, loggable, weighedEntry } from './entry';
 
 /** 294 kcal and 13 g protein per 100 g. */
 const OATS = { id: 7, name: 'oats', macros: { protein: 13, carbohydrate: 20, fat: 18 } };
@@ -67,5 +67,29 @@ describe('weighedEntry', () => {
 
     // Then it is refused
     expect(logging).toThrow('grams must be more than 0');
+  });
+});
+
+describe('loggable', () => {
+  it('takes an entry dated tomorrow', () => {
+    // Given an entry dated tomorrow
+    const entry = estimatedEntry({ label: 'packed lunch', calories: 600 }, '2026-12-03');
+
+    // When it is logged today
+    const logged = loggable(entry, '2026-12-02');
+
+    // Then it is the entry, dated tomorrow
+    expect(logged).toBe(entry);
+  });
+
+  it('refuses an entry dated later than tomorrow', () => {
+    // Given today, and an entry dated the day after tomorrow
+    const entry = weighedEntry(OATS, 80, '2026-12-04');
+
+    // When it is logged today
+    const logging = () => loggable(entry, '2026-12-02');
+
+    // Then it is refused
+    expect(logging).toThrow('an Entry can be dated no later than tomorrow');
   });
 });

@@ -99,4 +99,23 @@ describe('The grams form’s over line', () => {
     // Then the 29th has nothing logged, and 352.8 kcal is under its budget: no line
     await waitFor(() => expect(screen.queryByText(/^This puts you about/)).not.toBeOnTheScreen());
   });
+
+  it('judges tomorrow’s entries against tomorrow’s budget once tomorrow is chosen', async () => {
+    // Given nothing logged on the 28th, 1520 kcal on the 29th, the 28th's budget of 1840, and 120 g typed
+    const stores = await aDay();
+    const [lunch] = await stores.entries.listOn('2026-11-28');
+    await stores.entries.delete(lunch!.id);
+    await stores.entries.add({ day: '2026-11-29', label: 'Packed', calories: 1520, protein: 40 });
+    await openOats(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Weight (g)'), '120');
+
+    // When tomorrow is chosen
+    await user.press(screen.getByRole('radio', { name: 'Tomorrow · Sun 29 Nov' }));
+
+    // Then the 29th would stand at 1872.8, about 33 kcal over the 1840 kcal budget it is held to
+    expect(
+      await screen.findByText(/^This puts you about 33\skcal over tomorrow’s 1840\skcal budget\.$/),
+    ).toBeOnTheScreen();
+  });
 });
