@@ -1,7 +1,8 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
@@ -24,7 +25,7 @@ const lunchesOn = async (entries: InMemoryEntryStore, day: string, ...labels: st
 };
 
 /** Opens the app on Today, over `entries`. */
-const openToday = (entries: InMemoryEntryStore, clock = atNoon()) =>
+const openToday = (entries: InMemoryEntryStore, clock = atNoon(), ask?: ScriptedAsk) =>
   renderRouter(
     {
       '(tabs)/(today)/_layout': TodayStack,
@@ -34,12 +35,20 @@ const openToday = (entries: InMemoryEntryStore, clock = atNoon()) =>
     {
       initialUrl: '/',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders clock={clock} entries={entries}>
+        <TestProviders clock={clock} entries={entries} ask={ask}>
           {children}
         </TestProviders>
       ),
     },
   );
+
+/** Deletes an entry the way a screen reader does, in place of the swipe: the row's Delete action. */
+const deleteFrom = async (row: string | RegExp) => {
+  const found = await screen.findByLabelText(row);
+  await act(async () => {
+    fireEvent(found, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+  });
+};
 
 describe('Tomorrow on Today', () => {
   it('heads tomorrow’s entries with tomorrow’s date', async () => {
@@ -131,5 +140,22 @@ describe('Tomorrow on Today', () => {
 
     // Then the first is gone again
     expect(screen.queryByText('One')).not.toBeOnTheScreen();
+  });
+
+  it('deletes a tomorrow entry asked about, and its tally follows', async () => {
+    // Given two entries logged for tomorrow, and the first asked to be deleted
+    const entries = await lunchesOn(new InMemoryEntryStore(), '2026-11-25', 'packed', 'snack');
+    const ask = new ScriptedAsk();
+    await openToday(entries, atNoon(), ask);
+    await deleteFrom(/^Packed, /);
+    expect(ask.question?.title).toBe('Delete this entry?');
+
+    // When the user says to
+    await act(async () => ask.answer(true));
+
+    // Then it alone is gone, and tomorrow tallies what is left
+    expect(await screen.findByText('1 entry · about 100 kcal')).toBeOnTheScreen();
+    expect(screen.queryByText('Packed')).not.toBeOnTheScreen();
+    expect(await entries.listOn('2026-11-25')).toMatchObject([{ label: 'snack' }]);
   });
 });

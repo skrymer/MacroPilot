@@ -257,8 +257,16 @@ function Tomorrow({ today }: { today: string }) {
   const store = useEntryStore();
   const day = daysAfter(today, 1);
   const list = useCallback(() => store.listOn(day), [store, day]);
-  const { found } = useReading(list);
+  const { found, readAgain } = useReading(list);
   const [all, setAll] = useState(false);
+  const deletion = useDelete<LoggedEntry>({
+    title: 'Delete this entry?',
+    message: (entry) =>
+      `${shownName(entry.name)}, ${entryFigures(entry).shown} will be removed, and that day’s totals re-derive without it.`,
+    remove: ({ id }) => store.delete(id),
+    failed: 'Could not delete entry',
+    onDeleted: readAgain,
+  });
   if (!Array.isArray(found) || found.length === 0) return null;
   const { count, calories, caloriesKind, spoken } = tallyWords(found.length, totalsOf(found));
   const shown = all ? found : found.slice(-LAST);
@@ -276,7 +284,13 @@ function Tomorrow({ today }: { today: string }) {
         return (
           <CardSlice key={entry.id} first={false} last={index === shown.length - 1 && !asksForRest}>
             {index > 0 ? <Hairline /> : null}
-            <Row name={name} {...entryWords(name, entry)} />
+            <DeletableRow onDelete={() => void deletion.begin(entry)}>
+              <Row
+                name={name}
+                {...entryWords(name, entry)}
+                onDelete={() => void deletion.begin(entry)}
+              />
+            </DeletableRow>
           </CardSlice>
         );
       })}
