@@ -24,7 +24,12 @@ describe('tagsCarried', () => {
   it('counts a food read without its Tags as carrying none', () => {
     // Given a food with Breakfast and one read with no Tags at all
     const breakfast = { id: 1, name: 'Breakfast' };
-    const bare = { id: 2, name: 'oats', macros: { protein: 0, carbohydrate: 0, fat: 0 } };
+    const bare = {
+      id: 2,
+      name: 'oats',
+      macros: { protein: 0, carbohydrate: 0, fat: 0 },
+      tags: undefined,
+    };
 
     // When the Tags they carry are given
     const tags = tagsCarried([food(1, [breakfast]), bare]);
