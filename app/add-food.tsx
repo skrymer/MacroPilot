@@ -30,6 +30,8 @@ export default function AddFood() {
   const store = useFoodStore();
   const { foods } = useFoods();
   const [chosen, setChosen] = useState<readonly string[]>([]);
+  // A New tag is kept with the food, so it is offered from here until then.
+  const [added, setAdded] = useState<readonly string[]>([]);
   const router = useRouter();
   const {
     control,
@@ -76,8 +78,15 @@ export default function AddFood() {
         </View>
       ))}
       <TagsField
-        offered={tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name)}
+        offered={[
+          ...tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name),
+          ...added,
+        ]}
         chosen={chosen}
+        onAdd={(name) => {
+          setAdded((was) => [...was, name]);
+          setChosen((was) => [...was, name]);
+        }}
         onToggle={(name) =>
           setChosen((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name]))
         }
