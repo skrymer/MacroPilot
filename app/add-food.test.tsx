@@ -520,6 +520,23 @@ describe('Add food’s tags', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
+  it('says a New tag of 31 characters is too long, and adds no chip', async () => {
+    // Given Add food offering Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+
+    // When a name of 31 characters is added
+    await user.type(await screen.findByLabelText('New tag'), 'a'.repeat(31));
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then it says the most a name may be, and Breakfast is still the only chip
+    expect(screen.getByText('A tag name is at most 30 characters')).toBeOnTheScreen();
+    expect(screen.queryByText('Enter a name for this tag')).not.toBeOnTheScreen();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
   it('saves the food with the Tags that are on', async () => {
     // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
     const foods = new InMemoryFoodStore();

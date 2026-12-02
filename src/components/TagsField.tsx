@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { tagNameFault } from '@/domain/tag';
+import { TAG_NAME_MAX, tagNameFault } from '@/domain/tag';
 
 import { Button } from './Button';
 import { FieldFrame } from './FieldFrame';
 import { Input } from './Input';
 import { Text } from './Text';
+
+/** What a New tag's fault says, under its field. */
+const FAULT_WORDS = {
+  blank: 'Enter a name for this tag',
+  'too long': `A tag name is at most ${TAG_NAME_MAX} characters`,
+} as const;
 
 /**
  * A form's *Tags, optional*: every Tag as a chip, wrapped, each turned on and off by a press; under
@@ -63,7 +69,7 @@ export function TagsField({
           />
         </View>
         {fault ? (
-          <Text className="font-language text-label text-fault">Enter a name for this tag</Text>
+          <Text className="font-language text-label text-fault">{FAULT_WORDS[fault]}</Text>
         ) : null}
       </View>
     </FieldFrame>
