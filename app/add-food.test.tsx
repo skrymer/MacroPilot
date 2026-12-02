@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -469,5 +469,24 @@ describe('Add food’s tags', () => {
 
     // Then it is off
     expect(screen.getByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+  });
+
+  it('saves the food with the Tags that are on', async () => {
+    // Given Add food offering Breakfast and Snack, the oats typed and Breakfast on
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast', 'Snack']);
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('checkbox', { name: 'Breakfast' }));
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept carrying Breakfast alone
+    await waitFor(async () => {
+      const oats = (await foods.list()).find(({ name }) => name === 'rolled oats');
+      expect(oats?.tags?.map(({ name }) => name)).toEqual(['Breakfast']);
+    });
   });
 });

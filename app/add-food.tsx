@@ -47,7 +47,7 @@ export default function AddFood() {
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.add(foodOf(said)),
+    write: (said) => store.add(foodOf(said), chosen),
     failed: 'Could not add food. What you typed is still here.',
     leave: () => {
       letGo();
