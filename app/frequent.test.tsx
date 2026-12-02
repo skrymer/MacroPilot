@@ -233,6 +233,19 @@ describe('Frequent foods on Log', () => {
     expect(screen.queryByRole('header', { name: 'Frequent foods' })).not.toBeOnTheScreen();
   });
 
+  it('answers an empty catalog with its dead end alone, no frequent foods’ fault above it', async () => {
+    // Given no foods kept, and entries that cannot be read
+    const stores = { foods: new InMemoryFoodStore(), entries: new InMemoryEntryStore() };
+    stores.entries.unreadable = true;
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it asks for a first food, and says nothing of frequent foods
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t load your frequent foods')).not.toBeOnTheScreen();
+  });
+
   it('opens a tile’s food for its grams', async () => {
     // Given rolled oats weighed today, a tile on Log
     const { kept, ...stores } = await aCatalog();

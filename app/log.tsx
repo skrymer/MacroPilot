@@ -140,7 +140,8 @@ export default function Log() {
             {query.trim() ? null : (
               <FrequentFoods
                 frequent={frequent}
-                unreadable={tallies === 'unreadable'}
+                // An empty catalog can have no rotation: its dead end stands alone.
+                unreadable={narrowable && tallies === 'unreadable'}
                 nothingLogged={narrowable && Array.isArray(tallies) && frequent.length === 0}
                 onLog={openForm}
                 onRetry={() => void readTalliesAgain()}
