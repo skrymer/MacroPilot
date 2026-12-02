@@ -111,6 +111,20 @@ describe('Frequent foods on Log', () => {
     expect(screen.queryByRole('button', { name: 'Log Rolled oats' })).not.toBeOnTheScreen();
   });
 
+  it('says frequent foods could not be read, with Retry, and the list still logs', async () => {
+    // Given entries that cannot be read
+    const { kept: _kept, ...stores } = await aCatalog();
+    stores.entries.unreadable = true;
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it says so, and the oats are still there to log
+    expect(await screen.findByText('Couldn’t load your frequent foods')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Log Rolled oats, / })).toBeOnTheScreen();
+  });
+
   it('opens a tile’s food for its grams', async () => {
     // Given rolled oats weighed today, a tile on Log
     const { kept, ...stores } = await aCatalog();

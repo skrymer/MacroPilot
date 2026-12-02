@@ -19,6 +19,7 @@ import { Hairline } from '@/components/Hairline';
 import { useLogged, type Logged } from '@/components/LoggedContext';
 import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
+import { Unreadable } from '@/components/Unreadable';
 import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
 import { logDayOf } from '@/domain/day';
@@ -74,7 +75,7 @@ export default function Log() {
     const { from, to } = frequentWindow(today);
     return entries.tallyWeighedBetween(from, to);
   }, [entries, today]);
-  const tallies = useReading(tally).found;
+  const { found: tallies, readAgain: readTalliesAgain } = useReading(tally);
   const frequent = Array.isArray(tallies)
     ? rankFrequent(tallies).flatMap((id) => kept.filter((food) => food.id === id))
     : [];
@@ -139,7 +140,12 @@ export default function Log() {
               secondary
             />
             {/* Gone while filtering, so that only matching foods show. */}
-            {query.trim() ? null : narrowable && Array.isArray(tallies) && frequent.length === 0 ? (
+            {query.trim() ? null : tallies === 'unreadable' ? (
+              <Unreadable
+                words="Couldn’t load your frequent foods"
+                onRetry={() => void readTalliesAgain()}
+              />
+            ) : narrowable && Array.isArray(tallies) && frequent.length === 0 ? (
               <Text className="font-language text-body text-ink-mid">
                 Nothing logged in the last 30 days, so there is no rotation to show yet.
               </Text>
