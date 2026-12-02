@@ -40,6 +40,9 @@ export function FrequentFoods({
         Frequent foods
       </Text>
       <ScrollView
+        // As Log's list: with the filter's keyboard up, a press on a tile acts at once, rather than
+        // only closing the keyboard (measured on the emulator with the real keyboard, #284).
+        keyboardShouldPersistTaps="handled"
         horizontal
         showsHorizontalScrollIndicator={false}
         className="-mx-page"
