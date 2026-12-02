@@ -73,14 +73,19 @@ fi
 # edit through unjudged. Only its own verdicts, allow (0) and refuse (2), pass as they are.
 verdict="$(node_modules/.bin/probity --agent claude-code <<<"$input")"
 status=$?
-printf '%s' "$verdict"
 # Probity refuses with exit 0 and a deny on stdout, not with exit 2: Claude Code reads either.
 denied=""
 if [ "$status" = 2 ] || grep -q '"permissionDecision": *"deny"' <<<"$verdict"; then denied=1; fi
 if [ -n "$denied" ] && [ -n "$refused" ] && [ -f "$transcript" ]; then
   # Claude Code writes each block of a message as a line of its own, under the message's id.
   message="$(jq -r --arg id "$id" 'select(.type == "assistant") | select(any(.message.content[]?; .type == "tool_use" and .id == $id)) | .message.id' "$transcript" | head -1)"
-  [ -n "$message" ] && jq -r --arg m "$message" 'select(.message.id? == $m) | .message.content[]? | select(.type == "tool_use") | .id' "$transcript" >"$refused"
+  # A message not yet on disk names no writes: the list left by an earlier refusal is not this one's,
+  # and put back a test file as it stood hours before (#283).
+  if [ -n "$message" ]; then
+    jq -r --arg m "$message" 'select(.message.id? == $m) | .message.content[]? | select(.type == "tool_use") | .id' "$transcript" >"$refused"
+  else
+    : >"$refused"
+  fi
   # The message's writes before this one landed: each is put back as it stood. Those after it have
   # not run, and are refused unjudged above.
   if [ -n "$before" ] && [ -f "$refused" ]; then
@@ -97,10 +102,16 @@ if [ -n "$denied" ] && [ -n "$refused" ] && [ -f "$transcript" ]; then
       restored+="  $target"$'\n'
     done <"$refused"
     if [ -n "$restored" ]; then
-      printf 'Put back, written in the same message before this refused edit:\n%sSend each again once this one is in.\n' "$restored" >&2
+      notice="$(printf 'Put back, written in the same message before this refused edit:\n%sSend each again once this one is in.' "$restored")"
+      echo "$notice" >&2
+      # On exit 0 Claude reads only the deny on stdout, so the notice rides in its reason too.
+      if [ "$status" = 0 ]; then
+        verdict="$(jq -c --arg n "$notice" '.hookSpecificOutput.permissionDecisionReason += "\n\n" + $n' <<<"$verdict" 2>/dev/null || printf '%s' "$verdict")"
+      fi
     fi
   fi
 fi
+printf '%s' "$verdict"
 case $status in
   0 | 2) exit "$status" ;;
   *)

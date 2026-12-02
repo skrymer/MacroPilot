@@ -430,6 +430,41 @@ describe('probity.sh', () => {
     expect(stderr).toContain('probity ran');
     expect(status).toBe(0);
   });
+
+  it('tells Claude what it put back when probity refuses the way it does: exit 0, a deny on stdout', () => {
+    // Given a message of two edits: the first, to src/b.ts, landed; the second refused as the real
+    // probity refuses
+    const { root, edit } = message();
+    standIn(
+      root,
+      'probity',
+      'input="$(cat)"; case "$input" in *src/a.ts*) echo \'{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no red"}}\' ;; esac; exit 0',
+    );
+    writeFileSync(path.join(root, 'src/b.ts'), ORIGINAL);
+    edit('first', 'src/b.ts');
+    writeFileSync(path.join(root, 'src/b.ts'), 'export const b = 2;\n');
+
+    // When the second is refused
+    const { stdout } = edit('second', 'src/a.ts');
+
+    // Then the refusal Claude reads names src/b.ts as put back: stderr is not shown on exit 0
+    expect(stdout).toContain('Put back');
+    expect(stdout).toContain('src/b.ts');
+  });
+
+  it('puts nothing back for a refused edit whose message is not yet in the transcript', () => {
+    // Given an edit to src/a.ts refused, then src/a.ts written since by an edit that landed
+    const { root, edit } = message();
+    edit('first', 'src/a.ts');
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+
+    // When a later edit is refused before its message has reached the transcript
+    edit('ghost', 'src/a.ts');
+
+    // Then src/a.ts keeps what landed since, and no earlier message's file is restored (on #283 a
+    // stale list restored a test file to its version from hours before)
+    expect(readFileSync(path.join(root, 'src/a.ts'), 'utf8')).toBe('export const a = 2;\n');
+  });
 });
 
 /** Runs git in `cwd`, committing as a throwaway identity. */
