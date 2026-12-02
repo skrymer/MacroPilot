@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { screen, userEvent, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -57,5 +57,38 @@ describe('Frequent foods on Log', () => {
 
     // Then the oats are a tile
     expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
+  });
+
+  it('shows a tile’s kcal and protein per 100 g', async () => {
+    // Given rolled oats weighed today: 294 kcal and 13 g protein per 100 g
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-11-24'));
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then its tile carries both figures
+    const tile = await screen.findByRole('button', { name: 'Log Rolled oats' });
+    expect(
+      within(tile).getByText(`294${String.fromCharCode(0xa0)}kcal`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+    expect(within(tile).getByText('13 g protein per 100 g')).toBeOnTheScreen();
+  });
+
+  it('opens a tile’s food for its grams', async () => {
+    // Given rolled oats weighed today, a tile on Log
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-11-24'));
+    await openLog(stores);
+    const user = userEvent.setup();
+
+    // When the tile is pressed
+    await user.press(await screen.findByRole('button', { name: 'Log Rolled oats' }));
+
+    // Then the oats' grams page is open
+    expect(await screen.findByLabelText('Weight (g)')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Rolled oats' })).toBeOnTheScreen();
   });
 });

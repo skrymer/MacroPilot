@@ -139,7 +139,7 @@ export default function Log() {
               secondary
             />
             {frequent.map((food) => (
-              <FrequentTile key={food.id} food={food} />
+              <FrequentTile key={food.id} food={food} onLog={() => openForm(food.id)} />
             ))}
             {listed.length > 0 ? (
               <ListHeading title={words.heading} icon={HEADING_ICON.foods} />
