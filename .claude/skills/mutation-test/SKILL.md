@@ -16,13 +16,14 @@ Steps 1–3 are these commands. Run them; do not retype what the scripts do.
 ```bash
 s=.claude/skills/mutation-test/scripts
 scope=$($s/scope.sh)                                   # fetches, diffs against origin/main
-npx stryker run --mutate "$scope" > <scratchpad>/stryker.txt 2>&1   # run_in_background
+$s/preflight.sh                                        # refuses while this checkout's Metro is up, or under 6 GiB
+npx stryker run --concurrency 2 --mutate "$scope" > <scratchpad>/stryker.txt 2>&1   # run_in_background
 node $s/survivors.mjs                                  # reads reports/mutation/mutation.json
 ```
 
 1. **Scope from the diff.** Mutating untouched source reports old debt as if this change caused it, so `scope.sh` names **only the lines the change added or altered** (`file:start-end`, Stryker's line-range syntax) and each untracked file whole, never tests. It diffs against `origin/main`, freshly fetched, because a worktree's local `main` is rarely pulled and diffing against it hands this change everything merged since. It is a two-dot diff, never `...`: the gate runs before the commit, and a three-dot range would report nothing and pass silently. **Empty output → report SKIP**, and say so rather than omitting it.
 
-2. **Run** Stryker over that scope, **with its whole output to a file**, in the background: a scoped run still takes minutes. Never pipe it through `tail` or `head`. The clear-text reporter prints the survivors *above* its score table, so keeping only the end keeps the table and silently drops every survivor; that cost a full rerun once.
+2. **Run** Stryker over that scope only once `preflight.sh` passes. A refusal is not worked round with fewer workers: stop what it names (this checkout's own Metro, by pid), or ask the user to, and run it again (on #282 the run went ahead on one worker beside a forgotten Metro, and the user had to ask why memory was low). Run it **with its whole output to a file**, in the background: a scoped run still takes minutes. Never pipe it through `tail` or `head`. The clear-text reporter prints the survivors *above* its score table, so keeping only the end keeps the table and silently drops every survivor; that cost a full rerun once.
 
 3. **List the survivors** with `survivors.mjs`, which reads the JSON report Stryker always writes (`stryker.config.mjs`) and prints every `Survived` and `NoCoverage` mutant with its place, mutator, replacement and source line, then the count of each status. The report is the source; the console is only progress.
 

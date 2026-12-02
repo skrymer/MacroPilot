@@ -21,21 +21,24 @@ Every run pays for lessons. Left in the conversation they die with it. This rout
 
    ```
    Repo: <absolute path>
-   The change: cd <path> && git diff <base>..<head>
-   The issue: gh issue view <n> --comments
+   The change: <absolute path to the saved diff>   (git diff <base>..<head> > <scratchpad>/change.diff)
+   The issue: <absolute path to the saved issue>   (gh issue view <n> --comments > <scratchpad>/issue.txt)
    Digest: <absolute path to digest.txt>
    Gate reports: <each gate's report, as it was reported>
    Memory index: <absolute path to MEMORY.md>
+   Ledger: <absolute path to this skill's LEDGER.md>, so a lesson already there is named as broken again, not new
    Also: every place TDD was not kept, and what would make it hold (*TDD, every time*, below)
    ```
 
-   Never mine it in this conversation, and add no view of what went wrong. While another session works in this checkout, tell the miner to use Read, Grep and Glob alone, never Bash: the Bash guard rolls that session's edits back as if the miner's command wrote them (on #221 the miner's read-only python over the transcript rolled back the main session's test edit).
+   Never mine it in this conversation, and add no view of what went wrong. The miner has no Bash (its definition gives it Read, Grep and Glob), so the diff and the issue go to it as files: any command it ran in this checkout, read-only or not, let the Bash guard roll back the main session's edits as if that command wrote them (on #221 a read-only python; on #282 a `git grep`, which took a test edit).
 
 3. **Apply what it proposes, or say why not.** On its own branch and pull request (`post-mortem-<n>`), never the feature's: a changed file voids the results verify just recorded. Use `write-a-skill` for a skill. A new test, rule or script is test-first.
 
 4. **Prove a mechanical lesson**: the test, rule or script has to fail on the thing that went wrong. A lesson applied but not shown to bite is prose.
 
-5. **Report**: one line a lesson, with its evidence, its home, and applied or not.
+5. **Write each lesson in [LEDGER.md](LEDGER.md)**, in the post-mortem's own pull request: one row a lesson, applied or not, with why (the evidence, and what it cost), how it was applied (a test, a rule, a hook, a sentence, memory, or *not applied* and the reason), and where (the file and the PR). A lesson that is already a row and came up again gets a new row saying so, and goes to a test, script or hook now, as *On an epic* asks of a lesson seen more than once. The ledger is the user's ask (2 December 2026): what each post-mortem learnt, why, and what was done about it, in one place.
+
+6. **Report**: one line a lesson, with its evidence, its home, and applied or not.
 
 ## TDD, every time
 
