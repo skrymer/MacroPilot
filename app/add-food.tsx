@@ -10,8 +10,11 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
+import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
+import { tagsCarried } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
+import { useFoods } from '@/storage/useFoods';
 
 const FIELDS = [
   ['name', 'Name'],
@@ -24,6 +27,7 @@ const FIELDS = [
 
 export default function AddFood() {
   const store = useFoodStore();
+  const { foods } = useFoods();
   const router = useRouter();
   const {
     control,
@@ -69,6 +73,7 @@ export default function AddFood() {
           />
         </View>
       ))}
+      <TagsField offered={tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name)} />
     </FormPage>
   );
 }

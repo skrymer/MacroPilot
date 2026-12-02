@@ -1,4 +1,5 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
+import { inTagOrder, sameTagName, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { held } from './held';
@@ -13,6 +14,8 @@ export class InMemoryFoodStore implements FoodStore {
   private foods: Food[] = [];
   private entries?: InMemoryEntryStore;
   private lastId = 0;
+  private tags: Tag[] = [];
+  private lastTagId = 0;
 
   /** Every write waits from here until what this gives back is called. */
   holdWrites(): () => void {
@@ -28,10 +31,18 @@ export class InMemoryFoodStore implements FoodStore {
     return release;
   }
 
-  async add(food: NewFood): Promise<void> {
+  /** Keeps the food's Tags as `SqliteFoodStore` does: each once, the first spelling of a name kept (#283). */
+  async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
-    this.foods.push({ id: ++this.lastId, ...newFood(food) });
+    const tags = tagNames.map(tagName).map((name) => {
+      const kept = this.tags.find((tag) => sameTagName(tag.name, name));
+      if (kept) return kept;
+      const added = { id: ++this.lastTagId, name };
+      this.tags.push(added);
+      return added;
+    });
+    this.foods.push({ id: ++this.lastId, ...newFood(food), tags: inTagOrder(tags) });
   }
 
   /** Its foods are logged in `entries`, and one that is stays. */

@@ -425,3 +425,19 @@ describe('Add food', () => {
     expect(await screen.findByText('Rolled oats')).toBeOnTheScreen();
   });
 });
+
+const MACROS = { protein: 10, carbohydrate: 4, fat: 0 };
+
+describe('Add food’s tags', () => {
+  it('offers each Tag as a chip, off', async () => {
+    // Given a food that carries Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then Breakfast is offered, not chosen
+    expect(await screen.findByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+  });
+});
