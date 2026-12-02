@@ -11,6 +11,13 @@
 // local time of day reads the same on a laptop in Copenhagen and on CI. Workers inherit it.
 process.env.TZ = 'UTC';
 
+// None of git's own variables reaches a suite: a hook sets GIT_DIR, git obeys it over the working
+// directory, and a test's throwaway `git init` once set core.bare in the real repository (#242).
+// Six suites stripped them by hand before this; a seventh forgot.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_')) delete process.env[name];
+}
+
 const NODE_PROJECT = {
   testEnvironment: 'node',
   transform: {
