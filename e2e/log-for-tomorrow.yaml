@@ -1,0 +1,32 @@
+# A food is logged for tomorrow from its grams page: Log says it was logged for tomorrow, and Today
+# lists it under Tomorrow, apart from today's. The happy path of logging ahead (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# Tomorrow chosen, the button says so, and the entry is said on Log as logged for tomorrow.
+- openLink: 'macropilot://log'
+- tapOn: 'Log Oats, .*'
+- inputText: '200'
+- tapOn: 'Tomorrow · .*'
+- tapOn: 'Log for tomorrow'
+- extendedWaitUntil:
+    visible: 'Logged for tomorrow: Oats, 200 grams, 660 calories, 26 grams of protein'
+    timeout: 10000
+
+# Closed, Log leaves Today with nothing logged today, and the entry under Tomorrow.
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible: 'Tomorrow · .*'
+    timeout: 10000
+- assertVisible: 'Oats, 200 grams, 660 calories, 26 grams of protein'
+# agent-device reads the tally by what it shows, not by the label TalkBack speaks (ADR 0011).
+- assertVisible: '1 entry · 660.kcal'
+- assertVisible: 'Nothing logged yet'
