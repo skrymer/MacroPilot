@@ -13,7 +13,7 @@
 
 **Settled while grilling:** CONTEXT.md's **Tag**: names folded for case, 1 to 30 characters, a rename onto another name merges, and a delete keeps the foods. The words are the reference's. In this app a deletion asks the system's question, never one drawn by us (DESIGN.md, *Asking and telling*), and B breaks that rule. In the real app, A's page is pushed from a *Manage tags* button in Foods' bar, and its Rename form is presented as every form is. The prototype draws both inside one route.
 
-**Verdict (date):**
+**Verdict (2 December 2026):** A, app conventions. Recorded in DESIGN.md, *Lists and rows*.
 
 **Teardown:** delete `app/prototype/manage-tags.tsx` and this section; the *Manage tags prototype* link in `app/design.tsx`.
 
@@ -33,6 +33,6 @@
 
 **Settled while grilling:** CONTEXT.md's **Tag**, and the user's decision of 2 December 2026 that a new tag is saved with the food. Tags are given on Add food only; changing them waits for epic 6's Edit food.
 
-**Verdict (date):**
+**Verdict (2 December 2026):** A, chips. Recorded in DESIGN.md, *Forms*; Log's tag chips take the same look.
 
 **Teardown:** delete `app/prototype/tag-field.tsx` and this section; the *Tag field prototype* link in `app/design.tsx` and, with the last link, its `Link` import; then, with `app/prototype/` empty, `.claude/skills/prototype/scripts/exempt.sh off`.
