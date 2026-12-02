@@ -7,6 +7,12 @@ export function inTagOrder(tags: readonly Tag[]): Tag[] {
   return [...tags].sort((a, b) => compare(a.name, b.name));
 }
 
+/** Each Tag the foods carry, once, in the phone's alphabetical order. */
+export function tagsCarried(foods: readonly { tags?: readonly Tag[] }[]): Tag[] {
+  const byId = new Map(foods.flatMap((food) => food.tags ?? []).map((tag) => [tag.id, tag]));
+  return inTagOrder([...byId.values()]);
+}
+
 /** Whether two names are one Tag's: equal but for case, across the whole of Unicode; accents count. */
 export const sameTagName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
