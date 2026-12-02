@@ -166,4 +166,44 @@ describe('SqliteEntryStore', () => {
       { day: '2026-11-20', calories: 812.5 },
     ]);
   });
+
+  it('tallies each food logged by weight between two days, both ends kept, estimates left out', async () => {
+    // Given oats weighed on the 3rd, 10th and 2 Dec, and on the days just outside, and an estimate in between
+    const { db, food } = await withFood(OATS);
+    const store = new SqliteEntryStore(db);
+    for (const day of ['2026-11-02', '2026-11-03', '2026-11-10', '2026-12-02', '2026-12-03']) {
+      await store.add(weighedEntry(food, 80, day));
+    }
+    await store.add(estimatedEntry({ label: 'pub lunch', calories: 850 }, '2026-11-20'));
+
+    // When the tallies from 3 Nov to 2 Dec are read
+    const tallies = await store.tallyWeighedBetween('2026-11-03', '2026-12-02');
+
+    // Then the oats count three, last on 2 Dec, and the estimate counts nothing
+    expect(tallies).toEqual([{ foodId: food.id, count: 3, latestDay: '2026-12-02' }]);
+  });
+
+  it('tallies each food apart, with its own count and latest day', async () => {
+    // Given oats weighed on the 3rd and 10th, and skyr on the 5th
+    const { db, food: oats } = await withFood(OATS);
+    const foods = new SqliteFoodStore(db);
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const skyr = (await foods.list()).find(({ name }) => name === 'skyr')!;
+    const store = new SqliteEntryStore(db);
+    await store.add(weighedEntry(oats, 80, '2026-11-03'));
+    await store.add(weighedEntry(skyr, 150, '2026-11-05'));
+    await store.add(weighedEntry(oats, 80, '2026-11-10'));
+
+    // When the tallies from 3 Nov to 2 Dec are read
+    const tallies = await store.tallyWeighedBetween('2026-11-03', '2026-12-02');
+
+    // Then each food has its own
+    expect(tallies).toHaveLength(2);
+    expect(tallies).toEqual(
+      expect.arrayContaining([
+        { foodId: oats.id, count: 2, latestDay: '2026-11-10' },
+        { foodId: skyr.id, count: 1, latestDay: '2026-11-05' },
+      ]),
+    );
+  });
 });
