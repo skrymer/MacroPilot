@@ -8,6 +8,7 @@ const cappedText = require('./eslint-rules/capped-text');
 const noWatch = require('./eslint-rules/no-watch');
 const noFontScalingOff = require('./eslint-rules/no-font-scaling-off');
 const pressableRole = require('./eslint-rules/pressable-role');
+const fontScaleInAHelper = require('./eslint-rules/font-scale-in-a-helper');
 const touchTarget = require('./eslint-rules/touch-target');
 const noCoercedNumber = require('./eslint-rules/no-coerced-number');
 const noDarkVariant = require('./eslint-rules/no-dark-variant');
@@ -119,6 +120,7 @@ const a11yPlugin = {
     'pressable-role': pressableRole,
     'no-font-scaling-off': noFontScalingOff,
     'capped-text': cappedText,
+    'font-scale-in-a-helper': fontScaleInAHelper,
   },
 };
 

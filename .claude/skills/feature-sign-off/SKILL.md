@@ -7,7 +7,7 @@ description: The pre-commit sign-off gate for a finished feature or fix. Runs fi
 
 The gate a change passes through once it is functionally complete, *before* it is committed. Each gate is a real skill; this one is the conductor.
 
-Run it from a working tree where the behaviour is done **and the suite is green** (`npm test`). It does not replace TDD during the build — it is the exit gate, not a substitute for red-green. Gate 2 in particular assumes a green suite: a failing test makes mutation results meaningless.
+Run it from a working tree where the behaviour is done **and the suite is green** (`npm test`), **and every criterion of the issue's that only the device can show has its measurement from the build**: a size, a text size, the keyboard, a scroll. On #284 the issue's own *Text at double* was first looked at in verify, after four gates: the tile broke its name and kcal, and the fix ran all four again, with a second flow suite of 15 minutes. It does not replace TDD during the build — it is the exit gate, not a substitute for red-green. Gate 2 in particular assumes a green suite: a failing test makes mutation results meaningless.
 
 **A finding whose fix needs what the PRD's *Out of Scope* gives a later epic, or what a grill row on the epic decided, is asked of the user before any code**, whichever gate found it, and however the reference app does it: the reference never outranks the user's word. On #131, code review's budget at 0 or less was fixed by porting the Suspended Deficit, which the PRD put in epic 3 and the grill had ruled out; the user kept it, but only after a CONTEXT.md term, a Stryker run, every gate again and a new issue had been spent without asking.
 

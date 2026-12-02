@@ -44,6 +44,7 @@ In `eslint-rules/`, wired in `eslint.config.js`. A `PostToolUse` hook lints each
 | `a11y/pressable-role` | A Pressable without a role | `accessibilityRole="button"` |
 | `a11y/no-font-scaling-off` | `allowFontScaling={false}` | `@/components/Text` |
 | `a11y/capped-text` | React Native's `Text`/`TextInput`, expo-router's `Link` | `@/components/Text` · `Input` · `Link` ([`0007`](../../../docs/adr/0007-figures-are-fixed-size-and-text-scales-to-double.md)) |
+| `a11y/font-scale-in-a-helper` | `fontScale` in arithmetic or a `Math.*` call inside a `.tsx` | A pure `.ts` helper with its own test (`scaledBy`, `tileWidth`), handed `fontScale` (rn-dev, *Test strategy*: arithmetic a drawing is computed from is not pixels) |
 | `forms/no-coerced-number` | `z.coerce.number()`, which makes a blank 0 | `optionalFigure` in `src/components/figureText.ts` ([`0009`](../../../docs/adr/0009-forms-are-react-hook-form-with-zod-and-the-domain-still-judges.md)) |
 | `forms/no-watch` | A form's `watch()`, stale under the React Compiler | `useWatch` |
 | `forms/form-page` | A `FormField` outside `FormPage`; a `KeyboardAvoidingView` anywhere but `FormPage` | `FormPage`, which keeps the button above the keyboard and the fields clear of iOS's bar (DESIGN.md, *Forms*) |
