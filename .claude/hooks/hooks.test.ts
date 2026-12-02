@@ -382,6 +382,35 @@ describe('probity.sh', () => {
     expect(stderr).toContain('same message');
   });
 
+  it('puts back an edit sent earlier in the message than one it refused', () => {
+    // Given a message of two edits: the first, to src/b.ts, let through and landed
+    const { root, edit } = message();
+    writeFileSync(path.join(root, 'src/b.ts'), ORIGINAL);
+    expect(edit('first', 'src/b.ts').status).toBe(0);
+    writeFileSync(path.join(root, 'src/b.ts'), 'export const b = 2;\n');
+
+    // When the second, to src/a.ts, is refused
+    const { status, stderr } = edit('second', 'src/a.ts');
+
+    // Then src/b.ts is back as it was, and Claude is told which file was put back
+    expect(status).toBe(2);
+    expect(readFileSync(path.join(root, 'src/b.ts'), 'utf8')).toBe(ORIGINAL);
+    expect(stderr).toContain('src/b.ts');
+  });
+
+  it('removes a file an edit earlier in the message created, once a later one is refused', () => {
+    // Given a message of two edits: the first, creating src/c.ts, let through and landed
+    const { root, edit } = message();
+    expect(edit('first', 'src/c.ts').status).toBe(0);
+    writeFileSync(path.join(root, 'src/c.ts'), 'export const c = 1;\n');
+
+    // When the second, to src/a.ts, is refused
+    edit('second', 'src/a.ts');
+
+    // Then src/c.ts is gone again
+    expect(existsSync(path.join(root, 'src/c.ts'))).toBe(false);
+  });
+
   it('judges an edit of a later message as it would any other', () => {
     // Given a refused edit, then a later message with an edit of its own
     const { transcript, edit } = message();

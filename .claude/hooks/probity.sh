@@ -32,6 +32,25 @@ if [ -n "$transcript" ] && [ -n "$id" ]; then
   fi
 fi
 
+# Each write's file as it stood before it, by tool call, so that a refusal can put back what the same
+# message wrote before it (on #219 and #220 an edit sent before a refused one landed, and the next
+# write built on half a change). A file that did not exist is kept as absent. A day old, it goes.
+before=""
+if [ -n "$transcript" ] && [ -n "$id" ] && [ -n "$file" ]; then
+  before="${TMPDIR:-/tmp}/probity-before-$(md5sum <<<"$transcript" | cut -c1-16)"
+  mkdir -p "$before"
+  find "$before" -mindepth 1 -mmin +1440 -delete 2>/dev/null
+  {
+    echo "$file"
+    if [ -f "$file" ]; then
+      echo present
+      cat "$file"
+    else
+      echo absent
+    fi
+  } >"$before/$id"
+fi
+
 # A refactor window open in the file's own checkout (refactor.mjs) lets a production write through
 # unjudged: its close checks the refactor with the tests, the types and the lint, and rolls it back
 # on any failure. A test is judged as ever, and so is everything once the window is 30 minutes old.
@@ -62,6 +81,25 @@ if [ -n "$denied" ] && [ -n "$refused" ] && [ -f "$transcript" ]; then
   # Claude Code writes each block of a message as a line of its own, under the message's id.
   message="$(jq -r --arg id "$id" 'select(.type == "assistant") | select(any(.message.content[]?; .type == "tool_use" and .id == $id)) | .message.id' "$transcript" | head -1)"
   [ -n "$message" ] && jq -r --arg m "$message" 'select(.message.id? == $m) | .message.content[]? | select(.type == "tool_use") | .id' "$transcript" >"$refused"
+  # The message's writes before this one landed: each is put back as it stood. Those after it have
+  # not run, and are refused unjudged above.
+  if [ -n "$before" ] && [ -f "$refused" ]; then
+    restored=""
+    while read -r other; do
+      [ "$other" != "$id" ] && [ -f "$before/$other" ] || continue
+      target="$(sed -n 1p "$before/$other")"
+      if [ "$(sed -n 2p "$before/$other")" = present ]; then
+        tail -n +3 "$before/$other" >"$target"
+      else
+        rm -f "$target"
+      fi
+      rm -f "$before/$other"
+      restored+="  $target"$'\n'
+    done <"$refused"
+    if [ -n "$restored" ]; then
+      printf 'Put back, written in the same message before this refused edit:\n%sSend each again once this one is in.\n' "$restored" >&2
+    fi
+  fi
 fi
 case $status in
   0 | 2) exit "$status" ;;
