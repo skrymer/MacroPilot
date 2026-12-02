@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, two refusals.
+# PreToolUse on Bash, four refusals (3 and 4 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -19,7 +19,7 @@ input="$(cat)"
 "$(dirname "${BASH_SOURCE[0]}")/self-match-guard.sh" <<<"$input" || exit 2
 
 command="$(jq -r '.tool_input.command // empty' <<<"$input")"
-[[ "$command" =~ (git[[:space:]]+(commit|push)|jest|npm) ]] || exit 0
+[[ "$command" =~ (git[[:space:]]+(commit|push)|jest|npm|mutant-red|stryker) ]] || exit 0
 
 code="$(perl -0pe '
   s/<<-?\s*(["\x27]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\s|\z)/$3/gs;
@@ -28,6 +28,27 @@ code="$(perl -0pe '
 ' <<<"$command")"
 
 filter='\|&?[[:space:]]*(tail|head|grep)\b'
+
+# 3. A mutant's red or a Stryker run is read whole: on #222 a grep for *control* kept the control's
+#    heading over the mutant's failure, and a real red was taken for a broken control.
+if grep -Eq "(mutant-red\.sh|stryker[[:space:]]+run)[^|;&]*(&>?1?[^|;&]*)?(2>&1[^|;&]*)?${filter}" <<<"$code"; then
+  {
+    echo "A mutant's red or a Stryker run is piped into a filter, so it is not read whole."
+    echo "Run it unpiped, or send it to a file and read the survivors from the report (survivors.mjs)."
+  } >&2
+  exit 2
+fi
+
+# 4. A post to the tracker after a push in the same command only when the push passed (&&): after
+#    `;` or a new line it runs over a refused push, as on #220, whose PR said *pushed*.
+if grep -Eq 'git[[:space:]]+push[^;&|]*(;|$)' <<<"$code" &&
+  perl -0ne 'exit(/git\s+push[^;&|\n]*(;|\n)[^&]*?\bgh\s+(pr|issue)\b/s ? 0 : 1)' <<<"$code"; then
+  {
+    echo "A pull request or issue is posted after a push in the same command, whatever the push's status."
+    echo "Check the push first: git push ...; echo \$? in one command, then gh in the next (or join them with &&)."
+  } >&2
+  exit 2
+fi
 
 if [[ "$code" =~ git[[:space:]]+(commit|push) ]] && ! [[ "$code" =~ pipefail ]]; then
   gate='(npx[[:space:]]+(jest|tsc|eslint|prettier|expo)|(^|[^[:alnum:]_/.-])jest|npm[[:space:]]+(test|run|ci|t)|git[[:space:]]+push)'
