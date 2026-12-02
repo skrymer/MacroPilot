@@ -731,4 +731,17 @@ describe('Log’s filter', () => {
     expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
   });
+
+  it('offers no filter over foods that could not be read', async () => {
+    // Given foods that cannot be read
+    const stores = await storesOf(OATS);
+    stores.foods.unreadable = true;
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it says so, with no filter above it
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
 });
