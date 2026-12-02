@@ -33,4 +33,18 @@ describe('filterWords', () => {
     // Then its empty words quote the query as it reads
     expect(words.nothingFound).toBe('No foods match “sk”.');
   });
+
+  it.each([
+    ['', 'Breakfast foods'],
+    [' sk ', 'Breakfast foods matching “sk”'],
+  ])('heads a list narrowed to a Tag, for a query of %j, %s', (query, heading) => {
+    // Given Breakfast chosen, and a query or none
+    const typed = query;
+
+    // When the list's words are given
+    const words = filterWords(typed, 'Breakfast');
+
+    // Then the heading names the Tag, and the query when there is one
+    expect(words.heading).toBe(heading);
+  });
 });
