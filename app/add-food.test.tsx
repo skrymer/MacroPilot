@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import { tagsCarried } from '@/domain/tag';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import Foods from './(tabs)/(foods)/foods';
@@ -551,6 +552,27 @@ describe('Add food’s tags', () => {
     // Then Breakfast is on, and is the only chip
     expect(screen.getByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('leaves no New tag behind when the food is discarded', async () => {
+    // Given Skyr carrying Breakfast, and over Foods a form with the oats typed and Lunch added
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    const ask = new ScriptedAsk();
+    await openApp('/foods', foods, ask);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await fill(user, OATS);
+    await user.type(screen.getByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // When the form is cancelled and discarded
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => ask.answer(true));
+
+    // Then the catalog carries Breakfast alone
+    await screen.findByRole('button', { name: 'Add food' });
+    expect(tagsCarried(await foods.list()).map(({ name }) => name)).toEqual(['Breakfast']);
   });
 
   it('keeps the chips as they were when the save fails', async () => {
