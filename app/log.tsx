@@ -83,6 +83,9 @@ export default function Log() {
       <FormHeader title="Log" onCancel={() => router.dismissTo('/')} />
       <FlatList
         ref={list}
+        // With the filter's keyboard up, a press on a food, the X or the estimate's button acts at once,
+        // rather than only closing the keyboard.
+        keyboardShouldPersistTaps="handled"
         data={listed}
         keyExtractor={({ id }) => String(id)}
         renderItem={({ item, index }) => (
