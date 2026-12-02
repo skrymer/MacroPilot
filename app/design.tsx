@@ -7,6 +7,7 @@ import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
 import { ChangedCard } from '@/components/ChangedCard';
+import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { FilterField } from '@/components/FilterField';
 import { filterWords } from '@/components/filterWords';
@@ -573,6 +574,21 @@ export default function Design() {
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <SwipedRow />
         </View>
+        <View className="mb-3 rounded-card bg-surface px-page">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 pb-grid-1 pt-grid-2">
+            <CardHeading title="Tomorrow · Fri 27 Nov" icon={HEADING_ICON.tomorrow} />
+            <Text className="font-language text-label text-ink-mid">
+              {'1 entry · '}
+              <Text className="font-estimated text-ink-mid">{`about 600${NBSP}kcal`}</Text>
+            </Text>
+          </View>
+          <ListRow
+            name="Packed lunch"
+            detail="Estimate, protein not stated"
+            figure={`about 600${NBSP}kcal`}
+            estimated
+          />
+        </View>
       </Section>
 
       <Section
@@ -600,7 +616,7 @@ export default function Design() {
 
       <Section
         title="A form"
-        note="Its fields in one card. A fault in red with a sign, its words above the field; a valid field in green with a tick, judged once it is left. The button at the foot."
+        note="Its fields in one card. A fault in red with a sign, its words above the field; a valid field in green with a tick, judged once it is left. The button at the foot. A log page's last row is the day it logs to, Today or Tomorrow, and the button says which."
       >
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <Field label="Label" value="Lunch at the canteen" state="valid" />
@@ -611,9 +627,10 @@ export default function Design() {
             fault="Enter calories as a number"
           />
           <Field label="Protein (optional)" value="" />
+          <DayChoice value="tomorrow" onChange={() => {}} />
         </View>
         <Failed words="Not saved. A field above needs changing." />
-        <Action solid label="Log estimated entry" />
+        <Action solid label="Log estimate for tomorrow" />
       </Section>
 
       <Section
