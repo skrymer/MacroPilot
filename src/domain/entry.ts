@@ -1,3 +1,4 @@
+import { daysBetween } from './day';
 import { caloriesPer100g, isAmount, type Food } from './food';
 
 /** What was eaten of a Food on a day, its figures as they were when it was logged. */
@@ -41,6 +42,16 @@ export function estimatedEntry(estimate: Omit<EstimatedEntry, 'day'>, day: strin
   }
   if (protein !== undefined && !isAmount(protein)) throw new Error('protein must be 0 or more');
   return { day, label, calories, protein };
+}
+
+/** The entry, as it may be logged on `today`: tomorrow is the furthest ahead an Entry can be dated. */
+export function loggable<E extends Entry>(entry: E, today: string): E {
+  if (daysBetween(today, entry.day) > 1) {
+    throw new Error(
+      `an Entry can be dated no later than tomorrow (was ${entry.day}, today is ${today})`,
+    );
+  }
+  return entry;
 }
 
 export const isPortion = (grams: number) => Number.isFinite(grams) && grams > 0;
