@@ -2,7 +2,7 @@
 export type Tag = { id: number; name: string };
 
 /** Tags in the phone's own alphabetical order, ignoring case. */
-export function inTagOrder(tags: readonly Tag[]): Tag[] {
+export function inTagOrder<T extends Tag>(tags: readonly T[]): T[] {
   const { compare } = new Intl.Collator(undefined, { sensitivity: 'accent' });
   return [...tags].sort((a, b) => compare(a.name, b.name));
 }

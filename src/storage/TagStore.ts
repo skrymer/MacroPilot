@@ -1,0 +1,10 @@
+import type { Tag } from '@/domain/tag';
+
+/** A Tag with how many foods carry it. */
+export type CountedTag = Tag & { foods: number };
+
+/** The user's Tags, apart from the foods that carry them. A call that fails rejects, and has changed nothing. */
+export interface TagStore {
+  /** In alphabetical order, each with its count; one no food carries at 0. */
+  list(): Promise<CountedTag[]>;
+}
