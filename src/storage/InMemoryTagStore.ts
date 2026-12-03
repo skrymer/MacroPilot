@@ -24,7 +24,9 @@ export class InMemoryTagStore implements TagStore {
     throw new Error('Not yet');
   }
 
+  /** Unwritable when the foods are, as `list` is unreadable. */
   async delete(id: number): Promise<void> {
+    if (this.foods.unwritable) throw new Error('The tags cannot be written');
     this.foods.deleteTag(id);
   }
 }

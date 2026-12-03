@@ -174,6 +174,25 @@ describe('Manage tags', () => {
     expect(screen.getByRole('button', { name: 'Lunch, 0 foods' })).toBeOnTheScreen();
   });
 
+  it('says a delete that failed above the row, and keeps the Tag', async () => {
+    // Given Breakfast on a food, in a database that cannot be written, asked to be deleted
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    foods.unwritable = true;
+    const ask = new ScriptedAsk();
+    await openManageTags(foods, ask);
+    await deleteFrom('Breakfast');
+
+    // When the user says to
+    await act(async () => ask.answer(true));
+
+    // Then it says so, and Breakfast is still listed and still on oats
+    expect(await screen.findByText('Could not delete tag')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Breakfast, 1 food' })).toBeOnTheScreen();
+    foods.unwritable = false;
+    expect((await foods.list())[0]!.tags).toEqual([{ id: 1, name: 'Breakfast' }]);
+  });
+
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
     // Given Breakfast on a food, on Manage tags
     const foods = new InMemoryFoodStore();
