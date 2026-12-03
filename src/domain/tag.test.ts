@@ -1,4 +1,25 @@
-import { knownTag, sameTagName, tagName, tagNameFault } from './tag';
+import { knownTag, mergeTarget, sameTagName, tagName, tagNameFault } from './tag';
+
+describe('mergeTarget', () => {
+  const breakfast = { id: 1, name: 'Breakfast' };
+  const dinner = { id: 2, name: 'Dinner' };
+
+  it.each([
+    ['another Tag’s name', 'Dinner', dinner],
+    ['another Tag’s name in another case', ' dinner ', dinner],
+    ['its own name re-cased, a rename', 'BREAKFAST', undefined],
+    ['a new name, a rename', 'Brunch', undefined],
+  ])('takes Breakfast renamed to %s', (_, typed, target) => {
+    // Given Breakfast and Dinner
+    const tags = [breakfast, dinner];
+
+    // When Breakfast's new name is judged
+    const into = mergeTarget(tags, breakfast.id, typed);
+
+    // Then it merges into the Tag that holds the name, or is a rename
+    expect(into).toEqual(target);
+  });
+});
 
 describe('knownTag', () => {
   it.each([
