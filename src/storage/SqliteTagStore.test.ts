@@ -112,6 +112,33 @@ describe('SqliteTagStore', () => {
     },
   );
 
+  it('merges after a merge that failed, and two merges at once each land', async () => {
+    // Given Breakfast, Brunch, Dinner and Supper each on a food, and a merge that failed on a refused
+    // link, the refusal since dropped
+    const db = new BetterSqliteDatabase();
+    const foods = new SqliteFoodStore(db);
+    for (const tag of ['Breakfast', 'Brunch', 'Dinner', 'Supper']) {
+      await foods.add({ name: tag.toLowerCase(), macros: MACROS }, [tag]);
+    }
+    const store = new SqliteTagStore(db);
+    const id = async (name: string) => (await store.list()).find((tag) => tag.name === name)!.id;
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+    await store.rename(await id('Supper'), 'Dinner').catch(() => {});
+    await db.execAsync('DROP TRIGGER refuse');
+
+    // When Brunch merges into Breakfast and Supper into Dinner, at once
+    const [brunch, supper] = [await id('Brunch'), await id('Supper')];
+    await Promise.all([store.rename(brunch, 'breakfast'), store.rename(supper, 'dinner')]);
+
+    // Then Breakfast and Dinner are left, each on two foods
+    expect((await store.list()).map(({ name, foods: count }) => [name, count])).toEqual([
+      ['Breakfast', 2],
+      ['Dinner', 2],
+    ]);
+  });
+
   it('deletes a Tag off its foods, and keeps every food', async () => {
     // Given Skyr and oats carrying Breakfast, oats carrying Snack too
     const db = new BetterSqliteDatabase();
