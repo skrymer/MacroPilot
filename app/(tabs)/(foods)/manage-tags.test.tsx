@@ -88,4 +88,21 @@ describe('Manage tags', () => {
     expect(rows[1]).toHaveAccessibleName('Lunch, 0 foods');
     expect(screen.getByLabelText('New tag')).toHaveDisplayValue('');
   });
+
+  it('refuses a blank name with what is wrong, and adds no Tag', async () => {
+    // Given Breakfast on a food, on Manage tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    const user = userEvent.setup();
+    await openManageTags(foods);
+    await screen.findByRole('button', { name: 'Breakfast, 1 food' });
+
+    // When Add is pressed with only spaces typed
+    await user.type(screen.getByLabelText('New tag'), '   ');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then it says so, and Breakfast is still the only Tag
+    expect(await screen.findByText('Enter a name for this tag')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: /, \d+ foods?$/ })).toHaveLength(1);
+  });
 });
