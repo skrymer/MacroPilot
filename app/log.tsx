@@ -68,8 +68,12 @@ export default function Log() {
   const kept = Array.isArray(foods) ? foods : [];
   // A filter, and words that it matched nothing, only where there is a food to narrow.
   const narrowable = kept.length > 0;
-  const listed = narrowFoods(kept, query);
-  const words = filterWords(query);
+  const tags = tagsCarried(kept);
+  const [tagId, setTagId] = useState<number>();
+  // Resolved against the Tags on offer, so a chosen Tag that stops carrying a food is All again.
+  const tag = tags.find(({ id }) => id === tagId);
+  const listed = narrowFoods(kept, query, tag?.id);
+  const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
   const today = useToday();
   const tally = useCallback(() => {
@@ -138,7 +142,7 @@ export default function Log() {
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
-            <TagChips tags={tagsCarried(kept)} />
+            <TagChips tags={tags} chosen={tag?.id} onChoose={setTagId} />
             {/* Gone while filtering, so that only matching foods show. */}
             {query.trim() ? null : (
               <FrequentFoods
