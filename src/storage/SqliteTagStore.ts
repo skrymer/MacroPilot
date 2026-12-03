@@ -30,6 +30,16 @@ export class SqliteTagStore implements TagStore {
     return tag!;
   }
 
+  async rename(id: number, given: string): Promise<void> {
+    const name = tagName(given);
+    const db = await withSchema(this.db);
+    await db.runAsync('UPDATE tags SET name = ?, folded = ? WHERE id = ?', [
+      name,
+      foldedTagName(name),
+      id,
+    ]);
+  }
+
   async delete(id: number): Promise<void> {
     const db = await withSchema(this.db);
     // Its links go with it (food_tags cascades); the foods stay.

@@ -9,6 +9,11 @@ export interface TagStore {
   list(): Promise<CountedTag[]>;
   /** The Tag of that name: a new one, or the one already holding it in any case. */
   add(name: string): Promise<Tag>;
+  /**
+   * Its name changed, on every food that carries it. A name another Tag holds in any case is a merge
+   * into that Tag (`mergeTarget`), in one transaction.
+   */
+  rename(id: number, name: string): Promise<void>;
   /** Off every food that carries it; the foods stay. One that is not there is gone already. */
   delete(id: number): Promise<void>;
 }

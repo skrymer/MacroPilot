@@ -41,6 +41,22 @@ describe('SqliteTagStore', () => {
     expect(await store.list()).toHaveLength(1);
   });
 
+  it('renames a Tag, its own name re-cased included, on every food that carries it', async () => {
+    // Given Skyr carrying Breakfast
+    const db = new BetterSqliteDatabase();
+    const foods = new SqliteFoodStore(db);
+    await foods.add({ name: 'skyr', macros: MACROS }, ['Breakfast']);
+    const store = new SqliteTagStore(db);
+    const [breakfast] = await store.list();
+
+    // When it is renamed BREAKFAST
+    await store.rename(breakfast!.id, 'BREAKFAST');
+
+    // Then the one Tag reads BREAKFAST, on Skyr too
+    expect(await store.list()).toEqual([{ id: breakfast!.id, name: 'BREAKFAST', foods: 1 }]);
+    expect((await foods.list())[0]!.tags).toEqual([{ id: breakfast!.id, name: 'BREAKFAST' }]);
+  });
+
   it('deletes a Tag off its foods, and keeps every food', async () => {
     // Given Skyr and oats carrying Breakfast, oats carrying Snack too
     const db = new BetterSqliteDatabase();
