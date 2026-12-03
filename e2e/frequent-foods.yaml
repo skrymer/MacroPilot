@@ -17,12 +17,9 @@ appId: com.skrymer.macropilot
     visible: 'Nothing logged in the last 30 days, so there is no rotation to show yet.'
     timeout: 10000
 
-# Weighed from the list, the oats are a tile once Log is back. The field is waited for before it is
-# typed in: typed into as the page opened, the text was not taken once in a suite of 25 (#285).
+# Weighed from the list, the oats are a tile once Log is back.
 - tapOn: 'Log Oats, .*'
-- extendedWaitUntil:
-    visible: 'Weight \(g\)'
-    timeout: 10000
+- tapOn: 'Weight \(g\)'
 - inputText: '200'
 - tapOn: 'Log entry'
 - extendedWaitUntil:
@@ -32,9 +29,7 @@ appId: com.skrymer.macropilot
 
 # Logged again from the tile, it is said on Log.
 - tapOn: 'Log Oats'
-- extendedWaitUntil:
-    visible: 'Weight \(g\)'
-    timeout: 10000
+- tapOn: 'Weight \(g\)'
 - inputText: '100'
 - tapOn: 'Log entry'
 - extendedWaitUntil:

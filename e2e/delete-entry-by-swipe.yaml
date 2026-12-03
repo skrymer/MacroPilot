@@ -15,6 +15,7 @@ appId: com.skrymer.macropilot
 # Logged on Log, the entry is on Today.
 - openLink: 'macropilot://log'
 - tapOn: 'Log Oats, .*'
+- tapOn: 'Weight \(g\)'
 - inputText: '100'
 - tapOn: 'Log entry'
 - extendedWaitUntil:

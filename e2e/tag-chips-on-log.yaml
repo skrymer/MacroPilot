@@ -41,9 +41,7 @@ appId: com.skrymer.macropilot
 
 # Logged from the narrowed list, it is said on Log, and Breakfast still holds.
 - tapOn: 'Log Skyr, .*'
-- extendedWaitUntil:
-    visible: 'Weight \(g\)'
-    timeout: 10000
+- tapOn: 'Weight \(g\)'
 - inputText: '150'
 - tapOn: 'Log entry'
 - extendedWaitUntil:
