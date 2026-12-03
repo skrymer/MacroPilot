@@ -1035,6 +1035,25 @@ describe('Log’s tag chips', () => {
     expect(screen.queryByRole('button', { name: /^Log Oats, / })).not.toBeOnTheScreen();
   });
 
+  it('starts each visit on All, whatever was chosen the last time', async () => {
+    // Given Breakfast chosen, and Log closed by its X
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('radio', { name: 'Breakfast' }));
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('header', { name: 'Today' });
+
+    // When Log is opened again
+    await act(() => router.navigate('/log'));
+
+    // Then All is chosen
+    expect(await screen.findByRole('radio', { name: 'All' })).toBeChecked();
+  });
+
   it('offers no chips while no food carries a Tag', async () => {
     // Given Skyr with no Tags
     const foods = new InMemoryFoodStore();
