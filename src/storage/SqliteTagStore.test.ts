@@ -57,6 +57,27 @@ describe('SqliteTagStore', () => {
     expect((await foods.list())[0]!.tags).toEqual([{ id: breakfast!.id, name: 'BREAKFAST' }]);
   });
 
+  it('merges a Tag renamed to another’s name into it, a food carrying both carrying it once', async () => {
+    // Given Breakfast on Skyr and oats, and Dinner on oats and pasta
+    const db = new BetterSqliteDatabase();
+    const foods = new SqliteFoodStore(db);
+    await foods.add({ name: 'skyr', macros: MACROS }, ['Breakfast']);
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast', 'Dinner']);
+    await foods.add({ name: 'pasta', macros: MACROS }, ['Dinner']);
+    const store = new SqliteTagStore(db);
+    const breakfast = (await store.list()).find(({ name }) => name === 'Breakfast')!;
+
+    // When Breakfast is renamed "dinner"
+    await store.rename(breakfast.id, 'dinner');
+
+    // Then Dinner alone is left, keeping its spelling, on all three foods, oats carrying it once
+    expect((await store.list()).map(({ name, foods: count }) => [name, count])).toEqual([
+      ['Dinner', 3],
+    ]);
+    const oats = (await foods.list()).find(({ name }) => name === 'oats')!;
+    expect(oats.tags?.map(({ name }) => name)).toEqual(['Dinner']);
+  });
+
   it('deletes a Tag off its foods, and keeps every food', async () => {
     // Given Skyr and oats carrying Breakfast, oats carrying Snack too
     const db = new BetterSqliteDatabase();

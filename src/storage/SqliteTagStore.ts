@@ -1,4 +1,4 @@
-import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
+import { foldedTagName, inTagOrder, mergeTarget, tagName, type Tag } from '@/domain/tag';
 
 import { withSchema } from './schema';
 import type { SqlDatabase } from './SqlDatabase';
@@ -33,11 +33,23 @@ export class SqliteTagStore implements TagStore {
   async rename(id: number, given: string): Promise<void> {
     const name = tagName(given);
     const db = await withSchema(this.db);
-    await db.runAsync('UPDATE tags SET name = ?, folded = ? WHERE id = ?', [
-      name,
-      foldedTagName(name),
-      id,
-    ]);
+    const into = mergeTarget(await this.list(), id, name);
+    if (!into) {
+      await db.runAsync('UPDATE tags SET name = ?, folded = ? WHERE id = ?', [
+        name,
+        foldedTagName(name),
+        id,
+      ]);
+      return;
+    }
+    // A merge: the other Tag keeps its spelling and takes this one's foods, once each; this one goes.
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync(
+        'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT food_id, ? FROM food_tags WHERE tag_id = ?',
+        [into.id, id],
+      );
+      await tx.runAsync('DELETE FROM tags WHERE id = ?', [id]);
+    });
   }
 
   async delete(id: number): Promise<void> {
