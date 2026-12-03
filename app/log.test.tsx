@@ -954,4 +954,17 @@ describe('Log’s tag chips', () => {
     expect(group.getByRole('radio', { name: 'All' })).toBeChecked();
     expect(group.getByRole('radio', { name: 'Breakfast' })).not.toBeChecked();
   });
+
+  it('offers no chips while no food carries a Tag', async () => {
+    // Given Skyr with no Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+
+    // When Log opens
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+
+    // Then the list is there, and no chips
+    await screen.findByRole('button', { name: /^Log Skyr, / });
+    expect(screen.queryByLabelText('Filter by tag')).not.toBeOnTheScreen();
+  });
 });

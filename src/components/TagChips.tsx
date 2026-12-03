@@ -9,6 +9,8 @@ import { TagChip } from './TagsField';
  * chosen at a time, in Add food's look (DESIGN.md, *Lists and rows*).
  */
 export function TagChips({ tags }: { tags: readonly Tag[] }) {
+  // A Tag no food carries narrows to nothing, so with none there are no chips (PRD story 29).
+  if (tags.length === 0) return null;
   return (
     <View
       accessibilityRole="radiogroup"
