@@ -1016,6 +1016,25 @@ describe('Log’s tag chips', () => {
     expect(screen.getByRole('button', { name: /^Log Skyr, / })).toBeOnTheScreen();
   });
 
+  it('narrows by a chip and a query together, and says when no food of the Tag matches', async () => {
+    // Given Breakfast chosen, Skyr carrying it and oats not
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    await foods.add({ name: 'oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('radio', { name: 'Breakfast' }));
+
+    // When "oat" is typed, which only the oats hold
+    await user.type(screen.getByLabelText('Filter foods'), 'oat');
+
+    // Then no Breakfast food matches, and the list says so
+    expect(screen.getByText('No Breakfast foods match “oat”.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Oats, / })).not.toBeOnTheScreen();
+  });
+
   it('offers no chips while no food carries a Tag', async () => {
     // Given Skyr with no Tags
     const foods = new InMemoryFoodStore();
