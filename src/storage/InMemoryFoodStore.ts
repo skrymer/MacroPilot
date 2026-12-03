@@ -4,6 +4,7 @@ import { inTagOrder, sameTagName, tagName, type Tag } from '@/domain/tag';
 import type { FoodStore } from './FoodStore';
 import { held } from './held';
 import type { InMemoryEntryStore } from './InMemoryEntryStore';
+import type { CountedTag } from './TagStore';
 
 /** For tests: a `FoodStore` that forgets, and can be made to fail or wait as a phone's storage would. */
 export class InMemoryFoodStore implements FoodStore {
@@ -65,5 +66,13 @@ export class InMemoryFoodStore implements FoodStore {
     await readable;
     if (unreadable) throw new Error('The foods cannot be read');
     return read;
+  }
+
+  /** Each Tag with how many foods carry it, as the tags table and its links hold them. */
+  countedTags(): CountedTag[] {
+    return this.tags.map((tag) => ({
+      ...tag,
+      foods: this.foods.filter((food) => food.tags?.some(({ id }) => id === tag.id)).length,
+    }));
   }
 }
