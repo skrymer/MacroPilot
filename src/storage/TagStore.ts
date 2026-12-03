@@ -7,4 +7,6 @@ export type CountedTag = Tag & { foods: number };
 export interface TagStore {
   /** In alphabetical order, each with its count; one no food carries at 0. */
   list(): Promise<CountedTag[]>;
+  /** The Tag of that name: a new one, or the one already holding it in any case. */
+  add(name: string): Promise<Tag>;
 }

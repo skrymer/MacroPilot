@@ -1,4 +1,4 @@
-import { inTagOrder } from '@/domain/tag';
+import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import { withSchema } from './schema';
 import type { SqlDatabase } from './SqlDatabase';
@@ -14,5 +14,19 @@ export class SqliteTagStore implements TagStore {
       [],
     );
     return inTagOrder(rows);
+  }
+
+  async add(given: string): Promise<Tag> {
+    const name = tagName(given);
+    const db = await withSchema(this.db);
+    // A name another Tag holds in any case is that Tag: its first spelling is kept (CONTEXT.md, Tag).
+    await db.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
+      name,
+      foldedTagName(name),
+    ]);
+    const [tag] = await db.getAllAsync<Tag>('SELECT id, name FROM tags WHERE folded = ?', [
+      foldedTagName(name),
+    ]);
+    return tag!;
   }
 }

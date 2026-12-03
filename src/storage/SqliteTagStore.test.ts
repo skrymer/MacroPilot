@@ -25,4 +25,19 @@ describe('SqliteTagStore', () => {
       ['Snack', 1],
     ]);
   });
+
+  it('adds a Tag by a name another holds in another case by giving back that Tag', async () => {
+    // Given Skyr carrying Breakfast
+    const db = new BetterSqliteDatabase();
+    await new SqliteFoodStore(db).add({ name: 'skyr', macros: MACROS }, ['Breakfast']);
+    const store = new SqliteTagStore(db);
+    const [breakfast] = await store.list();
+
+    // When " breakfast " is added
+    const added = await store.add(' breakfast ');
+
+    // Then it is Breakfast, and there is still one Tag
+    expect(added).toEqual({ id: breakfast!.id, name: 'Breakfast' });
+    expect(await store.list()).toHaveLength(1);
+  });
 });
