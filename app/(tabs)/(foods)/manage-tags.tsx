@@ -6,6 +6,7 @@ import { FieldFrame } from '@/components/FieldFrame';
 import { Hairline } from '@/components/Hairline';
 import { NewTagField } from '@/components/NewTagField';
 import { Row } from '@/components/Row';
+import { Text } from '@/components/Text';
 import { useReading } from '@/storage/useReading';
 import { useTagStore } from '@/storage/TagStoreContext';
 
@@ -47,6 +48,14 @@ export default function ManageTags() {
             />
           </View>
         ))}
+        {Array.isArray(tags) && tags.length === 0 ? (
+          <>
+            <Hairline />
+            <View className="px-grid-2 py-3">
+              <Text className="font-language text-body text-ink-mid">No tags yet.</Text>
+            </View>
+          </>
+        ) : null}
       </View>
     </ScrollView>
   );

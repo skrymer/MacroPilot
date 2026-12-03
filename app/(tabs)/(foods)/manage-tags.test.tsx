@@ -89,6 +89,19 @@ describe('Manage tags', () => {
     expect(screen.getByLabelText('New tag')).toHaveDisplayValue('');
   });
 
+  it('says No tags yet. with none, and lists none', async () => {
+    // Given a food with no Tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS });
+
+    // When Manage tags opens
+    await openManageTags(foods);
+
+    // Then the card says so, with no row
+    expect(await screen.findByText('No tags yet.')).toBeOnTheScreen();
+    expect(screen.queryAllByRole('button', { name: /, \d+ foods?$/ })).toHaveLength(0);
+  });
+
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
     // Given Breakfast on a food, on Manage tags
     const foods = new InMemoryFoodStore();
