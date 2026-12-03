@@ -24,7 +24,7 @@ import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
 import { logDayOf } from '@/domain/day';
 import type { Food } from '@/domain/food';
-import { narrowFoods } from '@/domain/foodFilter';
+import { logFilter } from '@/domain/foodFilter';
 import { frequentFoods, frequentWindow } from '@/domain/frequent';
 import { shownName } from '@/domain/shownName';
 import { tagsCarried } from '@/domain/tag';
@@ -70,9 +70,7 @@ export default function Log() {
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);
   const [tagId, setTagId] = useState<number>();
-  // Resolved against the Tags on offer, so a chosen Tag that stops carrying a food is All again.
-  const tag = tags.find(({ id }) => id === tagId);
-  const listed = narrowFoods(kept, query, tag?.id);
+  const { filtering, listed, tag } = logFilter(kept, query, tagId);
   const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
   const today = useToday();
@@ -144,7 +142,7 @@ export default function Log() {
             />
             <TagChips tags={tags} chosen={tag?.id} onChoose={setTagId} />
             {/* Gone while filtering or a Tag is chosen, so that only matching foods show. */}
-            {query.trim() || tag ? null : (
+            {filtering ? null : (
               <FrequentFoods
                 frequent={frequent}
                 // An empty catalog can have no rotation: its dead end stands alone.

@@ -1,8 +1,9 @@
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Tag } from '@/domain/tag';
 
-import { TagChip } from './TagsField';
+import { SidewaysRow } from './SidewaysRow';
+import { TagChip } from './TagChip';
 
 /**
  * Log's chips: *All*, then each Tag a food carries, heard as a group called *Filter by tag*, one
@@ -23,15 +24,8 @@ export function TagChips({
   if (tags.length === 0) return null;
   return (
     // One line, scrolled sideways: in a row that did not scroll, the sixth chip was squeezed to 38 px
-    // and the seventh to none (measured on the emulator, #285). With the filter's keyboard up, a
-    // press on a chip acts at once (rn-dev, Gotchas).
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      className="-mx-page"
-      contentContainerClassName="px-page"
-    >
+    // and the seventh to none (measured on the emulator, #285).
+    <SidewaysRow>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Filter by tag"
@@ -54,6 +48,6 @@ export function TagChips({
           />
         ))}
       </View>
-    </ScrollView>
+    </SidewaysRow>
   );
 }
