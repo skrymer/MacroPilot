@@ -29,4 +29,10 @@ export class SqliteTagStore implements TagStore {
     ]);
     return tag!;
   }
+
+  async delete(id: number): Promise<void> {
+    const db = await withSchema(this.db);
+    // Its links go with it (food_tags cascades); the foods stay.
+    await db.runAsync('DELETE FROM tags WHERE id = ?', [id]);
+  }
 }

@@ -40,4 +40,24 @@ describe('SqliteTagStore', () => {
     expect(added).toEqual({ id: breakfast!.id, name: 'Breakfast' });
     expect(await store.list()).toHaveLength(1);
   });
+
+  it('deletes a Tag off its foods, and keeps every food', async () => {
+    // Given Skyr and oats carrying Breakfast, oats carrying Snack too
+    const db = new BetterSqliteDatabase();
+    const foods = new SqliteFoodStore(db);
+    await foods.add({ name: 'skyr', macros: MACROS }, ['Breakfast']);
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast', 'Snack']);
+    const store = new SqliteTagStore(db);
+    const breakfast = (await store.list()).find(({ name }) => name === 'Breakfast')!;
+
+    // When Breakfast is deleted
+    await store.delete(breakfast.id);
+
+    // Then Snack alone is left, and both foods stay, oats still carrying Snack
+    expect((await store.list()).map(({ name }) => name)).toEqual(['Snack']);
+    expect((await foods.list()).map(({ name, tags }) => [name, tags?.map((t) => t.name)])).toEqual([
+      ['oats', ['Snack']],
+      ['skyr', []],
+    ]);
+  });
 });

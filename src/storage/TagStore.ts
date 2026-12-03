@@ -9,4 +9,6 @@ export interface TagStore {
   list(): Promise<CountedTag[]>;
   /** The Tag of that name: a new one, or the one already holding it in any case. */
   add(name: string): Promise<Tag>;
+  /** Off every food that carries it; the foods stay. One that is not there is gone already. */
+  delete(id: number): Promise<void>;
 }
