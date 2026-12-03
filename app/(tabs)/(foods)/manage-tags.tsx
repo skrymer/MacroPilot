@@ -24,7 +24,10 @@ export default function ManageTags() {
   const { found: tags, readAgain } = useReading(list);
   const deletion = useDelete<CountedTag>({
     title: ({ name }) => `Delete “${name}”?`,
-    message: ({ foods }) => `It comes off ${foodCount(foods)}. The foods stay in your catalog.`,
+    message: ({ foods }) =>
+      foods === 0
+        ? 'No foods carry it.'
+        : `It comes off ${foodCount(foods)}. The foods stay in your catalog.`,
     remove: ({ id }) => store.delete(id),
     failed: 'Could not delete tag',
     onDeleted: readAgain,

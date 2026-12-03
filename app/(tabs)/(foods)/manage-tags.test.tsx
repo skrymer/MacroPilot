@@ -157,6 +157,23 @@ describe('Manage tags', () => {
     ]);
   });
 
+  it('asks about a Tag no food carries in its own words, and keeps it on Cancel', async () => {
+    // Given Lunch, carried by no food, asked to be deleted
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'cake', macros: MACROS }, ['Lunch']);
+    await foods.delete((await foods.list())[0]!.id);
+    const ask = new ScriptedAsk();
+    await openManageTags(foods, ask);
+    await deleteFrom('Lunch');
+    expect(ask.question?.message).toBe('No foods carry it.');
+
+    // When the user cancels
+    await act(async () => ask.answer(false));
+
+    // Then Lunch is still listed
+    expect(screen.getByRole('button', { name: 'Lunch, 0 foods' })).toBeOnTheScreen();
+  });
+
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
     // Given Breakfast on a food, on Manage tags
     const foods = new InMemoryFoodStore();
