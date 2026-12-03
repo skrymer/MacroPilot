@@ -38,7 +38,8 @@ export function TagChips({
           role="radio"
           name={tag.name}
           on={tag.id === chosen}
-          onPress={() => onChoose(tag.id)}
+          // The chosen chip pressed again goes back to All.
+          onPress={() => onChoose(tag.id === chosen ? undefined : tag.id)}
         />
       ))}
     </View>
