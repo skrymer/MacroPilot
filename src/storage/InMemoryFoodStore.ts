@@ -36,14 +36,18 @@ export class InMemoryFoodStore implements FoodStore {
   async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
-    const tags = tagNames.map(tagName).map((name) => {
-      const kept = this.tags.find((tag) => sameTagName(tag.name, name));
-      if (kept) return kept;
-      const added = { id: ++this.lastTagId, name };
-      this.tags.push(added);
-      return added;
-    });
+    const tags = tagNames.map((name) => this.tagNamed(name));
     this.foods.push({ id: ++this.lastId, ...newFood(food), tags: inTagOrder(tags) });
+  }
+
+  /** The Tag of that name: a new one, or the one already holding it in any case, spelt as it was first. */
+  tagNamed(given: string): Tag {
+    const name = tagName(given);
+    const kept = this.tags.find((tag) => sameTagName(tag.name, name));
+    if (kept) return kept;
+    const added = { id: ++this.lastTagId, name };
+    this.tags.push(added);
+    return added;
   }
 
   /** Its foods are logged in `entries`, and one that is stays. */

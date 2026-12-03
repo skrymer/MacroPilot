@@ -66,4 +66,26 @@ describe('Manage tags', () => {
     expect(rows[0]).toHaveAccessibleName('Breakfast, 2 foods');
     expect(rows[1]).toHaveAccessibleName('Snack, 1 food');
   });
+
+  it('adds a new Tag in its place, and a name a Tag holds in any case as none', async () => {
+    // Given Breakfast and Snack on foods, on Manage tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast', 'Snack']);
+    const user = userEvent.setup();
+    await openManageTags(foods);
+    await screen.findByRole('button', { name: 'Breakfast, 1 food' });
+
+    // When Lunch is added, then " SNACK "
+    await user.type(screen.getByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+    await screen.findByRole('button', { name: 'Lunch, 0 foods' });
+    await user.type(screen.getByLabelText('New tag'), ' SNACK ');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then Lunch stands between Breakfast and Snack, the field is cleared, and there is one Snack
+    const rows = screen.getAllByRole('button', { name: /, \d+ foods?$/ });
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveAccessibleName('Lunch, 0 foods');
+    expect(screen.getByLabelText('New tag')).toHaveDisplayValue('');
+  });
 });

@@ -14,8 +14,8 @@ export class InMemoryTagStore implements TagStore {
     return inTagOrder(this.foods.countedTags());
   }
 
-  async add(_name: string): Promise<Tag> {
-    throw new Error('Not yet');
+  async add(name: string): Promise<Tag> {
+    return this.foods.tagNamed(name);
   }
 
   async rename(_id: number, _name: string): Promise<void> {
