@@ -24,7 +24,7 @@ export class InMemoryTagStore implements TagStore {
     throw new Error('Not yet');
   }
 
-  async delete(_id: number): Promise<void> {
-    throw new Error('Not yet');
+  async delete(id: number): Promise<void> {
+    this.foods.deleteTag(id);
   }
 }

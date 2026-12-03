@@ -2,12 +2,15 @@ import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ListHeading, HEADING_ICON } from '@/components/CardHeading';
+import { DeletableRow } from '@/components/DeletableRow';
 import { FieldFrame } from '@/components/FieldFrame';
 import { Hairline } from '@/components/Hairline';
 import { NewTagField } from '@/components/NewTagField';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
+import { useDelete } from '@/components/useDelete';
+import type { CountedTag } from '@/storage/TagStore';
 import { useReading } from '@/storage/useReading';
 import { useTagStore } from '@/storage/TagStoreContext';
 
@@ -19,6 +22,13 @@ export default function ManageTags() {
   const store = useTagStore();
   const list = useCallback(() => store.list(), [store]);
   const { found: tags, readAgain } = useReading(list);
+  const deletion = useDelete<CountedTag>({
+    title: ({ name }) => `Delete “${name}”?`,
+    message: ({ foods }) => `It comes off ${foodCount(foods)}. The foods stay in your catalog.`,
+    remove: ({ id }) => store.delete(id),
+    failed: 'Could not delete tag',
+    onDeleted: readAgain,
+  });
   if (tags === 'unreadable') {
     return (
       <ScrollView
@@ -50,13 +60,19 @@ export default function ManageTags() {
         {(Array.isArray(tags) ? tags : []).map((tag) => (
           <View key={tag.id}>
             <Hairline />
-            <Row
-              name={tag.name}
-              detail={foodCount(tag.foods)}
-              figure=""
-              spoken={`${tag.name}, ${foodCount(tag.foods)}`}
-              onPress={() => {}}
-            />
+            <DeletableRow
+              onDelete={() => void deletion.begin(tag)}
+              fault={tag.id === deletion.fault?.id ? deletion.fault.why : undefined}
+            >
+              <Row
+                name={tag.name}
+                detail={foodCount(tag.foods)}
+                figure=""
+                spoken={`${tag.name}, ${foodCount(tag.foods)}`}
+                onPress={() => {}}
+                onDelete={() => void deletion.begin(tag)}
+              />
+            </DeletableRow>
           </View>
         ))}
         {Array.isArray(tags) && tags.length === 0 ? (

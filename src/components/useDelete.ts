@@ -14,7 +14,8 @@ export function useDelete<Item extends { id: number }>({
   failed,
   onDeleted,
 }: {
-  title: string;
+  /** The question, the same for each, or naming the one asked about. */
+  title: string | ((item: Item) => string);
   message: (item: Item) => string;
   remove: (item: Item) => Promise<string | void>;
   failed: string;
@@ -30,7 +31,8 @@ export function useDelete<Item extends { id: number }>({
     busy.current = true;
     setFault(undefined);
     try {
-      if (await ask.ask({ title, message: message(item), loses: 'Delete' })) {
+      const asked = typeof title === 'string' ? title : title(item);
+      if (await ask.ask({ title: asked, message: message(item), loses: 'Delete' })) {
         const refused = await remove(item);
         if (refused) setFault({ id: item.id, why: refused });
         else await onDeleted();

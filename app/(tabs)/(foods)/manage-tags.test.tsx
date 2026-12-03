@@ -1,7 +1,8 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
@@ -12,16 +13,26 @@ import ManageTags from './manage-tags';
 const MACROS = { protein: 11, carbohydrate: 4, fat: 0.2 };
 
 /** Opens Manage tags in Foods' stack, over `foods`. */
-const openManageTags = (foods: InMemoryFoodStore) =>
+const openManageTags = (foods: InMemoryFoodStore, ask?: ScriptedAsk) =>
   renderRouter(
     { '(tabs)/(foods)/_layout': FoodsStack, '(tabs)/(foods)/manage-tags': ManageTags },
     {
       initialUrl: '/manage-tags',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods}>{children}</TestProviders>
+        <TestProviders foods={foods} ask={ask}>
+          {children}
+        </TestProviders>
       ),
     },
   );
+
+/** Deletes a Tag the way a screen reader does, in place of the swipe: the row's Delete action. */
+const deleteFrom = async (name: string) => {
+  const row = await screen.findByLabelText(new RegExp(`^${name}, `));
+  await act(async () => {
+    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+  });
+};
 
 describe('Manage tags', () => {
   it('opens from Foods’ bar, under its own title', async () => {
@@ -118,6 +129,32 @@ describe('Manage tags', () => {
 
     // Then Breakfast is listed
     expect(await screen.findByRole('button', { name: 'Breakfast, 1 food' })).toBeOnTheScreen();
+  });
+
+  it('deletes the Tag it asked about off its foods, once told to, and keeps the foods', async () => {
+    // Given Breakfast on Skyr and oats, Snack on oats, and Breakfast asked to be deleted
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: MACROS }, ['Breakfast']);
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast', 'Snack']);
+    const ask = new ScriptedAsk();
+    await openManageTags(foods, ask);
+    await deleteFrom('Breakfast');
+    expect(ask.question).toEqual({
+      title: 'Delete “Breakfast”?',
+      message: 'It comes off 2 foods. The foods stay in your catalog.',
+      loses: 'Delete',
+    });
+
+    // When the user says to
+    await act(async () => ask.answer(true));
+
+    // Then Snack alone is listed, and both foods stay, oats still carrying Snack
+    expect(await screen.findByRole('button', { name: 'Snack, 1 food' })).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Breakfast, /)).not.toBeOnTheScreen();
+    expect((await foods.list()).map(({ name, tags }) => [name, tags?.map((t) => t.name)])).toEqual([
+      ['oats', ['Snack']],
+      ['skyr', []],
+    ]);
   });
 
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {

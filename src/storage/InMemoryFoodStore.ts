@@ -72,6 +72,15 @@ export class InMemoryFoodStore implements FoodStore {
     return read;
   }
 
+  /** The Tag gone, off every food that carried it; the foods stay. */
+  deleteTag(id: number): void {
+    this.tags = this.tags.filter((tag) => tag.id !== id);
+    this.foods = this.foods.map((food) => ({
+      ...food,
+      tags: food.tags?.filter((tag) => tag.id !== id),
+    }));
+  }
+
   /** Each Tag with how many foods carry it, as the tags table and its links hold them. */
   countedTags(): CountedTag[] {
     return this.tags.map((tag) => ({
