@@ -7,6 +7,7 @@ import { Hairline } from '@/components/Hairline';
 import { NewTagField } from '@/components/NewTagField';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
+import { Unreadable } from '@/components/Unreadable';
 import { useReading } from '@/storage/useReading';
 import { useTagStore } from '@/storage/TagStoreContext';
 
@@ -18,6 +19,16 @@ export default function ManageTags() {
   const store = useTagStore();
   const list = useCallback(() => store.list(), [store]);
   const { found: tags, readAgain } = useReading(list);
+  if (tags === 'unreadable') {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="px-page py-grid-2"
+      >
+        <Unreadable words="Couldn’t load your tags" onRetry={() => void readAgain()} />
+      </ScrollView>
+    );
+  }
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"

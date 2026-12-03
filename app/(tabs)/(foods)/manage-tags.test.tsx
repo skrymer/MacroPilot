@@ -102,6 +102,24 @@ describe('Manage tags', () => {
     expect(screen.queryAllByRole('button', { name: /, \d+ foods?$/ })).toHaveLength(0);
   });
 
+  it('says it could not load the Tags, claiming none, and lists them on Retry', async () => {
+    // Given Breakfast on a food, in a database that cannot be read, on Manage tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    foods.unreadable = true;
+    const user = userEvent.setup();
+    await openManageTags(foods);
+    expect(await screen.findByText('Couldn’t load your tags')).toBeOnTheScreen();
+    expect(screen.queryByText('No tags yet.')).not.toBeOnTheScreen();
+
+    // When Retry is pressed once it can be read
+    foods.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then Breakfast is listed
+    expect(await screen.findByRole('button', { name: 'Breakfast, 1 food' })).toBeOnTheScreen();
+  });
+
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
     // Given Breakfast on a food, on Manage tags
     const foods = new InMemoryFoodStore();

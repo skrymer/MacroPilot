@@ -10,7 +10,9 @@ import type { CountedTag, TagStore } from './TagStore';
 export class InMemoryTagStore implements TagStore {
   constructor(private readonly foods: InMemoryFoodStore) {}
 
+  /** Unreadable when the foods are: the two are tables of one database. */
   async list(): Promise<CountedTag[]> {
+    if (this.foods.unreadable) throw new Error('The tags cannot be read');
     return inTagOrder(this.foods.countedTags());
   }
 
