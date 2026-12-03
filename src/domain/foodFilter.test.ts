@@ -1,4 +1,37 @@
-import { narrowFoods } from './foodFilter';
+import { logFilter, narrowFoods } from './foodFilter';
+
+describe('logFilter', () => {
+  const breakfast = { id: 7, name: 'Breakfast' };
+  const skyr = {
+    id: 1,
+    name: 'Skyr',
+    macros: { protein: 11, carbohydrate: 4, fat: 0 },
+    tags: [breakfast],
+  };
+  const oats = {
+    id: 2,
+    name: 'Oats',
+    macros: { protein: 13, carbohydrate: 56, fat: 6 },
+    tags: [],
+  };
+
+  it.each([
+    ['nothing', '', undefined, false, [skyr, oats], undefined],
+    ['a query of blanks', '   ', undefined, false, [skyr, oats], undefined],
+    ['a query', ' oat ', undefined, true, [oats], undefined],
+    ['a Tag', '', 7, true, [skyr], breakfast],
+    ['a Tag no food carries, as All', '', 99, false, [skyr, oats], undefined],
+  ])('narrows Log for %s', (_, query, tagId, filtering, listed, tag) => {
+    // Given Skyr carrying Breakfast and oats none
+    const foods = [skyr, oats];
+
+    // When Log's filter is applied
+    const applied = logFilter(foods, query, tagId);
+
+    // Then whether it filters, what it lists, and the Tag that counts
+    expect(applied).toEqual({ filtering, listed, tag, query: query.trim() });
+  });
+});
 
 const food = (id: number, name: string) => ({
   id,
