@@ -119,4 +119,18 @@ describe('narrowFoods', () => {
     // Then the oats alone: Breakfast and "o" together
     expect(narrowed).toEqual([oats]);
   });
+
+  it('leaves out a food carrying another Tag, and one read without Tags', () => {
+    // Given oats carrying Breakfast, tuna carrying Lunch, and oil read with no Tags at all
+    const breakfast = { id: 7, name: 'Breakfast' };
+    const oats = { ...OATS, tags: [breakfast] };
+    const tuna = { ...TUNA, tags: [{ id: 8, name: 'Lunch' }] };
+    const oil = { ...OIL, tags: undefined };
+
+    // When the catalog is narrowed to Breakfast alone
+    const narrowed = narrowFoods([oats, tuna, oil], '', breakfast.id);
+
+    // Then the oats alone
+    expect(narrowed).toEqual([oats]);
+  });
 });

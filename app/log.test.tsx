@@ -1054,6 +1054,26 @@ describe('Log’s tag chips', () => {
     expect(await screen.findByRole('radio', { name: 'All' })).toBeChecked();
   });
 
+  it('goes back to All when All is pressed, All being off while a Tag is chosen', async () => {
+    // Given Breakfast chosen, Skyr carrying it and oats not
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    await foods.add({ name: 'oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('radio', { name: 'Breakfast' }));
+    expect(screen.getByRole('radio', { name: 'All' })).not.toBeChecked();
+
+    // When All is pressed
+    await user.press(screen.getByRole('radio', { name: 'All' }));
+
+    // Then All is chosen, and the oats are back
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /^Log Oats, / })).toBeOnTheScreen();
+  });
+
   it('offers no chips while no food carries a Tag', async () => {
     // Given Skyr with no Tags
     const foods = new InMemoryFoodStore();
