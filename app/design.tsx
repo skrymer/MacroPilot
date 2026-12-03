@@ -25,6 +25,7 @@ import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
+import { TagChips } from '@/components/TagChips';
 import { TagPills } from '@/components/TagPills';
 import { TagsField } from '@/components/TagsField';
 import { toggled } from '@/components/toggled';
@@ -373,6 +374,21 @@ const TAGGED_SAMPLE = {
   })),
 };
 
+/** Log's tag chips, All chosen to start. */
+function TagChipsSample() {
+  const [chosen, setChosen] = useState<number>();
+  return (
+    <TagChips
+      tags={['Breakfast', 'Dinner', 'High protein', 'Lunch', 'Snacks'].map((name, id) => ({
+        id,
+        name,
+      }))}
+      chosen={chosen}
+      onChoose={setChosen}
+    />
+  );
+}
+
 /** Add food's Tags field, Breakfast on. */
 function ChipsSample() {
   const [chosen, setChosen] = useState<readonly string[]>(['Breakfast']);
@@ -471,20 +487,12 @@ export default function Design() {
       </Text>
       <AppearanceSwitch />
       {__DEV__ ? (
-        <>
-          <Link
-            href="/prototype/manage-tags"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Manage tags prototype
-          </Link>
-          <Link
-            href="/prototype/log-sheet"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Log sheet prototype
-          </Link>
-        </>
+        <Link
+          href="/prototype/manage-tags"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Manage tags prototype
+        </Link>
       ) : null}
 
       <Section
@@ -580,8 +588,11 @@ export default function Design() {
 
       <Section
         title="A list"
-        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N."
+        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N. Log's tag chips are one line scrolled sideways, All first, one chosen at a time in Add food's look, heard as a group called Filter by tag."
       >
+        <View className="mb-3">
+          <TagChipsSample />
+        </View>
         <View className="mb-3 rounded-card bg-surface">
           <FoodRow food={TAGGED_SAMPLE} />
           <TagPills food={TAGGED_SAMPLE} />
