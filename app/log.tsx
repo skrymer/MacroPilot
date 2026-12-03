@@ -143,8 +143,8 @@ export default function Log() {
               secondary
             />
             <TagChips tags={tags} chosen={tag?.id} onChoose={setTagId} />
-            {/* Gone while filtering, so that only matching foods show. */}
-            {query.trim() ? null : (
+            {/* Gone while filtering or a Tag is chosen, so that only matching foods show. */}
+            {query.trim() || tag ? null : (
               <FrequentFoods
                 frequent={frequent}
                 // An empty catalog can have no rotation: its dead end stands alone.

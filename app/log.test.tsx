@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -992,6 +993,27 @@ describe('Log’s tag chips', () => {
     // Then All is chosen, and the oats are back
     expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
     expect(screen.getByRole('button', { name: /^Log Oats, / })).toBeOnTheScreen();
+  });
+
+  it('hides Frequent foods while a Tag is chosen', async () => {
+    // Given Skyr carrying Breakfast and weighed today, a tile on Log
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    const [skyr] = await foods.list();
+    const entries = new InMemoryEntryStore([skyr!]);
+    await entries.add(weighedEntry(skyr!, 150, '2026-11-24'));
+    await openLog({ foods, entries });
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: 'Log Skyr' });
+
+    // When Breakfast is chosen
+    await user.press(screen.getByRole('radio', { name: 'Breakfast' }));
+
+    // Then the tile is gone, and Skyr is in the list
+    expect(screen.queryByRole('button', { name: 'Log Skyr' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Log Skyr, / })).toBeOnTheScreen();
   });
 
   it('offers no chips while no food carries a Tag', async () => {
