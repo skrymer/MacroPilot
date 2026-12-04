@@ -9,9 +9,10 @@ import { useDelete } from './useDelete';
 export function useEntryDelete(readAgain: () => Promise<void>) {
   const store = useEntryStore();
   return useDelete<LoggedEntry>({
-    title: 'Delete this entry?',
-    message: (entry) =>
-      `${shownName(entry.name)}, ${entryFigures(entry).shown} will be removed, and that day’s totals re-derive without it.`,
+    question: (entry) => ({
+      title: 'Delete this entry?',
+      message: `${shownName(entry.name)}, ${entryFigures(entry).shown} will be removed, and that day’s totals re-derive without it.`,
+    }),
     remove: ({ id }) => store.delete(id),
     failed: 'Could not delete entry',
     onDeleted: readAgain,

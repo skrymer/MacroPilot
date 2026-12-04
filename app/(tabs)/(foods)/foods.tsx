@@ -23,9 +23,10 @@ export default function Foods() {
   const { foods, readAgain } = useFoods();
   const listed = Array.isArray(foods) ? foods : [];
   const deletion = useDelete<Food>({
-    title: 'Delete this food?',
-    message: ({ name }) =>
-      `${shownName(name)} will be removed from your catalog. A food you’ve logged entries against can’t be deleted — your entries depend on it.`,
+    question: ({ name }) => ({
+      title: 'Delete this food?',
+      message: `${shownName(name)} will be removed from your catalog. A food you’ve logged entries against can’t be deleted — your entries depend on it.`,
+    }),
     remove: async ({ id, name }) => {
       if ((await store.delete(id)) === 'logged') {
         return `${FAILED}. ${shownName(name)} has logged Entries and can’t be deleted.`;

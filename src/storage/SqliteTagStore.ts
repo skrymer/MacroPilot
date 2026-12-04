@@ -1,4 +1,4 @@
-import { foldedTagName, inTagOrder, mergeTarget, tagName, type Tag } from '@/domain/tag';
+import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import { withSchema } from './schema';
 import type { SqlDatabase } from './SqlDatabase';
@@ -18,28 +18,25 @@ export class SqliteTagStore implements TagStore {
 
   async add(given: string): Promise<Tag> {
     const name = tagName(given);
+    const folded = foldedTagName(name);
     const db = await withSchema(this.db);
     // A name another Tag holds in any case is that Tag: its first spelling is kept (CONTEXT.md, Tag).
-    await db.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
-      name,
-      foldedTagName(name),
-    ]);
-    const [tag] = await db.getAllAsync<Tag>('SELECT id, name FROM tags WHERE folded = ?', [
-      foldedTagName(name),
-    ]);
+    await db.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [name, folded]);
+    const [tag] = await db.getAllAsync<Tag>('SELECT id, name FROM tags WHERE folded = ?', [folded]);
     return tag!;
   }
 
   async rename(id: number, given: string): Promise<void> {
     const name = tagName(given);
+    const folded = foldedTagName(name);
     const db = await withSchema(this.db);
-    const into = mergeTarget(await this.list(), id, name);
+    // Another Tag holding the name in any case is a merge (`mergeTarget`), found by its folded name.
+    const [into] = await db.getAllAsync<Tag>(
+      'SELECT id, name FROM tags WHERE folded = ? AND id != ?',
+      [folded, id],
+    );
     if (!into) {
-      await db.runAsync('UPDATE tags SET name = ?, folded = ? WHERE id = ?', [
-        name,
-        foldedTagName(name),
-        id,
-      ]);
+      await db.runAsync('UPDATE tags SET name = ?, folded = ? WHERE id = ?', [name, folded, id]);
       return;
     }
     // A merge: the other Tag keeps its spelling and takes this one's foods, once each; this one goes.

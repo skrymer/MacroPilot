@@ -1,32 +1,26 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ListHeading, HEADING_ICON } from '@/components/CardHeading';
 import { DeletableRow } from '@/components/DeletableRow';
 import { FieldFrame } from '@/components/FieldFrame';
-import { foodCount } from '@/components/foodCount';
 import { Hairline } from '@/components/Hairline';
 import { NewTagField } from '@/components/NewTagField';
-import { Row } from '@/components/Row';
+import { TagRow } from '@/components/TagRow';
+import { deleteTagQuestion } from '@/components/tagWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import type { CountedTag } from '@/storage/TagStore';
-import { useReading } from '@/storage/useReading';
 import { useTagStore } from '@/storage/TagStoreContext';
+import { useTags } from '@/storage/useTags';
 
 /** Manage tags, pushed from Foods' bar (DESIGN.md, *Lists and rows*). */
 export default function ManageTags() {
   const store = useTagStore();
-  const list = useCallback(() => store.list(), [store]);
-  const { found: tags, readAgain } = useReading(list);
+  const { tags, readAgain } = useTags();
   const deletion = useDelete<CountedTag>({
-    title: ({ name }) => `Delete “${name}”?`,
-    message: ({ foods }) =>
-      foods === 0
-        ? 'No foods carry it.'
-        : `It comes off ${foodCount(foods)}. The foods stay in your catalog.`,
+    question: deleteTagQuestion,
     remove: ({ id }) => store.delete(id),
     failed: 'Could not delete tag',
     onDeleted: readAgain,
@@ -41,6 +35,7 @@ export default function ManageTags() {
       </ScrollView>
     );
   }
+  const shown = Array.isArray(tags) ? tags : [];
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -59,26 +54,28 @@ export default function ManageTags() {
       </View>
       <View className="overflow-hidden rounded-card bg-surface">
         <ListHeading title="Tags" icon={HEADING_ICON.tags} />
-        {(Array.isArray(tags) ? tags : []).map((tag) => (
-          <View key={tag.id}>
-            <Hairline />
-            <DeletableRow
-              onDelete={() => void deletion.begin(tag)}
-              fault={tag.id === deletion.fault?.id ? deletion.fault.why : undefined}
-            >
-              <Row
-                name={tag.name}
-                detail={foodCount(tag.foods)}
-                figure=""
-                spoken={`${tag.name}, ${foodCount(tag.foods)}`}
-                onPress={() => router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })}
-                leads
-                onDelete={() => void deletion.begin(tag)}
-              />
-            </DeletableRow>
-          </View>
-        ))}
-        {Array.isArray(tags) && tags.length === 0 ? (
+        {shown.map((tag) => {
+          const remove = () => void deletion.begin(tag);
+          return (
+            <View key={tag.id}>
+              <Hairline />
+              <DeletableRow
+                onDelete={remove}
+                fault={tag.id === deletion.fault?.id ? deletion.fault.why : undefined}
+              >
+                <TagRow
+                  name={tag.name}
+                  foods={tag.foods}
+                  onPress={() =>
+                    router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })
+                  }
+                  onDelete={remove}
+                />
+              </DeletableRow>
+            </View>
+          );
+        })}
+        {tags !== 'unread' && shown.length === 0 ? (
           <>
             <Hairline />
             <View className="px-grid-2 py-3">

@@ -17,6 +17,7 @@ export class InMemoryTagStore implements TagStore {
   }
 
   async add(name: string): Promise<Tag> {
+    if (this.foods.unwritable) throw new Error('The tags cannot be written');
     return this.foods.tagNamed(name);
   }
 

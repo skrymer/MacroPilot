@@ -8,15 +8,13 @@ import { useAsk } from './AskContext';
  * there says why until the next is asked about or the page is left: what `remove` gives back, or `failed` where it rejects.
  */
 export function useDelete<Item extends { id: number }>({
-  title,
-  message,
+  question,
   remove,
   failed,
   onDeleted,
 }: {
-  /** The question, the same for each, or naming the one asked about. */
-  title: string | ((item: Item) => string);
-  message: (item: Item) => string;
+  /** What the system's question says of the one asked about. */
+  question: (item: Item) => { title: string; message: string };
   remove: (item: Item) => Promise<string | void>;
   failed: string;
   onDeleted: () => Promise<void>;
@@ -31,8 +29,7 @@ export function useDelete<Item extends { id: number }>({
     busy.current = true;
     setFault(undefined);
     try {
-      const asked = typeof title === 'string' ? title : title(item);
-      if (await ask.ask({ title: asked, message: message(item), loses: 'Delete' })) {
+      if (await ask.ask({ ...question(item), loses: 'Delete' })) {
         const refused = await remove(item);
         if (refused) setFault({ id: item.id, why: refused });
         else await onDeleted();

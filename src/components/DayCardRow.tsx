@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { CHEVRONS } from './ShowAll';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
 import { useTint } from './useTint';
@@ -39,11 +40,7 @@ export function DayCardRow({
           <Text className="font-language text-body text-ink">{first}</Text>
           <Text className="font-language text-label text-ink-mid">{second}</Text>
         </View>
-        <SymbolView
-          name={{ ios: 'chevron.right', android: 'chevron_right' }}
-          size={16}
-          tintColor={tint['ink-mid']}
-        />
+        <SymbolView name={CHEVRONS.right} size={16} tintColor={tint['ink-mid']} />
       </Pressable>
     </View>
   );

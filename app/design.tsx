@@ -6,9 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
-import { foodCount } from '@/components/foodCount';
 import { Hairline } from '@/components/Hairline';
-import { Row } from '@/components/Row';
+import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
@@ -583,21 +582,16 @@ export default function Design() {
         </View>
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <ListHeading title="Tags" icon={HEADING_ICON.tags} />
-          {[
-            ['Breakfast', 6],
-            ['Lunch', 1],
-            ['Snack', 0],
-          ].map(([name, count]) => (
+          {(
+            [
+              ['Breakfast', 6],
+              ['Lunch', 1],
+              ['Snack', 0],
+            ] as const
+          ).map(([name, foods]) => (
             <View key={name}>
               <Hairline />
-              <Row
-                name={String(name)}
-                detail={foodCount(Number(count))}
-                figure=""
-                spoken={`${name}, ${foodCount(Number(count))}`}
-                onPress={() => {}}
-                leads
-              />
+              <TagRow name={name} foods={foods} onPress={() => {}} onDelete={() => {}} />
             </View>
           ))}
         </View>
