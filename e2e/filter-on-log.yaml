@@ -30,6 +30,7 @@ appId: com.skrymer.macropilot
 
 # Logged from the narrowed list, it is said on Log, and the filter still holds.
 - tapOn: 'Log Oats, .*'
+- tapOn: 'Weight \(g\)'
 - inputText: '200'
 - tapOn: 'Log entry'
 - extendedWaitUntil:

@@ -24,6 +24,7 @@ appId: com.skrymer.macropilot
       - scroll
 - assertNotVisible: 'Log an estimate instead'
 - tapOn: 'Log Sample 12, .*'
+- tapOn: 'Weight \(g\)'
 - inputText: '50'
 - tapOn: 'Log entry'
 

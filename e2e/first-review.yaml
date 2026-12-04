@@ -18,6 +18,7 @@ appId: com.skrymer.macropilot
     visible: 'Sex, Male'
     timeout: 10000
 - openLink: 'macropilot://log-weight'
+- tapOn: 'Weight \(kg\)'
 - inputText: '82'
 - tapOn: 'Save weight'
 - extendedWaitUntil:

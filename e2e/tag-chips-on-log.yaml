@@ -1,0 +1,54 @@
+# A Tag chosen on Log narrows the list to its foods, and a food is logged from the narrowed list.
+# The happy path of Log's tag chips (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+
+# Skyr is added carrying Breakfast; oats carry no Tag.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- tapOn: 'Name'
+- inputText: 'Skyr'
+- tapOn: 'Protein per.*'
+- inputText: '11'
+- tapOn: 'Carbohydrate per.*'
+- inputText: '4'
+- tapOn: 'Fat per.*'
+- inputText: '0'
+- tapOn: 'New tag'
+- inputText: 'Breakfast'
+- tapOn: 'Add'
+- tapOn: 'Save food'
+- extendedWaitUntil:
+    visible: 'Skyr, .*'
+    timeout: 10000
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# The chips are heard as a group called Filter by tag (the user's word, 4 December 2026, on epic #8).
+- openLink: 'macropilot://log'
+- assertVisible: 'Filter by tag'
+
+# Breakfast chosen on Log leaves Skyr alone, under Breakfast foods.
+- tapOn: 'Breakfast'
+- extendedWaitUntil:
+    visible: 'Breakfast foods'
+    timeout: 10000
+- assertVisible: 'Log Skyr, .*'
+- assertNotVisible: 'Log Oats, .*'
+
+# Logged from the narrowed list, it is said on Log, and Breakfast still holds.
+- tapOn: 'Log Skyr, .*'
+- tapOn: 'Weight \(g\)'
+- inputText: '150'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Skyr.*'
+    timeout: 10000
+- assertVisible: 'Breakfast foods'
+- assertNotVisible: 'Log Oats, .*'
