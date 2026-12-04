@@ -314,6 +314,25 @@ describe('probity.sh', () => {
     expect(stderr).toContain('probity failed (exit 1)');
   });
 
+  it('refuses a write using what it does not import before probity is asked (#291)', () => {
+    // Given a checkout whose undefined-names check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/undefined-names.mjs'),
+      'console.error("src/a.ts would use what it does not import"); process.exit(2);\n',
+    );
+
+    // When the hook runs on an edit there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.ts'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('would use what it does not import');
+    expect(stderr).not.toContain('probity ran');
+  });
+
   /**
    * A transcript whose one message made two edits, `first` and `second`, each line one content block as
    * Claude Code writes it, and a checkout whose probity refuses `src/a.ts` alone.
@@ -1080,6 +1099,21 @@ describe('gate-pipe-guard.sh', () => {
   });
 
   it.each([
+    ['a commit that skips its hooks, as on #283', 'git commit -q --no-verify -m "WIP"'],
+    ['a commit with -n', 'git add -A && git commit -qn -m x'],
+    ['a push that skips its hooks', 'git push --no-verify origin x'],
+  ])('refuses %s', (_, command) => {
+    // Given a commit or push that would skip the repo's hooks
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused, and told skipping them is the user's call
+    expect(status).toBe(2);
+    expect(stderr).toContain("the user's");
+  });
+
+  it.each([
     [
       'a gate kept in a log',
       'npx jest >j.log 2>&1; echo $?; git push >p.log 2>&1; grep Tests: p.log',
@@ -1188,6 +1222,50 @@ describe('gate-pipe-guard.sh', () => {
   /** Runs the guard on `command`, from a session in a guarded checkout `root`. */
   const gateIn = (root: string, command: string) =>
     runHook(GATE, [], bashCall(command, root), root);
+
+  /** A guarded checkout on `branch`, cut from its origin/main, with `files` committed on it. */
+  const branchWith = (branch: string, files: string[]) => {
+    const root = guardedCheckout();
+    git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(root, 'checkout', '-qb', branch);
+    for (const file of files) {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), 'x\n');
+    }
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'lessons');
+    return root;
+  };
+
+  it('refuses a post-mortem pull request that leaves out the ledger, as #313 did', () => {
+    // Given a post-mortem branch whose lessons touch a skill but not LEDGER.md
+    const root = branchWith('post-mortem-9', ['.claude/skills/rn-dev/SKILL.md']);
+
+    // When its pull request is about to be opened
+    const { status, stderr } = gateIn(root, 'gh pr create --title x --body-file b.md');
+
+    // Then it is refused, naming the ledger
+    expect(status).toBe(2);
+    expect(stderr).toContain('LEDGER.md');
+  });
+
+  it.each([
+    [
+      'a post-mortem that writes its rows',
+      'post-mortem-9',
+      ['.claude/skills/post-mortem/LEDGER.md'],
+    ],
+    ['a feature branch', 'epic5-1-x', ['src/b.ts']],
+  ])('lets through the pull request of %s', (_, branch, files) => {
+    // Given a post-mortem branch with its ledger rows, or a branch that is no post-mortem
+    const root = branchWith(branch, files);
+
+    // When its pull request is about to be opened
+    const { status } = gateIn(root, 'gh pr create --title x --body-file b.md');
+
+    // Then it goes ahead
+    expect(status).toBe(0);
+  });
 
   /** A guarded checkout with `file` written since its commit. */
   const changedCheckout = (file: string) => {

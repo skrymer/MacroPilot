@@ -59,6 +59,22 @@ miss() {
   failed=1
 }
 
+# The dev client's round Tools button floats at the top right, over whatever control a bar puts
+# there: epic 4's photos showed it on Foods' Manage tags button, and the iPhone test met it. It is
+# turned off in its own menu, as e2e/steps/start.yaml does; a release build has none.
+tools_off() {
+  # The gear is an image and a text both labelled Tools; the image is the one pressed.
+  ad is exists 'role=image label="Tools"' >/dev/null 2>&1 || return 0
+  ad press 'role=image label="Tools"' --settle >/dev/null || { miss "the Tools button would not open its menu"; return 0; }
+  for _ in 1 2 3; do
+    ad is exists 'label="Tools button"' >/dev/null 2>&1 && break
+    ad scroll down --settle >/dev/null || true
+  done
+  ad press 'label="Tools button"' --settle >/dev/null || miss "the Tools button could not be turned off"
+  adb shell input keyevent BACK
+  ad wait text "Today" 10000 >/dev/null || true
+}
+
 # One screen, a photo a page, until a scroll shows nothing new. The status bar is normalised, so its
 # clock cannot make two looks at one page differ.
 shoot() {
@@ -88,6 +104,7 @@ for size in $sizes; do
   adb shell cmd uimode night "$night" >/dev/null
   adb shell am force-stop "$app"
   ad open "$app" "$load" && ad wait text "Today" 30000 || { miss "the bundle did not load at $size"; continue; }
+  tools_off
   for route in "$@"; do shoot "$size" "$route"; done
 done
 
