@@ -30,8 +30,11 @@ appId: com.skrymer.macropilot
       CARBOHYDRATE: '56'
       FAT: '6'
 
-# Breakfast chosen on Log leaves Skyr alone, under Breakfast foods.
+# The chips are heard as a group called Filter by tag (the user's word, 4 December 2026, on epic #8).
 - openLink: 'macropilot://log'
+- assertVisible: 'Filter by tag'
+
+# Breakfast chosen on Log leaves Skyr alone, under Breakfast foods.
 - tapOn: 'Breakfast'
 - extendedWaitUntil:
     visible: 'Breakfast foods'

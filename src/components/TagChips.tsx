@@ -25,12 +25,8 @@ export function TagChips({
   return (
     // One line, scrolled sideways: in a row that did not scroll, the sixth chip was squeezed to 38 px
     // and the seventh to none (measured on the emulator, #285).
-    <SidewaysRow>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Filter by tag"
-        className="flex-row gap-grid-1"
-      >
+    <SidewaysRow label="Filter by tag">
+      <View accessibilityRole="radiogroup" className="flex-row gap-grid-1">
         <TagChip
           role="radio"
           name="All"
