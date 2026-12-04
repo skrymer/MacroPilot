@@ -53,5 +53,6 @@
 
 **Verdict (5 December 2026, in parts):**
 - **B, the cut-out**: the feed dimmed around a clear, outlined frame (the user's word).
+- **The success haptic on a read**, kept (the user's word). DESIGN.md gets, with the page: *a barcode read confirms with the success haptic; nothing else on the page does*.
 
 **Teardown:** delete `app/prototype/scanner-page.tsx` and this section; the *Scanner page prototype* link in `app/design.tsx`. When `app/prototype/` is left empty, as above.
