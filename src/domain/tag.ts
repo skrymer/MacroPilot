@@ -2,7 +2,7 @@
 export type Tag = { id: number; name: string };
 
 /** Tags in the phone's own alphabetical order, ignoring case. */
-export function inTagOrder(tags: readonly Tag[]): Tag[] {
+export function inTagOrder<T extends Tag>(tags: readonly T[]): T[] {
   const { compare } = new Intl.Collator(undefined, { sensitivity: 'accent' });
   return [...tags].sort((a, b) => compare(a.name, b.name));
 }
@@ -18,6 +18,16 @@ export const foldedTagName = (name: string): string => name.toLowerCase();
 
 /** Whether two names are one Tag's: equal but for case, across the whole of Unicode; accents count. */
 export const sameTagName = (a: string, b: string): boolean => foldedTagName(a) === foldedTagName(b);
+
+/**
+ * The Tag a rename of the Tag `id` merges into: another Tag already holding the name typed, in any
+ * case; none when it is a rename, the Tag's own name re-cased included.
+ */
+export const mergeTarget = <T extends Tag>(
+  tags: readonly T[],
+  id: number,
+  typed: string,
+): T | undefined => tags.find((tag) => tag.id !== id && sameTagName(tag.name, typed.trim()));
 
 /** The offered Tag a typed name is, in its kept spelling, or none: a new Tag (CONTEXT.md, Tag). */
 export const knownTag = (offered: readonly string[], typed: string): string | undefined =>

@@ -7,6 +7,8 @@ type Sign = { ios: SFSymbol; android: AndroidSymbol };
 
 /** Today's +, which opens Log. */
 export const LOG_SIGN: Sign = { ios: 'plus', android: 'add' };
+/** Foods' tag, which opens Manage tags. */
+export const TAG_SIGN: Sign = { ios: 'tag', android: 'sell' };
 /** A form's X, which cancels it. */
 export const CANCEL_SIGN: Sign = { ios: 'xmark', android: 'close' };
 

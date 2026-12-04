@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
-import { CardHeading, HEADING_ICON } from '@/components/CardHeading';
+import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { Hairline } from '@/components/Hairline';
+import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
@@ -19,7 +21,6 @@ import { GoalCard } from '@/components/GoalCard';
 import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
-import { Link } from '@/components/Link';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
@@ -486,14 +487,6 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
-      {__DEV__ ? (
-        <Link
-          href="/prototype/manage-tags"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Manage tags prototype
-        </Link>
-      ) : null}
 
       <Section
         title="The day ring"
@@ -588,7 +581,7 @@ export default function Design() {
 
       <Section
         title="A list"
-        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N. Log's tag chips are one line scrolled sideways, All first, one chosen at a time in Add food's look, heard as a group called Filter by tag."
+        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N. Log's tag chips are one line scrolled sideways, All first, one chosen at a time in Add food's look, heard as a group called Filter by tag. Manage tags lists them under a tag heading, each its name over how many foods carry it, and a chevron to the Rename tag form."
       >
         <View className="mb-3">
           <TagChipsSample />
@@ -596,6 +589,21 @@ export default function Design() {
         <View className="mb-3 rounded-card bg-surface">
           <FoodRow food={TAGGED_SAMPLE} />
           <TagPills food={TAGGED_SAMPLE} />
+        </View>
+        <View className="mb-3 overflow-hidden rounded-card bg-surface">
+          <ListHeading title="Tags" icon={HEADING_ICON.tags} />
+          {(
+            [
+              ['Breakfast', 6],
+              ['Lunch', 1],
+              ['Snack', 0],
+            ] as const
+          ).map(([name, foods]) => (
+            <View key={name}>
+              <Hairline />
+              <TagRow name={name} foods={foods} onPress={() => {}} onDelete={() => {}} />
+            </View>
+          ))}
         </View>
         <View className="mb-3">
           <FrequentFoods

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ClockProvider } from '@/lifecycle/ClockContext';
@@ -14,10 +14,12 @@ import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewingStore } from '@/storage/InMemoryReviewingStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
+import { InMemoryTagStore } from '@/storage/InMemoryTagStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
 import { ReviewingStoreProvider } from '@/storage/ReviewingStoreContext';
 import { ReviewStoreProvider } from '@/storage/ReviewStoreContext';
+import { TagStoreProvider } from '@/storage/TagStoreContext';
 import { WeighInStoreProvider } from '@/storage/WeighInStoreContext';
 
 import { AskProvider } from './AskContext';
@@ -61,6 +63,8 @@ export function TestProviders({
   const [noGoal] = useState(() => new InMemoryGoalStore());
   const [noClosedCards] = useState(() => new InMemoryChangedCardStore());
   const [unanswered] = useState(() => new ScriptedAsk());
+  // Over the foods' Tags, as the phone's two stores are tables of one database.
+  const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
   // The phone's two stores are tables of one database.
   useEffect(() => (foods ?? noFoods).loggedIn(entries ?? noEntries));
   const tables = {
@@ -75,28 +79,30 @@ export function TestProviders({
   return (
     <ClockProvider clock={clock ?? quietClock}>
       <FoodStoreProvider store={foods ?? noFoods}>
-        <EntryStoreProvider store={entries ?? noEntries}>
-          <ProfileStoreProvider store={tables.profile}>
-            <WeighInStoreProvider store={tables.weighIns}>
-              <ReviewStoreProvider store={tables.reviews}>
-                <GoalStoreProvider store={tables.goals}>
-                  <ReviewingStoreProvider store={reviewing}>
-                    <ChangedCardStoreProvider store={changedCards ?? noClosedCards}>
-                      <AskProvider ask={ask ?? unanswered}>
-                        <LoggedProvider>
-                          {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
-                          <GestureHandlerRootView style={{ flex: 1 }}>
-                            {children}
-                          </GestureHandlerRootView>
-                        </LoggedProvider>
-                      </AskProvider>
-                    </ChangedCardStoreProvider>
-                  </ReviewingStoreProvider>
-                </GoalStoreProvider>
-              </ReviewStoreProvider>
-            </WeighInStoreProvider>
-          </ProfileStoreProvider>
-        </EntryStoreProvider>
+        <TagStoreProvider store={tagStore}>
+          <EntryStoreProvider store={entries ?? noEntries}>
+            <ProfileStoreProvider store={tables.profile}>
+              <WeighInStoreProvider store={tables.weighIns}>
+                <ReviewStoreProvider store={tables.reviews}>
+                  <GoalStoreProvider store={tables.goals}>
+                    <ReviewingStoreProvider store={reviewing}>
+                      <ChangedCardStoreProvider store={changedCards ?? noClosedCards}>
+                        <AskProvider ask={ask ?? unanswered}>
+                          <LoggedProvider>
+                            {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
+                            <GestureHandlerRootView style={{ flex: 1 }}>
+                              {children}
+                            </GestureHandlerRootView>
+                          </LoggedProvider>
+                        </AskProvider>
+                      </ChangedCardStoreProvider>
+                    </ReviewingStoreProvider>
+                  </GoalStoreProvider>
+                </ReviewStoreProvider>
+              </WeighInStoreProvider>
+            </ProfileStoreProvider>
+          </EntryStoreProvider>
+        </TagStoreProvider>
       </FoodStoreProvider>
     </ClockProvider>
   );

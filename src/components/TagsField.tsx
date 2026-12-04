@@ -1,19 +1,8 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 
-import { TAG_NAME_MAX, tagName, tagNameFault } from '@/domain/tag';
-
-import { Button } from './Button';
 import { FieldFrame } from './FieldFrame';
-import { Input } from './Input';
+import { NewTagField } from './NewTagField';
 import { TagChip } from './TagChip';
-import { Text } from './Text';
-
-/** What a New tag's fault says, under its field. */
-const FAULT_WORDS = {
-  blank: 'Enter a name for this tag',
-  'too long': `A tag name is at most ${TAG_NAME_MAX} characters`,
-} as const;
 
 /**
  * A form's *Tags, optional*: every Tag as a chip, wrapped, each turned on and off by a press; under
@@ -30,15 +19,6 @@ export function TagsField({
   onToggle: (name: string) => void;
   onAdd: (name: string) => void;
 }) {
-  const [typed, setTyped] = useState('');
-  const [fault, setFault] = useState<ReturnType<typeof tagNameFault>>();
-  const add = () => {
-    const judged = tagNameFault(typed);
-    setFault(judged);
-    if (judged) return;
-    onAdd(tagName(typed));
-    setTyped('');
-  };
   return (
     <FieldFrame label="Tags, optional">
       <View className="gap-grid-1">
@@ -52,21 +32,7 @@ export function TagsField({
             />
           ))}
         </View>
-        <View className="flex-row items-center gap-grid-1">
-          <Input
-            accessibilityLabel="New tag"
-            placeholder="New tag"
-            value={typed}
-            onChangeText={setTyped}
-            // The return key adds, as the reference's field does on Enter.
-            onSubmitEditing={add}
-            className="flex-1 border border-edge bg-surface-lift font-language text-body"
-          />
-          <Button label="Add" secondary onPress={add} />
-        </View>
-        {fault ? (
-          <Text className="font-language text-label text-fault">{FAULT_WORDS[fault]}</Text>
-        ) : null}
+        <NewTagField onAdd={onAdd} />
       </View>
     </FieldFrame>
   );

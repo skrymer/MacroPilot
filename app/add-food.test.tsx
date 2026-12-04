@@ -442,6 +442,32 @@ describe('Add food’s tags', () => {
     expect(await screen.findByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
   });
 
+  it('offers a Tag no food carries, as Manage tags keeps one', async () => {
+    // Given Lunch, whose only food was deleted
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Cake', macros: MACROS }, ['Lunch']);
+    await foods.delete((await foods.list())[0]!.id);
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then Lunch is offered, not chosen
+    expect(await screen.findByRole('checkbox', { name: 'Lunch' })).not.toBeChecked();
+  });
+
+  it('offers no Tag it could not read, and keeps the New tag field', async () => {
+    // Given a database that cannot be read
+    const foods = new InMemoryFoodStore();
+    foods.unreadable = true;
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then no chip is offered, and a Tag can still be added
+    expect(await screen.findByLabelText('New tag')).toBeOnTheScreen();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
   it('shows the New tag field alone while no food carries a Tag', async () => {
     // Given no food with a Tag
     const foods = new InMemoryFoodStore();

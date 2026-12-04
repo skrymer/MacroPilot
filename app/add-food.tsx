@@ -14,9 +14,9 @@ import { useFirstFault } from '@/components/useFirstFault';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
-import { knownTag, tagsCarried } from '@/domain/tag';
+import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
-import { useFoods } from '@/storage/useFoods';
+import { useTags } from '@/storage/useTags';
 
 const FIELDS = [
   ['name', 'Name'],
@@ -29,14 +29,12 @@ const FIELDS = [
 
 export default function AddFood() {
   const store = useFoodStore();
-  const { foods } = useFoods();
+  // Every Tag, one no food carries included (Manage tags keeps it).
+  const { tags } = useTags();
   const [chosen, setChosen] = useState<readonly string[]>([]);
   // A New tag is kept with the food, so it is offered from here until then.
   const [added, setAdded] = useState<readonly string[]>([]);
-  const offered = [
-    ...tagsCarried(Array.isArray(foods) ? foods : []).map(({ name }) => name),
-    ...added,
-  ];
+  const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   const router = useRouter();
   const {
     control,

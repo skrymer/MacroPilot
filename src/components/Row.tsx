@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { deleteAction } from './deleteAction';
 import { FIGURE_SET } from './figureSet';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
@@ -28,6 +29,7 @@ export function Row({
   onDelete?: () => void;
 }) {
   const ripple = useRipple('ink');
+  const deletable = deleteAction(onDelete);
   const said = (
     <>
       <View className="min-w-name flex-1">
@@ -43,6 +45,7 @@ export function Row({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={spoken}
+      {...deletable}
       onPress={onPress}
       android_ripple={ripple}
       className="min-h-two-line min-w-target flex-row flex-wrap items-center justify-between gap-x-grid-2 px-grid-2 py-3 ios:active:opacity-60"
@@ -53,10 +56,7 @@ export function Row({
     <View
       accessible
       accessibilityLabel={spoken}
-      accessibilityActions={onDelete ? [{ name: 'delete', label: 'Delete' }] : undefined}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === 'delete') onDelete?.();
-      }}
+      {...deletable}
       className="min-h-two-line flex-row flex-wrap items-center justify-between gap-x-grid-2 px-grid-2 py-3"
     >
       {said}

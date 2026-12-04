@@ -1,9 +1,10 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
-import { inTagOrder, sameTagName, tagName, type Tag } from '@/domain/tag';
+import { inTagOrder, mergeTarget, sameTagName, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { held } from './held';
 import type { InMemoryEntryStore } from './InMemoryEntryStore';
+import type { CountedTag } from './TagStore';
 
 /** For tests: a `FoodStore` that forgets, and can be made to fail or wait as a phone's storage would. */
 export class InMemoryFoodStore implements FoodStore {
@@ -35,14 +36,18 @@ export class InMemoryFoodStore implements FoodStore {
   async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
-    const tags = tagNames.map(tagName).map((name) => {
-      const kept = this.tags.find((tag) => sameTagName(tag.name, name));
-      if (kept) return kept;
-      const added = { id: ++this.lastTagId, name };
-      this.tags.push(added);
-      return added;
-    });
+    const tags = tagNames.map((name) => this.tagNamed(name));
     this.foods.push({ id: ++this.lastId, ...newFood(food), tags: inTagOrder(tags) });
+  }
+
+  /** The Tag of that name: a new one, or the one already holding it in any case, spelt as it was first. */
+  tagNamed(given: string): Tag {
+    const name = tagName(given);
+    const kept = this.tags.find((tag) => sameTagName(tag.name, name));
+    if (kept) return kept;
+    const added = { id: ++this.lastTagId, name };
+    this.tags.push(added);
+    return added;
   }
 
   /** Its foods are logged in `entries`, and one that is stays. */
@@ -65,5 +70,44 @@ export class InMemoryFoodStore implements FoodStore {
     await readable;
     if (unreadable) throw new Error('The foods cannot be read');
     return read;
+  }
+
+  /**
+   * The Tag's name changed, on every food that carries it; or, for a name another Tag holds, merged
+   * into that one, which each of its foods carries once.
+   */
+  renameTag(id: number, given: string): void {
+    const name = tagName(given);
+    const into = mergeTarget(this.tags, id, name);
+    if (into) {
+      this.foods = this.foods.map((food) => ({
+        ...food,
+        tags: food.tags?.some((tag) => tag.id === id)
+          ? inTagOrder([...food.tags.filter((tag) => tag.id !== id && tag.id !== into.id), into])
+          : food.tags,
+      }));
+      this.tags = this.tags.filter((tag) => tag.id !== id);
+      return;
+    }
+    const renamed = (tag: Tag) => (tag.id === id ? { id, name } : tag);
+    this.tags = this.tags.map(renamed);
+    this.foods = this.foods.map((food) => ({ ...food, tags: food.tags?.map(renamed) }));
+  }
+
+  /** The Tag gone, off every food that carried it; the foods stay. */
+  deleteTag(id: number): void {
+    this.tags = this.tags.filter((tag) => tag.id !== id);
+    this.foods = this.foods.map((food) => ({
+      ...food,
+      tags: food.tags?.filter((tag) => tag.id !== id),
+    }));
+  }
+
+  /** Each Tag with how many foods carry it, as the tags table and its links hold them. */
+  countedTags(): CountedTag[] {
+    return this.tags.map((tag) => ({
+      ...tag,
+      foods: this.foods.filter((food) => food.tags?.some(({ id }) => id === tag.id)).length,
+    }));
   }
 }
