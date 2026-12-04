@@ -16,6 +16,7 @@ import tailwind from '../../../../tailwind.config.js';
 
 const SIZES = path.join(__dirname, 'sizes.sh');
 const EMULATOR = path.join(__dirname, 'emulator.sh');
+const GOLDEN = path.join(__dirname, 'golden.sh');
 const PIXELS = path.join(__dirname, 'pixels.mjs');
 const SPACING = path.join(__dirname, 'spacing.mjs');
 
@@ -178,6 +179,155 @@ describe('emulator.sh', () => {
     // Then it is woken, and nothing locks it
     expect(calls).toContain('adb -s emulator-5554 shell input keyevent KEYCODE_WAKEUP');
     expect(calls).toContain('adb -s emulator-5554 shell wm dismiss-keyguard');
+  });
+
+  it('boots cold from the AVD’s own disk, so a Google account signed in once is there next time', () => {
+    // Given no emulator running, and one that appears once booted
+    const { run } = stage({
+      adb: [
+        'grep -q "emulator -avd" "$(dirname "$0")/../calls.log" && [ "$1" = devices ] &&',
+        '  printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
+        '[[ "$*" == *getprop* ]] && echo 1',
+        'exit 0',
+      ].join('\n'),
+      emulator: '[ "$1" = -list-avds ] && echo skrymer; exit 0',
+      pgrep: 'exit 1',
+    });
+
+    // When the emulator is asked for
+    const { calls } = run(EMULATOR, [], { MEMINFO: PLENTY() });
+
+    // Then it loads no saved state, which would put the disk back, and wipes nothing
+    expect(calls).toContain('emulator -avd skrymer');
+    expect(calls).toContain('-no-snapshot-load');
+    expect(calls).not.toContain('-wipe-data');
+  });
+
+  it('says how to get the Google account back when the emulator has none', () => {
+    // Given an emulator running with no account on it
+    const { run } = stage({
+      adb: [
+        '[ "$1" = devices ] && printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
+        '[[ "$*" == *getprop* ]] && echo 1',
+        '[[ "$*" == *"dumpsys account"* ]] && printf "User UserInfo{0:Owner:c13} :\\n  Accounts: 0\\n"',
+        'exit 0',
+      ].join('\n'),
+    });
+
+    // When the emulator is asked for
+    const { output } = run(EMULATOR, []);
+
+    // Then it says the scanner cannot start, and how to restore the golden copy
+    expect(output).toContain('no Google account');
+    expect(output).toContain('golden.sh restore');
+  });
+
+  it('says nothing of the account when the emulator has one', () => {
+    // Given an emulator running with the throwaway account on it
+    const { run } = stage({
+      adb: [
+        '[ "$1" = devices ] && printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
+        '[[ "$*" == *getprop* ]] && echo 1',
+        '[[ "$*" == *"dumpsys account"* ]] && printf "User UserInfo{0:Owner:c13} :\\n  Accounts: 1\\n"',
+        'exit 0',
+      ].join('\n'),
+    });
+
+    // When the emulator is asked for
+    const { output } = run(EMULATOR, []);
+
+    // Then there is no warning about it
+    expect(output).not.toContain('no Google account');
+  });
+});
+
+describe('golden.sh', () => {
+  /** An AVD's folder with a disk and a lock, and an empty place for golden copies. */
+  const homes = () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'golden-'));
+    const avds = path.join(root, 'avd');
+    const golden = path.join(root, 'golden');
+    mkdirSync(path.join(avds, 'skrymer.avd'), { recursive: true });
+    writeFileSync(path.join(avds, 'skrymer.avd', 'userdata-qemu.img.qcow2'), 'signed in');
+    writeFileSync(path.join(avds, 'skrymer.avd', 'multiinstance.lock'), '');
+    return { avds, golden, env: { ANDROID_AVD_HOME: avds, GOLDEN_HOME: golden } };
+  };
+  const disk = (dir: string) => path.join(dir, 'skrymer.avd', 'userdata-qemu.img.qcow2');
+  /** Saves a golden copy with nothing running. */
+  const saved = (env: Record<string, string>) =>
+    stage({ emulator: 'echo skrymer', pgrep: 'exit 1' }).run(GOLDEN, ['save'], env);
+
+  it('saves the AVD’s disk, without its locks', () => {
+    // Given an AVD with the account signed in, not running
+    const { avds, golden, env } = homes();
+    const { run } = stage({ emulator: 'echo skrymer', pgrep: 'exit 1' });
+
+    // When its golden copy is saved
+    const { status } = run(GOLDEN, ['save'], env);
+
+    // Then the copy holds its disk, and no lock that would stop it booting
+    expect(status).toBe(0);
+    expect(readFileSync(disk(golden), 'utf8')).toBe('signed in');
+    expect(existsSync(path.join(golden, 'skrymer.avd', 'multiinstance.lock'))).toBe(false);
+    expect(readFileSync(disk(avds), 'utf8')).toBe('signed in');
+  });
+
+  it('saves nothing while the AVD runs, since its disk is being written', () => {
+    // Given the AVD running
+    const { golden, env } = homes();
+    const { run } = stage({ emulator: 'echo skrymer', pgrep: 'echo 4242' });
+
+    // When its golden copy is saved
+    const { status, output } = run(GOLDEN, ['save'], env);
+
+    // Then it refuses, and copies nothing
+    expect(status).toBe(1);
+    expect(output).toContain('running');
+    expect(existsSync(golden)).toBe(false);
+  });
+
+  it('restores the golden copy in place of the AVD’s disk', () => {
+    // Given a golden copy saved, and the AVD's disk since wiped
+    const { avds, env } = homes();
+    saved(env);
+    writeFileSync(disk(avds), 'wiped');
+    const { run } = stage({ emulator: 'echo skrymer', pgrep: 'exit 1' });
+
+    // When it is restored
+    const { status } = run(GOLDEN, ['restore'], env);
+
+    // Then the AVD has the signed-in disk again
+    expect(status).toBe(0);
+    expect(readFileSync(disk(avds), 'utf8')).toBe('signed in');
+  });
+
+  it('restores nothing when there is no golden copy, and leaves the AVD as it was', () => {
+    // Given no golden copy
+    const { avds, env } = homes();
+    const { run } = stage({ emulator: 'echo skrymer', pgrep: 'exit 1' });
+
+    // When it is restored
+    const { status, output } = run(GOLDEN, ['restore'], env);
+
+    // Then it says so, and the AVD keeps its disk
+    expect(status).toBe(1);
+    expect(output).toContain('no golden copy');
+    expect(readFileSync(disk(avds), 'utf8')).toBe('signed in');
+  });
+
+  it('restores nothing while the AVD runs', () => {
+    // Given a golden copy saved, and the AVD now running
+    const { avds, env } = homes();
+    saved(env);
+    writeFileSync(disk(avds), 'in use');
+    const { run } = stage({ emulator: 'echo skrymer', pgrep: 'echo 4242' });
+
+    // When it is restored
+    const { status } = run(GOLDEN, ['restore'], env);
+
+    // Then the running AVD's disk is left alone
+    expect(status).toBe(1);
+    expect(readFileSync(disk(avds), 'utf8')).toBe('in use');
   });
 });
 

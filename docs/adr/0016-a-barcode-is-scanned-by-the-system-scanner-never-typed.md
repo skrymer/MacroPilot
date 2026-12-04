@@ -15,7 +15,9 @@ Epic 5 scans a product's barcode to fill in Add food. The reference app drew its
 - **Android's code scanner needs no camera permission.** It is a module Google Play services downloads on first use, so the first scan needs the network.
 - **On Android, `launchScanner` silently does nothing when the scanner is unavailable.** The app checks `isModernBarcodeScannerAvailable` itself and says so on Add food, since there is no field to fall back on.
 
-**Verification.** On the emulator, Play services will not download the scanner without a Google account. So the emulator (AVD `skrymer`) has a throwaway Google account signed in, which the user sets up, and each issue is still verified there ([`0004`](./0004-an-issue-is-verified-on-the-emulator-and-an-epic-on-the-iphone.md)). Only the iPhone shows iOS's permission prompt, the refused path, a real decode and the swipe away; the epic's iOS script walks them.
+**Verification.** On the emulator, Play services will not download the scanner without a Google account. So the emulator (AVD `skrymer`) has a throwaway Google account signed in, and each issue is still verified there ([`0004`](./0004-an-issue-is-verified-on-the-emulator-and-an-epic-on-the-iphone.md)). Only the iPhone shows iOS's permission prompt, the refused path, a real decode and the swipe away; the epic's iOS script walks them.
+
+**The account is signed in once, by a person, and never typed again** (the user's word, 5 December 2026: *it should not rely on a human entering the credentials*). The emulator boots cold from the AVD's own disk and nothing wipes it, so the account stays. A golden copy of the AVD, kept outside every checkout, puts it back after a wipe or on a new AVD (drive-emulator, `golden.sh`). A scripted sign-in was rejected: the password would have to be kept where agents read it, and Google meets an automated sign-in on a fresh emulator with a captcha or a verification code often enough that verification would fail at random.
 
 ## Alternatives rejected
 
