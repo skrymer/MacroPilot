@@ -39,7 +39,10 @@ if [ -z "$serial" ]; then
   [ -n "$avd" ] || stop "no AVD exists; create one first"
   log=$(mktemp -t emulator-XXXX.log)
   echo "emulator.sh: booting $avd, logging to $log"
-  setsid emulator -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot-save >"$log" 2>&1 </dev/null &
+  # Cold, from the AVD's own disk: a saved state loaded would put the disk back to it, and with it the
+  # Google account signed in once (golden.sh). Nothing wipes it.
+  setsid emulator -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save \
+    >"$log" 2>&1 </dev/null &
   for _ in $(seq 60); do serial=$(running); [ -n "$serial" ] && break; sleep 2; done
   [ -n "$serial" ] || stop "$avd did not appear within 2 minutes; see $log"
 fi
@@ -52,6 +55,13 @@ booted || stop "$serial did not finish booting within 3 minutes"
 # nothing to a screen awake, where POWER would put it to sleep.
 adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
 adb -s "$serial" shell wm dismiss-keyguard
+
+# Play services downloads the barcode scanner only for a signed-in device (ADR 0016). Said, not
+# refused: everything but a scan is still checked without it.
+if adb -s "$serial" shell dumpsys account 2>/dev/null | tr -d '\r' | grep -Eq '^ *Accounts: 0$'; then
+  echo "emulator.sh: no Google account on $serial, so the barcode scanner cannot start;" \
+    "shut it down and run golden.sh restore (drive-emulator)" >&2
+fi
 
 adb -s "$serial" shell pm path "$app" >/dev/null 2>&1 ||
   stop "$app is not installed on $serial; build and install it (rn-dev, Commands)"
