@@ -53,6 +53,28 @@ describe('Rename tag', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
   });
 
+  it('says a rename that failed, the form still filled, and renames nothing', async () => {
+    // Given Rename tag open on Breakfast, "Brunch" typed, in a database that cannot be written
+    const foods = await breakfastAndDinner();
+    const user = userEvent.setup();
+    await openRenameTag(foods, 1);
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Brunch');
+    foods.unwritable = true;
+
+    // When Save is pressed
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then it says so, Brunch still typed, and Breakfast still on Skyr
+    expect(await screen.findByText('Could not rename tag')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Brunch');
+    foods.unwritable = false;
+    expect((await foods.list()).find((food) => food.name === 'skyr')?.tags).toEqual([
+      { id: 1, name: 'Breakfast' },
+    ]);
+  });
+
   it('merges into the other Tag, its spelling kept, each food carrying it once', async () => {
     // Given Rename tag open on Breakfast, "dinner" typed
     const foods = await breakfastAndDinner();

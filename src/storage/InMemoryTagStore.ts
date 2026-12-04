@@ -21,6 +21,7 @@ export class InMemoryTagStore implements TagStore {
   }
 
   async rename(id: number, name: string): Promise<void> {
+    if (this.foods.unwritable) throw new Error('The tags cannot be written');
     this.foods.renameTag(id, name);
   }
 
