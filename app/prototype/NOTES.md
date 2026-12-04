@@ -29,5 +29,6 @@
 **Verdict (5 December 2026, in parts):**
 - **B, Scan at the top of the card**, before *Name*: *scan should be at the top as it's the preferred way to fill food data* (the user's word).
 - **Miss: said.** A product Open Food Facts does not know says so: *Open Food Facts doesn't know this product. Fill in the details from its label. The barcode is kept with the food.* With only a scan, the reference's silence would read as a failed scan (the user's word).
+- **Already in your foods**, the food's name and its kcal and protein per 100 g, with *Back to foods*: the reference's flow in Trim's words, nothing added, no *Log it* (the user's word).
 
 **Teardown:** delete `app/prototype/barcode-lookup.tsx`, this file and `app/prototype/`; the *Barcode lookup prototype* link and the `Link` import in `app/design.tsx`; then `exempt.sh off`. It was left on in `probity.config.ts` and `stryker.config.mjs` after epic 4's last prototype was retired.
