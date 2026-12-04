@@ -49,17 +49,17 @@ const SKYR = {
 };
 const SKYR_KCAL = 63;
 
-/** Oat biscuits whose 66 g of carbohydrate counts their 6.5 g of fibre in. */
+/** An oat-bran granola whose 60 g of carbohydrate counts its 10 g of fibre in: 390 kcal as given, 350 on the label. */
 const OATIES = {
   barcode: '5000168001234',
-  name: 'Digestive Oat Biscuits',
-  protein: '7.1',
-  carbohydrate: '59.5',
-  fat: '20.3',
-  fibre: '6.5',
+  name: 'Oat Bran Granola',
+  protein: '10',
+  carbohydrate: '50',
+  fat: '10',
+  fibre: '10',
   abv: '',
 };
-const OATIES_KCAL = 470;
+const OATIES_KCAL = 350;
 
 /** A product nobody has entered: a local bakery's rye bread. */
 const RYE = '5701234567890';
@@ -272,7 +272,7 @@ export default function BarcodeLookupPrototype() {
       title="Filled from Open Food Facts"
       words={
         state === 'fibre'
-          ? "Review the values and edit anything that's off. Carbohydrate adjusted from 66.0 g to 59.5 g: Open Food Facts' carbohydrate included the 6.5 g of fibre."
+          ? "Review the values and edit anything that's off. Carbohydrate adjusted from 60.0 g to 50.0 g: Open Food Facts' carbohydrate included the 10.0 g of fibre."
           : "Review the values and edit anything that's off."
       }
     />

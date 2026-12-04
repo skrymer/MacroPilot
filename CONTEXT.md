@@ -32,6 +32,10 @@ _Avoid_: total carbs, net carbs
 A Food's energy in kcal, always derived from its Macros and never entered: 4 per gram of protein and of carbohydrate, 9 of fat, 2 of fibre, 7 of alcohol. A **Not stated** figure contributes none.
 _Avoid_: energy, kJ
 
+**Folded-in fibre**:
+Fibre a label's carbohydrate already counts, as some do, where a **Carbohydrate** here never does. A scanned product's own stated kcal decides it, since the macros' **Calories** come within 5% of it under only one reading. If the carbohydrate as given comes within 5%, it stands. Otherwise, if carbohydrate less fibre comes within 5% and closer than the reading without fibre, the lower figure is offered and the form says so. Where the stated kcal vouches for neither reading, the fibre is not offered and is **Not stated**, so a scan never lands further from its label than one without fibre. Without stated kcal, or with a macro not stated, nothing is adjusted. The stated kcal is a cross-check only: it is never kept, and Calories are always derived (the reference's rule, ported as it is: the user's word, 5 December 2026).
+_Avoid_: net carbs, fibre adjustment
+
 **ABV**:
 Alcohol in percent by volume, as a label gives it. It is how alcohol is written and read; what is kept is grams per 100 g, at 0.789 g to the percent.
 
