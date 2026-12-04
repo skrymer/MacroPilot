@@ -43,6 +43,22 @@ describe('Rename tag', () => {
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Dinner');
   });
 
+  it('says it could not load the Tags, with Retry, and opens the form on Retry', async () => {
+    // Given Breakfast and Dinner in a database that cannot be read
+    const foods = await breakfastAndDinner();
+    foods.unreadable = true;
+    const user = userEvent.setup();
+
+    // When Rename tag opens on Breakfast, and Retry is pressed once it can be read
+    await openRenameTag(foods, 1);
+    expect(await screen.findByText('Couldn’t load your tags')).toBeOnTheScreen();
+    foods.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the form opens on Breakfast
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Breakfast');
+  });
+
   it('offers Merge, with what it will do, for another Tag’s name in any case', async () => {
     // Given Rename tag open on Breakfast
     const foods = await breakfastAndDinner();
