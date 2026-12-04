@@ -51,6 +51,7 @@
 
 **Questions for the user's eye:** A or B; whether the haptic on a read is right (DESIGN.md allows haptics only for a deliberate act, and a read is the result of one); whether the title *Scan barcode* belongs in the bar or the hint alone says enough.
 
-**Verdict (date):**
+**Verdict (5 December 2026, in parts):**
+- **B, the cut-out**: the feed dimmed around a clear, outlined frame (the user's word).
 
 **Teardown:** delete `app/prototype/scanner-page.tsx` and this section; the *Scanner page prototype* link in `app/design.tsx`. When `app/prototype/` is left empty, as above.
