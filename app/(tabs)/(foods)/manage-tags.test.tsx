@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -224,6 +225,40 @@ describe('Manage tags', () => {
     // Then Manage tags lists Brunch in its place
     expect(await screen.findByRole('button', { name: 'Brunch, 1 food' })).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Breakfast, /)).not.toBeOnTheScreen();
+  });
+
+  it('shows Foods a Tag deleted on Manage tags, once back', async () => {
+    // Given Skyr carrying Breakfast and Snack, Foods open, and Manage tags pressed
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'skyr', macros: MACROS }, ['Breakfast', 'Snack']);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/(foods)/manage-tags': ManageTags,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    expect(await screen.findByLabelText('Tags on Skyr: Breakfast, Snack')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Manage tags' }));
+
+    // When Breakfast is deleted, and Foods is gone back to
+    await deleteFrom('Breakfast');
+    await act(async () => ask.answer(true));
+    await screen.findByRole('button', { name: 'Snack, 1 food' });
+    await act(async () => router.back());
+
+    // Then Skyr's pills say Snack alone
+    expect(await screen.findByLabelText('Tags on Skyr: Snack')).toBeOnTheScreen();
   });
 
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
