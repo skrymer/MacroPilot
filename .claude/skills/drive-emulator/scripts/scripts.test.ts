@@ -181,7 +181,7 @@ describe('emulator.sh', () => {
     expect(calls).toContain('adb -s emulator-5554 shell wm dismiss-keyguard');
   });
 
-  it('boots cold from the AVD’s own disk, so a Google account signed in once is there next time', () => {
+  it('boots cold from the AVD’s own disk, and wipes nothing', () => {
     // Given no emulator running, and one that appears once booted
     const { run } = stage({
       adb: [
@@ -203,41 +203,66 @@ describe('emulator.sh', () => {
     expect(calls).not.toContain('-wipe-data');
   });
 
-  it('says how to get the Google account back when the emulator has none', () => {
-    // Given an emulator running with no account on it
-    const { run } = stage({
-      adb: [
-        '[ "$1" = devices ] && printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
-        '[[ "$*" == *getprop* ]] && echo 1',
-        '[[ "$*" == *"dumpsys account"* ]] && printf "User UserInfo{0:Owner:c13} :\\n  Accounts: 0\\n"',
-        'exit 0',
-      ].join('\n'),
-    });
+  /** No emulator running, and one that appears once booted. */
+  const BOOTS = {
+    adb: [
+      'grep -q "emulator -avd" "$(dirname "$0")/../calls.log" && [ "$1" = devices ] &&',
+      '  printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
+      '[[ "$*" == *getprop* ]] && echo 1',
+      'exit 0',
+    ].join('\n'),
+    emulator: '[ "$1" = -list-avds ] && echo skrymer; exit 0',
+    pgrep: 'exit 1',
+  };
 
-    // When the emulator is asked for
-    const { output } = run(EMULATOR, []);
+  it('boots with the back camera showing an image, so a scan decodes with no person (ADR 0017)', () => {
+    // Given a barcode's image
+    const image = path.join(mkdtempSync(path.join(tmpdir(), 'camera-')), 'ean13.png');
+    writeFileSync(image, 'png');
+    const { run } = stage(BOOTS);
 
-    // Then it says the scanner cannot start, and how to restore the golden copy
-    expect(output).toContain('no Google account');
-    expect(output).toContain('golden.sh restore');
+    // When the emulator is asked for with it
+    const { calls } = run(EMULATOR, [], { MEMINFO: PLENTY(), CAMERA_IMAGE: image });
+
+    // Then the back camera renders it
+    expect(calls).toContain(`-camera-back imagefile:${image}`);
   });
 
-  it('says nothing of the account when the emulator has one', () => {
-    // Given an emulator running with the throwaway account on it
+  it('boots nothing when the camera\u2019s image is not there', () => {
+    // Given an image that does not exist
+    const { run } = stage(BOOTS);
+
+    // When the emulator is asked for with it
+    const { status, output, calls } = run(EMULATOR, [], {
+      MEMINFO: PLENTY(),
+      CAMERA_IMAGE: '/nowhere/ean13.png',
+    });
+
+    // Then nothing is booted, and it says which file
+    expect(status).toBe(1);
+    expect(output).toContain('/nowhere/ean13.png');
+    expect(calls).not.toContain('emulator -avd');
+  });
+
+  it('refuses an image for an emulator already running without it, since the camera reads it at boot', () => {
+    // Given an emulator running, booted with no image
+    const image = path.join(mkdtempSync(path.join(tmpdir(), 'camera-')), 'ean13.png');
+    writeFileSync(image, 'png');
     const { run } = stage({
       adb: [
         '[ "$1" = devices ] && printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
         '[[ "$*" == *getprop* ]] && echo 1',
-        '[[ "$*" == *"dumpsys account"* ]] && printf "User UserInfo{0:Owner:c13} :\\n  Accounts: 1\\n"',
         'exit 0',
       ].join('\n'),
+      pgrep: 'exit 1',
     });
 
-    // When the emulator is asked for
-    const { output } = run(EMULATOR, []);
+    // When the emulator is asked for with an image
+    const { status, output } = run(EMULATOR, [], { CAMERA_IMAGE: image });
 
-    // Then there is no warning about it
-    expect(output).not.toContain('no Google account');
+    // Then it says to shut the emulator down first
+    expect(status).toBe(1);
+    expect(output).toContain('adb emu kill');
   });
 });
 

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Keeps a golden copy of an AVD, so the throwaway Google account its scanner needs (ADR 0016) is
-# signed in once by a person and never again.
+# Keeps a golden copy of an AVD, to put it back as it was after a wipe or on a new machine. It was
+# made for a Google account the system scanner needed (ADR 0016); our own scanner needs none (ADR
+# 0017), and the copy still holds the AVD as it was saved.
 #
-#   golden.sh save [avd]      copies the AVD's folder, its disk and the account on it, to the golden copy
+#   golden.sh save [avd]      copies the AVD's folder, its disk included, to the golden copy
 #   golden.sh restore [avd]   puts the golden copy back in place of the AVD's folder
 #
 # The AVD is the first there is when none is named. The golden copy lives in GOLDEN_HOME,
-# ~/.android/golden when unset, outside every checkout: it holds a signed-in Google account.
+# ~/.android/golden when unset, outside every checkout: it may hold a signed-in Google account.
 #
 # Refuses while the AVD runs: its disk is being written, so a copy of it, or a copy over it, is torn.
 set -euo pipefail
@@ -42,7 +43,7 @@ if [ "$what" = save ]; then
   replace "$avds/$avd.avd" "$golden/$avd.avd"
   echo "golden.sh: saved $avd to $golden/$avd.avd"
 else
-  [ -d "$golden/$avd.avd" ] || stop "no golden copy of $avd in $golden; sign the account in and save one"
+  [ -d "$golden/$avd.avd" ] || stop "no golden copy of $avd in $golden; save one first"
   replace "$golden/$avd.avd" "$avds/$avd.avd"
   echo "golden.sh: restored $avd from $golden/$avd.avd"
 fi
