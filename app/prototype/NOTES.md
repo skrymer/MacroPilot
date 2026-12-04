@@ -1,12 +1,12 @@
 # PROTOTYPE — Add food's barcode lookup (throwaway)
 
-**Question:** where the barcode part stands on Add food, and how each state of a lookup reads at size: the filled notice, the stated kcal, a product nobody knows, a lookup nobody answered, a barcode already on a Food, the camera refused. Not in question: that a lookup never overwrites a typed field, and that untouched figures do not count for *Discard this food?* (both settled while grilling, below). The scanner itself is the system's (spike pending), so Scan here only pretends: it runs a lookup.
+**Question:** where the barcode part stands on Add food, and how each state of a lookup reads at size: the filled notice, the stated kcal, a product nobody knows, a lookup nobody answered, a barcode already on a Food, the camera refused. Not in question: that a lookup never overwrites a typed field, and that untouched figures do not count for *Discard this food?* (both settled while grilling, below). The scanner itself is the system's (spike pending), so Scan here only pretends: it runs a lookup. **A barcode is only ever scanned, never typed** (the user's word, 5 December 2026: *the user would never enter it*), so there is no Barcode field and no *Look up*, departing from the reference.
 
 **Run:** design page › **Barcode lookup prototype**, or `macropilot://prototype/barcode-lookup?variant=A` (`A` | `B`).
 
 **Variants:**
-- **A — barcode last.** The reference's order: the fields, the stated kcal, then *Or fill these in from a product's barcode.* with *Scan barcode* and the *Barcode* field with *Look up*, just above *Save food*.
-- **B — barcode first.** *Scan barcode* and the field at the top of the card, before *Name*, since scanning fills everything under it.
+- **A — barcode last.** The reference's order: the fields, the stated kcal, then *Or fill these in by scanning the product's barcode.* with *Scan barcode*, just above *Save food*.
+- **B — barcode first.** *Scan barcode* at the top of the card, before *Name*, since scanning fills everything under it.
 
 **The floating bar:**
 - the variant;
@@ -22,6 +22,7 @@
 
 **Departures shown for the user's word:**
 - *Already in your foods* with *Back to foods*, where the reference says *Already in your catalog* and *Done* (DESIGN.md: a button names what it does, never *Done*).
+- After a scan, the button reads *Scan again* and the barcode stands under it in `ink-mid`.
 - *Camera access is off* with *Open Settings*, where the reference's has no way to Settings (platform-conventions: a refusal is a state with a route to Settings).
 - The notes are quiet, on `surface-lift` with a sign in `ink-mid`, not the reference's warning colour: a lookup with no answer is not a fault of the user's.
 

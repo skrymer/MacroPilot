@@ -5,12 +5,10 @@ import { useForm } from 'react-hook-form';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { FieldFrame } from '@/components/FieldFrame';
 import { FormField } from '@/components/FormField';
 import { useFormPresentation } from '@/components/FormHeader';
 import { formFault } from '@/components/formFault';
 import { FormPage } from '@/components/FormPage';
-import { Input } from '@/components/Input';
 import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { useFirstFault } from '@/components/useFirstFault';
@@ -40,11 +38,27 @@ type Fields = {
 const BLANK: Fields = { name: '', protein: '', carbohydrate: '', fat: '', fibre: '', abv: '' };
 
 /** Arla's plain skyr as Open Food Facts has it: no fibre stated, 63 kcal on the label. */
-const SKYR = { barcode: '5711953068881', name: 'Skyr Natural', protein: '11', carbohydrate: '4', fat: '0.2', fibre: '', abv: '' };
+const SKYR = {
+  barcode: '5711953068881',
+  name: 'Skyr Natural',
+  protein: '11',
+  carbohydrate: '4',
+  fat: '0.2',
+  fibre: '',
+  abv: '',
+};
 const SKYR_KCAL = 63;
 
 /** Oat biscuits whose 66 g of carbohydrate counts their 6.5 g of fibre in. */
-const OATIES = { barcode: '5000168001234', name: 'Digestive Oat Biscuits', protein: '7.1', carbohydrate: '59.5', fat: '20.3', fibre: '6.5', abv: '' };
+const OATIES = {
+  barcode: '5000168001234',
+  name: 'Digestive Oat Biscuits',
+  protein: '7.1',
+  carbohydrate: '59.5',
+  fat: '20.3',
+  fibre: '6.5',
+  abv: '',
+};
 const OATIES_KCAL = 470;
 
 /** A product nobody has entered: a local bakery's rye bread. */
@@ -146,52 +160,39 @@ function Note({
   );
 }
 
+/** Only a scan: a barcode is never typed (the user's word, 5 December 2026). */
 function BarcodePart({
   barcode,
-  onBarcode,
   looking,
   onScan,
-  onLookUp,
 }: {
   barcode: string;
-  onBarcode: (typed: string) => void;
   looking: boolean;
   onScan: () => void;
-  onLookUp: () => void;
 }) {
   const tint = useTint();
   return (
     <View className="gap-grid-1">
-      <Pressable
-        accessibilityRole="button"
-        onPress={onScan}
-        className="min-h-target min-w-target flex-row items-center justify-center gap-grid-1 rounded-full border border-accent-edge px-5 ios:active:opacity-60"
-      >
-        <SymbolView name={SCAN_SIGN} size={22} tintColor={tint['accent-edge']} />
-        <Text className="font-language-bold text-body text-accent-edge">Scan barcode</Text>
-      </Pressable>
-      <FieldFrame label="Barcode, optional">
-        <View className="flex-row items-center gap-grid-1">
-          <Input
-            accessibilityLabel="Barcode, optional"
-            value={barcode}
-            onChangeText={onBarcode}
-            keyboardType="number-pad"
-            placeholder="Type a barcode number"
-            returnKeyType="search"
-            onSubmitEditing={onLookUp}
-            className="flex-1 border border-edge bg-surface-lift font-language text-body"
-          />
-          {looking ? (
-            <View className="min-h-target min-w-target flex-row items-center justify-center gap-1 px-3">
-              <ActivityIndicator color={tint['ink-mid']} />
-              <Text className="font-language text-label text-ink-mid">Looking up…</Text>
-            </View>
-          ) : (
-            <Button label="Look up" onPress={onLookUp} secondary />
-          )}
+      {looking ? (
+        <View className="min-h-target flex-row items-center justify-center gap-grid-1">
+          <ActivityIndicator color={tint['ink-mid']} />
+          <Text className="font-language text-body text-ink-mid">Looking up…</Text>
         </View>
-      </FieldFrame>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onScan}
+          className="min-h-target min-w-target flex-row items-center justify-center gap-grid-1 rounded-full border border-accent-edge px-5 ios:active:opacity-60"
+        >
+          <SymbolView name={SCAN_SIGN} size={22} tintColor={tint['accent-edge']} />
+          <Text className="font-language-bold text-body text-accent-edge">
+            {barcode ? 'Scan again' : 'Scan barcode'}
+          </Text>
+        </Pressable>
+      )}
+      {barcode ? (
+        <Text className="text-center font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
+      ) : null}
     </View>
   );
 }
@@ -294,7 +295,7 @@ export default function BarcodeLookupPrototype() {
       <Note
         sign={CAMERA_OFF_SIGN}
         title="Camera access is off"
-        words="Turn it on in Settings to scan, or type the barcode below."
+        words="Turn it on in Settings to scan, or fill in the details from the label."
         action={{ label: 'Open Settings', onPress: () => undefined }}
       />
     ) : null;
@@ -303,17 +304,11 @@ export default function BarcodeLookupPrototype() {
     <View className="gap-grid-1">
       {variant === 'A' ? (
         <Text className="font-language text-label text-ink-mid">
-          Or fill these in from a product&apos;s barcode.
+          Or fill these in by scanning the product&apos;s barcode.
         </Text>
       ) : null}
       {outcome}
-      <BarcodePart
-        barcode={barcode}
-        onBarcode={setBarcode}
-        looking={state === 'looking'}
-        onScan={lookUp}
-        onLookUp={lookUp}
-      />
+      <BarcodePart barcode={barcode} looking={state === 'looking'} onScan={lookUp} />
     </View>
   );
 
