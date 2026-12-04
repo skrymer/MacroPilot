@@ -33,7 +33,9 @@ import { SqliteGoalStore } from '@/storage/SqliteGoalStore';
 import { SqliteProfileStore } from '@/storage/SqliteProfileStore';
 import { SqliteReviewingStore } from '@/storage/SqliteReviewingStore';
 import { SqliteReviewStore } from '@/storage/SqliteReviewStore';
+import { SqliteTagStore } from '@/storage/SqliteTagStore';
 import { SqliteWeighInStore } from '@/storage/SqliteWeighInStore';
+import { TagStoreProvider } from '@/storage/TagStoreContext';
 import { WeighInStoreProvider } from '@/storage/WeighInStoreContext';
 
 import '../global.css';
@@ -52,6 +54,7 @@ const reviewStore = new SqliteReviewStore(database);
 const goalStore = new SqliteGoalStore(database);
 const reviewingStore = new SqliteReviewingStore(database);
 const changedCardStore = new SqliteChangedCardStore(database);
+const tagStore = new SqliteTagStore(database);
 const ask = new SystemAsk();
 
 /**
@@ -94,39 +97,42 @@ export default function RootLayout() {
                           <GestureHandlerRootView style={{ flex: 1 }}>
                             {/* The keyboard as the platform measures it, for a form's avoiding view. */}
                             <KeyboardProvider>
-                              <View className="flex-1 bg-ground">
-                                <StatusBar style="auto" />
-                                <Stack
-                                  screenOptions={{
-                                    headerShown: false,
-                                    contentStyle: { backgroundColor: 'transparent' },
-                                  }}
-                                  screenLayout={({ route, children }) =>
-                                    !__DEV__ && TODAY_IN_RELEASE.test(route.name) ? (
-                                      <BackToToday />
-                                    ) : (
-                                      children
-                                    )
-                                  }
-                                >
-                                  {/* DESIGN.md, Forms: every form is iOS's page sheet and Android's page
+                              <TagStoreProvider store={tagStore}>
+                                <View className="flex-1 bg-ground">
+                                  <StatusBar style="auto" />
+                                  <Stack
+                                    screenOptions={{
+                                      headerShown: false,
+                                      contentStyle: { backgroundColor: 'transparent' },
+                                    }}
+                                    screenLayout={({ route, children }) =>
+                                      !__DEV__ && TODAY_IN_RELEASE.test(route.name) ? (
+                                        <BackToToday />
+                                      ) : (
+                                        children
+                                      )
+                                    }
+                                  >
+                                    {/* DESIGN.md, Forms: every form is iOS's page sheet and Android's page
                                 rising over the last (the user's word, 26 November 2026). */}
-                                  <Stack.Screen name="add-food" options={form} />
-                                  <Stack.Screen name="log-food" options={form} />
-                                  <Stack.Screen name="log-estimate" options={form} />
-                                  <Stack.Screen name="details" options={form} />
-                                  <Stack.Screen name="log-weight" options={form} />
-                                  <Stack.Screen name="goal" options={form} />
-                                  {/* DESIGN.md, Navigation: Log is a sheet presented as a form is. */}
-                                  <Stack.Screen name="log" options={form} />
-                                  {/* DESIGN.md, Pages: the design page stands under the system's header,
+                                    <Stack.Screen name="add-food" options={form} />
+                                    <Stack.Screen name="log-food" options={form} />
+                                    <Stack.Screen name="log-estimate" options={form} />
+                                    <Stack.Screen name="details" options={form} />
+                                    <Stack.Screen name="log-weight" options={form} />
+                                    <Stack.Screen name="goal" options={form} />
+                                    <Stack.Screen name="rename-tag" options={form} />
+                                    {/* DESIGN.md, Navigation: Log is a sheet presented as a form is. */}
+                                    <Stack.Screen name="log" options={form} />
+                                    {/* DESIGN.md, Pages: the design page stands under the system's header,
                                 as a tab's page does. */}
-                                  <Stack.Screen
-                                    name="design"
-                                    options={{ ...page, title: 'Trim' }}
-                                  />
-                                </Stack>
-                              </View>
+                                    <Stack.Screen
+                                      name="design"
+                                      options={{ ...page, title: 'Trim' }}
+                                    />
+                                  </Stack>
+                                </View>
+                              </TagStoreProvider>
                             </KeyboardProvider>
                           </GestureHandlerRootView>
                         </LoggedProvider>

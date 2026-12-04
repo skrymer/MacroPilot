@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 
 import FoodsStack from './(tabs)/(foods)/_layout';
 import Foods from './(tabs)/(foods)/foods';
+import ManageTags from './(tabs)/(foods)/manage-tags';
 import ProfileStack from './(tabs)/(profile)/_layout';
 import Profile from './(tabs)/(profile)/profile';
 import TodayStack from './(tabs)/(today)/_layout';
@@ -20,6 +21,7 @@ import Details from './details';
 import Log from './log';
 import LogFood from './log-food';
 import LogWeight from './log-weight';
+import RenameTag from './rename-tag';
 import Seed from './seed';
 
 // NativeWind compiles the stylesheet in Metro; Jest has no CSS loader, and the classes reach the
@@ -44,7 +46,23 @@ jest.mock('@/storage/SqliteEntryStore', () => ({
   },
 }));
 jest.mock('@/storage/SqliteFoodStore', () => ({
-  SqliteFoodStore: jest.requireActual('@/storage/InMemoryFoodStore').InMemoryFoodStore,
+  SqliteFoodStore: class
+    extends jest.requireActual('@/storage/InMemoryFoodStore').InMemoryFoodStore
+  {
+    static last: unknown;
+    constructor() {
+      super();
+      jest.requireMock('@/storage/SqliteFoodStore').SqliteFoodStore.last = this;
+    }
+  },
+}));
+// The Tags are a table of the foods' database on the phone, so here they are the food store's.
+jest.mock('@/storage/SqliteTagStore', () => ({
+  SqliteTagStore: class extends jest.requireActual('@/storage/InMemoryTagStore').InMemoryTagStore {
+    constructor() {
+      super(jest.requireMock('@/storage/SqliteFoodStore').SqliteFoodStore.last);
+    }
+  },
 }));
 /** The in-memory store a mocked module's class made last: the one the layout made. */
 const lastMade = (store: string) => {
@@ -93,6 +111,8 @@ const openAt = (initialUrl: string) =>
       log: Log,
       '(tabs)/(foods)/_layout': FoodsStack,
       '(tabs)/(foods)/foods': Foods,
+      '(tabs)/(foods)/manage-tags': ManageTags,
+      'rename-tag': RenameTag,
       '(tabs)/(profile)/_layout': ProfileStack,
       '(tabs)/(profile)/profile': Profile,
       details: Details,
@@ -132,6 +152,16 @@ describe('RootLayout', () => {
 
     // Then Foods has read it, rather than a missing provider having crashed it
     expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+  });
+
+  it('gives Manage tags the phone’s own store of Tags', async () => {
+    // Given a phone with nothing stored on it
+
+    // When the app opens on Manage tags
+    await openAt('/manage-tags');
+
+    // Then it has read it, rather than a missing provider having crashed it
+    expect(await screen.findByText('No tags yet.')).toBeOnTheScreen();
   });
 
   it('keeps a food added on Add food where Foods reads it', async () => {
@@ -301,5 +331,21 @@ describe('RootLayout', () => {
     // Then Today is showing, and going back leaves the app
     expect(await screen.findByRole('header', { name: 'Today' })).toBeOnTheScreen();
     expect(router.canGoBack()).toBe(false);
+  });
+
+  // Last, since the Tag it adds stays in the layout's stores.
+  it('presents Rename tag as a form, under its title, with Cancel', async () => {
+    // Given a food carrying Breakfast
+    const foods = jest.requireMock('@/storage/SqliteFoodStore').SqliteFoodStore.last;
+    await foods.add({ name: 'skyr', macros: { protein: 11, carbohydrate: 4, fat: 0 } }, [
+      'Breakfast',
+    ]);
+
+    // When Rename tag opens on it
+    await openAt(`/rename-tag?id=${foods.tagNamed('Breakfast').id}`);
+
+    // Then the form's bar names it and offers Cancel
+    expect(await screen.findByRole('header', { name: 'Rename tag' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeOnTheScreen();
   });
 });
