@@ -4,6 +4,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const prettierConfig = require('eslint-config-prettier/flat');
 const givenWhenThen = require('./eslint-rules/given-when-then');
 const perceivableOnly = require('./eslint-rules/perceivable-only');
+const awaitedRender = require('./eslint-rules/awaited-render');
 const cappedText = require('./eslint-rules/capped-text');
 const noWatch = require('./eslint-rules/no-watch');
 const noFontScalingOff = require('./eslint-rules/no-font-scaling-off');
@@ -77,8 +78,10 @@ const GIVEN_WHEN_THEN = {
  */
 const PERCEIVABLE_ONLY = {
   files: ['app/**/*.test.tsx', 'src/**/*.test.tsx'],
-  plugins: { testing: { rules: { 'perceivable-only': perceivableOnly } } },
-  rules: { 'testing/perceivable-only': 'error' },
+  plugins: {
+    testing: { rules: { 'perceivable-only': perceivableOnly, 'awaited-render': awaitedRender } },
+  },
+  rules: { 'testing/perceivable-only': 'error', 'testing/awaited-render': 'error' },
 };
 
 /** Every rule in a local plugin, switched on as an error under the plugin's prefix. */
