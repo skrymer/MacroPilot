@@ -1,17 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { TAG_NAME_MAX, tagName, tagNameFault } from '@/domain/tag';
+import { tagName, tagNameFault } from '@/domain/tag';
 
 import { Button } from './Button';
 import { Input } from './Input';
+import { TAG_NAME_FAULT_WORDS } from './tagForm';
 import { Text } from './Text';
-
-/** What a New tag's fault says, under its field. */
-const FAULT_WORDS = {
-  blank: 'Enter a name for this tag',
-  'too long': `A tag name is at most ${TAG_NAME_MAX} characters`,
-} as const;
 
 /**
  * A *New tag* field and its *Add*, which hands on the name as a Tag keeps it and clears the field, or
@@ -42,7 +37,7 @@ export function NewTagField({ onAdd }: { onAdd: (name: string) => unknown }) {
         <Button label="Add" secondary onPress={() => void add()} />
       </View>
       {fault ? (
-        <Text className="font-language text-label text-fault">{FAULT_WORDS[fault]}</Text>
+        <Text className="font-language text-label text-fault">{TAG_NAME_FAULT_WORDS[fault]}</Text>
       ) : null}
     </View>
   );

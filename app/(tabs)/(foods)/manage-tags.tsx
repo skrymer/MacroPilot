@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { ListHeading, HEADING_ICON } from '@/components/CardHeading';
 import { DeletableRow } from '@/components/DeletableRow';
 import { FieldFrame } from '@/components/FieldFrame';
+import { foodCount } from '@/components/foodCount';
 import { Hairline } from '@/components/Hairline';
 import { NewTagField } from '@/components/NewTagField';
 import { Row } from '@/components/Row';
@@ -14,9 +15,6 @@ import { useDelete } from '@/components/useDelete';
 import type { CountedTag } from '@/storage/TagStore';
 import { useReading } from '@/storage/useReading';
 import { useTagStore } from '@/storage/TagStoreContext';
-
-/** *1 food*, *6 foods*, *0 foods*: how many foods carry a Tag. */
-const foodCount = (n: number) => (n === 1 ? '1 food' : `${n} foods`);
 
 /** Manage tags, pushed from Foods' bar (DESIGN.md, *Lists and rows*). */
 export default function ManageTags() {
