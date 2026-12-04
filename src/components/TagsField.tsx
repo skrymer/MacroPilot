@@ -1,38 +1,8 @@
-import { SymbolView } from 'expo-symbols';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FieldFrame } from './FieldFrame';
 import { NewTagField } from './NewTagField';
-import { CHOSEN_SIGN } from './signs';
-import { Text } from './Text';
-import { useRipple } from './useRipple';
-import { useTint } from './useTint';
-
-/**
- * A Tag that is on or off: on, filled in `accent` with a tick and its name in `on-accent`; off,
- * outlined in `edge` with its name in `ink`; with the platform's press (DESIGN.md, *Forms*).
- */
-function TagChip({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) {
-  const tint = useTint();
-  const ripple = useRipple(on ? 'on-accent' : 'ink');
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={name}
-      onPress={onPress}
-      android_ripple={ripple}
-      className={`min-h-target min-w-target flex-row items-center gap-1 overflow-hidden rounded-full px-3 ios:active:opacity-60 ${
-        on ? 'bg-accent' : 'border border-edge'
-      }`}
-    >
-      {on ? <SymbolView name={CHOSEN_SIGN} size={14} tintColor={tint['on-accent']} /> : null}
-      <Text className={`font-language text-label ${on ? 'text-on-accent' : 'text-ink'}`}>
-        {name}
-      </Text>
-    </Pressable>
-  );
-}
+import { TagChip } from './TagChip';
 
 /**
  * A form's *Tags, optional*: every Tag as a chip, wrapped, each turned on and off by a press; under

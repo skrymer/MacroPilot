@@ -24,6 +24,7 @@ appId: com.skrymer.macropilot
 # Logged, 200 g of a food of 330 kcal and 13 g protein per 100 g is said on Log. The day's one entry,
 # on Today, is also what says the X logged nothing.
 - tapOn: 'Log Oats, .*'
+- tapOn: 'Weight \(g\)'
 - inputText: '200'
 - tapOn: 'Log entry'
 - extendedWaitUntil:

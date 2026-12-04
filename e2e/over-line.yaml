@@ -16,6 +16,7 @@ appId: com.skrymer.macropilot
     visible: 'Sex, Male'
     timeout: 10000
 - openLink: 'macropilot://log-weight'
+- tapOn: 'Weight \(kg\)'
 - inputText: '82'
 - tapOn: 'Save weight'
 - extendedWaitUntil:
@@ -30,6 +31,7 @@ appId: com.skrymer.macropilot
       FAT: '6'
 - openLink: 'macropilot://log'
 - tapOn: 'Log Oats, .*'
+- tapOn: 'Weight \(g\)'
 - inputText: '800'
 - extendedWaitUntil:
     visible: "This puts you about 111\u00a0kcal over your 2529\u00a0kcal budget."

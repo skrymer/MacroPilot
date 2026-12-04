@@ -15,6 +15,7 @@ import { FrequentFoods } from '@/components/FrequentFoods';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { NothingFound } from '@/components/NothingFound';
+import { TagChips } from '@/components/TagChips';
 import { Hairline } from '@/components/Hairline';
 import { useLogged, type Logged } from '@/components/LoggedContext';
 import { VALID_SIGN } from '@/components/signs';
@@ -23,9 +24,10 @@ import { useTint } from '@/components/useTint';
 import { useUnderBar } from '@/components/useUnderBar';
 import { logDayOf } from '@/domain/day';
 import type { Food } from '@/domain/food';
-import { narrowFoods } from '@/domain/foodFilter';
+import { logFilter } from '@/domain/foodFilter';
 import { frequentFoods, frequentWindow } from '@/domain/frequent';
 import { shownName } from '@/domain/shownName';
+import { tagsCarried } from '@/domain/tag';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useFoods } from '@/storage/useFoods';
@@ -66,8 +68,10 @@ export default function Log() {
   const kept = Array.isArray(foods) ? foods : [];
   // A filter, and words that it matched nothing, only where there is a food to narrow.
   const narrowable = kept.length > 0;
-  const listed = narrowFoods(kept, query);
-  const words = filterWords(query);
+  const tags = tagsCarried(kept);
+  const [tagId, setTagId] = useState<number>();
+  const { filtering, listed, tag } = logFilter(kept, query, tagId);
+  const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
   const today = useToday();
   const tally = useCallback(() => {
@@ -136,8 +140,9 @@ export default function Log() {
               onPress={() => router.navigate('/log-estimate')}
               secondary
             />
-            {/* Gone while filtering, so that only matching foods show. */}
-            {query.trim() ? null : (
+            <TagChips tags={tags} chosen={tag?.id} onChoose={setTagId} />
+            {/* Gone while filtering or a Tag is chosen, so that only matching foods show. */}
+            {filtering ? null : (
               <FrequentFoods
                 frequent={frequent}
                 // An empty catalog can have no rotation: its dead end stands alone.
