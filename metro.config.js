@@ -1,3 +1,5 @@
+const path = require('node:path');
+
 const { getDefaultConfig } = require('expo/metro-config');
 const { withNativeWind } = require('nativewind/metro');
 
@@ -12,6 +14,16 @@ const config = getDefaultConfig(__dirname);
 // Blocking the test files from the bundler keeps co-location, which is the
 // convention the `component-testing-best-practices` skill sets. Jest resolves
 // its own modules and never consults this list.
-config.resolver.blockList = [/\/app\/.*\.test\.tsx?$/];
+//
+// The agents' worktrees under `.claude/worktrees` are whole checkouts, each with its
+// own `node_modules`, and Metro watches every folder it does not block. Three of
+// them made Metro need more file watchers than the machine allows, and it would
+// not start (ENOSPC, 5 December 2026). Anchored to this folder, so a Metro run from
+// inside such a worktree still watches its own checkout.
+const worktrees = path.join(__dirname, '.claude', 'worktrees') + path.sep;
+config.resolver.blockList = [
+  /\/app\/.*\.test\.tsx?$/,
+  new RegExp(`^${worktrees.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`),
+];
 
 module.exports = withNativeWind(config, { input: './global.css' });
