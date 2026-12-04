@@ -1,0 +1,63 @@
+# Manage tags, reached from Foods' bar: a Tag added, renamed onto another to merge them, and the
+# merged Tag deleted, every food kept. The happy path of Manage tags (ADR 0011): the swipe, the
+# system's question and the form's presentation are what Jest cannot drive.
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+
+# Skyr is added carrying Breakfast.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- tapOn: 'Name'
+- inputText: 'Skyr'
+- tapOn: 'Protein per.*'
+- inputText: '11'
+- tapOn: 'Carbohydrate per.*'
+- inputText: '4'
+- tapOn: 'Fat per.*'
+- inputText: '0'
+- tapOn: 'New tag'
+- inputText: 'Breakfast'
+- tapOn: 'Add'
+- tapOn: 'Save food'
+- extendedWaitUntil:
+    visible: 'Tags on Skyr: Breakfast'
+    timeout: 10000
+
+# Manage tags, from Foods' bar; Brunch is added, on no food.
+- tapOn: 'Manage tags'
+- tapOn: 'New tag'
+- inputText: 'Brunch'
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'Brunch, 0 foods'
+    timeout: 10000
+- assertVisible: 'Breakfast, 1 food'
+
+# Brunch is renamed "breakfast": the form offers Merge, under the reference's words.
+- tapOn: 'Brunch, 0 foods'
+- tapOn: 'Name'
+- eraseText: 10
+- tapOn: 'Name'
+- inputText: 'breakfast'
+- assertVisible: '“Breakfast” already exists — its 1 food and this tag’s 0 foods become one tag.'
+- tapOn: 'Merge'
+- extendedWaitUntil:
+    visible: 'Breakfast, 1 food'
+    timeout: 10000
+- assertNotVisible: 'Brunch, .*'
+
+# Breakfast is deleted by a swipe, after the system's question; Skyr stays, carrying none.
+- swipe:
+    from: 'Breakfast, 1 food'
+    direction: LEFT
+- assertVisible: 'Delete “Breakfast”?'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'No tags yet.'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: 'Skyr, .*'
+    timeout: 10000
+- assertNotVisible: 'Tags on Skyr.*'
