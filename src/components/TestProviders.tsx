@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ClockProvider } from '@/lifecycle/ClockContext';
@@ -64,7 +64,7 @@ export function TestProviders({
   const [noClosedCards] = useState(() => new InMemoryChangedCardStore());
   const [unanswered] = useState(() => new ScriptedAsk());
   // Over the foods' Tags, as the phone's two stores are tables of one database.
-  const [tagStore] = useState(() => new InMemoryTagStore(foods ?? noFoods));
+  const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
   // The phone's two stores are tables of one database.
   useEffect(() => (foods ?? noFoods).loggedIn(entries ?? noEntries));
   const tables = {

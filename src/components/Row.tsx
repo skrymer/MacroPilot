@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { deleteAction } from './deleteAction';
 import { FIGURE_SET } from './figureSet';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
@@ -28,12 +29,7 @@ export function Row({
   onDelete?: () => void;
 }) {
   const ripple = useRipple('ink');
-  const deletable = {
-    accessibilityActions: onDelete ? [{ name: 'delete', label: 'Delete' }] : undefined,
-    onAccessibilityAction: ({ nativeEvent }: { nativeEvent: { actionName: string } }) => {
-      if (nativeEvent.actionName === 'delete') onDelete?.();
-    },
-  };
+  const deletable = deleteAction(onDelete);
   const said = (
     <>
       <View className="min-w-name flex-1">

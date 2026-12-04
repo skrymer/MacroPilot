@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 
+import { deleteAction } from './deleteAction';
 import { foodCount } from './foodCount';
 import { CHEVRONS } from './ShowAll';
 import { Text } from './Text';
@@ -27,10 +28,7 @@ export function TagRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${foodCount(foods)}`}
-      accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === 'delete') onDelete();
-      }}
+      {...deleteAction(onDelete)}
       onPress={onPress}
       android_ripple={useRipple('ink')}
       className="min-h-two-line min-w-target flex-row items-center gap-x-grid-2 px-grid-2 py-3 ios:active:opacity-60"
