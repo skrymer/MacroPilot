@@ -69,6 +69,11 @@ if [ ! -x node_modules/.bin/probity ]; then
   echo "No probity in $root, so $file cannot be judged: run npm ci there." >&2
   exit 2
 fi
+# A use of what the file does not import is refused here, without probity's LLM call, which refused
+# it four times an issue across epic 4 (#291). The checkout's own check, where it has one.
+if [ -n "$file" ] && [ -f .claude/hooks/undefined-names.mjs ]; then
+  node .claude/hooks/undefined-names.mjs <<<"$input" || exit 2
+fi
 # Claude Code lets a write through on any exit but 2, so a probity that crashed would wave every
 # edit through unjudged. Only its own verdicts, allow (0) and refuse (2), pass as they are.
 verdict="$(node_modules/.bin/probity --agent claude-code <<<"$input")"

@@ -314,6 +314,25 @@ describe('probity.sh', () => {
     expect(stderr).toContain('probity failed (exit 1)');
   });
 
+  it('refuses a write using what it does not import before probity is asked (#291)', () => {
+    // Given a checkout whose undefined-names check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/undefined-names.mjs'),
+      'console.error("src/a.ts would use what it does not import"); process.exit(2);\n',
+    );
+
+    // When the hook runs on an edit there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.ts'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('would use what it does not import');
+    expect(stderr).not.toContain('probity ran');
+  });
+
   /**
    * A transcript whose one message made two edits, `first` and `second`, each line one content block as
    * Claude Code writes it, and a checkout whose probity refuses `src/a.ts` alone.
