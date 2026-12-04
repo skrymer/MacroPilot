@@ -307,6 +307,25 @@ describe('Manage tags', () => {
     expect(row).toHaveProp('accessibilityActions', [{ name: 'delete', label: 'Delete' }]);
   });
 
+  it('says an add that failed under its field, keeping the name typed', async () => {
+    // Given Manage tags open over a database that cannot be written
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    const user = userEvent.setup();
+    await openManageTags(foods);
+    await screen.findByRole('button', { name: 'Breakfast, 1 food' });
+    foods.unwritable = true;
+
+    // When Lunch is added
+    await user.type(screen.getByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then it says so, Lunch is still typed, and no Lunch row stands
+    expect(await screen.findByText('Could not add tag')).toBeOnTheScreen();
+    expect(screen.getByLabelText('New tag')).toHaveDisplayValue('Lunch');
+    expect(screen.queryByLabelText(/^Lunch, /)).not.toBeOnTheScreen();
+  });
+
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
     // Given Breakfast on a food, on Manage tags
     const foods = new InMemoryFoodStore();

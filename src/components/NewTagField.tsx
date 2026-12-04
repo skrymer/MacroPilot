@@ -10,16 +10,28 @@ import { Text } from './Text';
 
 /**
  * A *New tag* field and its *Add*, which hands on the name as a Tag keeps it and clears the field, or
- * says under it what is wrong with the name and keeps it (DESIGN.md, *Forms*).
+ * says under it what is wrong with the name, or that the add failed (`failed`), and keeps it
+ * (DESIGN.md, *Forms*).
  */
-export function NewTagField({ onAdd }: { onAdd: (name: string) => unknown }) {
+export function NewTagField({
+  onAdd,
+  failed = 'Could not add tag',
+}: {
+  onAdd: (name: string) => unknown;
+  failed?: string;
+}) {
   const [typed, setTyped] = useState('');
-  const [fault, setFault] = useState<ReturnType<typeof tagNameFault>>();
+  const [fault, setFault] = useState<string>();
   const add = async () => {
     const judged = tagNameFault(typed);
-    setFault(judged);
+    setFault(judged && TAG_NAME_FAULT_WORDS[judged]);
     if (judged) return;
-    await onAdd(tagName(typed));
+    try {
+      await onAdd(tagName(typed));
+    } catch {
+      setFault(failed);
+      return;
+    }
     setTyped('');
   };
   return (
@@ -36,9 +48,7 @@ export function NewTagField({ onAdd }: { onAdd: (name: string) => unknown }) {
         />
         <Button label="Add" secondary onPress={() => void add()} />
       </View>
-      {fault ? (
-        <Text className="font-language text-label text-fault">{TAG_NAME_FAULT_WORDS[fault]}</Text>
-      ) : null}
+      {fault ? <Text className="font-language text-label text-fault">{fault}</Text> : null}
     </View>
   );
 }
