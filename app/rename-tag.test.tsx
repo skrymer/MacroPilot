@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -51,5 +51,30 @@ describe('Rename tag', () => {
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Merge' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeOnTheScreen();
+  });
+
+  it('merges into the other Tag, its spelling kept, each food carrying it once', async () => {
+    // Given Rename tag open on Breakfast, "dinner" typed
+    const foods = await breakfastAndDinner();
+    const user = userEvent.setup();
+    await openRenameTag(foods, 1);
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'dinner');
+
+    // When Merge is pressed
+    await user.press(screen.getByRole('button', { name: 'Merge' }));
+
+    // Then every food carries Dinner alone, once
+    const carried = async () =>
+      (await foods.list()).map(({ name: food, tags }) => [food, tags?.map((t) => t.name)]);
+    await waitFor(async () =>
+      expect(await carried()).toEqual([
+        ['oats', ['Dinner']],
+        ['pasta', ['Dinner']],
+        ['skyr', ['Dinner']],
+        ['soup', ['Dinner']],
+      ]),
+    );
   });
 });

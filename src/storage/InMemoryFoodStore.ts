@@ -1,5 +1,5 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
-import { inTagOrder, sameTagName, tagName, type Tag } from '@/domain/tag';
+import { inTagOrder, mergeTarget, sameTagName, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { held } from './held';
@@ -72,9 +72,23 @@ export class InMemoryFoodStore implements FoodStore {
     return read;
   }
 
-  /** The Tag's name changed, on every food that carries it. */
+  /**
+   * The Tag's name changed, on every food that carries it; or, for a name another Tag holds, merged
+   * into that one, which each of its foods carries once.
+   */
   renameTag(id: number, given: string): void {
     const name = tagName(given);
+    const into = mergeTarget(this.tags, id, name);
+    if (into) {
+      this.foods = this.foods.map((food) => ({
+        ...food,
+        tags: food.tags?.some((tag) => tag.id === id)
+          ? inTagOrder([...food.tags.filter((tag) => tag.id !== id && tag.id !== into.id), into])
+          : food.tags,
+      }));
+      this.tags = this.tags.filter((tag) => tag.id !== id);
+      return;
+    }
     const renamed = (tag: Tag) => (tag.id === id ? { id, name } : tag);
     this.tags = this.tags.map(renamed);
     this.foods = this.foods.map((food) => ({ ...food, tags: food.tags?.map(renamed) }));
