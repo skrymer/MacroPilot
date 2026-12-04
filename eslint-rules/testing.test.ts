@@ -138,3 +138,36 @@ describe('testing/perceivable-only', () => {
     expect(reported).toContain('testing/perceivable-only');
   });
 });
+
+describe('testing/awaited-render', () => {
+  it.each([
+    ['render', `it('x', async () => { render(<Day />); });`],
+    [
+      'renderRouter',
+      `it('x', async () => { renderRouter({ index: Day }, { initialUrl: '/' }); });`,
+    ],
+  ])('reports %s left unawaited, as on #286', (_, code) => {
+    // Given a test that renders without awaiting it
+    const source = code;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule reports it
+    expect(reported).toContain('testing/awaited-render');
+  });
+
+  it.each([
+    ['awaited', `it('x', async () => { await render(<Day />); });`],
+    ['handed back by a helper', `const open = () => renderRouter({ index: Day }, {});`],
+  ])('is silent on a render %s', (_, code) => {
+    // Given a render awaited, or handed to its caller to await
+    const source = code;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule is silent
+    expect(reported).not.toContain('testing/awaited-render');
+  });
+});

@@ -41,7 +41,13 @@ it('names the day on the phone, not in UTC', async () => {
 **`render` is async and must be awaited.** RNTL 14 made it so, and an unawaited
 call fails in a way that names the wrong thing: `screen` stays unbound and the
 next query throws `render function has not been called`, which reads as a
-missing render rather than a missing `await`.
+missing render rather than a missing `await`. `testing/awaited-render` refuses a
+`render` or `renderRouter` left standing alone (on #286 that error was taken for a red).
+
+**A label found by `*ByLabelText` may not be heard.** Android exposes only what is
+`accessible` or scrolls, so a group's label on a plain View passes the query and
+reaches no screen reader. Its red is the flow's `assertVisible` (rn-dev, *Test
+strategy*; #285's *Filter by tag*).
 
 A screen reads its ports through their hooks (`useClock()`), and a test hands in the fake through the provider. **A screen that cannot be handed a fake is one that can only be tested on a phone.**
 
@@ -85,7 +91,7 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 
 ## Enforced by lint
 
-`testing/perceivable-only` (`eslint-rules/perceivable-only.js`) runs on every `*.test.tsx` under `app/` and `src/`, and the `PostToolUse` hook reports it on the edit that introduced the problem. Fix the test, never the rule.
+`testing/perceivable-only` (`eslint-rules/perceivable-only.js`) and `testing/awaited-render` (`eslint-rules/awaited-render.js`) run on every `*.test.tsx` under `app/` and `src/`, and the `PostToolUse` hook reports them on the edit that introduced the problem. Fix the test, never the rule.
 
 | Refused | Why | Instead |
 | --- | --- | --- |
@@ -96,6 +102,7 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 | `UNSAFE_*`, `screen.root` | The component tree, not the screen | Role, label or text |
 | `fireEvent` | Skips what a real press does | `await user.press(el)` |
 | `react-test-renderer` | Deprecated | `@testing-library/react-native` |
+| `render(…)`, `renderRouter(…)` standing alone | Async: the next query throws *render function has not been called* | `await render(…)` |
 
 **`toHaveProp` stays allowed for what the system reads on the user's behalf:** `accessibility*`, `aria-*`, `role`, and `maxFontSizeMultiplier`, which iOS reads for Larger Text ([`0007`](../../../docs/adr/0007-figures-are-fixed-size-and-text-scales-to-double.md)). These are the "accessibility helpers" the React Native guide prefers.
 
