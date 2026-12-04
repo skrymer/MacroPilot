@@ -7,6 +7,7 @@ import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import FoodsStack from './_layout';
+import RenameTag from '../../rename-tag';
 import Foods from './foods';
 import ManageTags from './manage-tags';
 
@@ -191,6 +192,38 @@ describe('Manage tags', () => {
     expect(screen.getByRole('button', { name: 'Breakfast, 1 food' })).toBeOnTheScreen();
     foods.unwritable = false;
     expect((await foods.list())[0]!.tags).toEqual([{ id: 1, name: 'Breakfast' }]);
+  });
+
+  it('opens a Tag in Rename tag, and lists it renamed once saved', async () => {
+    // Given Breakfast on a food, on Manage tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/manage-tags': ManageTags,
+        'rename-tag': RenameTag,
+      },
+      {
+        initialUrl: '/manage-tags',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+
+    // When Breakfast is pressed, and saved as Brunch
+    await user.press(await screen.findByRole('button', { name: 'Breakfast, 1 food' }));
+    const name = await screen.findByLabelText('Name');
+    expect(name).toHaveDisplayValue('Breakfast');
+    await user.clear(name);
+    await user.type(name, 'Brunch');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then Manage tags lists Brunch in its place
+    expect(await screen.findByRole('button', { name: 'Brunch, 1 food' })).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Breakfast, /)).not.toBeOnTheScreen();
   });
 
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {

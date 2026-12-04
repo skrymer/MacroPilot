@@ -20,8 +20,8 @@ export class InMemoryTagStore implements TagStore {
     return this.foods.tagNamed(name);
   }
 
-  async rename(_id: number, _name: string): Promise<void> {
-    throw new Error('Not yet');
+  async rename(id: number, name: string): Promise<void> {
+    this.foods.renameTag(id, name);
   }
 
   /** Unwritable when the foods are, as `list` is unreadable. */

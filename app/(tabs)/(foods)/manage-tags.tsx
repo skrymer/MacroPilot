@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -72,7 +73,7 @@ export default function ManageTags() {
                 detail={foodCount(tag.foods)}
                 figure=""
                 spoken={`${tag.name}, ${foodCount(tag.foods)}`}
-                onPress={() => {}}
+                onPress={() => router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })}
                 onDelete={() => void deletion.begin(tag)}
               />
             </DeletableRow>

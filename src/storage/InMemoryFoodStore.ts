@@ -72,6 +72,14 @@ export class InMemoryFoodStore implements FoodStore {
     return read;
   }
 
+  /** The Tag's name changed, on every food that carries it. */
+  renameTag(id: number, given: string): void {
+    const name = tagName(given);
+    const renamed = (tag: Tag) => (tag.id === id ? { id, name } : tag);
+    this.tags = this.tags.map(renamed);
+    this.foods = this.foods.map((food) => ({ ...food, tags: food.tags?.map(renamed) }));
+  }
+
   /** The Tag gone, off every food that carried it; the foods stay. */
   deleteTag(id: number): void {
     this.tags = this.tags.filter((tag) => tag.id !== id);
