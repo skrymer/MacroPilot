@@ -489,12 +489,20 @@ export default function Design() {
       </Text>
       <AppearanceSwitch />
       {__DEV__ ? (
-        <Link
-          href="/prototype/barcode-lookup"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Barcode lookup prototype
-        </Link>
+        <>
+          <Link
+            href="/prototype/barcode-lookup"
+            className="font-language-bold text-body text-ink underline"
+          >
+            Barcode lookup prototype
+          </Link>
+          <Link
+            href="/prototype/scanner-page"
+            className="font-language-bold text-body text-ink underline"
+          >
+            Scanner page prototype
+          </Link>
+        </>
       ) : null}
 
       <Section
