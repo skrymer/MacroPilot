@@ -32,6 +32,10 @@ _Avoid_: total carbs, net carbs
 A Food's energy in kcal, always derived from its Macros and never entered: 4 per gram of protein and of carbohydrate, 9 of fat, 2 of fibre, 7 of alcohol. A **Not stated** figure contributes none.
 _Avoid_: energy, kJ
 
+**Lookup**:
+Asking for a scanned barcode's product: first the **Foods**, then Open Food Facts ([`0015`](./docs/adr/0015-the-phone-asks-open-food-facts-directly-foods-first-and-nothing-cached.md)). It ends one of four ways: **already a Food** (a Food carries the barcode, and nothing is added), **found** (Open Food Facts knows the product, and its figures fill in Add food for review), **not known** (Open Food Facts answered and knows nothing usable), or **no answer** (offline, timed out, refused or unreadable, so whether the product is known is not known). *Not known* and *no answer* are never told as one: the first is an answer, the second the lack of one, and each says so on Add food. A barcode is on at most one Food.
+_Avoid_: search, query, miss
+
 **Folded-in fibre**:
 Fibre a label's carbohydrate already counts, as some do, where a **Carbohydrate** here never does. A scanned product's own stated kcal decides it, since the macros' **Calories** come within 5% of it under only one reading. If the carbohydrate as given comes within 5%, it stands. Otherwise, if carbohydrate less fibre comes within 5% and closer than the reading without fibre, the lower figure is offered and the form says so. Where the stated kcal vouches for neither reading, the fibre is not offered and is **Not stated**, so a scan never lands further from its label than one without fibre. Without stated kcal, or with a macro not stated, nothing is adjusted. The stated kcal is a cross-check only: it is never kept, and Calories are always derived (the reference's rule, ported as it is: the user's word, 5 December 2026).
 _Avoid_: net carbs, fibre adjustment
