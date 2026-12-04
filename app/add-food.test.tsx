@@ -455,6 +455,19 @@ describe('Add food’s tags', () => {
     expect(await screen.findByRole('checkbox', { name: 'Lunch' })).not.toBeChecked();
   });
 
+  it('offers no Tag it could not read, and keeps the New tag field', async () => {
+    // Given a database that cannot be read
+    const foods = new InMemoryFoodStore();
+    foods.unreadable = true;
+
+    // When Add food opens
+    await openApp('/add-food', foods);
+
+    // Then no chip is offered, and a Tag can still be added
+    expect(await screen.findByLabelText('New tag')).toBeOnTheScreen();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
   it('shows the New tag field alone while no food carries a Tag', async () => {
     // Given no food with a Tag
     const foods = new InMemoryFoodStore();

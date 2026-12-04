@@ -32,6 +32,17 @@ const openRenameTag = (foods: InMemoryFoodStore, id: number) =>
   );
 
 describe('Rename tag', () => {
+  it('opens on the Tag it was opened for, its name typed in', async () => {
+    // Given Breakfast and Dinner
+    const foods = await breakfastAndDinner();
+
+    // When Rename tag opens on Dinner
+    await openRenameTag(foods, foods.tagNamed('Dinner').id);
+
+    // Then its field holds Dinner
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Dinner');
+  });
+
   it('offers Merge, with what it will do, for another Tag’s name in any case', async () => {
     // Given Rename tag open on Breakfast
     const foods = await breakfastAndDinner();

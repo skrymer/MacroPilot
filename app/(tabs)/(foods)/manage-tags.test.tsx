@@ -261,6 +261,52 @@ describe('Manage tags', () => {
     expect(await screen.findByLabelText('Tags on Skyr: Snack')).toBeOnTheScreen();
   });
 
+  it('says nothing of no tags while there are some', async () => {
+    // Given Breakfast on a food
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+
+    // When Manage tags opens and lists it
+    await openManageTags(foods);
+    await screen.findByRole('button', { name: 'Breakfast, 1 food' });
+
+    // Then No tags yet. is not said beside it
+    expect(screen.queryByText('No tags yet.')).not.toBeOnTheScreen();
+  });
+
+  it('claims no tags while they are still being read', async () => {
+    // Given a food with no Tags, whose read waits
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS });
+    const release = foods.holdNextRead();
+
+    // When Manage tags opens, before the read comes in
+    await openManageTags(foods);
+
+    // Then No tags yet. is not said, until it has been read
+    expect(screen.queryByText('No tags yet.')).not.toBeOnTheScreen();
+    await act(async () => release());
+    expect(await screen.findByText('No tags yet.')).toBeOnTheScreen();
+  });
+
+  it('offers a screen reader Delete among a row’s actions, and asks only for that one', async () => {
+    // Given Breakfast on a food, on Manage tags
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    const ask = new ScriptedAsk();
+    await openManageTags(foods, ask);
+    const row = await screen.findByRole('button', { name: 'Breakfast, 1 food' });
+
+    // When a screen reader performs another action on the row
+    await act(async () => {
+      fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'magicTap' } });
+    });
+
+    // Then nothing is asked, and Delete is the action it offers
+    expect(ask.question).toBeUndefined();
+    expect(row).toHaveProp('accessibilityActions', [{ name: 'delete', label: 'Delete' }]);
+  });
+
   it('refuses a blank name with what is wrong, and adds no Tag', async () => {
     // Given Breakfast on a food, on Manage tags
     const foods = new InMemoryFoodStore();
