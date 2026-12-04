@@ -11,6 +11,8 @@ Scanning a product (epic 5) needs a source of nutrition for a barcode. The refer
 - **Only the fields the app reads are asked for**, as the reference does: the name and the nutriments. The whole product document is around 150 KB and slow enough to fail a lookup.
 - **Attribution.** Open Food Facts' data is under the ODbL, and what a lookup offers says it came from Open Food Facts, as the reference's `source` does.
 
+**One request, given 8 seconds, and never retried** (the user's word, 5 December 2026). Past that, the lookup has no answer, and Add food offers *Scan again*. The 8 seconds are the reference's own limit on the client. The reference's server retries only for its Java runtime's name resolution in a container, which the phone does not share, and Open Food Facts bans callers who ask too often. Leaving Add food cancels a lookup in flight, so a late answer never fills a form nobody is looking at.
+
 **The Foods first.** A barcode a **Food** already carries gives that Food, and Open Food Facts is not asked. Only a barcode no Food carries goes to the network.
 
 **Nothing is cached.** The reference's cache is shared by every user on its server and keyed by barcode alone, because its load on Open Food Facts grows with the distinct products scanned. On one phone the Foods already are that cache for every product the user kept: a barcode looked up and saved is found there next time, offline. What a cache would add is a product looked up and *not* saved, scanned again before the app restarts, which is not worth a second store with its own rules.

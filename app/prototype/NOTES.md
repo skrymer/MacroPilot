@@ -10,7 +10,7 @@
 
 **The floating bar:**
 - the variant;
-- the state: *Blank*, *Looking*, *Filled*, *Name typed, then filled* (the typed name is kept, the rest filled), *Fibre taken out* (the reference's note when carbohydrate counted fibre in), *Nobody knows it*, *No answer*, *Already a food*, *Camera refused*;
+- the state: *Blank*, *Looking*, *Filled*, *Name typed, then filled* (the typed name is kept, the rest filled), *Fibre taken out* (the reference's note when carbohydrate counted fibre in), *Nobody knows it*, *No answer*, *Already a food*, *Camera refused*, *No scanner* (Android's scanner could not start);
 - *Miss: silent | said*. The reference says nothing on a product nobody knows: the empty form is the answer. *Said* is a departure, shown for comparison;
 - a line saying whether leaving would ask *Discard this food?*.
 

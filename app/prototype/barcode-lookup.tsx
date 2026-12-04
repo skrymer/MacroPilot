@@ -24,7 +24,8 @@ type State =
   | 'unknown'
   | 'unanswered'
   | 'existing'
-  | 'refused';
+  | 'refused'
+  | 'unavailable';
 type Miss = 'silent' | 'said';
 type Fields = {
   name: string;
@@ -87,6 +88,7 @@ const STATES: { value: State; label: string }[] = [
   { value: 'unanswered', label: 'No answer' },
   { value: 'existing', label: 'Already a food' },
   { value: 'refused', label: 'Camera refused' },
+  { value: 'unavailable', label: 'No scanner' },
 ];
 const MISSES: { value: Miss; label: string }[] = [
   { value: 'silent', label: 'Miss: silent' },
@@ -222,6 +224,7 @@ export default function BarcodeLookupPrototype() {
     switch (state) {
       case 'blank':
       case 'refused':
+      case 'unavailable':
         reset(BLANK);
         setBarcode('');
         return;
@@ -290,6 +293,12 @@ export default function BarcodeLookupPrototype() {
         sign={UNKNOWN_SIGN}
         title="Open Food Facts doesn't know this product"
         words="Fill in the details from its label. The barcode is kept with the food."
+      />
+    ) : state === 'unavailable' ? (
+      <Note
+        sign={CAMERA_OFF_SIGN}
+        title="The scanner couldn't start"
+        words="On Android it comes from Google Play services, and the first scan needs the internet. Try again in a moment, or fill in the details from the label."
       />
     ) : state === 'refused' ? (
       <Note
