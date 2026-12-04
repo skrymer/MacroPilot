@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, five refusals (3 to 5 are below, beside their checks).
+# PreToolUse on Bash, seven refusals (3 to 7 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -19,7 +19,7 @@ input="$(cat)"
 "$(dirname "${BASH_SOURCE[0]}")/self-match-guard.sh" <<<"$input" || exit 2
 
 command="$(jq -r '.tool_input.command // empty' <<<"$input")"
-[[ "$command" =~ (git[[:space:]]+(commit|push)|jest|npm|mutant-red|stryker) ]] || exit 0
+[[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
 
 code="$(perl -0pe '
   s/<<-?\s*(["\x27]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\s|\z)/$3/gs;
@@ -28,6 +28,33 @@ code="$(perl -0pe '
 ' <<<"$command")"
 
 filter='\|&?[[:space:]]*(tail|head|grep)\b'
+
+# 6. A commit or push never skips the repo's hooks: on #283 `git commit --no-verify` would have parked
+#    a red test past the pre-commit gate, and only auto mode's classifier stopped it. Skipping them
+#    is the user's call, made by the user.
+if grep -Eq 'git[[:space:]]+(commit|push)[^;&|]*[[:space:]](--no-verify|-[A-Za-z]*n[A-Za-z]*)\b' <<<"$code"; then
+  {
+    echo "A commit or push here skips the repo's hooks (--no-verify, or commit's -n)."
+    echo "That is the user's call: ask them, or fix what the hook refuses."
+  } >&2
+  exit 2
+fi
+
+# 7. A post-mortem's pull request carries its rows in the ledger (post-mortem, step 5): #313 applied
+#    five lessons and wrote none, so the next epic's post-mortem could not see they came up before.
+if grep -Eq 'gh[[:space:]]+pr[[:space:]]+create' <<<"$code"; then
+  here="$(jq -r '.cwd // empty' <<<"$input")"
+  here="${here:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+  branch="$(git -C "$here" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+  if [[ "$branch" == post-mortem-* ]] &&
+    ! git -C "$here" diff --name-only origin/main...HEAD 2>/dev/null | grep -qx '.claude/skills/post-mortem/LEDGER.md'; then
+    {
+      echo "This post-mortem's branch leaves out .claude/skills/post-mortem/LEDGER.md."
+      echo "Add a row for each lesson, applied or not, before opening its pull request (post-mortem, step 5)."
+    } >&2
+    exit 2
+  fi
+fi
 
 # 3. A mutant's red or a Stryker run is read whole: on #222 a grep for *control* kept the control's
 #    heading over the mutant's failure, and a real red was taken for a broken control.
