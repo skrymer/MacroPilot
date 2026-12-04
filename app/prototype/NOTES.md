@@ -26,6 +26,7 @@
 - *Camera access is off* with *Open Settings*, where the reference's has no way to Settings (platform-conventions: a refusal is a state with a route to Settings).
 - The notes are quiet, on `surface-lift` with a sign in `ink-mid`, not the reference's warning colour: a lookup with no answer is not a fault of the user's.
 
-**Verdict (date):**
+**Verdict (5 December 2026, in parts):**
+- **B, Scan at the top of the card**, before *Name*: *scan should be at the top as it's the preferred way to fill food data* (the user's word).
 
 **Teardown:** delete `app/prototype/barcode-lookup.tsx`, this file and `app/prototype/`; the *Barcode lookup prototype* link and the `Link` import in `app/design.tsx`; then `exempt.sh off`. It was left on in `probity.config.ts` and `stryker.config.mjs` after epic 4's last prototype was retired.
