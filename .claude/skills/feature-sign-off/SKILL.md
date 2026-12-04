@@ -77,5 +77,5 @@ Suite green. Committed and pushed to <branch>.
 
 - `verify` · `mutation-test` — the two gates with repo-specific skills
 - `debug` — the Metro `/verify` runs on
-- `tdd` — what should have happened during the build
+- `rn-dev`, its *Test strategy* — what should have happened during the build
 - [`0001`](../../../docs/adr/0001-a-unit-owes-its-own-test-when-it-owns-something.md) — the ground gate 2's verdicts stand on

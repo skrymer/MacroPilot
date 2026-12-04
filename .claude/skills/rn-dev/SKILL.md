@@ -84,8 +84,8 @@ Test-first is enforced: probity judges every Write or Edit to the files in `prob
 
 | Layer | Where | Skill |
 | --- | --- | --- |
-| Domain values, rules | `src/domain/**/*.test.ts`, no render | `tdd` |
-| Storage translations | `src/storage/**/*.test.ts` over better-sqlite3 ([`0008`](../../../docs/adr/0008-sql-is-tested-against-better-sqlite3-behind-a-narrow-port.md)) | `tdd` |
+| Domain values, rules | `src/domain/**/*.test.ts`, no render | *Test strategy*, above |
+| Storage translations | `src/storage/**/*.test.ts` over better-sqlite3 ([`0008`](../../../docs/adr/0008-sql-is-tested-against-better-sqlite3-behind-a-narrow-port.md)) | *Test strategy*, above |
 | Screens and components | co-located `*.test.tsx` | `component-testing-best-practices` |
 
 **Push a test down to the cheapest layer that can observe the behaviour**: a boundary value in the domain, its end case (20 kg taken) written red against the stub before the comparison, since once `>=` is in probity refuses the end as characterization and Stryker asks for it a run later (#127's `ageOn`, #128's `isWeight`); the wiring through the screen.

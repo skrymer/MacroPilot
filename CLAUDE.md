@@ -40,7 +40,7 @@ app/             Expo Router screens: present values, judge nothing
 1. **`/grill-with-docs`**: challenge the plan. New terms and ADRs are written as they crystallise. A plan that survives unchanged was grilled too gently. Each state it specifies names the **Intended User** who meets it (`CONTEXT.md`); one no Intended User reaches is not built (the user's word, 29 November 2026; memory only-what-breaks).
    A new feature's screen, or a change to one that exists, then gets a **`/prototype`** the user judges. A screen ported from the reference app does not.
 2. **`/to-issues`**: break it into independently grabbable GitHub issues.
-3. **`/tdd`** with **`rn-dev`**: one red-green slice at a time.
+3. **`rn-dev`**, its *Test strategy*: one red-green slice at a time, which probity enforces.
 4. **`/feature-sign-off`**: `/simplify`, `/mutation-test`, `/code-review medium`, `/check-adrs`, `/verify`, in that order, then `/post-mortem`, which turns what the run cost into changes to the process.
 
 Then commit on a feature branch, push, open a PR, and merge when CI is green, without asking. Small slices of one PRD may share a PR and a sign-off.

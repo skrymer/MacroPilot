@@ -78,5 +78,5 @@ Add each one that costs a confusing run, symptom first.
 ## Related
 
 - [`0001`](../../../docs/adr/0001-a-unit-owes-its-own-test-when-it-owns-something.md) — which units owe their own test; the ground every verdict stands on
-- `tdd` — writing the missing test · `feature-sign-off` — runs this as a gate
+- `rn-dev`, its *Test strategy* — writing the missing test (`mutant-red.sh` for its red) · `feature-sign-off` — runs this as a gate
 - `rn-dev` · `component-testing-best-practices`
