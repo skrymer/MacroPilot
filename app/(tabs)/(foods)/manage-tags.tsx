@@ -58,7 +58,7 @@ export default function ManageTags() {
         </FieldFrame>
       </View>
       <View className="overflow-hidden rounded-card bg-surface">
-        <ListHeading title="Tags" icon={HEADING_ICON.foods} />
+        <ListHeading title="Tags" icon={HEADING_ICON.tags} />
         {(Array.isArray(tags) ? tags : []).map((tag) => (
           <View key={tag.id}>
             <Hairline />
@@ -72,6 +72,7 @@ export default function ManageTags() {
                 figure=""
                 spoken={`${tag.name}, ${foodCount(tag.foods)}`}
                 onPress={() => router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })}
+                leads
                 onDelete={() => void deletion.begin(tag)}
               />
             </DeletableRow>

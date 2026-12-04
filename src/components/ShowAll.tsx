@@ -9,6 +9,8 @@ import { useTint } from './useTint';
 export const CHEVRONS = {
   down: { ios: 'chevron.down', android: 'expand_more' },
   up: { ios: 'chevron.up', android: 'expand_less' },
+  /** A row that opens a form or a page of its own. */
+  right: { ios: 'chevron.right', android: 'chevron_right' },
 } as const;
 
 /**

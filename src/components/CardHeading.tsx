@@ -13,6 +13,7 @@ export const HEADING_ICON = {
   day: { ios: 'sun.max.fill', android: 'wb_sunny' },
   tomorrow: { ios: 'sunrise.fill', android: 'wb_twilight' },
   foods: { ios: 'fork.knife', android: 'restaurant' },
+  tags: { ios: 'tag.fill', android: 'sell' },
   goal: { ios: 'flag.fill', android: 'flag' },
   details: { ios: 'person.fill', android: 'person' },
   reviews: { ios: 'clock.arrow.circlepath', android: 'history' },

@@ -1,8 +1,11 @@
+import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 
 import { FIGURE_SET } from './figureSet';
+import { CHEVRONS } from './ShowAll';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
+import { useTint } from './useTint';
 
 /**
  * A name with its detail under it and its figure at the right, read out as one thing, and pressed where
@@ -15,6 +18,7 @@ export function Row({
   spoken,
   estimated = false,
   onPress,
+  leads = false,
   onDelete,
 }: {
   name: string;
@@ -24,10 +28,13 @@ export function Row({
   /** Its figure is an estimate, and is set lighter (DESIGN.md, *Figures*). */
   estimated?: boolean;
   onPress?: () => void;
+  /** It opens a form of its own, and a chevron says so (DESIGN.md, *Lists and rows*: Manage tags). */
+  leads?: boolean;
   /** A screen reader's *Delete*, in place of the swipe it cannot make. */
   onDelete?: () => void;
 }) {
   const ripple = useRipple('ink');
+  const tint = useTint();
   const deletable = {
     accessibilityActions: onDelete ? [{ name: 'delete', label: 'Delete' }] : undefined,
     onAccessibilityAction: ({ nativeEvent }: { nativeEvent: { actionName: string } }) => {
@@ -55,6 +62,7 @@ export function Row({
       className="min-h-two-line min-w-target flex-row flex-wrap items-center justify-between gap-x-grid-2 px-grid-2 py-3 ios:active:opacity-60"
     >
       {said}
+      {leads ? <SymbolView name={CHEVRONS.right} size={16} tintColor={tint['ink-mid']} /> : null}
     </Pressable>
   ) : (
     <View
