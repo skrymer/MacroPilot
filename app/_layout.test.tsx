@@ -348,4 +348,22 @@ describe('RootLayout', () => {
     expect(await screen.findByRole('header', { name: 'Rename tag' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeOnTheScreen();
   });
+
+  it('leaves Rename tag by Cancel when its Tags could not be read', async () => {
+    // Given Manage tags open on a Tag, and then the database unreadable
+    const foods = jest.requireMock('@/storage/SqliteFoodStore').SqliteFoodStore.last;
+    await openAt('/manage-tags');
+    const user = userEvent.setup();
+    const id = foods.tagNamed('Breakfast').id;
+    foods.unreadable = true;
+    await act(() => router.push(`/rename-tag?id=${id}`));
+    expect(await screen.findByText('Couldn’t load your tags')).toBeOnTheScreen();
+
+    // When Cancel is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Rename tag is gone
+    foods.unreadable = false;
+    expect(screen.queryByRole('header', { name: 'Rename tag' })).not.toBeOnTheScreen();
+  });
 });
