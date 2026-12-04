@@ -2,6 +2,7 @@
 # Makes the Android emulator ready to be driven, and prints its serial as the last line.
 #
 #   emulator.sh [avd]    boots the first AVD there is when none runs, or the one named
+#   CAMERA_IMAGE=<png> emulator.sh   boots it with the back camera showing that image (ADR 0017)
 #
 # Metro is looked for on METRO_PORT, 8081 when unset, and has to be this checkout's: another's would
 # serve another app's code.
@@ -23,7 +24,19 @@ command -v adb >/dev/null || stop "no adb under $sdk; set ANDROID_HOME"
 
 running() { adb devices | awk '/^emulator-[0-9]+\tdevice$/ { print $1; exit }'; }
 
+# The back camera shows CAMERA_IMAGE when set, so a scan decodes with no person (ADR 0017). The
+# emulator reads it once, at boot.
+camera=()
+if [ -n "${CAMERA_IMAGE:-}" ]; then
+  [ -f "$CAMERA_IMAGE" ] || stop "no camera image at $CAMERA_IMAGE"
+  camera=(-camera-back "imagefile:$CAMERA_IMAGE")
+fi
+
 serial=$(running)
+if [ -n "$serial" ] && [ ${#camera[@]} -gt 0 ] &&
+  ! pgrep -f -- "-camera-back imagefile:$CAMERA_IMAGE( |$)" >/dev/null; then
+  stop "$serial is running without $CAMERA_IMAGE on its camera, which is read at boot; shut it down first (adb emu kill)"
+fi
 if [ -z "$serial" ]; then
   # The machine is shared between sessions, and an emulator takes about 4 GB.
   for pid in $(pgrep -f 'stryker run' || true); do
@@ -39,10 +52,9 @@ if [ -z "$serial" ]; then
   [ -n "$avd" ] || stop "no AVD exists; create one first"
   log=$(mktemp -t emulator-XXXX.log)
   echo "emulator.sh: booting $avd, logging to $log"
-  # Cold, from the AVD's own disk: a saved state loaded would put the disk back to it, and with it the
-  # Google account signed in once (golden.sh). Nothing wipes it.
+  # Cold, from the AVD's own disk: a saved state loaded would put the disk back to it. Nothing wipes it.
   setsid emulator -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save \
-    >"$log" 2>&1 </dev/null &
+    "${camera[@]}" >"$log" 2>&1 </dev/null &
   for _ in $(seq 60); do serial=$(running); [ -n "$serial" ] && break; sleep 2; done
   [ -n "$serial" ] || stop "$avd did not appear within 2 minutes; see $log"
 fi
@@ -55,13 +67,6 @@ booted || stop "$serial did not finish booting within 3 minutes"
 # nothing to a screen awake, where POWER would put it to sleep.
 adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
 adb -s "$serial" shell wm dismiss-keyguard
-
-# Play services downloads the barcode scanner only for a signed-in device (ADR 0016). Said, not
-# refused: everything but a scan is still checked without it.
-if adb -s "$serial" shell dumpsys account 2>/dev/null | tr -d '\r' | grep -Eq '^ *Accounts: 0$'; then
-  echo "emulator.sh: no Google account on $serial, so the barcode scanner cannot start;" \
-    "shut it down and run golden.sh restore (drive-emulator)" >&2
-fi
 
 adb -s "$serial" shell pm path "$app" >/dev/null 2>&1 ||
   stop "$app is not installed on $serial; build and install it (rn-dev, Commands)"

@@ -1,5 +1,7 @@
 # A barcode is scanned by the system's scanner, and never typed
 
+**Superseded by [`0017`](./0017-a-barcode-is-scanned-by-our-own-cameraview-screen.md)** (5 December 2026) for how a barcode is scanned: the system's scanner needs the Play Store on Android, which the emulator's image lacks, and no automated flow could decode with it. That a barcode is never typed stands, and is restated there. What follows is kept as it was decided.
+
 Epic 5 scans a product's barcode to fill in Add food. The reference app drew its own camera view in the browser (zxing-wasm, full screen on a phone) beside a field where a barcode could be typed and looked up. This app is native, and both platforms offer a scanner of their own.
 
 ## The decision
