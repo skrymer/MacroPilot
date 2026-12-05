@@ -71,6 +71,8 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 
 **`renderRouter` runs on Jest's fake timers**: expo-router's testing library calls `jest.useFakeTimers()`. A timer is moved on with `await act(async () => jest.advanceTimersByTime(ms))`; a wait in real time hangs, and its timeout is not a red (on #323 three runs timed out before this was found).
 
+**Where a jest-expo mock differs from the native component, a role or label is read on the device before it is claimed.** On #325 the spinner's progress-bar role went onto a wrapping View because the mocked `ActivityIndicator` showed none, and what Android exposes was never read (nothing could hold the lookup open). Read it from `ad snapshot`, or put it under *Needs a phone*.
+
 ## Driving the ports
 
 - **Time.** Move `ScriptedClock` on by hand: `advance` runs each scheduled call at the time it was due, and `setUtcOffset` puts the phone outside UTC. Never depend on real elapsed time, and wrap an `advance` that changes the screen in `act`.
