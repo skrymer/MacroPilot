@@ -114,6 +114,7 @@ export default function AddFood() {
           const kept = knownTag(offered, typed);
           if (!kept) setAdded([...added, typed]);
           const name = kept ?? typed;
+          // Keeps the form's Tags free of repeats; a toggle and the store would both bear one.
           if (!chosen.includes(name)) choose([...chosen, name]);
         }}
         onToggle={(name) => choose(toggled(chosen, name))}
