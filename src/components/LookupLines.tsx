@@ -1,5 +1,7 @@
 import { ActivityIndicator, View } from 'react-native';
 
+import type { ProductOffered } from '@/domain/product';
+
 import { grams, kcal } from './figures';
 import { QuietNote } from './QuietNote';
 import { Text } from './Text';
@@ -22,7 +24,13 @@ export function LookingUp() {
 }
 
 /** Add food's quiet note once Open Food Facts filled it: the source, and the ask to review it. */
-export function FilledNote() {
+export function FilledNote({ product }: { product?: ProductOffered }) {
+  const asGiven = product?.carbohydrateAsGiven;
+  // Folded-in fibre (CONTEXT.md): where the carbohydrate was adjusted, the note says from what and why.
+  const adjusted =
+    asGiven === undefined || product?.carbohydrate === undefined || product.fibre === undefined
+      ? ''
+      : ` Carbohydrate adjusted from ${tenths(asGiven)} to ${tenths(product.carbohydrate)}: Open Food Facts’ carbohydrate included the ${tenths(product.fibre)} of fibre.`;
   return (
     <QuietNote
       sign={{ ios: 'sparkles', android: 'auto_awesome' }}
@@ -33,11 +41,14 @@ export function FilledNote() {
       }
     >
       <Text className="font-language text-label text-ink-mid">
-        Review the values and edit anything that’s off.
+        {`Review the values and edit anything that’s off.${adjusted}`}
       </Text>
     </QuietNote>
   );
 }
+
+/** Grams to one decimal, as the reference's note gives them. */
+const tenths = (weight: number) => `${weight.toFixed(1)}${String.fromCharCode(0xa0)}g`;
 
 /** The kcal a label states, under the fields: a cross-check, never stored (CONTEXT.md, Calories). */
 export function StatedKcal({ calories }: { calories: number }) {
