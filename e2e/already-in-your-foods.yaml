@@ -1,30 +1,18 @@
 # A barcode a Food already carries (#324): run on an emulator booted with Skyr's barcode on its camera,
 #   CAMERA_IMAGE=$PWD/e2e/images/skyr-5711953068881.png .claude/skills/drive-emulator/scripts/emulator.sh
-# Skyr is kept with its barcode through Add food; scanned again, Add food says Already in your
-# foods with the food, and Back to foods goes back to Foods, where Skyr is listed once.
+# Skyr is kept with its barcode by the seed link (the food this stands on; keeping a barcode through Add
+# food is scan-a-barcode's and Jest's); scanned, Add food says Already in your foods with the food, and
+# Back to foods goes back to Foods, where Skyr is listed once. The Foods come first, so no network is asked.
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?barcoded=5711953068881'
+- extendedWaitUntil:
+    visible: 'Nothing logged yet'
+    timeout: 20000
 - openLink: 'macropilot://add-food'
 - tapOn: 'Scan barcode'
 - tapOn: 'While using the app'
-- extendedWaitUntil:
-    visible: 'Barcode 5711953068881'
-    timeout: 20000
-- tapOn: 'Name'
-- inputText: 'Skyr'
-- tapOn: 'Protein per 100 g'
-- inputText: '11'
-- tapOn: 'Carbohydrate per 100 g'
-- inputText: '4'
-- tapOn: 'Fat per 100 g'
-- inputText: '0'
-- tapOn: 'Save food'
-- extendedWaitUntil:
-    visible: 'Skyr'
-    timeout: 10000
-- openLink: 'macropilot://add-food'
-- tapOn: 'Scan barcode'
 - extendedWaitUntil:
     visible: 'Already in your foods'
     timeout: 20000
