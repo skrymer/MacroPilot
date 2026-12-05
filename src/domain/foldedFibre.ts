@@ -2,6 +2,9 @@ import { alcoholPer100g } from './abv';
 import { caloriesPer100g } from './food';
 import type { ProductOffered } from './product';
 
+/** Far past any label's figures, and far above the noise of subtracting two 15-digit ones. */
+const NOISE_FREE = 1e9;
+
 /** The share of the stated kcal a reading may miss by and still be the label's (the reference's 5%). */
 export const FIBRE_FOLDED_TOLERANCE = 0.05;
 
@@ -31,7 +34,7 @@ export function foldedFibre(product: ProductOffered): Offered {
     );
   };
   const asGivenGap = kcalGap(product, carbohydrate, fibre);
-  const lower = carbohydrate - fibre;
+  const lower = Math.round((carbohydrate - fibre) * NOISE_FREE) / NOISE_FREE;
   const folded =
     asGivenGap !== undefined &&
     !withinTolerance(product, asGivenGap) &&

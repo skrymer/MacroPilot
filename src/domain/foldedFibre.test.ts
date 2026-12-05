@@ -143,6 +143,23 @@ describe('adjustedCarbohydrate', () => {
     expect(adjusted).toBeUndefined();
   });
 
+  it('offers carbohydrate that is all folded-in fibre as 0, though its figures differ by float noise', () => {
+    // Given a konjac-like product whose carbohydrate and fibre are one figure to 15 digits, 3.1e-15 apart
+    const konjac = product({
+      protein: 0,
+      carbohydrate: 2.85714285714286,
+      fat: 0,
+      fibre: 2.857142857142857,
+      statedKcal: 5.7,
+    });
+
+    // When its carbohydrate is judged
+    const adjusted = adjustedCarbohydrate(konjac);
+
+    // Then it is offered as 0, not as 3.1e-15 which the form would refuse
+    expect(adjusted).toBe(0);
+  });
+
   it('offers carbohydrate that is all folded-in fibre as 0', () => {
     // Given 4 × 10 + 4 × (10 − 10) + 2 × 10 = 60, the stated kcal; as given 100
     const fibreOnly = product({ protein: 10, carbohydrate: 10, fat: 0, fibre: 10, statedKcal: 60 });
