@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
-import { grams } from '@/components/figures';
+import { grams, kcal } from '@/components/figures';
 import { foodForm, foodOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
@@ -110,6 +110,8 @@ export default function AddFood() {
   const [cameraOff, setCameraOff] = useState(false);
   const [already, setAlready] = useState<Food>();
   const [looking, setLooking] = useState(false);
+  const [filled, setFilled] = useState(false);
+  const [statedKcal, setStatedKcal] = useState<number>();
   const scan = async () => {
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
@@ -145,6 +147,8 @@ export default function AddFood() {
         },
         { keepDirtyValues: true },
       );
+      setFilled(true);
+      setStatedKcal(product.statedKcal);
       return;
     }
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
@@ -181,6 +185,14 @@ export default function AddFood() {
         />
       )}
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
+      {filled ? (
+        <View>
+          <Text className="font-language text-label text-ink-mid">Filled from Open Food Facts</Text>
+          <Text className="font-language text-label text-ink-mid">
+            Review the values and edit anything that’s off.
+          </Text>
+        </View>
+      ) : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
@@ -194,6 +206,11 @@ export default function AddFood() {
           />
         </View>
       ))}
+      {statedKcal === undefined ? null : (
+        <Text className="font-language text-label text-ink-mid">
+          {`Stated on the label: ${kcal(statedKcal)} per ${grams(100)}. Calories are worked out from the macros above.`}
+        </Text>
+      )}
       <TagsField
         offered={offered}
         chosen={chosen}

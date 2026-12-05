@@ -1134,4 +1134,41 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Scan/ })).not.toBeOnTheScreen();
   });
+
+  it('says the form was filled from Open Food Facts, to be reviewed', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Add food says where the figures came from, and asks for a review
+    expect(await screen.findByText('Filled from Open Food Facts')).toBeOnTheScreen();
+    expect(screen.getByText('Review the values and edit anything that’s off.')).toBeOnTheScreen();
+  });
+
+  it('says the kcal stated on the label, and that Calories come from the macros', async () => {
+    // Given Open Food Facts that knows Nutella, 539 kcal stated, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the label's 539 kcal is given as a cross-check
+    expect(
+      await screen.findByText(
+        /^Stated on the label: 539\skcal per 100\sg\. Calories are worked out from the macros above\.$/,
+      ),
+    ).toBeOnTheScreen();
+  });
 });
