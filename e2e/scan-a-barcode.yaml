@@ -1,0 +1,14 @@
+# The real decode (ADR 0017): run on an emulator booted with Skyr's barcode on its camera,
+#   CAMERA_IMAGE=$PWD/e2e/images/skyr-5711953068881.png .claude/skills/drive-emulator/scripts/emulator.sh
+# Scan barcode asks for the camera at its first tap; allowed, the scanner page reads the barcode and
+# goes back to Add food, which shows it under Scan again; saved, the food keeps it.
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://add-food'
+- tapOn: 'Scan barcode'
+- tapOn: 'While using the app'
+- extendedWaitUntil:
+    visible: 'Barcode 5711953068881'
+    timeout: 20000
+- assertVisible: 'Scan again'
