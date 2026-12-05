@@ -227,6 +227,10 @@ case "$mode" in
     ;;
   post)
     [ -d "$snapshot" ] || exit 0
+    # A checkout the command removed (`git worktree remove`) holds nothing to roll back: forgotten.
+    for file in "$snapshot"/*; do
+      [ -d "$(head -1 "$file")" ] || rm -f "$file" "${file%/*}/.${file##*/}.reflog"
+    done
     # A repository the command broke shows every file as changed, and a rollback there would
     # revert the session's own work besides (#242): stop, and say so.
     broken="$(for file in "$snapshot"/*; do

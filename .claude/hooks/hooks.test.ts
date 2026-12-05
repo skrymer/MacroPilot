@@ -845,6 +845,20 @@ describe('bash-write-guard.sh', () => {
     expect(stderr).not.toContain('Rolled back');
   });
 
+  it('says nothing of a worktree the command removed on purpose', () => {
+    // Given a checkout with a second worktree of its own
+    const root = guardedCheckout();
+    const worktree = path.join(directory('worktrees'), 'spare');
+    git(root, 'worktree', 'add', '-q', worktree);
+
+    // When a command removes that worktree
+    const { status, stderr } = guarded(`git worktree remove ${worktree}`, root);
+
+    // Then the command stands, and nothing says git is broken
+    expect(stderr).not.toContain('Git is broken');
+    expect(status).toBe(0);
+  });
+
   it('passes over a bare repo among the worktrees, even one holding a probity config', () => {
     // Given a worktree of a bare repo, as this repo's checkouts are, with a stray config in it
     const bare = path.join(directory('bare'), 'repo');
