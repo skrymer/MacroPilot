@@ -16,11 +16,18 @@ import { Text } from './Text';
 export function NewTagField({
   onAdd,
   failed = 'Could not add tag',
+  typed: held,
+  onType,
 }: {
   onAdd: (name: string) => unknown;
   failed?: string;
+  /** The text, when a form holds it; the field holds its own otherwise. */
+  typed?: string;
+  onType?: (typed: string) => void;
 }) {
-  const [typed, setTyped] = useState('');
+  const [own, setOwn] = useState('');
+  const typed = held ?? own;
+  const setTyped = onType ?? setOwn;
   const [fault, setFault] = useState<string>();
   const add = async () => {
     const judged = tagNameFault(typed);
