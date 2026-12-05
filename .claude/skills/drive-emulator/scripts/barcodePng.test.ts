@@ -17,7 +17,7 @@ const draw = (digits: string) => {
 /** The bars along the middle row, between `from` and `to`: 1 for black, 0 for white, a pixel each. */
 const row = (png: PNG, from: number, to: number) =>
   Array.from({ length: to - from }, (_, x) =>
-    png.data[(240 * png.width + from + x) * 4] < 128 ? 1 : 0,
+    (png.data[(240 * png.width + from + x) * 4] ?? 255) < 128 ? 1 : 0,
   );
 
 describe('barcode-png.mjs', () => {
