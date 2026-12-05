@@ -1,4 +1,6 @@
 import { CameraView } from 'expo-camera';
+import { router } from 'expo-router';
+import { useRef } from 'react';
 import { View } from 'react-native';
 
 import { useScanner } from '@/components/ScannerContext';
@@ -7,6 +9,7 @@ import { Text } from '@/components/Text';
 /** The scanner page: the camera, full-screen, reading a product's barcode (ADR 0017). */
 export default function Scanner() {
   const scanner = useScanner();
+  const read = useRef(false);
   return (
     <View className="flex-1">
       <CameraView
@@ -14,7 +17,13 @@ export default function Scanner() {
         accessibilityLabel="Camera. Point it at the barcode"
         className="flex-1"
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-        onBarcodeScanned={({ data }) => scanner.settle(data)}
+        onBarcodeScanned={({ data }) => {
+          // The camera reads on while the page closes: only its first read counts.
+          if (read.current) return;
+          read.current = true;
+          scanner.settle(data);
+          router.back();
+        }}
       />
       <Text className="font-language text-body">Point the camera at the barcode</Text>
     </View>
