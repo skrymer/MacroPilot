@@ -88,19 +88,22 @@ export default function AddFood() {
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   const leave = () => router.dismissTo('/foods');
+  // Saved, or nothing to add: what was typed is not lost by leaving, so nothing asks.
+  const close = () => {
+    letGo();
+    leave();
+  };
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) =>
       store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
     failed: 'Could not add food. What you typed is still here.',
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave: close,
     onRefused: show,
   });
   const [cameraOff, setCameraOff] = useState(false);
+  const [already, setAlready] = useState<Food>();
   const scan = async () => {
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
@@ -116,20 +119,10 @@ export default function AddFood() {
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
     resetField('barcode', { defaultValue: read });
   };
-  const [already, setAlready] = useState<Food>();
 
   if (already) {
     return (
-      <FormPage
-        title="Add food"
-        onCancel={leave}
-        action="Back to foods"
-        // Nothing is added, so nothing typed is lost by it: the X alone asks (#324).
-        onAction={() => {
-          letGo();
-          leave();
-        }}
-      >
+      <FormPage title="Add food" onCancel={leave} action="Back to foods" onAction={close}>
         <AlreadyInFoods food={already} />
       </FormPage>
     );
