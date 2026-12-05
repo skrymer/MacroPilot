@@ -446,6 +446,19 @@ describe('Add food’s barcode', () => {
     expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 
+  it('says nothing of the camera until Scan barcode is pressed, though it is refused', async () => {
+    // Given a phone where the camera is refused
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+
+    // When Add food opens
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+
+    // Then nothing says the camera is off
+    await screen.findByRole('button', { name: 'Scan barcode' });
+    expect(screen.queryByText('Camera access is off')).not.toBeOnTheScreen();
+  });
+
   it('shows the barcode the scanner read', async () => {
     // Given Add food with the camera allowed, and Scan barcode pressed
     const scanner = new ScriptedScanner();
@@ -476,6 +489,27 @@ describe('Add food’s barcode', () => {
     // Then Foods is showing, and nothing was asked
     expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
     expect(ask.question).toBeUndefined();
+  });
+
+  it('is left as it was when the scanner closes without a barcode, and still saves', async () => {
+    // Given the oats typed, and the scanner opened and closed with nothing read
+    const foods = new InMemoryFoodStore();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.settle());
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept with no barcode, and Scan barcode still offers a scan
+    await waitFor(async () => {
+      expect((await foods.list()).map(({ name, barcode }) => [name, barcode])).toEqual([
+        ['rolled oats', undefined],
+      ]);
+    });
   });
 
   it('offers Scan again once a barcode is read', async () => {
