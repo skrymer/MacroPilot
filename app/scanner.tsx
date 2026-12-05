@@ -3,10 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { vars } from 'nativewind';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CLOSE_SIGN, FeedButton } from '@/components/FeedButton';
+import { scanFrame } from '@/components/scanFrame';
 import { useScanner } from '@/components/ScannerContext';
 import { Text } from '@/components/Text';
 
@@ -30,6 +31,8 @@ export default function Scanner() {
   const [found, setFound] = useState(false);
   const [torch, setTorch] = useState(false);
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const frame = scanFrame(window.width, window.height);
   // Left by the way back, the scan ends with nothing; after a read, this changes nothing.
   useEffect(() => () => scanner.settle(), [scanner]);
   return (
@@ -54,9 +57,29 @@ export default function Scanner() {
           setTimeout(() => router.back(), FOUND_MS);
         }}
       />
-      <Text className="font-language text-body">
-        {found ? 'Barcode found' : 'Point the camera at the barcode'}
-      </Text>
+      {/* The feed dimmed around the clear frame, in four pieces. */}
+      <View pointerEvents="none" className="absolute inset-0">
+        <View className="bg-ground/60" style={{ height: frame.top }} />
+        <View className="flex-row" style={{ height: frame.height }}>
+          <View className="flex-1 bg-ground/60" />
+          <View style={{ width: frame.width }} />
+          <View className="flex-1 bg-ground/60" />
+        </View>
+        <View className="flex-1 bg-ground/60" />
+      </View>
+      <View
+        pointerEvents="none"
+        className="absolute inset-x-0 items-center"
+        style={{ top: frame.top }}
+      >
+        <View
+          className="rounded-2xl border-4 border-ink"
+          style={{ width: frame.width, height: frame.height }}
+        />
+        <Text className="mt-grid-2 font-language text-body text-ink">
+          {found ? 'Barcode found' : 'Point the camera at the barcode'}
+        </Text>
+      </View>
       {/* The top bar: the way out at the leading edge, the title, the torch at the trailing one. */}
       <View
         className="absolute inset-x-0 flex-row items-center justify-between px-page"
