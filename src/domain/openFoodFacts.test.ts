@@ -8,14 +8,15 @@ const recorded = (file: string) =>
   readFileSync(path.join(__dirname, 'openFoodFacts.recorded', `${file}.json`), 'utf8');
 
 describe('productAnswer', () => {
-  it('finds a full product, every figure as Open Food Facts states it', () => {
+  it('finds a full product, every figure as Open Food Facts states it but a fibre its kcal does not vouch for', () => {
     // Given Nutella's body as Open Food Facts answered it, with a 200
     const body = recorded('nutella-3017620422003');
 
     // When it is translated
     const answer = productAnswer(200, body, '3017620422003');
 
-    // Then it is found: 6.3 g protein, 57.5 g carbohydrate, 30.9 g fat, 0 g fibre, 539 kcal stated
+    // Then it is found: 6.3 g protein, 57.5 g carbohydrate, 30.9 g fat, 539 kcal stated; its 0 g of fibre
+    // is not offered, since 533.3 kcal with it or without it is no closer to 539 (#326, Fibre dropped)
     expect(answer).toEqual({
       kind: 'found',
       product: {
@@ -24,7 +25,6 @@ describe('productAnswer', () => {
         protein: 6.3,
         carbohydrate: 57.5,
         fat: 30.9,
-        fibre: 0,
         statedKcal: 539,
         source: 'Open Food Facts',
       },
