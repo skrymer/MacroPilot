@@ -15,7 +15,7 @@ Every trap here produces a **plausible wrong number** rather than an error: an u
 
 ## Workflow
 
-1. **Get the diff.** `git diff main -- src app` for a pre-commit gate — **two dots, not three**. A three-dot range against an uncommitted tree reports nothing and passes silently.
+1. **Get the diff.** `git diff $(git merge-base HEAD origin/main) -- src app` for a pre-commit gate: from the merge-base, so it holds the uncommitted tree, and against no ref directly. A three-dot range against an uncommitted tree reports nothing and passes silently; two dots against `origin/main` once it has moved on shows its newer work as undone (on #324, after #345 merged, three of four simplify reviewers reported #344's padding fix reverted). The same command gives every gate's reviewers their diff.
 
 2. **Map the diff to decisions.** ADR filenames are descriptive; Read `CONTEXT.md` when it exists. Select every decision the change plausibly touches, and say which you ruled out and why. When in doubt, include it.
 
