@@ -12,6 +12,10 @@ export const cm = (height: number) => `${height}${String.fromCharCode(0xa0)}cm`;
 /** A weight to a tenth of a kilo, as a scale shows it: `82.0 kg`. */
 export const kg = (weight: number) => `${weight.toFixed(1)}${String.fromCharCode(0xa0)}kg`;
 
+/** Grams to a tenth, as a label's note gives them: `16.7 g`. */
+export const gramsToATenth = (weight: number) =>
+  `${weight.toFixed(1)}${String.fromCharCode(0xa0)}g`;
+
 /** A Goal's start and target: `90.0 → 86.0 kg`. */
 export const kgFromTo = (start: number, target: number) => `${start.toFixed(1)} → ${kg(target)}`;
 

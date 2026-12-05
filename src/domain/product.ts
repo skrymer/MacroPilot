@@ -1,5 +1,5 @@
 import { isAbv } from './abv';
-import { adjustedCarbohydrate, offeredFibre } from './foldedFibre';
+import { foldedFibre } from './foldedFibre';
 import { isAmount, isFoodName } from './food';
 
 /**
@@ -22,7 +22,10 @@ export type ProductOffered = {
   source: 'Open Food Facts';
 };
 
-export function productOffered(product: ProductOffered): ProductOffered {
+/** The product offered, from what the source states: only the domain sets `carbohydrateAsGiven`. */
+export function productOffered(
+  product: Omit<ProductOffered, 'carbohydrateAsGiven'>,
+): ProductOffered {
   if (!isFoodName(product.name)) throw new Error('A product needs a name');
   for (const macro of ['protein', 'carbohydrate', 'fat'] as const) {
     const grams = product[macro];
@@ -36,11 +39,5 @@ export function productOffered(product: ProductOffered): ProductOffered {
     abv: abv !== undefined && isAbv(abv) ? abv : undefined,
   };
   // Folded-in fibre (CONTEXT.md): the stated kcal decides the carbohydrate and the fibre offered.
-  const adjusted = adjustedCarbohydrate(kept);
-  return {
-    ...kept,
-    carbohydrate: adjusted ?? kept.carbohydrate,
-    carbohydrateAsGiven: adjusted === undefined ? undefined : kept.carbohydrate,
-    fibre: offeredFibre(kept),
-  };
+  return { ...kept, ...foldedFibre(kept) };
 }

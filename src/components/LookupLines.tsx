@@ -2,7 +2,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import type { ProductOffered } from '@/domain/product';
 
-import { grams, kcal } from './figures';
+import { grams, gramsToATenth, kcal } from './figures';
 import { QuietNote } from './QuietNote';
 import { Text } from './Text';
 import { useTint } from './useTint';
@@ -30,7 +30,7 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
   const adjusted =
     asGiven === undefined || product?.carbohydrate === undefined || product.fibre === undefined
       ? ''
-      : ` Carbohydrate adjusted from ${tenths(asGiven)} to ${tenths(product.carbohydrate)}: Open Food Facts’ carbohydrate included the ${tenths(product.fibre)} of fibre.`;
+      : ` Carbohydrate adjusted from ${gramsToATenth(asGiven)} to ${gramsToATenth(product.carbohydrate)}: Open Food Facts’ carbohydrate included the ${gramsToATenth(product.fibre)} of fibre.`;
   return (
     <QuietNote
       sign={{ ios: 'sparkles', android: 'auto_awesome' }}
@@ -46,9 +46,6 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
     </QuietNote>
   );
 }
-
-/** Grams to one decimal, as the reference's note gives them. */
-const tenths = (weight: number) => `${weight.toFixed(1)}${String.fromCharCode(0xa0)}g`;
 
 /** The kcal a label states, under the fields: a cross-check, never stored (CONTEXT.md, Calories). */
 export function StatedKcal({ calories }: { calories: number }) {

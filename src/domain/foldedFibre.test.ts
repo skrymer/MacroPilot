@@ -226,4 +226,15 @@ describe('offeredFibre', () => {
     // Then no fibre is offered: it is not stated
     expect(fibre).toBeUndefined();
   });
+
+  it('offers no fibre when no carbohydrate is stated', () => {
+    // Given 10 g of fibre beside a carbohydrate the source does not state
+    const given = product({ protein: 10, carbohydrate: undefined, fat: 0, fibre: 10 });
+
+    // When its fibre is judged
+    const fibre = offeredFibre(given);
+
+    // Then no fibre is offered: no reading of the carbohydrate can vouch for it
+    expect(fibre).toBeUndefined();
+  });
 });
