@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
+import { z } from 'zod';
 
 import { grams } from '@/components/figures';
 import { foodForm, foodOf } from '@/components/foodForm';
@@ -27,14 +27,18 @@ const FIELDS = [
   ['abv', 'Alcohol % volume, optional'],
 ] as const;
 
+// The chosen Tags, the New tags and the New tag's text are the form's, so leaving after changing
+// only them asks too.
+const addFoodForm = foodForm.extend({
+  chosen: z.array(z.string()),
+  newTags: z.array(z.string()),
+  newTag: z.string(),
+});
+
 export default function AddFood() {
   const store = useFoodStore();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
-  const [chosen, setChosen] = useState<readonly string[]>([]);
-  // A New tag is kept with the food, so it is offered from here until then.
-  const [added, setAdded] = useState<readonly string[]>([]);
-  const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   const router = useRouter();
   const {
     control,
@@ -43,16 +47,37 @@ export default function AddFood() {
     formState: { errors, isDirty, isSubmitting, isSubmitted },
   } = useForm({
     mode: 'onTouched',
-    resolver: zodResolver(foodForm),
-    defaultValues: { name: '', protein: '', carbohydrate: '', fat: '', fibre: '', abv: '' },
+    resolver: zodResolver(addFoodForm),
+    defaultValues: {
+      name: '',
+      protein: '',
+      carbohydrate: '',
+      fat: '',
+      fibre: '',
+      abv: '',
+      chosen: [],
+      newTags: [],
+      newTag: '',
+    },
   });
+  const {
+    field: { value: newTag, onChange: typeNewTag },
+  } = useController({ control, name: 'newTag' });
+  const {
+    field: { value: chosen, onChange: choose },
+  } = useController({ control, name: 'chosen' });
+  // A New tag is kept with the food, so it is offered from here until then.
+  const {
+    field: { value: added, onChange: setAdded },
+  } = useController({ control, name: 'newTags' });
+  const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   const leave = () => router.dismissTo('/foods');
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.add(foodOf(said), chosen),
+    write: (said) => store.add(foodOf(said), said.chosen),
     failed: 'Could not add food. What you typed is still here.',
     leave: () => {
       letGo();
@@ -83,13 +108,16 @@ export default function AddFood() {
       <TagsField
         offered={offered}
         chosen={chosen}
+        typed={newTag}
+        onType={typeNewTag}
         onAdd={(typed) => {
           const kept = knownTag(offered, typed);
-          if (!kept) setAdded((was) => [...was, typed]);
+          if (!kept) setAdded([...added, typed]);
           const name = kept ?? typed;
-          setChosen((was) => (was.includes(name) ? was : [...was, name]));
+          // Keeps the form's Tags free of repeats; a toggle and the store would both bear one.
+          if (!chosen.includes(name)) choose([...chosen, name]);
         }}
-        onToggle={(name) => setChosen((was) => toggled(was, name))}
+        onToggle={(name) => choose(toggled(chosen, name))}
       />
     </FormPage>
   );

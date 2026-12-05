@@ -16,11 +16,14 @@ import { Text } from './Text';
 export function NewTagField({
   onAdd,
   failed = 'Could not add tag',
+  typed,
+  onType: setTyped,
 }: {
   onAdd: (name: string) => unknown;
   failed?: string;
+  typed: string;
+  onType: (typed: string) => void;
 }) {
-  const [typed, setTyped] = useState('');
   const [fault, setFault] = useState<string>();
   const add = async () => {
     const judged = tagNameFault(typed);

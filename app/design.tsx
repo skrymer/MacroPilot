@@ -394,10 +394,13 @@ function TagChipsSample() {
 /** Add food's Tags field, Breakfast on. */
 function ChipsSample() {
   const [chosen, setChosen] = useState<readonly string[]>(['Breakfast']);
+  const [typed, setTyped] = useState('');
   return (
     <TagsField
       offered={['Breakfast', 'Dinner', 'Lunch', 'Snack']}
       chosen={chosen}
+      typed={typed}
+      onType={setTyped}
       onToggle={(name) => setChosen((was) => toggled(was, name))}
       onAdd={() => {}}
     />

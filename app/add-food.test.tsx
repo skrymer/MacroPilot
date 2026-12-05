@@ -677,4 +677,53 @@ describe('Add food’s tags', () => {
       expect(oats?.tags?.map(({ name }) => name)).toEqual(['Breakfast']);
     });
   });
+
+  it('asks before a form whose only change is a Tag turned on is left', async () => {
+    // Given Skyr carrying Breakfast, and over Foods a form with nothing typed and Breakfast on
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS }, ['Breakfast']);
+    const ask = new ScriptedAsk();
+    await openApp('/foods', foods, ask);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await user.press(await screen.findByRole('checkbox', { name: 'Breakfast' }));
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
+  it('asks before a form whose only change is a name typed in New tag is left', async () => {
+    // Given over Foods a form with nothing typed but Lunch in New tag, not added
+    const ask = new ScriptedAsk();
+    await openApp('/foods', new InMemoryFoodStore(), ask);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
+  it('asks before a form whose only change is a New tag added and turned off again is left', async () => {
+    // Given over Foods a form with nothing typed, Lunch added as a New tag and turned off again
+    const ask = new ScriptedAsk();
+    await openApp('/foods', new InMemoryFoodStore(), ask);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+    await user.press(screen.getByRole('checkbox', { name: 'Lunch' }));
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
 });

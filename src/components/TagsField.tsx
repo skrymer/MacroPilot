@@ -11,11 +11,15 @@ import { TagChip } from './TagChip';
 export function TagsField({
   offered,
   chosen,
+  typed,
+  onType,
   onToggle,
   onAdd,
 }: {
   offered: readonly string[];
   chosen: readonly string[];
+  typed: string;
+  onType: (typed: string) => void;
   onToggle: (name: string) => void;
   onAdd: (name: string) => void;
 }) {
@@ -32,7 +36,7 @@ export function TagsField({
             />
           ))}
         </View>
-        <NewTagField onAdd={onAdd} />
+        <NewTagField typed={typed} onType={onType} onAdd={onAdd} />
       </View>
     </FieldFrame>
   );
