@@ -81,6 +81,11 @@ export class InMemoryFoodStore implements FoodStore {
     return read;
   }
 
+  /** As SqliteFoodStore finds one: through the list, so a held or unreadable read holds it too. */
+  async findByBarcode(barcode: string): Promise<Food | undefined> {
+    return (await this.list()).find((food) => food.barcode === barcode);
+  }
+
   /**
    * The Tag's name changed, on every food that carries it; or, for a name another Tag holds, merged
    * into that one, which each of its foods carries once.

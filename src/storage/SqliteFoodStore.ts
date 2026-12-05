@@ -59,6 +59,11 @@ export class SqliteFoodStore implements FoodStore {
     return 'deleted';
   }
 
+  async findByBarcode(barcode: string): Promise<Food | undefined> {
+    // One phone's catalog: read whole, as list builds each Food with its Tags.
+    return (await this.list()).find((food) => food.barcode === barcode);
+  }
+
   async list(): Promise<Food[]> {
     const db = await withSchema(this.db);
     const rows = await db.getAllAsync<Row>('SELECT * FROM foods ORDER BY id', []);

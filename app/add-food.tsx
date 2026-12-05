@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
@@ -12,13 +13,18 @@ import { foodForm, foodOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { per100gWords } from '@/components/per100gWords';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useScanner } from '@/components/ScannerContext';
+import { VALID_SIGN } from '@/components/signs';
 import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
+import { useTint } from '@/components/useTint';
 import { toggled } from '@/components/toggled';
+import type { Food } from '@/domain/food';
+import { shownName } from '@/domain/shownName';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
@@ -104,9 +110,47 @@ export default function AddFood() {
     setCameraOff(access === 'refused');
     if (access === 'refused') return;
     const read = await scanner.scan();
+    if (!read) return;
+    // The Foods first (ADR 0015): a barcode a Food carries adds nothing.
+    const kept = await store.findByBarcode(read);
+    if (kept) {
+      setAlready(kept);
+      return;
+    }
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
-    if (read) resetField('barcode', { defaultValue: read });
+    resetField('barcode', { defaultValue: read });
   };
+  const [already, setAlready] = useState<Food>();
+  const tint = useTint();
+
+  if (already) {
+    const words = per100gWords(already.macros);
+    return (
+      <FormPage
+        title="Add food"
+        onCancel={leave}
+        action="Back to foods"
+        // Nothing is added, so nothing typed is lost by it: the X alone asks (#324).
+        onAction={() => {
+          letGo();
+          leave();
+        }}
+      >
+        <View>
+          <View className="flex-row items-center gap-grid-1">
+            <SymbolView name={VALID_SIGN} size={20} tintColor={tint.valid} />
+            <Text className="flex-1 font-language-bold text-body text-ink">
+              Already in your foods
+            </Text>
+          </View>
+          <Text className="font-language text-body text-ink">{shownName(already.name)}</Text>
+          <Text className="font-language text-label text-ink-mid">
+            {`${words.figure} · ${words.detail}`}
+          </Text>
+        </View>
+      </FormPage>
+    );
+  }
 
   return (
     <FormPage

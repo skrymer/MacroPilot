@@ -609,15 +609,17 @@ describe('Add food’s barcode', () => {
   });
 
   it('says a food with a barcode another carries was not saved, and keeps the form', async () => {
-    // Given Skyr kept with its barcode, and the oats typed with that same barcode read
+    // Given the oats typed with a barcode read that no food carried, and Skyr kept with that same
+    // barcode before the save: the race PRD #317 leaves to fail as a failed save
     const foods = new InMemoryFoodStore();
-    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
     const scanner = new ScriptedScanner();
     await openApp('/add-food', foods, undefined, scanner);
     const user = userEvent.setup();
     await fill(user, OATS);
     await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
     await act(async () => scanner.read('5711953068881'));
+    expect(await screen.findByText('Barcode 5711953068881')).toBeOnTheScreen();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
 
     // When the food is saved
     await user.press(screen.getByRole('button', { name: 'Save food' }));
@@ -626,6 +628,102 @@ describe('Add food’s barcode', () => {
     expect(await screen.findByText(/Could not add food/)).toBeOnTheScreen();
     expect(screen.getByText('Barcode 5711953068881')).toBeOnTheScreen();
     expect((await foods.list()).map(({ name }) => name)).toEqual(['Skyr']);
+  });
+});
+
+describe('Add food, a barcode a food already carries', () => {
+  it('says the product is already in your foods', async () => {
+    // Given Skyr kept with its barcode, and Add food with Scan barcode pressed
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Skyr's barcode
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then it says the product is already in your foods
+    expect(await screen.findByText('Already in your foods')).toBeOnTheScreen();
+  });
+
+  it('names the food, with its kcal and protein per 100 g', async () => {
+    // Given Skyr kept with its barcode, 10 g protein, 4 g carbohydrate and no fat per 100 g
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Skyr's barcode
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then Skyr is named, at 4 × 10 + 4 × 4 = 56 kcal and 10 g protein per 100 g
+    expect(await screen.findByText('Skyr')).toBeOnTheScreen();
+    expect(screen.getByText(/^56\skcal · 10\sg protein per 100\sg$/)).toBeOnTheScreen();
+  });
+
+  it('goes back to Foods on Back to foods, where the food is listed once', async () => {
+    // Given Foods with Skyr kept with its barcode, Add food opened from there, and Skyr's barcode read
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When Back to foods is pressed
+    await user.press(await screen.findByRole('button', { name: 'Back to foods' }));
+
+    // Then Foods shows, Skyr in it once, and only Skyr is kept
+    expect(await screen.findByRole('button', { name: 'Add food' })).toBeOnTheScreen();
+    expect(screen.getAllByText('Skyr')).toHaveLength(1);
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Skyr']);
+  });
+
+  it('goes back to Foods on Back to foods without asking, though something was typed', async () => {
+    // Given Skyr kept with its barcode, Add food opened from Foods with a name typed, and Skyr's barcode read
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, ask, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await fill(user, { Name: 'skyr natural' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When Back to foods is pressed
+    await user.press(await screen.findByRole('button', { name: 'Back to foods' }));
+
+    // Then Foods shows, and nothing was asked
+    expect(await screen.findByRole('button', { name: 'Add food' })).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('asks before it is left by Cancel when something was typed', async () => {
+    // Given Skyr kept with its barcode, Add food with a name typed, and Skyr's barcode read
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, ask, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await fill(user, { Name: 'skyr natural' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When Cancel is pressed
+    await user.press(await screen.findByRole('button', { name: 'Cancel' }));
+
+    // Then it asks whether to discard the food
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
   });
 });
 
