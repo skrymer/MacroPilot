@@ -51,6 +51,9 @@ module.exports = {
       minHeight: { target, 'two-line': platformSelect({ ios: '44px', android: '72px' }) },
       // The page's margin and the 8 grid, in px for the same reason as the target: `px-4` is 14.
       spacing: { page: '16px', 'grid-1': '8px', 'grid-2': '16px', 'grid-3': '24px' },
+      // Centres one body line in the touch target: (44 − 26) / 2 and (48 − 24) / 2. A padding
+      // only, per platform, so not among the spacing tokens spacing.mjs measures against.
+      padding: { 'line-inset': platformSelect({ ios: '9px', android: '12px' }) },
       // A card's corner, in px so the rem cannot move it.
       borderRadius: { card: '20px' },
       // `name` is the least a name keeps beside its figure: the longest word of one, at double. With
