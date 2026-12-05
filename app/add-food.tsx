@@ -198,6 +198,9 @@ export default function AddFood() {
         />
       )}
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
+      {barcode ? (
+        <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
+      ) : null}
       {filled ? (
         <View className="gap-grid-1 rounded-card bg-surface-lift p-grid-2">
           <View className="flex-row items-center gap-grid-1">
@@ -214,9 +217,6 @@ export default function AddFood() {
             Review the values and edit anything that’s off.
           </Text>
         </View>
-      ) : null}
-      {barcode ? (
-        <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
       {FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
