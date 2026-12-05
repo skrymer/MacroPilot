@@ -125,6 +125,9 @@ export default function AddFood() {
     if (access === 'refused') return;
     const read = await scanner.scan();
     if (!read) return;
+    // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
+    // It is kept at once, so a Save food pressed while the lookup runs keeps it.
+    resetField('barcode', { defaultValue: read });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
     lookingUp.current = new AbortController();
@@ -143,10 +146,7 @@ export default function AddFood() {
       // chose stays theirs and still asks before it is discarded (ADR 0009).
       reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(outcome.product);
-      return;
     }
-    // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
-    resetField('barcode', { defaultValue: read });
   };
 
   if (already) {

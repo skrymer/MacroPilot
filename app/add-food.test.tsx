@@ -1378,6 +1378,30 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(products.aborted).toBe(true);
   });
 
+  it('keeps the barcode read when Save food is pressed while it looks up', async () => {
+    // Given the oats typed over Foods, and Open Food Facts that has not answered Skyr's barcode yet
+    const foods = new InMemoryFoodStore();
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+    await screen.findByText('Looking up…');
+
+    // When the food is saved before Open Food Facts answers
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept with the barcode that was read
+    await screen.findByText('Rolled oats');
+    expect((await foods.list()).map(({ name, barcode }) => [name, barcode])).toEqual([
+      ['rolled oats', '5711953068881'],
+    ]);
+  });
+
   it('saves the food Open Food Facts filled in with its barcode, and its macros alone', async () => {
     // Given Nutella filled in from a scan over Foods
     const foods = new InMemoryFoodStore();
