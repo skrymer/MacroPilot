@@ -444,6 +444,45 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('check-adrs');
   });
 
+  it('refuses simplify without criteria.md beside its report, and with a line in it backed by nothing', () => {
+    // Given simplify's report in a gates folder, first with no criteria.md, then with one whose line names no test
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+
+    // When simplify is recorded on it, each time
+    const without = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The torch is filled in accent when on: looked at\n',
+    );
+    const unbacked = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then both are refused, naming criteria.md and the line backed by nothing
+    expect([without.status, unbacked.status]).toEqual([1, 1]);
+    expect(without.output).toContain('criteria.md');
+    expect(unbacked.output).toContain('The torch is filled in accent when on');
+  });
+
+  it('records simplify when every line of criteria.md names its test or measurement', () => {
+    // Given simplify's report, and criteria.md mapping each line to a test or an evidence file
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The torch is filled in accent when on: look323/torch-on.png\n- A scan alone asks nothing on leaving: app/add-food.test.tsx\n',
+    );
+
+    // When simplify is recorded on it
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded
+    expect(status).toBe(0);
+  });
+
   it('refuses a code review that answers a finding not reproducible without naming what tried', () => {
     // Given a code-review report whose finding is answered on reasoning alone
     const { root } = repo();

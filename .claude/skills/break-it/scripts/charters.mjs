@@ -244,11 +244,36 @@ function unbacked(file) {
   const bare = readFileSync(file, 'utf8')
     .split('\n')
     .filter((line) => /not reproducible|nobody meets it/i.test(line))
-    .filter((line) => !/[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+/.test(line));
+    .filter((line) => !BACKED.test(line));
   if (bare.length > 0) {
     throw new Stop(
       `a finding answered without a run: name a test, an evidence file or a charter on its line\n  ${bare.join('\n  ')}`,
     );
+  }
+}
+
+/** What stands behind a line: a test, an evidence file, or a break-it charter. */
+const BACKED = /[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+/;
+
+/**
+ * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
+ * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
+ * PRD story the issue names to its test or measurement (feature-sign-off's entry). On #323 a
+ * DESIGN.md line and a PRD story were built only after the build was called done.
+ */
+function criteriaMapped(file) {
+  if (path.basename(file) !== 'simplify.md') return;
+  const criteria = path.join(path.dirname(file), 'criteria.md');
+  if (!existsSync(criteria)) {
+    throw new Stop(
+      `no ${criteria}: map each criterion, DESIGN.md sentence and PRD story to its test or measurement`,
+    );
+  }
+  const bare = readFileSync(criteria, 'utf8')
+    .split('\n')
+    .filter((line) => /^\s*[-*]\s/.test(line) && !BACKED.test(line));
+  if (bare.length > 0) {
+    throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
 }
 
@@ -263,6 +288,7 @@ function gate(issue, name, { photos, evidence: report }) {
       throw new Stop(`${file} is older than the last edit, so run ${name} again`);
     }
     if (name === 'code-review') unbacked(file);
+    if (name === 'simplify') criteriaMapped(file);
   }
   if (photos) {
     const stale = stalePhotos(photos);
