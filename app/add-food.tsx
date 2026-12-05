@@ -55,8 +55,8 @@ export default function AddFood() {
       fat: '',
       fibre: '',
       abv: '',
-      tags: [] as string[],
-      newTags: [] as string[],
+      tags: [],
+      newTags: [],
       newTag: '',
     },
   });
@@ -77,7 +77,7 @@ export default function AddFood() {
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.add(foodOf(said), chosen),
+    write: (said) => store.add(foodOf(said), said.tags),
     failed: 'Could not add food. What you typed is still here.',
     leave: () => {
       letGo();

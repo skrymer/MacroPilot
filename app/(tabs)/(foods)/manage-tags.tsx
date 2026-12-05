@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ListHeading, HEADING_ICON } from '@/components/CardHeading';
@@ -25,6 +26,7 @@ export default function ManageTags() {
     failed: 'Could not delete tag',
     onDeleted: readAgain,
   });
+  const [typed, setTyped] = useState('');
   if (tags === 'unreadable') {
     return (
       <ScrollView
@@ -45,6 +47,8 @@ export default function ManageTags() {
       <View className="rounded-card bg-surface p-grid-2">
         <FieldFrame label="New tag">
           <NewTagField
+            typed={typed}
+            onType={setTyped}
             onAdd={async (name) => {
               await store.add(name);
               await readAgain();
