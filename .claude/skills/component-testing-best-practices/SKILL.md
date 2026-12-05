@@ -67,7 +67,9 @@ No `getByTestId`: an element no user and no screen reader can find is one the te
 
 Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behaviour including press timing. Call `userEvent.setup()` once per test and `await` every interaction.
 
-**Two presses before one re-render cannot be staged here.** `Promise.all` of two `user.press` calls overlaps RNTL's `act`, and the screen loses both whatever the code does: on #302 a control against the code before the change failed the same way. Such a race is settled on the emulator (`drive-emulator`), the code before the change served from a second Metro as the control.
+**Two presses before one re-render cannot be staged here.** `Promise.all` of two `user.press` calls overlaps RNTL's `act`, and the screen loses both whatever the code does: on #302 a control against the code before the change failed the same way. Such a race is settled on the emulator (`drive-emulator`), the code before the change served from a second Metro as the control; a press that starts a port's call is pinned at the port's own test instead (rn-dev, *Test strategy*: on #323 `CameraScanner.test.ts` pins a scan asked for twice).
+
+**`renderRouter` runs on Jest's fake timers**: expo-router's testing library calls `jest.useFakeTimers()`. A timer is moved on with `await act(async () => jest.advanceTimersByTime(ms))`; a wait in real time hangs, and its timeout is not a red (on #323 three runs timed out before this was found).
 
 ## Driving the ports
 
@@ -113,7 +115,7 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 | Avoid | Use instead |
 | --- | --- |
 | Mocking `expo-sqlite` in a screen test | Hand the screen an in-memory store through its provider |
-| `await new Promise(r => setTimeout(r, 500))` | `findBy*`, or advance fake timers |
+| `await new Promise(r => setTimeout(r, 500))` | `findBy*`, or advance fake timers, always on under `renderRouter` (*Interactions*) |
 | Reaching for a maths boundary case through a render | Test it in `src/domain/`, where it lives |
 
 The last row is the one most likely to be violated under pressure. If a screen test is driving a boundary case in the arithmetic, the arithmetic is being tested in the wrong place — see [`0001`](../../../docs/adr/0001-a-unit-owes-its-own-test-when-it-owns-something.md).
