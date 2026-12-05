@@ -58,4 +58,42 @@ describe('CameraScanner', () => {
     expect(opened).toBe('/scanner');
     await expect(scanned).resolves.toBe('5711953068881');
   });
+
+  it('opens the page once when a scan is asked for twice before it is over, and gives both its read', async () => {
+    // Given the routes, which count the pages pushed
+    let pushed = 0;
+    jest.spyOn(router, 'push').mockImplementation(() => {
+      pushed += 1;
+    });
+    const scanner = new CameraScanner();
+
+    // When a scan is asked for twice, as a double tap on Scan barcode does, and the page reads a barcode
+    const first = scanner.scan();
+    const second = scanner.scan();
+    scanner.settle('5711953068881');
+
+    // Then one page was opened, and both scans give the barcode
+    expect(pushed).toBe(1);
+    await expect(Promise.all([first, second])).resolves.toEqual(['5711953068881', '5711953068881']);
+  });
+
+  it('opens the page again for a scan asked for after the last is over', async () => {
+    // Given a scan that read Skyr's barcode, the routes counting the pages pushed
+    let pushed = 0;
+    jest.spyOn(router, 'push').mockImplementation(() => {
+      pushed += 1;
+    });
+    const scanner = new CameraScanner();
+    const first = scanner.scan();
+    scanner.settle('5711953068881');
+    await first;
+
+    // When another scan is asked for, as Scan again does, and its page reads another barcode
+    const again = scanner.scan();
+    scanner.settle('4006381333931');
+
+    // Then the page was opened twice, and the new scan gives the new barcode
+    expect(pushed).toBe(2);
+    await expect(again).resolves.toBe('4006381333931');
+  });
 });

@@ -13,17 +13,21 @@ export class CameraScanner implements Scanner {
   }
 
   private settled: (barcode: string | undefined) => void = () => {};
+  /** The scan the page is open for: one asked for again meanwhile, by a double tap, is that one. */
+  private open?: Promise<string | undefined>;
 
   scan(): Promise<string | undefined> {
-    const scanned = new Promise<string | undefined>((resolve) => {
+    if (this.open) return this.open;
+    this.open = new Promise<string | undefined>((resolve) => {
       this.settled = resolve;
     });
     router.push('/scanner');
-    return scanned;
+    return this.open;
   }
 
   settle(barcode?: string): void {
     this.settled(barcode);
+    this.open = undefined;
   }
 
   async openSettings(): Promise<void> {
