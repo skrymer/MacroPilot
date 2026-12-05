@@ -116,4 +116,17 @@ describe('The scanner page', () => {
     await expect(scanned).resolves.toBeUndefined();
     expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
+
+  it('ends the scan with nothing when left by the way back', async () => {
+    // Given a scan begun, and its page open over Add food
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+
+    // When the page is left by the platform's way back
+    await act(() => router.back());
+
+    // Then the scan gives nothing
+    await expect(scanned).resolves.toBeUndefined();
+  });
 });

@@ -1,6 +1,6 @@
 import { CameraView } from 'expo-camera';
 import { router } from 'expo-router';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { CLOSE_SIGN, FeedButton } from '@/components/FeedButton';
@@ -11,6 +11,8 @@ import { Text } from '@/components/Text';
 export default function Scanner() {
   const scanner = useScanner();
   const read = useRef(false);
+  // Left by the way back, the scan ends with nothing; after a read, this changes nothing.
+  useEffect(() => () => scanner.settle(), [scanner]);
   return (
     <View className="flex-1">
       <CameraView
