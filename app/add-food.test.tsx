@@ -488,6 +488,60 @@ describe('Add food’s barcode', () => {
     // Then it says the camera is off
     expect(await screen.findByText('Camera access is off')).toBeOnTheScreen();
   });
+
+  it('opens the app’s settings from the note that the camera is off', async () => {
+    // Given Add food saying the camera is off
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When Open Settings is pressed
+    await user.press(await screen.findByRole('button', { name: 'Open Settings' }));
+
+    // Then the app's settings are showing
+    expect(scanner.settingsShown).toBe(true);
+  });
+
+  it('saves the food with the barcode read', async () => {
+    // Given the oats typed, and their barcode read
+    const foods = new InMemoryFoodStore();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept with that barcode
+    await waitFor(async () => {
+      expect((await foods.list()).map(({ barcode }) => barcode)).toEqual(['5711953068881']);
+    });
+  });
+
+  it('says a food with a barcode another carries was not saved, and keeps the form', async () => {
+    // Given Skyr kept with its barcode, and the oats typed with that same barcode read
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the save is said to have failed, the barcode is still there, and only Skyr is kept
+    expect(await screen.findByText(/Could not add food/)).toBeOnTheScreen();
+    expect(screen.getByText('Barcode 5711953068881')).toBeOnTheScreen();
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Skyr']);
+  });
 });
 
 describe('Add food’s tags', () => {

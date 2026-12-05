@@ -87,7 +87,8 @@ export default function AddFood() {
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.add(foodOf(said), said.chosen),
+    write: (said) =>
+      store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
     failed: 'Could not add food. What you typed is still here.',
     leave: () => {
       letGo();
@@ -120,7 +121,10 @@ export default function AddFood() {
         onPress={() => void scan()}
       />
       {cameraOff ? (
-        <Text className="font-language text-label text-ink-mid">Camera access is off</Text>
+        <View>
+          <Text className="font-language text-label text-ink-mid">Camera access is off</Text>
+          <Button label="Open Settings" secondary onPress={() => void scanner.openSettings()} />
+        </View>
       ) : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>

@@ -16,7 +16,12 @@ export class ScriptedScanner implements Scanner {
     });
   }
 
-  async openSettings(): Promise<void> {}
+  /** Whether the app's page in the system's settings is showing. */
+  settingsShown = false;
+
+  async openSettings(): Promise<void> {
+    this.settingsShown = true;
+  }
 
   /** The open page reads `barcode`, and closes. */
   read(barcode: string): void {
