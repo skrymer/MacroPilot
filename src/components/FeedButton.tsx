@@ -7,6 +7,9 @@ type Sign = { ios: SFSymbol; android: AndroidSymbol };
 
 /** The scanner page's close. */
 export const CLOSE_SIGN: Sign = { ios: 'xmark', android: 'close' };
+/** The scanner page's torch, off and on. */
+export const TORCH_OFF: Sign = { ios: 'flashlight.off.fill', android: 'flashlight_off' };
+export const TORCH_ON: Sign = { ios: 'flashlight.on.fill', android: 'flashlight_on' };
 
 /**
  * A round control over the camera's feed, heard by its label: its sign in `ink` on a translucent

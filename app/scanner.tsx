@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CLOSE_SIGN, FeedButton } from '@/components/FeedButton';
+import { CLOSE_SIGN, FeedButton, TORCH_OFF, TORCH_ON } from '@/components/FeedButton';
 import { scanFrame } from '@/components/scanFrame';
 import { useScanner } from '@/components/ScannerContext';
 import { Text } from '@/components/Text';
@@ -98,7 +98,7 @@ export default function Scanner() {
         </Text>
         <FeedButton
           label="Torch"
-          sign={CLOSE_SIGN}
+          sign={torch ? TORCH_ON : TORCH_OFF}
           selected={torch}
           onPress={() => setTorch(!torch)}
         />
