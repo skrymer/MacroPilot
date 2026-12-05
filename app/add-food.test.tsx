@@ -1237,4 +1237,46 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
     expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('10');
   });
+
+  it('leaves without asking after a lookup with nothing typed', async () => {
+    // Given Nutella filled in from a scan over Foods, nothing typed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods shows, and nothing was asked
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('asks before leaving after a lookup once a figure is edited', async () => {
+    // Given Nutella filled in from a scan, and its protein edited to 7
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+    await user.clear(screen.getByLabelText('Protein per 100 g'));
+    await user.type(screen.getByLabelText('Protein per 100 g'), '7');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
 });
