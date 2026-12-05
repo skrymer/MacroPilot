@@ -1,0 +1,236 @@
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
+import { router, Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+import { AccessibilityInfo } from 'react-native';
+
+import { ScriptedScanner } from '@/components/ScriptedScanner';
+import { TestProviders } from '@/components/TestProviders';
+
+import Foods from './(tabs)/(foods)/foods';
+import AddFood from './add-food';
+import Scanner from './scanner';
+
+/** Opens the scanner page over Add food over Foods, as Scan barcode does. */
+const openScanner = async (scanner: ScriptedScanner) => {
+  await renderRouter(
+    {
+      _layout: () => <Stack />,
+      '(tabs)/(foods)/foods': Foods,
+      'add-food': AddFood,
+      scanner: Scanner,
+    },
+    {
+      initialUrl: '/foods',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders scanner={scanner}>{children}</TestProviders>
+      ),
+    },
+  );
+  await act(() => router.push('/add-food'));
+  await screen.findByRole('button', { name: 'Scan barcode' });
+  await act(() => router.push('/scanner'));
+};
+
+/** The camera reads `barcode`, as the platform tells `CameraView`. */
+const reads = (barcode: string) =>
+  fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
+    nativeEvent: { type: 'ean13', data: barcode },
+  });
+
+describe('The scanner page', () => {
+  it('says where to point the camera', async () => {
+    // Given nothing
+
+    // When the scanner page opens
+    await openScanner(new ScriptedScanner());
+
+    // Then it says to point the camera at the barcode
+    expect(await screen.findByText('Point the camera at the barcode')).toBeOnTheScreen();
+  });
+
+  it('is titled Scan barcode', async () => {
+    // Given nothing
+
+    // When the scanner page opens
+    await openScanner(new ScriptedScanner());
+
+    // Then its title, heard as a heading, is Scan barcode
+    expect(screen.getByRole('header', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('has the way out first, the title between, and the torch last', async () => {
+    // Given nothing
+
+    // When the scanner page opens
+    await openScanner(new ScriptedScanner());
+
+    // Then Close is met before the title, and the title before the torch
+    const met = screen.getAllByRole(/^(button|header|switch)$/, {
+      name: /^(Close|Scan barcode|Torch)$/,
+    });
+    expect(met).toEqual([
+      screen.getByRole('button', { name: 'Close' }),
+      screen.getByRole('header', { name: 'Scan barcode' }),
+      screen.getByRole('switch', { name: 'Torch' }),
+    ]);
+  });
+
+  it('hands back the barcode the camera reads', async () => {
+    // Given a scan begun, and its page open
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads the barcode on a pot of Skyr
+    await act(async () =>
+      fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
+        nativeEvent: { type: 'ean13', data: '5711953068881' },
+      }),
+    );
+
+    // Then the scan gives that barcode
+    await expect(scanned).resolves.toBe('5711953068881');
+  });
+
+  it('says Barcode found when the camera reads one', async () => {
+    // Given a scan begun, and its page open
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () => reads('5711953068881'));
+
+    // Then the page says the barcode was found
+    expect(screen.getByText('Barcode found')).toBeOnTheScreen();
+  });
+
+  it('confirms a read with the success haptic', async () => {
+    // Given a scan begun, its page open, and the phone's haptics
+    const felt: Haptics.NotificationFeedbackType[] = [];
+    jest.spyOn(Haptics, 'notificationAsync').mockImplementation(async (type) => {
+      if (type) felt.push(type);
+    });
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () => reads('5711953068881'));
+
+    // Then the success haptic is felt, once
+    expect(felt).toEqual([Haptics.NotificationFeedbackType.Success]);
+  });
+
+  it('tells a screen reader the barcode was found', async () => {
+    // Given a scan begun, its page open, and a screen reader on
+    const heard: string[] = [];
+    jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation((said) => heard.push(said));
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () => reads('5711953068881'));
+
+    // Then the screen reader says the barcode was found
+    expect(heard).toEqual(['Barcode found']);
+  });
+
+  it('closes back to Add food once it has read a barcode', async () => {
+    // Given a scan begun, and its page open
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () =>
+      fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
+        nativeEvent: { type: 'ean13', data: '5711953068881' },
+      }),
+    );
+
+    // Then the page is gone, and Add food is showing
+    await waitFor(() => expect(screen.queryByText('Barcode found')).not.toBeOnTheScreen());
+    expect(screen.getByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('takes only the first barcode, whatever the camera reads while the page closes', async () => {
+    // Given a scan begun, and its page open over Add food
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads two barcodes before the page has gone
+    await act(async () => {
+      reads('5711953068881');
+      reads('4006381333931');
+    });
+
+    // Then the scan gives the first, and Add food is still showing
+    await expect(scanned).resolves.toBe('5711953068881');
+    expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('stays on Add food when Close is pressed while Barcode found shows', async () => {
+    // Given a barcode read, the page saying Barcode found over Add food over Foods
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+    const user = userEvent.setup();
+    await act(async () => reads('5711953068881'));
+
+    // When Close is pressed before the page has closed by itself, and its moment passes
+    await user.press(screen.getByRole('button', { name: 'Close' }));
+    // expo-router's renderRouter runs on Jest's fake timers.
+    await act(async () => jest.advanceTimersByTime(800));
+
+    // Then Add food is still showing, not gone back to Foods
+    expect(screen.queryAllByRole('button', { name: 'Scan barcode' })).toHaveLength(1);
+  });
+
+  it('closes back to Add food with no barcode on Close', async () => {
+    // Given a scan begun, and its page open over Add food
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+    const user = userEvent.setup();
+
+    // When Close is pressed
+    await user.press(screen.getByRole('button', { name: 'Close' }));
+
+    // Then the scan gives nothing, and Add food is showing
+    await expect(scanned).resolves.toBeUndefined();
+    expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('turns the torch on, heard as a switch', async () => {
+    // Given the scanner page open, its torch off
+    await openScanner(new ScriptedScanner());
+    const user = userEvent.setup();
+    expect(screen.getByRole('switch', { name: 'Torch' })).not.toBeChecked();
+
+    // When the torch is pressed
+    await user.press(screen.getByRole('switch', { name: 'Torch' }));
+
+    // Then it is on
+    expect(screen.getByRole('switch', { name: 'Torch' })).toBeChecked();
+  });
+
+  it('ends the scan with nothing when left by the way back', async () => {
+    // Given a scan begun, and its page open over Add food
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+
+    // When the page is left by the platform's way back
+    await act(() => router.back());
+
+    // Then the scan gives nothing
+    await expect(scanned).resolves.toBeUndefined();
+  });
+});

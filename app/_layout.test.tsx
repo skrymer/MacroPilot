@@ -22,6 +22,7 @@ import Log from './log';
 import LogFood from './log-food';
 import LogWeight from './log-weight';
 import RenameTag from './rename-tag';
+import Scanned from './scanned';
 import Seed from './seed';
 
 // NativeWind compiles the stylesheet in Metro; Jest has no CSS loader, and the classes reach the
@@ -122,6 +123,7 @@ const openAt = (initialUrl: string) =>
       'add-food': AddFood,
       design: Design,
       seed: Seed,
+      scanned: Scanned,
       '+not-found': NotFound,
       // A prototype, as the prototype skill puts one under app/prototype/: none is kept in the app.
       'prototype/x': () => <Text accessibilityRole="header">Prototype</Text>,
@@ -296,6 +298,17 @@ describe('RootLayout', () => {
     await act(() => router.navigate('/foods'));
     expect(await screen.findByRole('header', { name: 'Foods' })).toBeOnTheScreen();
     expect(screen.queryByText('Sample 01')).not.toBeOnTheScreen();
+  });
+
+  it('sends a release build that opens the scanned link to Today', async () => {
+    // Given a release build
+    build.__DEV__ = false;
+
+    // When the app opens on the scanned link, as a flow would
+    await openAt('/scanned?barcode=5711953068881');
+
+    // Then Today is showing
+    expect(await screen.findByRole('header', { name: 'Today' })).toBeOnTheScreen();
   });
 
   it('shows the router’s own page for a link to no page in a development build', async () => {

@@ -1,9 +1,7 @@
 const { platformSelect } = require('nativewind/theme');
 const plugin = require('tailwindcss/plugin');
 const tokens = require('./design-tokens');
-
-/** `#RRGGBB` as the channels `rgb(… / <alpha-value>)` takes, so `bg-ground/50` works. */
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
+const { variables } = require('./design-variables');
 
 /** Each platform's own floor for a target: Apple's 44pt, Material's 48dp. */
 const target = platformSelect({ ios: '44px', android: '48px' });
@@ -13,11 +11,6 @@ const body = [
   platformSelect({ ios: '17px', android: '16px' }),
   { lineHeight: platformSelect({ ios: '26px', android: '24px' }) },
 ];
-
-const variables = (palette) =>
-  Object.fromEntries(
-    Object.entries(palette).map(([name, hex]) => [`--color-${name}`, channels(hex)]),
-  );
 
 /**
  * The type scale and the touch target, with the colours from `design-tokens.js`. DESIGN.md is the

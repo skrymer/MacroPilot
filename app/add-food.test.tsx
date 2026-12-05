@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
+import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
 import { tagsCarried } from '@/domain/tag';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -12,13 +13,18 @@ import Foods from './(tabs)/(foods)/foods';
 import AddFood from './add-food';
 
 /** Opens the app at `initialUrl`, over `foods`. */
-const openApp = (initialUrl: string, foods: InMemoryFoodStore, ask?: ScriptedAsk) =>
+const openApp = (
+  initialUrl: string,
+  foods: InMemoryFoodStore,
+  ask?: ScriptedAsk,
+  scanner?: ScriptedScanner,
+) =>
   renderRouter(
     { _layout: () => <Stack />, '(tabs)/(foods)/foods': Foods, 'add-food': AddFood },
     {
       initialUrl,
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods} ask={ask}>
+        <TestProviders foods={foods} ask={ask} scanner={scanner}>
           {children}
         </TestProviders>
       ),
@@ -428,6 +434,200 @@ describe('Add food', () => {
 });
 
 const MACROS = { protein: 10, carbohydrate: 4, fat: 0 };
+
+describe('Add food’s barcode', () => {
+  it('offers Scan barcode', async () => {
+    // Given nothing
+
+    // When Add food opens
+    await openApp('/add-food', new InMemoryFoodStore());
+
+    // Then it offers Scan barcode
+    expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('says nothing of the camera until Scan barcode is pressed, though it is refused', async () => {
+    // Given a phone where the camera is refused
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+
+    // When Add food opens
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+
+    // Then nothing says the camera is off
+    await screen.findByRole('button', { name: 'Scan barcode' });
+    expect(screen.queryByText('Camera access is off')).not.toBeOnTheScreen();
+  });
+
+  it('shows the barcode the scanner read', async () => {
+    // Given Add food with the camera allowed, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads the barcode on a pot of Skyr
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then the barcode is shown
+    expect(await screen.findByText('Barcode 5711953068881')).toBeOnTheScreen();
+  });
+
+  it('leaves without asking when all that changed is a barcode scanned', async () => {
+    // Given Add food over Foods, and a barcode read, nothing typed
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', new InMemoryFoodStore(), ask, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods is showing, and nothing was asked
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('is left as it was when the scanner closes without a barcode, and still saves', async () => {
+    // Given the oats typed, and the scanner opened and closed with nothing read
+    const foods = new InMemoryFoodStore();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.settle());
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept with no barcode, and Scan barcode still offers a scan
+    await waitFor(async () => {
+      expect((await foods.list()).map(({ name, barcode }) => [name, barcode])).toEqual([
+        ['rolled oats', undefined],
+      ]);
+    });
+  });
+
+  it('offers Scan again once a barcode is read', async () => {
+    // Given Add food with the camera allowed, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads a barcode
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then the button reads Scan again
+    expect(await screen.findByRole('button', { name: 'Scan again' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Scan barcode' })).not.toBeOnTheScreen();
+  });
+
+  it('says the camera is off when it is refused', async () => {
+    // Given Add food, on a phone where the camera is refused
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+
+    // When Scan barcode is pressed
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // Then it says the camera is off
+    expect(await screen.findByText('Camera access is off')).toBeOnTheScreen();
+  });
+
+  it('stops saying the camera is off once it is allowed and a scan begins', async () => {
+    // Given Add food saying the camera is off, and the camera then allowed in the settings
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await screen.findByText('Camera access is off');
+    scanner.access = 'granted';
+
+    // When Scan barcode is pressed again
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+
+    // Then the note is gone
+    expect(screen.queryByText('Camera access is off')).not.toBeOnTheScreen();
+  });
+
+  it('opens no scan when the camera is refused', async () => {
+    // Given a phone where the camera is refused, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await screen.findByText('Camera access is off');
+
+    // When a barcode comes from the scanner all the same
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then no scan was open to take it, and Add food shows no barcode
+    expect(screen.queryByText('Barcode 5711953068881')).not.toBeOnTheScreen();
+  });
+
+  it('opens the app’s settings from the note that the camera is off', async () => {
+    // Given Add food saying the camera is off
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When Open Settings is pressed
+    await user.press(await screen.findByRole('button', { name: 'Open Settings' }));
+
+    // Then the app's settings are showing
+    expect(scanner.settingsShown).toBe(true);
+  });
+
+  it('saves the food with the barcode read', async () => {
+    // Given the oats typed, and their barcode read
+    const foods = new InMemoryFoodStore();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept with that barcode
+    await waitFor(async () => {
+      expect((await foods.list()).map(({ barcode }) => barcode)).toEqual(['5711953068881']);
+    });
+  });
+
+  it('says a food with a barcode another carries was not saved, and keeps the form', async () => {
+    // Given Skyr kept with its barcode, and the oats typed with that same barcode read
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the save is said to have failed, the barcode is still there, and only Skyr is kept
+    expect(await screen.findByText(/Could not add food/)).toBeOnTheScreen();
+    expect(screen.getByText('Barcode 5711953068881')).toBeOnTheScreen();
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Skyr']);
+  });
+});
 
 describe('Add food’s tags', () => {
   it('offers each Tag as a chip, off', async () => {

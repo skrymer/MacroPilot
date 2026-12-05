@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
+import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { Hairline } from '@/components/Hairline';
 import { TagRow } from '@/components/TagRow';
@@ -499,12 +500,6 @@ export default function Design() {
           >
             Barcode lookup prototype
           </Link>
-          <Link
-            href="/prototype/scanner-page"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Scanner page prototype
-          </Link>
         </>
       ) : null}
 
@@ -720,6 +715,25 @@ export default function Design() {
         </View>
         <Failed words="Not saved. A field above needs changing." />
         <Action solid label="Log estimate for tomorrow" />
+      </Section>
+
+      <Section
+        title="A barcode"
+        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
+      >
+        <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
+          <Button
+            label="Scan again"
+            sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
+            secondary
+            onPress={() => {}}
+          />
+          <Text className="font-language text-label text-ink-mid">Barcode 5711953068881</Text>
+          <CameraOffNote onOpenSettings={() => {}} />
+        </View>
+        <Link href="/scanner" className="font-language-bold text-body text-ink underline">
+          Open the scanner page
+        </Link>
       </Section>
 
       <Section

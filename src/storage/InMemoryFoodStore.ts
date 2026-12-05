@@ -36,8 +36,17 @@ export class InMemoryFoodStore implements FoodStore {
   async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
+    // A barcode is on at most one Food, as SqliteFoodStore's unique index holds it.
+    if (food.barcode !== undefined && this.foods.some(({ barcode }) => barcode === food.barcode)) {
+      throw new Error('A food carries that barcode already');
+    }
     const tags = tagNames.map((name) => this.tagNamed(name));
-    this.foods.push({ id: ++this.lastId, ...newFood(food), tags: inTagOrder(tags) });
+    this.foods.push({
+      id: ++this.lastId,
+      ...newFood(food),
+      barcode: food.barcode,
+      tags: inTagOrder(tags),
+    });
   }
 
   /** The Tag of that name: a new one, or the one already holding it in any case, spelt as it was first. */
