@@ -109,6 +109,49 @@ describe('productAnswer', () => {
     expect(answer).toEqual({ kind: 'not known' });
   });
 
+  it('reads a nutriment Open Food Facts gives as text as its number', () => {
+    // Given Nutella's body with its protein given as the text "6.3" (derived; the reference's reader takes it)
+    const nutella = JSON.parse(recorded('nutella-3017620422003')) as {
+      product: { nutriments: Record<string, unknown> };
+    };
+    nutella.product.nutriments.proteins_100g = '6.3';
+
+    // When it is translated
+    const answer = productAnswer(200, JSON.stringify(nutella), '3017620422003');
+
+    // Then the protein is 6.3 g
+    expect(answer.kind === 'found' ? answer.product.protein : undefined).toBe(6.3);
+  });
+
+  it.each([
+    ['blank text', ' '],
+    ['text that is no figure', 'n/a'],
+  ])('takes a protein given as %s as not stated', (_, protein) => {
+    // Given Nutella's body with its protein given so (derived)
+    const nutella = JSON.parse(recorded('nutella-3017620422003')) as {
+      product: { nutriments: Record<string, unknown> };
+    };
+    nutella.product.nutriments.proteins_100g = protein;
+
+    // When it is translated
+    const answer = productAnswer(200, JSON.stringify(nutella), '3017620422003');
+
+    // Then Nutella is found, its protein not stated
+    expect(answer.kind).toBe('found');
+    expect(answer.kind === 'found' ? answer.product.protein : 'none').toBeUndefined();
+  });
+
+  it('says a product is not known when a body with status 1 holds no product at all', () => {
+    // Given a body that says status 1 and carries no product
+    const body = '{"code":"9780000000002","status":1}';
+
+    // When it is translated
+    const answer = productAnswer(200, body, '9780000000002');
+
+    // Then the product is not known
+    expect(answer).toEqual({ kind: 'not known' });
+  });
+
   it('says a product with a negative nutriment is not known', () => {
     // Given Nutella's body with its protein made -1 (derived: Open Food Facts holds no such product)
     const nutella = JSON.parse(recorded('nutella-3017620422003')) as {

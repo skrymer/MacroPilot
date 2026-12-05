@@ -108,6 +108,19 @@ describe('OpenFoodFactsLookup', () => {
     await expect(answer).resolves.toEqual({ kind: 'no answer' });
   });
 
+  it('leaves no timer behind once Open Food Facts has answered', async () => {
+    // Given the clock under the test's hand, and a network that answers at once
+    jest.useFakeTimers();
+    jest.spyOn(global, 'fetch').mockResolvedValue(answered());
+
+    // When Nutella's barcode is looked up, and answered
+    await new OpenFoodFactsLookup().lookUp('3017620422003', new AbortController().signal);
+
+    // Then no 8-second timer is still waiting
+    expect(jest.getTimerCount()).toBe(0);
+    jest.useRealTimers();
+  });
+
   it('asks nothing for a lookup already cancelled when it begins', async () => {
     // Given the network, which counts the requests made, and Add food already left
     let asked = 0;

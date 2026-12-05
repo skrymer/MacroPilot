@@ -12,7 +12,12 @@ type Body = {
 /** A nutriment as Open Food Facts states it per 100 g (or 100 ml); undefined where it states none. */
 const figure = (nutriments: Record<string, unknown>, key: string) => {
   const value = nutriments[key];
-  return typeof value === 'number' ? value : undefined;
+  if (typeof value === 'number') return value;
+  // Open Food Facts sometimes gives a figure as text, which the reference's reader takes as the number.
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return undefined;
 };
 
 /** Open Food Facts' answer to a product request, from its HTTP status and body. */
