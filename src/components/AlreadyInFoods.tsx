@@ -20,7 +20,7 @@ export function AlreadyInFoods({ food }: { food: Food }) {
         <Text className="flex-1 font-language-bold text-body text-ink">Already in your foods</Text>
       </View>
       <Text className="font-language text-body text-ink">{shownName(food.name)}</Text>
-      <Text className="font-language text-label text-ink-mid">
+      <Text accessibilityLabel={words.spoken} className="font-language text-label text-ink-mid">
         {`${words.figure} · ${words.detail}`}
       </Text>
     </View>

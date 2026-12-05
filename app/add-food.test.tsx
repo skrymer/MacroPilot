@@ -665,6 +665,24 @@ describe('Add food, a barcode a food already carries', () => {
     expect(screen.getByText(/^56\skcal · 10\sg protein per 100\sg$/)).toBeOnTheScreen();
   });
 
+  it('says the food’s figures to a screen reader as Foods says them', async () => {
+    // Given Skyr kept with its barcode, 10 g protein, 4 g carbohydrate and no fat per 100 g
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Skyr's barcode
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then its line is heard as 56 calories and 10 grams of protein per 100 grams
+    expect(
+      await screen.findByLabelText('56 calories, 10 grams of protein per 100 grams'),
+    ).toBeOnTheScreen();
+  });
+
   it('goes back to Foods on Back to foods, where the food is listed once', async () => {
     // Given Foods with Skyr kept with its barcode, Add food opened from there, and Skyr's barcode read
     const foods = new InMemoryFoodStore();
