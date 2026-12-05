@@ -176,6 +176,23 @@ describe('The scanner page', () => {
     expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 
+  it('stays on Add food when Close is pressed while Barcode found shows', async () => {
+    // Given a barcode read, the page saying Barcode found over Add food over Foods
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+    const user = userEvent.setup();
+    await act(async () => reads('5711953068881'));
+
+    // When Close is pressed before the page has closed by itself, and its moment passes
+    await user.press(screen.getByRole('button', { name: 'Close' }));
+    // expo-router's renderRouter runs on Jest's fake timers.
+    await act(async () => jest.advanceTimersByTime(800));
+
+    // Then Add food is still showing, not gone back to Foods
+    expect(screen.queryAllByRole('button', { name: 'Scan barcode' })).toHaveLength(1);
+  });
+
   it('closes back to Add food with no barcode on Close', async () => {
     // Given a scan begun, and its page open over Add food
     const scanner = new ScriptedScanner();

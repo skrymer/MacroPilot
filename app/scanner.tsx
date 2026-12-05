@@ -28,13 +28,21 @@ const OVER_CAMERA = vars(variables(TOKENS.dark));
 export default function Scanner() {
   const scanner = useScanner();
   const read = useRef(false);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [found, setFound] = useState(false);
   const [torch, setTorch] = useState(false);
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const frame = scanFrame(window.width, window.height);
-  // Left by the way back, the scan ends with nothing; after a read, this changes nothing.
-  useEffect(() => () => scanner.settle(), [scanner]);
+  // Left by the way back, the scan ends with nothing; after a read, this changes nothing. Left
+  // while Barcode found shows, the page does not go back a second time, past Add food.
+  useEffect(
+    () => () => {
+      clearTimeout(closing.current);
+      scanner.settle();
+    },
+    [scanner],
+  );
   const onRead = ({ data }: { data: string }) => {
     // A read already on its way when the first landed is let go.
     if (read.current) return;
@@ -44,7 +52,7 @@ export default function Scanner() {
     // DESIGN.md: a barcode read confirms with the success haptic; nothing else on the page does.
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     AccessibilityInfo.announceForAccessibility('Barcode found');
-    setTimeout(() => router.back(), FOUND_MS);
+    closing.current = setTimeout(() => router.back(), FOUND_MS);
   };
   return (
     <View style={OVER_CAMERA} className="flex-1 bg-ground">

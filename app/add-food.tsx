@@ -100,10 +100,9 @@ export default function AddFood() {
   });
   const [cameraOff, setCameraOff] = useState(false);
   const scan = async () => {
-    if ((await scanner.camera()) === 'refused') {
-      setCameraOff(true);
-      return;
-    }
+    const access = await scanner.camera();
+    setCameraOff(access === 'refused');
+    if (access === 'refused') return;
     const read = await scanner.scan();
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
     if (read) resetField('barcode', { defaultValue: read });
