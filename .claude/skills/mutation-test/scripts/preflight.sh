@@ -5,6 +5,10 @@
 #   preflight.sh && npx stryker run ...
 set -uo pipefail
 
+# A Metro or an emulator left by a session that is gone is stopped first (owned-procs.mjs); one a
+# live session owns is still refused below.
+node "$(git rev-parse --show-toplevel)/.claude/hooks/owned-procs.mjs" sweep || true
+
 metro=$(ps -eo pid,args | grep -F "$PWD/node_modules" | grep -E 'expo start|nativewind/dist/metro' | grep -v grep)
 if [ -n "$metro" ]; then
   echo "preflight.sh: this checkout's Metro is up; stop it before a mutation run (kill by pid, never pkill -f):" >&2

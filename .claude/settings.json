@@ -56,6 +56,17 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/session-end.sh\" || exit 2",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

@@ -32,6 +32,8 @@ if [ -n "${CAMERA_IMAGE:-}" ]; then
   camera=(-camera-back "imagefile:$CAMERA_IMAGE")
 fi
 
+# An emulator a session booted and never shut down, because it crashed, is stopped first.
+node "$root/.claude/hooks/owned-procs.mjs" sweep || true
 serial=$(running)
 if [ -n "$serial" ] && [ ${#camera[@]} -gt 0 ] &&
   ! pgrep -f -- "-camera-back imagefile:$CAMERA_IMAGE( |$)" >/dev/null; then
@@ -55,6 +57,8 @@ if [ -z "$serial" ]; then
   # Cold, from the AVD's own disk: a saved state loaded would put the disk back to it. Nothing wipes it.
   setsid emulator -avd "$avd" -no-window -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save \
     "${camera[@]}" >"$log" 2>&1 </dev/null &
+  # Shut down with the session that booted it (owned-procs.mjs).
+  node "$root/.claude/hooks/owned-procs.mjs" record $! emulator || true
   for _ in $(seq 60); do serial=$(running); [ -n "$serial" ] && break; sleep 2; done
   [ -n "$serial" ] || stop "$avd did not appear within 2 minutes; see $log"
 fi

@@ -237,6 +237,7 @@ describe('.claude/settings.json', () => {
         'bash-write-guard.sh',
         'gate-pipe-guard.sh',
         'lint-edited-file.sh',
+        'session-end.sh',
       ]) {
         const file = path.join(projectDir, '.claude/hooks', script);
         writeFileSync(file, `#!/usr/bin/env bash\necho "${script} $* <$(cat)>" >&2\n`);
