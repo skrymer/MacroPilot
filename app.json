@@ -42,6 +42,15 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MacroPilot uses the camera to scan a product’s barcode.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
       "@react-native-community/datetimepicker",
       "./plugins/withSentenceCaseDialogs"
     ],

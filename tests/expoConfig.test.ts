@@ -59,4 +59,30 @@ describe('the resolved Expo config', () => {
     // Then both platforms are one app
     expect(identifiers).toEqual(['com.skrymer.macropilot', 'com.skrymer.macropilot']);
   });
+
+  it('says on iOS why the camera is asked for, to scan a barcode', () => {
+    // Given the config after every plugin has run
+    const config = resolved;
+
+    // When the camera's purpose string is read
+    const purpose = config.ios.infoPlist.NSCameraUsageDescription;
+
+    // Then it names the barcode scan
+    expect(purpose).toBe('MacroPilot uses the camera to scan a product’s barcode.');
+  });
+
+  it('asks for the camera and never the microphone', () => {
+    // Given the config after every plugin has run
+    const config = resolved;
+
+    // When what each platform asks for is read
+    const asked = [
+      config.ios.infoPlist.NSMicrophoneUsageDescription,
+      config.android.permissions.includes('android.permission.RECORD_AUDIO'),
+      config.android.permissions.includes('android.permission.CAMERA'),
+    ];
+
+    // Then iOS has no microphone string, and Android asks for the camera alone
+    expect(asked).toEqual([undefined, false, true]);
+  });
 });
