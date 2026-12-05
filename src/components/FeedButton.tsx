@@ -27,9 +27,13 @@ export function FeedButton({
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
       onPress={onPress}
-      className="min-h-target min-w-target items-center justify-center rounded-full bg-ground/60 ios:active:opacity-60"
+      className={`min-h-target min-w-target items-center justify-center rounded-full ios:active:opacity-60 ${selected ? 'bg-accent' : 'bg-ground/60'}`}
     >
-      <SymbolView name={sign} size={22} tintColor={TOKENS.dark.ink} />
+      <SymbolView
+        name={sign}
+        size={22}
+        tintColor={selected ? TOKENS.dark['on-accent'] : TOKENS.dark.ink}
+      />
     </Pressable>
   );
 }
