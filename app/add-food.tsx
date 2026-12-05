@@ -109,7 +109,11 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
-      <Button label="Scan barcode" secondary onPress={() => void scan()} />
+      <Button
+        label={barcode ? 'Scan again' : 'Scan barcode'}
+        secondary
+        onPress={() => void scan()}
+      />
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}

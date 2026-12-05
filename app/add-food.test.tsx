@@ -459,6 +459,21 @@ describe('Add food’s barcode', () => {
     // Then the barcode is shown
     expect(await screen.findByText('Barcode 5711953068881')).toBeOnTheScreen();
   });
+
+  it('offers Scan again once a barcode is read', async () => {
+    // Given Add food with the camera allowed, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads a barcode
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then the button reads Scan again
+    expect(await screen.findByRole('button', { name: 'Scan again' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Scan barcode' })).not.toBeOnTheScreen();
+  });
 });
 
 describe('Add food’s tags', () => {
