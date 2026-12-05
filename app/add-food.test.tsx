@@ -558,6 +558,22 @@ describe('Add food’s barcode', () => {
     expect(screen.queryByText('Camera access is off')).not.toBeOnTheScreen();
   });
 
+  it('opens no scan when the camera is refused', async () => {
+    // Given a phone where the camera is refused, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await screen.findByText('Camera access is off');
+
+    // When a barcode comes from the scanner all the same
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then no scan was open to take it, and Add food shows no barcode
+    expect(screen.queryByText('Barcode 5711953068881')).not.toBeOnTheScreen();
+  });
+
   it('opens the app’s settings from the note that the camera is off', async () => {
     // Given Add food saying the camera is off
     const scanner = new ScriptedScanner();
