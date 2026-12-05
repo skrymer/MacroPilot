@@ -51,6 +51,7 @@ export default function AddFood() {
     control,
     handleSubmit,
     setError,
+    resetField,
     formState: { errors, isDirty, isSubmitting, isSubmitted },
   } = useForm({
     mode: 'onTouched',
@@ -79,7 +80,7 @@ export default function AddFood() {
     field: { value: added, onChange: setAdded },
   } = useController({ control, name: 'newTags' });
   const {
-    field: { value: barcode, onChange: setBarcode },
+    field: { value: barcode },
   } = useController({ control, name: 'barcode' });
   const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
@@ -104,7 +105,8 @@ export default function AddFood() {
       return;
     }
     const read = await scanner.scan();
-    if (read) setBarcode(read);
+    // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
+    if (read) resetField('barcode', { defaultValue: read });
   };
 
   return (

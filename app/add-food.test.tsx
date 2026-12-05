@@ -460,6 +460,24 @@ describe('Add food’s barcode', () => {
     expect(await screen.findByText('Barcode 5711953068881')).toBeOnTheScreen();
   });
 
+  it('leaves without asking when all that changed is a barcode scanned', async () => {
+    // Given Add food over Foods, and a barcode read, nothing typed
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', new InMemoryFoodStore(), ask, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods is showing, and nothing was asked
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
   it('offers Scan again once a barcode is read', async () => {
     // Given Add food with the camera allowed, and Scan barcode pressed
     const scanner = new ScriptedScanner();
