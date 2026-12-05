@@ -23,6 +23,8 @@ export class OpenFoodFactsLookup implements ProductLookup {
         `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=product_name,nutriments`,
         { headers: { 'User-Agent': USER_AGENT }, signal: ending.signal },
       );
+      // Too many requests, or a fault on its side: whether the product is known is not known.
+      if (response.status === 429 || response.status >= 500) return { kind: 'no answer' };
       return productAnswer(response.status, await response.text(), barcode);
     } catch {
       // No network, or the request ended: nothing was heard of the product.

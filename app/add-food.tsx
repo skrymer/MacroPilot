@@ -9,7 +9,7 @@ import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { grams } from '@/components/figures';
-import { foodForm, foodOf } from '@/components/foodForm';
+import { foodForm, foodOf, formOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
@@ -24,6 +24,7 @@ import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
 import type { Food } from '@/domain/food';
+import type { ProductOffered } from '@/domain/product';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
@@ -111,8 +112,8 @@ export default function AddFood() {
   const [cameraOff, setCameraOff] = useState(false);
   const [already, setAlready] = useState<Food>();
   const [looking, setLooking] = useState(false);
-  const [filled, setFilled] = useState(false);
-  const [statedKcal, setStatedKcal] = useState<number>();
+  // The product Open Food Facts filled the form from.
+  const [filledFrom, setFilledFrom] = useState<ProductOffered>();
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
@@ -136,24 +137,12 @@ export default function AddFood() {
       return;
     }
     if (outcome.kind === 'found') {
-      const figure = (grams?: number) => (grams === undefined ? '' : String(grams));
-      const { product } = outcome;
       // The product becomes the form's defaults, what the user typed kept (ADR 0009).
       reset(
-        {
-          ...getValues(),
-          name: product.name,
-          protein: figure(product.protein),
-          carbohydrate: figure(product.carbohydrate),
-          fat: figure(product.fat),
-          fibre: figure(product.fibre),
-          abv: figure(product.abv),
-          barcode: read,
-        },
+        { ...getValues(), ...formOf(outcome.product), barcode: read },
         { keepDirtyValues: true },
       );
-      setFilled(true);
-      setStatedKcal(product.statedKcal);
+      setFilledFrom(outcome.product);
       return;
     }
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
@@ -191,7 +180,7 @@ export default function AddFood() {
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
-      {filled ? <FilledNote /> : null}
+      {filledFrom ? <FilledNote /> : null}
       {FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
@@ -202,7 +191,9 @@ export default function AddFood() {
           />
         </View>
       ))}
-      {statedKcal === undefined ? null : <StatedKcal calories={statedKcal} />}
+      {filledFrom?.statedKcal === undefined ? null : (
+        <StatedKcal calories={filledFrom.statedKcal} />
+      )}
       <TagsField
         offered={offered}
         chosen={chosen}

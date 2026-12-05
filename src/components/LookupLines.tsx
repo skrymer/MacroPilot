@@ -1,7 +1,7 @@
-import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, View } from 'react-native';
 
 import { grams, kcal } from './figures';
+import { QuietNote } from './QuietNote';
 import { Text } from './Text';
 import { useTint } from './useTint';
 
@@ -23,23 +23,19 @@ export function LookingUp() {
 
 /** Add food's quiet note once Open Food Facts filled it: the source, and the ask to review it. */
 export function FilledNote() {
-  const tint = useTint();
   return (
-    <View className="gap-grid-1 rounded-card bg-surface-lift p-grid-2">
-      <View className="flex-row items-center gap-grid-1">
-        <SymbolView
-          name={{ ios: 'sparkles', android: 'auto_awesome' }}
-          size={20}
-          tintColor={tint['ink-mid']}
-        />
+    <QuietNote
+      sign={{ ios: 'sparkles', android: 'auto_awesome' }}
+      title={
         <Text className="flex-1 font-language-bold text-body text-ink">
           Filled from Open Food Facts
         </Text>
-      </View>
+      }
+    >
       <Text className="font-language text-label text-ink-mid">
         Review the values and edit anything that’s off.
       </Text>
-    </View>
+    </QuietNote>
   );
 }
 
