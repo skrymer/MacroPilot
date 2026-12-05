@@ -61,10 +61,11 @@ const ask = new SystemAsk();
 const scanner = new CameraScanner();
 
 /**
- * What a release build sends to Today: the design page, a prototype under `app/prototype/` and the
- * seed link's test data, which only a development build opens, and a link that matches no page.
+ * What a release build sends to Today: the design page, a prototype under `app/prototype/`, the
+ * seed link's test data and the scanned link's barcode, which only a development build opens, and a
+ * link that matches no page.
  */
-const TODAY_IN_RELEASE = /^(design|prototype|seed|\+not-found)(\/|$)/;
+const TODAY_IN_RELEASE = /^(design|prototype|seed|scanned|\+not-found)(\/|$)/;
 
 /**
  * Stands in a release build for a page `TODAY_IN_RELEASE` matches. It goes back to the Today already
