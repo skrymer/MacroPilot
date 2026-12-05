@@ -9,7 +9,8 @@ export type Macros = {
   alcohol?: number;
 };
 
-export type NewFood = { name: string; macros: Macros };
+/** `barcode` is the one scanned from its packet, as read; absent when none was. */
+export type NewFood = { name: string; macros: Macros; barcode?: string };
 
 /** A kept Food; its Tags alphabetical, as a store lists them. */
 export type Food = NewFood & { id: number; tags?: readonly Tag[] };

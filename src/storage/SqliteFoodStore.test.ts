@@ -282,4 +282,55 @@ describe('SqliteFoodStore', () => {
       ['Soup', ['Dinner']],
     ]);
   });
+
+  it('gives back the barcode a food was added with', async () => {
+    // Given Skyr added with the barcode scanned from its pot, and the store opened again
+    const db = new BetterSqliteDatabase();
+    await new SqliteFoodStore(db).add({
+      name: 'Skyr',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2 },
+      barcode: '5711953068881',
+    });
+
+    // When the foods are listed
+    const [skyr] = await new SqliteFoodStore(db).list();
+
+    // Then it carries that barcode
+    expect(skyr?.barcode).toBe('5711953068881');
+  });
+
+  it('refuses a second food with a barcode a food already carries, and keeps nothing of it', async () => {
+    // Given Skyr kept with its barcode
+    const db = new BetterSqliteDatabase();
+    const store = new SqliteFoodStore(db);
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros, barcode: '5711953068881' });
+
+    // When another food is added with the same barcode and a Tag
+    const second = store.add({ name: 'Skyr again', macros, barcode: '5711953068881' }, ['Lunch']);
+
+    // Then the add rejects, and only Skyr is kept, with no Tag made
+    await expect(second).rejects.toThrow();
+    expect((await store.list()).map(({ name }) => name)).toEqual(['Skyr']);
+    expect(await db.getAllAsync('SELECT * FROM tags', [])).toEqual([]);
+  });
+
+  it('keeps any number of foods that carry no barcode, each without one', async () => {
+    // Given two foods added with no barcode, and one with
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Oats', macros });
+    await store.add({ name: 'Rice', macros });
+    await store.add({ name: 'Skyr', macros, barcode: '5711953068881' });
+
+    // When the foods are listed
+    const foods = await store.list();
+
+    // Then all three are kept, the two typed by hand with no barcode
+    expect(foods.map(({ name, barcode }) => [name, barcode])).toEqual([
+      ['Oats', undefined],
+      ['Rice', undefined],
+      ['Skyr', '5711953068881'],
+    ]);
+  });
 });

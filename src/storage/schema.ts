@@ -25,8 +25,11 @@ const SCHEMA = `
     carbohydrate REAL NOT NULL,
     fat REAL NOT NULL,
     fibre REAL,
-    alcohol REAL
+    alcohol REAL,
+    barcode TEXT
   );
+  -- A barcode is on at most one Food; any number carry none.
+  CREATE UNIQUE INDEX IF NOT EXISTS foods_barcode ON foods (barcode) WHERE barcode IS NOT NULL;
   CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     day TEXT NOT NULL,

@@ -13,6 +13,7 @@ type Row = {
   fat: number;
   fibre: number | null;
   alcohol: number | null;
+  barcode: string | null;
 };
 
 export class SqliteFoodStore implements FoodStore {
@@ -25,7 +26,7 @@ export class SqliteFoodStore implements FoodStore {
     // The food, its new Tags and its links are kept together or not at all.
     await db.withTransactionAsync(async (tx) => {
       await tx.runAsync(
-        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [
           name,
           macros.protein,
@@ -33,6 +34,7 @@ export class SqliteFoodStore implements FoodStore {
           macros.fat,
           macros.fibre ?? null,
           macros.alcohol ?? null,
+          food.barcode ?? null,
         ],
       );
       const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
@@ -73,7 +75,7 @@ export class SqliteFoodStore implements FoodStore {
     }
     const tagsOf = (food: number) => inTagOrder(byFood.get(food) ?? []);
     return inNameOrder(
-      rows.map(({ id, name, protein, carbohydrate, fat, fibre, alcohol }) => ({
+      rows.map(({ id, name, protein, carbohydrate, fat, fibre, alcohol, barcode }) => ({
         id,
         name,
         tags: tagsOf(id),
@@ -84,6 +86,7 @@ export class SqliteFoodStore implements FoodStore {
           fibre: fibre ?? undefined,
           alcohol: alcohol ?? undefined,
         },
+        barcode: barcode ?? undefined,
       })),
     );
   }
