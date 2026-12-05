@@ -1,6 +1,7 @@
-import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 
+import type { Sign } from './signs';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
 import { useTint } from './useTint';
@@ -16,7 +17,7 @@ export function Button({
   onPress: () => void;
   secondary?: boolean;
   /** Drawn before the label in its colour, a decoration that is not read. */
-  sign?: { ios: SFSymbol; android: AndroidSymbol };
+  sign?: Sign;
 }) {
   const tint = useTint();
   const words = `text-center font-language-bold text-body ${secondary ? 'text-accent-edge' : 'text-on-accent'}`;
