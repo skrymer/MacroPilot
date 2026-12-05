@@ -109,6 +109,7 @@ export default function AddFood() {
   });
   const [cameraOff, setCameraOff] = useState(false);
   const [already, setAlready] = useState<Food>();
+  const [looking, setLooking] = useState(false);
   const scan = async () => {
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
@@ -116,11 +117,13 @@ export default function AddFood() {
     const read = await scanner.scan();
     if (!read) return;
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
+    setLooking(true);
     const outcome = await lookUp(read, {
       foods: store,
       products,
       signal: new AbortController().signal,
     });
+    setLooking(false);
     if (outcome.kind === 'already') {
       setAlready(outcome.food);
       return;
@@ -165,12 +168,18 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
-      <Button
-        label={barcode ? 'Scan again' : 'Scan barcode'}
-        sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
-        secondary
-        onPress={() => void scan()}
-      />
+      {looking ? (
+        <View className="min-h-target flex-row items-center justify-center gap-grid-1">
+          <Text className="font-language text-body text-ink-mid">Looking up…</Text>
+        </View>
+      ) : (
+        <Button
+          label={barcode ? 'Scan again' : 'Scan barcode'}
+          sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
+          secondary
+          onPress={() => void scan()}
+        />
+      )}
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>

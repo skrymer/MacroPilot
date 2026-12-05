@@ -1093,4 +1093,45 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(screen.getByLabelText('Carbohydrate per 100 g')).toHaveDisplayValue('57.5');
     expect(screen.getByLabelText('Fat per 100 g')).toHaveDisplayValue('30.9');
   });
+
+  it('fills a drink’s alcohol as its percent by volume', async () => {
+    // Given Open Food Facts that knows Heineken, 5% by volume
+    const products = new ScriptedProductLookup();
+    products.answer = {
+      kind: 'found',
+      product: {
+        name: 'Heineken Beer',
+        barcode: '8712000900045',
+        abv: 5,
+        source: 'Open Food Facts',
+      },
+    };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Heineken's barcode
+    await act(async () => scanner.read('8712000900045'));
+
+    // Then its alcohol reads 5, as the label gives it
+    expect(await screen.findByLabelText('Alcohol % volume, optional')).toHaveDisplayValue('5');
+  });
+
+  it('says Looking up… where Scan barcode was, while Open Food Facts is asked', async () => {
+    // Given Open Food Facts that has not answered yet, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Add food says it is looking the product up, and offers no scan meanwhile
+    expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Scan/ })).not.toBeOnTheScreen();
+  });
 });
