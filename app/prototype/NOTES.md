@@ -34,26 +34,3 @@
 - **Retired by ADR 0017:** *No scanner* (Android's system scanner could not start) has no counterpart with `CameraView`, whose barcode model is in the app. *Camera access is off* with *Open Settings* now applies on both platforms, since both ask for the camera.
 
 **Teardown:** delete `app/prototype/barcode-lookup.tsx` and this section; the *Barcode lookup prototype* link in `app/design.tsx`. When `app/prototype/` is left empty, delete it, the `Link` import, and run `exempt.sh off`. It was left on in `probity.config.ts` and `stryker.config.mjs` after epic 4's last prototype was retired.
-
-# PROTOTYPE — the scanner page (throwaway)
-
-**Question:** how the full-screen scanner page around `CameraView` (ADR 0017) looks and reads: the frame, the hint, the way out, the torch, and a read. Not in question: that it is our own page, that it opens on *Scan barcode*'s first tap after the camera is granted, that it takes the first EAN-13, EAN-8, UPC-A or UPC-E it reads and closes back to Add food (ADR 0017, PRD #317).
-
-**Run:** design page › **Scanner page prototype**, or `macropilot://prototype/scanner-page?variant=A` (`A` | `B`). The camera is faked: the iPhone's development build of 4 December has no `expo-camera`, so the feed is a drawing of a packet on a counter. The real camera comes with the epic's new build.
-
-**Variants:**
-- **A — corners, pulsing.** Material's barcode-scanning pattern: four corners in the shape of an EAN-13, pulsing while it looks (still under Reduce Motion), over the clear feed.
-- **B — cut-out, dimmed.** The food trackers' pattern: the feed dimmed around a clear, whole-outlined frame, so the eye goes to the frame.
-
-**Both:** the page fills the screen, presented full-screen and dark whatever the appearance (the dark tokens, scoped with NativeWind's `vars`), the status bar light. The top bar has *Close* at the leading edge, *Scan barcode* between, and the torch at the trailing edge, a switch filled in `accent` when on (HIG *Modality*: an obvious way out; Material: exit and flash in the top bar, nothing else on the feed but translucent). The hint under the frame, *Point the camera at the barcode*, is Material's wording, no action verb. **A read** stops the pulse, turns the frame `accent` with a tick, says *Barcode found*, plays the success haptic, and is announced to a screen reader; in the app it then closes back to Add food. The camera is one element to a screen reader, *Camera. Point it at the barcode*.
-
-**The floating bar:** the variant; the state: *Aiming*, *Read* (with the haptic), *Camera starting* (the dark page before the feed); whether Reduce Motion is on; and *Hide the bar*, to see the page as it would stand.
-
-**Questions for the user's eye:** A or B; whether the haptic on a read is right (DESIGN.md allows haptics only for a deliberate act, and a read is the result of one); whether the title *Scan barcode* belongs in the bar or the hint alone says enough.
-
-**Verdict (5 December 2026):**
-- **B, the cut-out**: the feed dimmed around a clear, outlined frame (the user's word).
-- **The success haptic on a read**, kept (the user's word). DESIGN.md gets, with the page: *a barcode read confirms with the success haptic; nothing else on the page does*.
-- **The title *Scan barcode* in the top bar**, kept, between Close and the torch (the user's word). The verdict is complete.
-
-**Teardown:** delete `app/prototype/scanner-page.tsx` and this section; the *Scanner page prototype* link in `app/design.tsx`. When `app/prototype/` is left empty, as above.
