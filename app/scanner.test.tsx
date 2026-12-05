@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -99,6 +99,21 @@ describe('The scanner page', () => {
 
     // Then the scan gives the first, and Add food is still showing
     await expect(scanned).resolves.toBe('5711953068881');
+    expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('closes back to Add food with no barcode on Close', async () => {
+    // Given a scan begun, and its page open over Add food
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+    const user = userEvent.setup();
+
+    // When Close is pressed
+    await user.press(screen.getByRole('button', { name: 'Close' }));
+
+    // Then the scan gives nothing, and Add food is showing
+    await expect(scanned).resolves.toBeUndefined();
     expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 });
