@@ -527,6 +527,23 @@ describe('Add food’s barcode', () => {
     expect(screen.queryByRole('button', { name: 'Scan barcode' })).not.toBeOnTheScreen();
   });
 
+  it('stays the form when the scanner is closed with nothing, beside a food with no barcode', async () => {
+    // Given Oats kept with no barcode, and Scan barcode pressed
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: MACROS });
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', foods, undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner page is closed with nothing read
+    await act(async () => scanner.settle());
+
+    // Then the form is still there, and Oats is not said to be the product
+    expect(await screen.findByRole('button', { name: 'Save food' })).toBeOnTheScreen();
+    expect(screen.queryByText('Already in your foods')).not.toBeOnTheScreen();
+  });
+
   it('says the camera is off when it is refused', async () => {
     // Given Add food, on a phone where the camera is refused
     const scanner = new ScriptedScanner();
