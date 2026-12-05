@@ -17,6 +17,19 @@ export function adjustedCarbohydrate(product: ProductOffered): number | undefine
   return lower >= 0 && vouchesFor(product, lower) ? lower : undefined;
 }
 
+/**
+ * A product's fibre, where the stated kcal vouches for a reading of its carbohydrate, as given or with
+ * the fibre taken out; undefined otherwise, so a scan never lands further from its label than one
+ * without fibre.
+ */
+export function offeredFibre(product: ProductOffered): number | undefined {
+  const { carbohydrate } = product;
+  const vouched =
+    adjustedCarbohydrate(product) !== undefined ||
+    (carbohydrate !== undefined && vouchesFor(product, carbohydrate));
+  return vouched ? product.fibre : undefined;
+}
+
 /** How far the macros, with this carbohydrate and fibre, miss the stated kcal; undefined where they cannot be read. */
 function kcalGap(
   { protein, fat, abv, statedKcal }: ProductOffered,

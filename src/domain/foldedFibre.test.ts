@@ -1,4 +1,4 @@
-import { adjustedCarbohydrate } from './foldedFibre';
+import { adjustedCarbohydrate, offeredFibre } from './foldedFibre';
 import type { ProductOffered } from './product';
 
 /** A product offered by Open Food Facts, with the figures a case names (the reference's FoodCandidateTest). */
@@ -163,5 +163,67 @@ describe('adjustedCarbohydrate', () => {
 
     // Then nothing is adjusted
     expect(adjusted).toBeUndefined();
+  });
+});
+
+describe('offeredFibre', () => {
+  it('offers the fibre the stated kcal caught folded into the carbohydrate', () => {
+    // Given the wrap's folded record
+    const wrap = product(WRAP);
+
+    // When its fibre is judged
+    const fibre = offeredFibre(wrap);
+
+    // Then its 16.7142857142857 g of fibre are offered
+    expect(fibre).toBe(16.7142857142857);
+  });
+
+  it('offers the fibre when the carbohydrate as given, fibre counted, reproduces the stated kcal', () => {
+    // Given the wrap as labelled: 4 × 19.4 + 4 × 12.8 + 9 × 9.3 + 2 × 16.8 = 246.1 against 246
+    const wrap = product({
+      protein: 19.4,
+      carbohydrate: 12.8,
+      fat: 9.3,
+      fibre: 16.8,
+      statedKcal: 246,
+    });
+
+    // When its fibre is judged
+    const fibre = offeredFibre(wrap);
+
+    // Then its 16.8 g of fibre are offered
+    expect(fibre).toBe(16.8);
+  });
+
+  it.each([
+    [
+      // Without fibre 4 × 10 + 4 × 30 + 9 × 5 = 205, the stated kcal exactly; with fibre 213
+      'the reading without it sits closer to the stated kcal',
+      { protein: 10, carbohydrate: 30, fat: 5, fibre: 4, statedKcal: 205 },
+    ],
+    [
+      // Without fibre 205, with fibre 213: both 4 kcal from a stated 209
+      'the reading with it is only as close as the one without',
+      { protein: 10, carbohydrate: 30, fat: 5, fibre: 4, statedKcal: 209 },
+    ],
+    [
+      'only a reading without fibre energy reproduces the stated kcal',
+      { protein: 10, carbohydrate: 60, fat: 2, fibre: 30, statedKcal: 298 },
+    ],
+    ['no kcal is stated to vouch for it', { ...WRAP, statedKcal: undefined }],
+    [
+      'a fat not stated leaves no kcal to read',
+      { protein: 19.4, carbohydrate: 12.8, fat: undefined, fibre: 16.8, statedKcal: 246 },
+    ],
+    ['a protein not stated leaves no kcal to read', { ...WRAP, protein: undefined }],
+  ])('offers no fibre when %s', (_, figures) => {
+    // Given such a product
+    const given = product(figures);
+
+    // When its fibre is judged
+    const fibre = offeredFibre(given);
+
+    // Then no fibre is offered: it is not stated
+    expect(fibre).toBeUndefined();
   });
 });
