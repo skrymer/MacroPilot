@@ -120,6 +120,7 @@ export default function AddFood() {
     >
       <Button
         label={barcode ? 'Scan again' : 'Scan barcode'}
+        sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
         secondary
         onPress={() => void scan()}
       />
