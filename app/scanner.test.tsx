@@ -1,7 +1,9 @@
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
@@ -76,6 +78,40 @@ describe('The scanner page', () => {
 
     // Then the page says the barcode was found
     expect(screen.getByText('Barcode found')).toBeOnTheScreen();
+  });
+
+  it('confirms a read with the success haptic', async () => {
+    // Given a scan begun, its page open, and the phone's haptics
+    const felt: Haptics.NotificationFeedbackType[] = [];
+    jest.spyOn(Haptics, 'notificationAsync').mockImplementation(async (type) => {
+      if (type) felt.push(type);
+    });
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () => reads('5711953068881'));
+
+    // Then the success haptic is felt, once
+    expect(felt).toEqual([Haptics.NotificationFeedbackType.Success]);
+  });
+
+  it('tells a screen reader the barcode was found', async () => {
+    // Given a scan begun, its page open, and a screen reader on
+    const heard: string[] = [];
+    jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation((said) => heard.push(said));
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () => reads('5711953068881'));
+
+    // Then the screen reader says the barcode was found
+    expect(heard).toEqual(['Barcode found']);
   });
 
   it('closes back to Add food once it has read a barcode', async () => {

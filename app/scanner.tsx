@@ -1,7 +1,8 @@
 import { CameraView } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 
 import { CLOSE_SIGN, FeedButton } from '@/components/FeedButton';
 import { useScanner } from '@/components/ScannerContext';
@@ -30,6 +31,9 @@ export default function Scanner() {
           read.current = true;
           scanner.settle(data);
           setFound(true);
+          // DESIGN.md: a barcode read confirms with the success haptic; nothing else on the page does.
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          AccessibilityInfo.announceForAccessibility('Barcode found');
           setTimeout(() => router.back(), FOUND_MS);
         }}
       />
