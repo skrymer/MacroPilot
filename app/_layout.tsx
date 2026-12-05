@@ -129,6 +129,12 @@ export default function RootLayout() {
                                       <Stack.Screen name="rename-tag" options={form} />
                                       {/* DESIGN.md, Navigation: Log is a sheet presented as a form is. */}
                                       <Stack.Screen name="log" options={form} />
+                                      {/* The scanner page fills the screen over Add food's sheet: the
+                                user's word on the iPhone, 5 December 2026 ("Full screen"), #323. */}
+                                      <Stack.Screen
+                                        name="scanner"
+                                        options={{ presentation: 'fullScreenModal' }}
+                                      />
                                       {/* DESIGN.md, Pages: the design page stands under the system's header,
                                 as a tab's page does. */}
                                       <Stack.Screen
