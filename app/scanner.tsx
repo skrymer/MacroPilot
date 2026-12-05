@@ -1,6 +1,7 @@
 import { CameraView } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { vars } from 'nativewind';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -37,6 +38,7 @@ export default function Scanner() {
   useEffect(() => () => scanner.settle(), [scanner]);
   return (
     <View style={OVER_CAMERA} className="flex-1 bg-ground">
+      <StatusBar style="light" />
       <CameraView
         accessible
         accessibilityLabel="Camera. Point it at the barcode"
