@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { Appearance, Pressable, ScrollView, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
@@ -719,7 +720,7 @@ export default function Design() {
 
       <Section
         title="A barcode"
-        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
+        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. A barcode a food already carries says Already in your foods, with a tick in valid, the food and its figures per 100 g; the page's button is Back to foods. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
       >
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <Button
@@ -730,6 +731,16 @@ export default function Design() {
           />
           <Text className="font-language text-label text-ink-mid">Barcode 5711953068881</Text>
           <CameraOffNote onOpenSettings={() => {}} />
+        </View>
+        <View className="mb-3 rounded-card bg-surface p-grid-2">
+          <AlreadyInFoods
+            food={{
+              id: 1,
+              name: 'Skyr natural',
+              macros: { protein: 11, carbohydrate: 4, fat: 0.2 },
+              tags: [],
+            }}
+          />
         </View>
         <Link href="/scanner" className="font-language-bold text-body text-ink underline">
           Open the scanner page
