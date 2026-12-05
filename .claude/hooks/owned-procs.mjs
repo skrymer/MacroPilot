@@ -14,7 +14,15 @@
 //   stopped in its place; such a record is only forgotten.
 // - Another live session's processes are never touched.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 
 const dir = () =>
@@ -142,10 +150,21 @@ if (command === 'record') {
   );
 } else if (command === 'end') {
   let session = '';
+  let reason = '';
   try {
-    session = JSON.parse(readFileSync(0, 'utf8')).session_id ?? '';
+    ({ session_id: session = '', reason = '' } = JSON.parse(readFileSync(0, 'utf8')));
   } catch {}
-  for (const record of records()) if (session && record.session === session) settle(record);
+  const own = records().filter((record) => session && record.session === session);
+  for (const record of own) settle(record);
+  // What the hook heard, so that it can be seen to have fired: a session's id may change on /clear.
+  // Only where something was ever recorded.
+  const stopped = own.map((record) => `${record.label} (pid ${record.pid})`).join(', ');
+  if (existsSync(dir())) {
+    appendFileSync(
+      path.join(dir(), 'end.log'),
+      `${new Date().toISOString()} session ${session} (${reason}): stopped ${stopped || 'nothing'}\n`,
+    );
+  }
 } else if (command === 'sweep') {
   for (const record of records()) {
     if (startOf(record.pid) !== record.start) rmSync(record.file, { force: true });

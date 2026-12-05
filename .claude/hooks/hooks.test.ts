@@ -1043,6 +1043,18 @@ describe('self-match-guard.sh', () => {
     expect(stderr).toContain('[s]tryker');
   });
 
+  it('refuses a wait until a pattern is gone, written with a negation', () => {
+    // Given a wait that ends when pgrep finds nothing, its pattern in its own command line
+    const command = "until ! pgrep -f 'skrymer-bike.*stryker' >/dev/null; do sleep 15; done";
+
+    // When it is about to run
+    const { status, stderr } = guard(command);
+
+    // Then it is refused, and told the bracket form
+    expect(status).toBe(2);
+    expect(stderr).toContain('[s]tryker');
+  });
+
   it.each([
     ['a bracketed pattern', 'pgrep -f "[s]kipped/node_modules/@stryker"'],
     ['a match on the process name', 'pgrep stryker; pkill node'],

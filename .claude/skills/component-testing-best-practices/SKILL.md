@@ -67,6 +67,8 @@ No `getByTestId`: an element no user and no screen reader can find is one the te
 
 Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behaviour including press timing. Call `userEvent.setup()` once per test and `await` every interaction.
 
+**Two presses before one re-render cannot be staged here.** `Promise.all` of two `user.press` calls overlaps RNTL's `act`, and the screen loses both whatever the code does: on #302 a control against the code before the change failed the same way. Such a race is settled on the emulator (`drive-emulator`), the code before the change served from a second Metro as the control.
+
 ## Driving the ports
 
 - **Time.** Move `ScriptedClock` on by hand: `advance` runs each scheduled call at the time it was due, and `setUtcOffset` puts the phone outside UTC. Never depend on real elapsed time, and wrap an `advance` that changes the screen in `act`.

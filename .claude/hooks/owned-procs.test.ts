@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -75,6 +75,25 @@ describe('owned-procs', () => {
     expect(ended.status).toBe(0);
     expect(await eventually(() => !alive(parent) && !alive(child))).toBe(true);
     expect(records(dir)).toEqual([]);
+  });
+
+  it('logs each session end it heard, with what it stopped, so the hook can be seen to fire', async () => {
+    // Given a tree recorded by session A
+    const dir = mkdtempSync(path.join(tmpdir(), 'owned-'));
+    const { parent, child } = await tree();
+    started.push(parent, child);
+    run(dir, ['record', String(parent), 'metro:8081'], {
+      CLAUDE_CODE_SESSION_ID: 'A',
+      CLAUDE_PID: String(process.pid),
+    });
+
+    // When session A ends, for the reason other
+    run(dir, ['end'], {}, JSON.stringify({ session_id: 'A', reason: 'other' }));
+
+    // Then end.log names the session, the reason and the process stopped
+    expect(readFileSync(path.join(dir, 'end.log'), 'utf8')).toMatch(
+      new RegExp(`session A \\(other\\): stopped metro:8081 \\(pid ${parent}\\)`),
+    );
   });
 
   it('leaves another session’s process when a session ends', async () => {

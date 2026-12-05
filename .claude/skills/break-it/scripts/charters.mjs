@@ -235,6 +235,23 @@ function stalePhotos(dir) {
     .filter((name) => statSync(path.join(dir, name)).mtimeMs < edited);
 }
 
+/**
+ * Refuses a code-review report that answers a finding *not reproducible* or *nobody meets it* on
+ * reasoning alone: the line must name the test that staged it, an evidence file, or a break-it
+ * charter (feature-sign-off, gate 3). On #302 one answered so was break-it's one fail.
+ */
+function unbacked(file) {
+  const bare = readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => /not reproducible|nobody meets it/i.test(line))
+    .filter((line) => !/[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+/.test(line));
+  if (bare.length > 0) {
+    throw new Stop(
+      `a finding answered without a run: name a test, an evidence file or a charter on its line\n  ${bare.join('\n  ')}`,
+    );
+  }
+}
+
 function gate(issue, name, { photos, evidence: report }) {
   if (!GATES.includes(name)) throw new Stop(`a gate is one of ${GATES.join(', ')}`);
   if (!report && !(photos && name === 'verify')) {
@@ -245,6 +262,7 @@ function gate(issue, name, { photos, evidence: report }) {
     if (statSync(file).mtimeMs < lastEdit()) {
       throw new Stop(`${file} is older than the last edit, so run ${name} again`);
     }
+    if (name === 'code-review') unbacked(file);
   }
   if (photos) {
     const stale = stalePhotos(photos);
