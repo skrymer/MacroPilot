@@ -1,4 +1,5 @@
 import { Camera, PermissionStatus } from 'expo-camera';
+import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import type { CameraAccess, Scanner } from './Scanner';
@@ -11,8 +12,18 @@ export class CameraScanner implements Scanner {
     return status === PermissionStatus.GRANTED ? 'granted' : 'refused';
   }
 
+  private settled: (barcode: string | undefined) => void = () => {};
+
   scan(): Promise<string | undefined> {
-    return Promise.resolve(undefined);
+    const scanned = new Promise<string | undefined>((resolve) => {
+      this.settled = resolve;
+    });
+    router.push('/scanner');
+    return scanned;
+  }
+
+  settle(barcode?: string): void {
+    this.settled(barcode);
   }
 
   async openSettings(): Promise<void> {

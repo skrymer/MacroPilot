@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -33,5 +33,22 @@ describe('The scanner page', () => {
 
     // Then it says to point the camera at the barcode
     expect(await screen.findByText('Point the camera at the barcode')).toBeOnTheScreen();
+  });
+
+  it('hands back the barcode the camera reads', async () => {
+    // Given a scan begun, and its page open
+    const scanner = new ScriptedScanner();
+    const scanned = scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads the barcode on a pot of Skyr
+    await act(async () =>
+      fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
+        nativeEvent: { type: 'ean13', data: '5711953068881' },
+      }),
+    );
+
+    // Then the scan gives that barcode
+    await expect(scanned).resolves.toBe('5711953068881');
   });
 });

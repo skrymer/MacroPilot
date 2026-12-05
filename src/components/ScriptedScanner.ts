@@ -4,7 +4,7 @@ import type { CameraAccess, Scanner } from './Scanner';
 export class ScriptedScanner implements Scanner {
   /** What the phone answers when the camera is asked for. */
   access: CameraAccess = 'granted';
-  private settle: (barcode: string | undefined) => void = () => {};
+  private settled: (barcode: string | undefined) => void = () => {};
 
   async camera(): Promise<CameraAccess> {
     return this.access;
@@ -12,7 +12,7 @@ export class ScriptedScanner implements Scanner {
 
   scan(): Promise<string | undefined> {
     return new Promise((resolve) => {
-      this.settle = resolve;
+      this.settled = resolve;
     });
   }
 
@@ -21,6 +21,10 @@ export class ScriptedScanner implements Scanner {
 
   async openSettings(): Promise<void> {
     this.settingsShown = true;
+  }
+
+  settle(barcode?: string): void {
+    this.settled(barcode);
   }
 
   /** The open page reads `barcode`, and closes. */

@@ -7,6 +7,8 @@ export interface Scanner {
   camera(): Promise<CameraAccess>;
   /** Opens the scanner page: the first barcode it reads, as read, or undefined when it is closed. */
   scan(): Promise<string | undefined>;
+  /** From the scanner page: what it read, or nothing when it is closed; ends the scan. */
+  settle(barcode?: string): void;
   /** The app's page in the system's settings, where the camera is allowed again. */
   openSettings(): Promise<void>;
 }
