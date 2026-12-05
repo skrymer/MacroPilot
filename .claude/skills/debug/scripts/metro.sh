@@ -17,6 +17,9 @@ shift
 port=${METRO_PORT:-8081}
 root=$(cd "$(dirname "$0")/../../../.." && pwd)
 
+# A Metro a session started and never stopped, because it crashed, is stopped first.
+node "$root/.claude/hooks/owned-procs.mjs" sweep || true
+
 # Only the listener: a browser tab or debugger connected to Metro also has a socket on the port.
 listener() { lsof -ti tcp:"$port" -sTCP:LISTEN; }
 if pids=$(listener); then
@@ -47,4 +50,6 @@ for arg in "$@"; do
   fi
 done
 unset CI
+# Stops with the session that started it: this shell, and Metro under it (owned-procs.mjs).
+node "$root/.claude/hooks/owned-procs.mjs" record $$ "metro:$port" || true
 npx expo start --dev-client --lan --port "$port" "$@" </dev/null 2>&1 | tee "$log"
