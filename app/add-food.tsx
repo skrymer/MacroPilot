@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
@@ -112,6 +112,9 @@ export default function AddFood() {
   const [looking, setLooking] = useState(false);
   const [filled, setFilled] = useState(false);
   const [statedKcal, setStatedKcal] = useState<number>();
+  // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
+  const lookingUp = useRef<AbortController>(undefined);
+  useEffect(() => () => lookingUp.current?.abort(), []);
   const scan = async () => {
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
@@ -120,10 +123,11 @@ export default function AddFood() {
     if (!read) return;
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
+    lookingUp.current = new AbortController();
     const outcome = await lookUp(read, {
       foods: store,
       products,
-      signal: new AbortController().signal,
+      signal: lookingUp.current.signal,
     });
     setLooking(false);
     if (outcome.kind === 'already') {

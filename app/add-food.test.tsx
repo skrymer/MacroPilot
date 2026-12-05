@@ -1279,4 +1279,24 @@ describe('Add food, a product Open Food Facts knows', () => {
     // Then Discard this food? is asked
     expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
   });
+
+  it('cancels the lookup when Add food is left while it looks up', async () => {
+    // Given Open Food Facts that has not answered yet, and Nutella's barcode read over Foods
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByText('Looking up…');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods shows, and the request was cancelled
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(products.aborted).toBe(true);
+  });
 });
