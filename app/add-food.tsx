@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
@@ -21,6 +22,7 @@ import { toggled } from '@/components/toggled';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
+import { useTint } from '@/components/useTint';
 
 const FIELDS = [
   ['name', 'Name'],
@@ -43,6 +45,7 @@ const addFoodForm = foodForm.extend({
 export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
+  const tint = useTint();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
   const router = useRouter();
@@ -121,8 +124,17 @@ export default function AddFood() {
         onPress={() => void scan()}
       />
       {cameraOff ? (
-        <View>
-          <Text className="font-language text-label text-ink-mid">Camera access is off</Text>
+        <View className="gap-grid-1 rounded-card bg-surface-lift p-grid-2">
+          <View className="flex-row items-center gap-grid-1">
+            <SymbolView
+              name={{ ios: 'camera', android: 'photo_camera' }}
+              size={20}
+              tintColor={tint['ink-mid']}
+            />
+            <Text className="flex-1 font-language text-label text-ink-mid">
+              Camera access is off
+            </Text>
+          </View>
           <Button label="Open Settings" secondary onPress={() => void scanner.openSettings()} />
         </View>
       ) : null}
