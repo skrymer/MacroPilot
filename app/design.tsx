@@ -12,6 +12,7 @@ import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
 import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
+import { EmptyLine } from '@/components/EmptyLine';
 import { FilterField } from '@/components/FilterField';
 import { FoodRow } from '@/components/FoodRow';
 import { FrequentFoods } from '@/components/FrequentFoods';
@@ -142,17 +143,6 @@ const SwipedRow = () => (
 );
 
 type ListRowProps = { name: string; detail: string; figure: string; estimated?: boolean };
-
-/** The way on from an empty list, at the end of its one line. */
-const LogAction = () => (
-  <Pressable
-    accessibilityRole="button"
-    android_ripple={useRipple('ink')}
-    className="min-h-target min-w-target items-center justify-center ios:active:opacity-60"
-  >
-    <Text className="font-language-bold text-body text-ink">Log</Text>
-  </Pressable>
-);
 
 /** The rest of a long day, asked for by the card's own last row. */
 const ShowAll = () => {
@@ -683,11 +673,15 @@ export default function Design() {
         title="An empty list"
         note="Under a summary, one line in the list's card with its way on. A filter that matches nothing, its words in a card of their own, the field's X the way back. On a page with nothing else, the quiet empty state."
       >
-        <View className="mb-3 min-h-target flex-row flex-wrap items-center justify-between gap-x-4 rounded-card bg-surface px-page py-2">
-          <Text className="font-language text-body text-ink-mid">
-            Log a weighed food, or an estimate.
-          </Text>
-          <LogAction />
+        <View className="mb-3">
+          <EmptyLine words="Log a weighed food, or an estimate." action="Log" onAction={() => {}} />
+        </View>
+        <View className="mb-3">
+          <EmptyLine
+            words="Add your details and log your weight to see your calorie budget"
+            action="Profile"
+            onAction={() => {}}
+          />
         </View>
         <View className="mb-3">
           <NothingFound words={filterWords('sk').nothingFound} />

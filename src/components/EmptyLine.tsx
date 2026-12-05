@@ -20,7 +20,7 @@ export function EmptyLine({
 }) {
   return (
     <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2 rounded-card bg-surface px-grid-2">
-      <Text className="font-language text-body text-ink-mid">{words}</Text>
+      <Text className="py-line-inset font-language text-body text-ink-mid">{words}</Text>
       <TextAction label={action} onPress={onAction} />
       {also ? <TextAction label={also.action} onPress={also.onAction} /> : null}
     </View>
