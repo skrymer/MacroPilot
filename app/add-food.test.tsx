@@ -1171,4 +1171,70 @@ describe('Add food, a product Open Food Facts knows', () => {
       ),
     ).toBeOnTheScreen();
   });
+
+  it('leaves a figure Open Food Facts does not state blank, never 0', async () => {
+    // Given Open Food Facts that knows Nutella with no fibre stated, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Nutella's name is filled, and its fibre is blank
+    expect(await screen.findByDisplayValue('Nutella')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('');
+  });
+
+  it('keeps a name typed before the scan, and fills the rest', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with "Hazelnut spread" typed as the name
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await fill(user, { Name: 'Hazelnut spread' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the typed name stands, and Nutella's protein is filled
+    expect(await screen.findByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Hazelnut spread');
+  });
+
+  it('replaces every untouched figure on a second scan, a blank included', async () => {
+    // Given Nutella filled in from a first scan, and Open Food Facts that knows oats, with no protein stated
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    products.answer = {
+      kind: 'found',
+      product: {
+        name: 'Rolled oats',
+        barcode: '5000000000017',
+        carbohydrate: 60,
+        fat: 7,
+        fibre: 10,
+        source: 'Open Food Facts',
+      },
+    };
+
+    // When Scan again reads the oats' barcode
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('5000000000017'));
+
+    // Then every figure is the oats', the protein they do not state blank
+    expect(await screen.findByDisplayValue('Rolled oats')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('10');
+  });
 });
