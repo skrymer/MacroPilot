@@ -17,6 +17,9 @@ type Offered = Pick<ProductOffered, 'carbohydrate' | 'carbohydrateAsGiven' | 'fi
 export function foldedFibre(product: ProductOffered): Offered {
   const { carbohydrate, fibre } = product;
   const notOffered = { carbohydrate, carbohydrateAsGiven: undefined, fibre: undefined };
+  // These guards (and `kcalGap`'s) narrow the types and say what a figure not stated is: not offered.
+  // Taken out, the arithmetic over a missing figure is NaN, every comparison with it is false, and the
+  // answer is the same, so no test can tell them apart (Stryker's equivalent mutants on #326).
   if (carbohydrate === undefined || fibre === undefined) return notOffered;
   // The carbohydrate as given with no fibre energy: the reading a scan without fibre would save.
   const withoutFibre = kcalGap(product, carbohydrate, undefined);

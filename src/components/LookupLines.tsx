@@ -27,6 +27,8 @@ export function LookingUp() {
 export function FilledNote({ product }: { product?: ProductOffered }) {
   const asGiven = product?.carbohydrateAsGiven;
   // Folded-in fibre (CONTEXT.md): where the carbohydrate was adjusted, the note says from what and why.
+  // `productOffered` sets the figure as given only with a carbohydrate and a fibre beside it, so the
+  // last two checks never fire; they narrow the optional fields' types.
   const adjusted =
     asGiven === undefined || product?.carbohydrate === undefined || product.fibre === undefined
       ? ''
