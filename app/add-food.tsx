@@ -74,23 +74,11 @@ export default function AddFood() {
     setError,
     resetField,
     reset,
-    getValues,
     formState: { errors, isDirty, isSubmitting, isSubmitted },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(addFoodForm),
-    defaultValues: {
-      name: '',
-      protein: '',
-      carbohydrate: '',
-      fat: '',
-      fibre: '',
-      abv: '',
-      chosen: [],
-      newTags: [],
-      newTag: '',
-      barcode: '',
-    },
+    defaultValues: BLANK,
   });
   const {
     field: { value: newTag, onChange: typeNewTag },
