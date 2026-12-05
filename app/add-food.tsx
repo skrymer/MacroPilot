@@ -1,19 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { z } from 'zod';
 
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
-import { grams, kcal } from '@/components/figures';
+import { grams } from '@/components/figures';
 import { foodForm, foodOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { FilledNote, LookingUp, StatedKcal } from '@/components/LookupLines';
 import { lookUp } from '@/components/lookUp';
 import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
@@ -22,7 +22,6 @@ import { useScanner } from '@/components/ScannerContext';
 import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
-import { useTint } from '@/components/useTint';
 import { toggled } from '@/components/toggled';
 import type { Food } from '@/domain/food';
 import { knownTag } from '@/domain/tag';
@@ -51,7 +50,6 @@ export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
   const products = useProductLookup();
-  const tint = useTint();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
   const router = useRouter();
@@ -180,15 +178,7 @@ export default function AddFood() {
       scroll={scroll}
     >
       {looking ? (
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Looking up…"
-          className="min-h-target flex-row items-center justify-center gap-grid-1"
-        >
-          <ActivityIndicator color={tint['ink-mid']} />
-          <Text className="font-language text-body text-ink-mid">Looking up…</Text>
-        </View>
+        <LookingUp />
       ) : (
         <Button
           label={barcode ? 'Scan again' : 'Scan barcode'}
@@ -201,23 +191,7 @@ export default function AddFood() {
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
-      {filled ? (
-        <View className="gap-grid-1 rounded-card bg-surface-lift p-grid-2">
-          <View className="flex-row items-center gap-grid-1">
-            <SymbolView
-              name={{ ios: 'sparkles', android: 'auto_awesome' }}
-              size={20}
-              tintColor={tint['ink-mid']}
-            />
-            <Text className="flex-1 font-language-bold text-body text-ink">
-              Filled from Open Food Facts
-            </Text>
-          </View>
-          <Text className="font-language text-label text-ink-mid">
-            Review the values and edit anything that’s off.
-          </Text>
-        </View>
-      ) : null}
+      {filled ? <FilledNote /> : null}
       {FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
@@ -228,11 +202,7 @@ export default function AddFood() {
           />
         </View>
       ))}
-      {statedKcal === undefined ? null : (
-        <Text className="font-language text-label text-ink-mid">
-          {`Stated on the label: ${kcal(statedKcal)} per ${grams(100)}. Calories are worked out from the macros above.`}
-        </Text>
-      )}
+      {statedKcal === undefined ? null : <StatedKcal calories={statedKcal} />}
       <TagsField
         offered={offered}
         chosen={chosen}
