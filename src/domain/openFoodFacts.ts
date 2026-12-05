@@ -17,6 +17,8 @@ const figure = (nutriments: Record<string, unknown>, key: string) => {
 
 /** Open Food Facts' answer to a product request, from its HTTP status and body. */
 export function productAnswer(status: number, body: string, barcode: string): ProductAnswer {
+  // Too many requests, or a fault on its side: whether the product is known is not known.
+  if (status === 429 || status >= 500) return { kind: 'no answer' };
   if (status === 404) return { kind: 'not known' };
   let read: Body;
   try {
