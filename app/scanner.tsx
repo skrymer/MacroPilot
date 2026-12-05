@@ -2,6 +2,7 @@ import { CameraView } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SymbolView } from 'expo-symbols';
 import { vars } from 'nativewind';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -75,9 +76,19 @@ export default function Scanner() {
         style={{ top: frame.top }}
       >
         <View
-          className="rounded-2xl border-4 border-ink"
+          className={`items-center justify-center rounded-2xl border-4 ${found ? 'border-accent' : 'border-ink'}`}
           style={{ width: frame.width, height: frame.height }}
-        />
+        >
+          {found ? (
+            <View className="h-14 w-14 items-center justify-center rounded-full bg-accent">
+              <SymbolView
+                name={{ ios: 'checkmark', android: 'check' }}
+                size={28}
+                tintColor={TOKENS.dark['on-accent']}
+              />
+            </View>
+          ) : null}
+        </View>
         <Text className="mt-grid-2 font-language text-body text-ink">
           {found ? 'Barcode found' : 'Point the camera at the barcode'}
         </Text>
