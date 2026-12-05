@@ -13,6 +13,8 @@ import { foodForm, foodOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { lookUp } from '@/components/lookUp';
+import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useScanner } from '@/components/ScannerContext';
@@ -46,6 +48,7 @@ const addFoodForm = foodForm.extend({
 export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
+  const products = useProductLookup();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
   const router = useRouter();
@@ -54,6 +57,8 @@ export default function AddFood() {
     handleSubmit,
     setError,
     resetField,
+    reset,
+    getValues,
     formState: { errors, isDirty, isSubmitting, isSubmitted },
   } = useForm({
     mode: 'onTouched',
@@ -110,10 +115,33 @@ export default function AddFood() {
     if (access === 'refused') return;
     const read = await scanner.scan();
     if (!read) return;
-    // The Foods first (ADR 0015): a barcode a Food carries adds nothing.
-    const kept = await store.findByBarcode(read);
-    if (kept) {
-      setAlready(kept);
+    // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
+    const outcome = await lookUp(read, {
+      foods: store,
+      products,
+      signal: new AbortController().signal,
+    });
+    if (outcome.kind === 'already') {
+      setAlready(outcome.food);
+      return;
+    }
+    if (outcome.kind === 'found') {
+      const figure = (grams?: number) => (grams === undefined ? '' : String(grams));
+      const { product } = outcome;
+      // The product becomes the form's defaults, what the user typed kept (ADR 0009).
+      reset(
+        {
+          ...getValues(),
+          name: product.name,
+          protein: figure(product.protein),
+          carbohydrate: figure(product.carbohydrate),
+          fat: figure(product.fat),
+          fibre: figure(product.fibre),
+          abv: figure(product.abv),
+          barcode: read,
+        },
+        { keepDirtyValues: true },
+      );
       return;
     }
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).

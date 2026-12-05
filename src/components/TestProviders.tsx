@@ -24,8 +24,10 @@ import { WeighInStoreProvider } from '@/storage/WeighInStoreContext';
 
 import { AskProvider } from './AskContext';
 import { LoggedProvider } from './LoggedContext';
+import { ProductLookupProvider } from './ProductLookupContext';
 import { ScannerProvider } from './ScannerContext';
 import { ScriptedAsk } from './ScriptedAsk';
+import { ScriptedProductLookup } from './ScriptedProductLookup';
 import { ScriptedScanner } from './ScriptedScanner';
 
 /**
@@ -44,6 +46,7 @@ export function TestProviders({
   changedCards,
   ask,
   scanner,
+  products,
   children,
 }: {
   clock?: ScriptedClock;
@@ -56,6 +59,7 @@ export function TestProviders({
   changedCards?: InMemoryChangedCardStore;
   ask?: ScriptedAsk;
   scanner?: ScriptedScanner;
+  products?: ScriptedProductLookup;
   children: ReactNode;
 }) {
   const [quietClock] = useState(() => new ScriptedClock());
@@ -68,6 +72,7 @@ export function TestProviders({
   const [noClosedCards] = useState(() => new InMemoryChangedCardStore());
   const [unanswered] = useState(() => new ScriptedAsk());
   const [noScan] = useState(() => new ScriptedScanner());
+  const [nobodyKnows] = useState(() => new ScriptedProductLookup());
   // Over the foods' Tags, as the phone's two stores are tables of one database.
   const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
   // The phone's two stores are tables of one database.
@@ -94,12 +99,14 @@ export function TestProviders({
                       <ChangedCardStoreProvider store={changedCards ?? noClosedCards}>
                         <AskProvider ask={ask ?? unanswered}>
                           <ScannerProvider scanner={scanner ?? noScan}>
-                            <LoggedProvider>
-                              {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
-                              <GestureHandlerRootView style={{ flex: 1 }}>
-                                {children}
-                              </GestureHandlerRootView>
-                            </LoggedProvider>
+                            <ProductLookupProvider products={products ?? nobodyKnows}>
+                              <LoggedProvider>
+                                {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
+                                <GestureHandlerRootView style={{ flex: 1 }}>
+                                  {children}
+                                </GestureHandlerRootView>
+                              </LoggedProvider>
+                            </ProductLookupProvider>
                           </ScannerProvider>
                         </AskProvider>
                       </ChangedCardStoreProvider>

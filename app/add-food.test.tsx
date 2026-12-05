@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
+import { ScriptedProductLookup } from '@/components/ScriptedProductLookup';
 import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
 import { tagsCarried } from '@/domain/tag';
@@ -18,13 +19,14 @@ const openApp = (
   foods: InMemoryFoodStore,
   ask?: ScriptedAsk,
   scanner?: ScriptedScanner,
+  products?: ScriptedProductLookup,
 ) =>
   renderRouter(
     { _layout: () => <Stack />, '(tabs)/(foods)/foods': Foods, 'add-food': AddFood },
     {
       initialUrl,
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods} ask={ask} scanner={scanner}>
+        <TestProviders foods={foods} ask={ask} scanner={scanner} products={products}>
           {children}
         </TestProviders>
       ),
@@ -1058,5 +1060,37 @@ describe('Add food’s tags', () => {
 
     // Then Discard this food? is asked
     expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+});
+
+/** Nutella as Open Food Facts offers it, with no fibre stated. */
+const NUTELLA = {
+  name: 'Nutella',
+  barcode: '3017620422003',
+  protein: 6.3,
+  carbohydrate: 57.5,
+  fat: 30.9,
+  statedKcal: 539,
+  source: 'Open Food Facts' as const,
+};
+
+describe('Add food, a product Open Food Facts knows', () => {
+  it('fills the name and the macros from Open Food Facts', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the name and the macros are Nutella's
+    expect(await screen.findByDisplayValue('Nutella')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+    expect(screen.getByLabelText('Carbohydrate per 100 g')).toHaveDisplayValue('57.5');
+    expect(screen.getByLabelText('Fat per 100 g')).toHaveDisplayValue('30.9');
   });
 });

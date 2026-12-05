@@ -12,6 +12,8 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AskProvider } from '@/components/AskContext';
 import { CameraScanner } from '@/components/CameraScanner';
+import { OpenFoodFactsLookup } from '@/components/OpenFoodFactsLookup';
+import { ProductLookupProvider } from '@/components/ProductLookupContext';
 import { ScannerProvider } from '@/components/ScannerContext';
 import { useFormPresentation } from '@/components/FormHeader';
 import { LoggedProvider } from '@/components/LoggedContext';
@@ -59,6 +61,7 @@ const changedCardStore = new SqliteChangedCardStore(database);
 const tagStore = new SqliteTagStore(database);
 const ask = new SystemAsk();
 const scanner = new CameraScanner();
+const products = new OpenFoodFactsLookup();
 
 /**
  * What a release build sends to Today: the design page, a prototype under `app/prototype/`, the
@@ -97,56 +100,58 @@ export default function RootLayout() {
                     <ChangedCardStoreProvider store={changedCardStore}>
                       <AskProvider ask={ask}>
                         <ScannerProvider scanner={scanner}>
-                          <LoggedProvider>
-                            {/* Gestures are seen only under this root, the swipe on a row and the list's scroll as one. */}
-                            <GestureHandlerRootView style={{ flex: 1 }}>
-                              {/* The keyboard as the platform measures it, for a form's avoiding view. */}
-                              <KeyboardProvider>
-                                <TagStoreProvider store={tagStore}>
-                                  <View className="flex-1 bg-ground">
-                                    <StatusBar style="auto" />
-                                    <Stack
-                                      screenOptions={{
-                                        headerShown: false,
-                                        contentStyle: { backgroundColor: 'transparent' },
-                                      }}
-                                      screenLayout={({ route, children }) =>
-                                        !__DEV__ && TODAY_IN_RELEASE.test(route.name) ? (
-                                          <BackToToday />
-                                        ) : (
-                                          children
-                                        )
-                                      }
-                                    >
-                                      {/* DESIGN.md, Forms: every form is iOS's page sheet and Android's page
+                          <ProductLookupProvider products={products}>
+                            <LoggedProvider>
+                              {/* Gestures are seen only under this root, the swipe on a row and the list's scroll as one. */}
+                              <GestureHandlerRootView style={{ flex: 1 }}>
+                                {/* The keyboard as the platform measures it, for a form's avoiding view. */}
+                                <KeyboardProvider>
+                                  <TagStoreProvider store={tagStore}>
+                                    <View className="flex-1 bg-ground">
+                                      <StatusBar style="auto" />
+                                      <Stack
+                                        screenOptions={{
+                                          headerShown: false,
+                                          contentStyle: { backgroundColor: 'transparent' },
+                                        }}
+                                        screenLayout={({ route, children }) =>
+                                          !__DEV__ && TODAY_IN_RELEASE.test(route.name) ? (
+                                            <BackToToday />
+                                          ) : (
+                                            children
+                                          )
+                                        }
+                                      >
+                                        {/* DESIGN.md, Forms: every form is iOS's page sheet and Android's page
                                 rising over the last (the user's word, 26 November 2026). */}
-                                      <Stack.Screen name="add-food" options={form} />
-                                      <Stack.Screen name="log-food" options={form} />
-                                      <Stack.Screen name="log-estimate" options={form} />
-                                      <Stack.Screen name="details" options={form} />
-                                      <Stack.Screen name="log-weight" options={form} />
-                                      <Stack.Screen name="goal" options={form} />
-                                      <Stack.Screen name="rename-tag" options={form} />
-                                      {/* DESIGN.md, Navigation: Log is a sheet presented as a form is. */}
-                                      <Stack.Screen name="log" options={form} />
-                                      {/* The scanner page fills the screen over Add food's sheet: the
+                                        <Stack.Screen name="add-food" options={form} />
+                                        <Stack.Screen name="log-food" options={form} />
+                                        <Stack.Screen name="log-estimate" options={form} />
+                                        <Stack.Screen name="details" options={form} />
+                                        <Stack.Screen name="log-weight" options={form} />
+                                        <Stack.Screen name="goal" options={form} />
+                                        <Stack.Screen name="rename-tag" options={form} />
+                                        {/* DESIGN.md, Navigation: Log is a sheet presented as a form is. */}
+                                        <Stack.Screen name="log" options={form} />
+                                        {/* The scanner page fills the screen over Add food's sheet: the
                                 user's word on the iPhone, 5 December 2026 ("Full screen"), #323. */}
-                                      <Stack.Screen
-                                        name="scanner"
-                                        options={{ presentation: 'fullScreenModal' }}
-                                      />
-                                      {/* DESIGN.md, Pages: the design page stands under the system's header,
+                                        <Stack.Screen
+                                          name="scanner"
+                                          options={{ presentation: 'fullScreenModal' }}
+                                        />
+                                        {/* DESIGN.md, Pages: the design page stands under the system's header,
                                 as a tab's page does. */}
-                                      <Stack.Screen
-                                        name="design"
-                                        options={{ ...page, title: 'Trim' }}
-                                      />
-                                    </Stack>
-                                  </View>
-                                </TagStoreProvider>
-                              </KeyboardProvider>
-                            </GestureHandlerRootView>
-                          </LoggedProvider>
+                                        <Stack.Screen
+                                          name="design"
+                                          options={{ ...page, title: 'Trim' }}
+                                        />
+                                      </Stack>
+                                    </View>
+                                  </TagStoreProvider>
+                                </KeyboardProvider>
+                              </GestureHandlerRootView>
+                            </LoggedProvider>
+                          </ProductLookupProvider>
                         </ScannerProvider>
                       </AskProvider>
                     </ChangedCardStoreProvider>
