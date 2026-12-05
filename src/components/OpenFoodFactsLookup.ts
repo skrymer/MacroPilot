@@ -11,6 +11,8 @@ const TIMEOUT_MS = 8000;
 /** Open Food Facts, asked directly from the phone (ADR 0015). */
 export class OpenFoodFactsLookup implements ProductLookup {
   async lookUp(barcode: string, signal: AbortSignal): Promise<ProductAnswer> {
+    // An abort that came before the request fires no listener added after it.
+    if (signal.aborted) return { kind: 'no answer' };
     // The request ends at the caller's abort, or when its time is up: one request, never retried.
     const ending = new AbortController();
     const end = () => ending.abort();

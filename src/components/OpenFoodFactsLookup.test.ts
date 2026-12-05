@@ -108,6 +108,24 @@ describe('OpenFoodFactsLookup', () => {
     await expect(answer).resolves.toEqual({ kind: 'no answer' });
   });
 
+  it('asks nothing for a lookup already cancelled when it begins', async () => {
+    // Given the network, which counts the requests made, and Add food already left
+    let asked = 0;
+    jest.spyOn(global, 'fetch').mockImplementation(async () => {
+      asked += 1;
+      return answered();
+    });
+    const leaving = new AbortController();
+    leaving.abort();
+
+    // When Nutella's barcode is looked up
+    const answer = await new OpenFoodFactsLookup().lookUp('3017620422003', leaving.signal);
+
+    // Then no request was made, and there is no answer
+    expect(asked).toBe(0);
+    expect(answer).toEqual({ kind: 'no answer' });
+  });
+
   it('gives no answer when the network fails, and throws nothing', async () => {
     // Given a phone with no network, where the request fails
     jest.spyOn(global, 'fetch').mockRejectedValue(new TypeError('Network request failed'));
