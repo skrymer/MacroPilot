@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { alcoholPer100g, isAbv, MAX_ABV } from '@/domain/abv';
 import { isFoodName, type NewFood } from '@/domain/food';
+import type { ProductOffered } from '@/domain/product';
 
 import { grams } from './figures';
 import { optionalAmount } from './figureText';
@@ -21,6 +22,21 @@ export const foodForm = z.object({
     `ABV can’t be over ${MAX_ABV}%`,
   ),
 });
+
+/** A figure as a field shows it: blank where none is stated, never 0. */
+const text = (figure?: number) => (figure === undefined ? '' : String(figure));
+
+/** A product as the form would have it typed, its figures named one by one as `foodOf` reads them. */
+export function formOf(product: ProductOffered): z.input<typeof foodForm> {
+  return {
+    name: product.name,
+    protein: text(product.protein),
+    carbohydrate: text(product.carbohydrate),
+    fat: text(product.fat),
+    fibre: text(product.fibre),
+    abv: text(product.abv),
+  };
+}
 
 /** The food a form said. Its figures are named one by one, so that no percent is kept as grams. */
 export function foodOf(said: z.output<typeof foodForm>): NewFood {
