@@ -50,6 +50,33 @@ describe('The scanner page', () => {
     expect(await screen.findByText('Point the camera at the barcode')).toBeOnTheScreen();
   });
 
+  it('is titled Scan barcode', async () => {
+    // Given nothing
+
+    // When the scanner page opens
+    await openScanner(new ScriptedScanner());
+
+    // Then its title, heard as a heading, is Scan barcode
+    expect(screen.getByRole('header', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('has the way out first, the title between, and the torch last', async () => {
+    // Given nothing
+
+    // When the scanner page opens
+    await openScanner(new ScriptedScanner());
+
+    // Then Close is met before the title, and the title before the torch
+    const met = screen.getAllByRole(/^(button|header|switch)$/, {
+      name: /^(Close|Scan barcode|Torch)$/,
+    });
+    expect(met).toEqual([
+      screen.getByRole('button', { name: 'Close' }),
+      screen.getByRole('header', { name: 'Scan barcode' }),
+      screen.getByRole('switch', { name: 'Torch' }),
+    ]);
+  });
+
   it('hands back the barcode the camera reads', async () => {
     // Given a scan begun, and its page open
     const scanner = new ScriptedScanner();

@@ -25,6 +25,8 @@ export default function Scanner() {
         accessible
         accessibilityLabel="Camera. Point it at the barcode"
         className="flex-1"
+        // The torch is the phone's: only a phone shows it lit (the emulator's camera has none).
+        enableTorch={torch}
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
         onBarcodeScanned={({ data }) => {
           // The camera reads on while the page closes: only its first read counts.
@@ -42,18 +44,21 @@ export default function Scanner() {
         {found ? 'Barcode found' : 'Point the camera at the barcode'}
       </Text>
       <FeedButton
-        label="Torch"
-        sign={CLOSE_SIGN}
-        selected={torch}
-        onPress={() => setTorch(!torch)}
-      />
-      <FeedButton
         label="Close"
         sign={CLOSE_SIGN}
         onPress={() => {
           scanner.settle();
           router.back();
         }}
+      />
+      <Text accessibilityRole="header" className="font-language-bold text-body">
+        Scan barcode
+      </Text>
+      <FeedButton
+        label="Torch"
+        sign={CLOSE_SIGN}
+        selected={torch}
+        onPress={() => setTorch(!torch)}
       />
     </View>
   );
