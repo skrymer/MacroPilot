@@ -1299,4 +1299,33 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
     expect(products.aborted).toBe(true);
   });
+
+  it('saves the food Open Food Facts filled in with its barcode, and its macros alone', async () => {
+    // Given Nutella filled in from a scan over Foods
+    const foods = new InMemoryFoodStore();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then Nutella is kept with its barcode and its macros; the stated 539 kcal is not kept
+    await screen.findByText('Nutella');
+    expect(await foods.list()).toEqual([
+      {
+        id: 1,
+        name: 'Nutella',
+        macros: { protein: 6.3, carbohydrate: 57.5, fat: 30.9 },
+        barcode: '3017620422003',
+        tags: [],
+      },
+    ]);
+  });
 });
