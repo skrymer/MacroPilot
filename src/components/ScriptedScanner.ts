@@ -2,10 +2,12 @@ import type { CameraAccess, Scanner } from './Scanner';
 
 /** For tests: a `Scanner` whose page stays open until the test reads a barcode or closes it. */
 export class ScriptedScanner implements Scanner {
+  /** What the phone answers when the camera is asked for. */
+  access: CameraAccess = 'granted';
   private settle: (barcode: string | undefined) => void = () => {};
 
   async camera(): Promise<CameraAccess> {
-    return 'granted';
+    return this.access;
   }
 
   scan(): Promise<string | undefined> {

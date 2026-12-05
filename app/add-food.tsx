@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
@@ -94,8 +95,12 @@ export default function AddFood() {
     },
     onRefused: show,
   });
+  const [cameraOff, setCameraOff] = useState(false);
   const scan = async () => {
-    await scanner.camera();
+    if ((await scanner.camera()) === 'refused') {
+      setCameraOff(true);
+      return;
+    }
     const read = await scanner.scan();
     if (read) setBarcode(read);
   };
@@ -114,6 +119,9 @@ export default function AddFood() {
         secondary
         onPress={() => void scan()}
       />
+      {cameraOff ? (
+        <Text className="font-language text-label text-ink-mid">Camera access is off</Text>
+      ) : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}

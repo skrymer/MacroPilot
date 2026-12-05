@@ -474,6 +474,20 @@ describe('Add food’s barcode', () => {
     expect(await screen.findByRole('button', { name: 'Scan again' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Scan barcode' })).not.toBeOnTheScreen();
   });
+
+  it('says the camera is off when it is refused', async () => {
+    // Given Add food, on a phone where the camera is refused
+    const scanner = new ScriptedScanner();
+    scanner.access = 'refused';
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+
+    // When Scan barcode is pressed
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // Then it says the camera is off
+    expect(await screen.findByText('Camera access is off')).toBeOnTheScreen();
+  });
 });
 
 describe('Add food’s tags', () => {
