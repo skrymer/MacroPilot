@@ -5,6 +5,7 @@ import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
 
+import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { grams } from '@/components/figures';
@@ -19,6 +20,7 @@ import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
+import type { Food } from '@/domain/food';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
@@ -86,27 +88,45 @@ export default function AddFood() {
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   const leave = () => router.dismissTo('/foods');
+  // Saved, or nothing to add: what was typed is not lost by leaving, so nothing asks.
+  const close = () => {
+    letGo();
+    leave();
+  };
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) =>
       store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
     failed: 'Could not add food. What you typed is still here.',
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave: close,
     onRefused: show,
   });
   const [cameraOff, setCameraOff] = useState(false);
+  const [already, setAlready] = useState<Food>();
   const scan = async () => {
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
     if (access === 'refused') return;
     const read = await scanner.scan();
+    if (!read) return;
+    // The Foods first (ADR 0015): a barcode a Food carries adds nothing.
+    const kept = await store.findByBarcode(read);
+    if (kept) {
+      setAlready(kept);
+      return;
+    }
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
-    if (read) resetField('barcode', { defaultValue: read });
+    resetField('barcode', { defaultValue: read });
   };
+
+  if (already) {
+    return (
+      <FormPage title="Add food" onCancel={leave} action="Back to foods" onAction={close}>
+        <AlreadyInFoods food={already} />
+      </FormPage>
+    );
+  }
 
   return (
     <FormPage

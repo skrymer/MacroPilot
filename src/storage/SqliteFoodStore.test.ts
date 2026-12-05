@@ -333,4 +333,38 @@ describe('SqliteFoodStore', () => {
       ['Skyr', '5711953068881'],
     ]);
   });
+
+  it('finds the food that carries a barcode', async () => {
+    // Given Skyr kept with its barcode and a Tag, and Milk with another
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros, barcode: '5711953068881' }, ['Breakfast']);
+    await store.add({ name: 'Milk', macros, barcode: '4006381333931' });
+
+    // When Skyr's barcode is looked for
+    const found = await store.findByBarcode('5711953068881');
+
+    // Then Skyr is found, with its barcode and its Tag
+    expect(found).toEqual({
+      id: 1,
+      name: 'Skyr',
+      macros,
+      barcode: '5711953068881',
+      tags: [{ id: 1, name: 'Breakfast' }],
+    });
+  });
+
+  it('finds no food for a barcode none carries, nor a food that carries none', async () => {
+    // Given Oats kept with no barcode, and Skyr with its own
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Oats', macros });
+    await store.add({ name: 'Skyr', macros, barcode: '5711953068881' });
+
+    // When a barcode no food carries is looked for
+    const found = await store.findByBarcode('4006381333931');
+
+    // Then no food is found, Oats with no barcode included
+    expect(found).toBeUndefined();
+  });
 });

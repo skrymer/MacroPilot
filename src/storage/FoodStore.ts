@@ -8,4 +8,6 @@ export interface FoodStore {
   delete(id: number): Promise<'deleted' | 'logged'>;
   /** In order of name. */
   list(): Promise<Food[]>;
+  /** The Food that carries `barcode`, with its Tags; undefined when none does. */
+  findByBarcode(barcode: string): Promise<Food | undefined>;
 }
