@@ -1,4 +1,4 @@
-import { foodForm, foodOf } from './foodForm';
+import { foodForm, foodOf, formOf } from './foodForm';
 
 /** What each field is told, by its name. */
 const faults = (typed: Record<string, string>) =>
@@ -90,5 +90,33 @@ describe('foodForm', () => {
 
     // Then the figures are as typed
     expect(translated.data).toEqual({ name: ' OATS ', protein: 13.2, carbohydrate: 56.1, fat: 0 });
+  });
+});
+
+describe('formOf', () => {
+  it('gives a product as the form would have it typed: a 0 as 0, a figure not stated blank', () => {
+    // Given Heineken as Open Food Facts offers it: 0 g protein, 3.2 g carbohydrate, no fat or fibre stated, 5% ABV
+    const heineken = {
+      name: 'Heineken Beer',
+      barcode: '8712000900045',
+      protein: 0,
+      carbohydrate: 3.2,
+      abv: 5,
+      statedKcal: 42,
+      source: 'Open Food Facts' as const,
+    };
+
+    // When it is given to the form
+    const form = formOf(heineken);
+
+    // Then each field holds its figure as text, the 0 kept and the figures not stated blank
+    expect(form).toEqual({
+      name: 'Heineken Beer',
+      protein: '0',
+      carbohydrate: '3.2',
+      fat: '',
+      fibre: '',
+      abv: '5',
+    });
   });
 });

@@ -19,6 +19,7 @@ const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories
  * ships.
  *
  * - `foods=12`: that many sample foods, named in order (*Sample 01*, *Sample 02*, …).
+ * - `barcoded=5711953068881`: Skyr (11 g protein, 4 g carbohydrate, no fat) carrying that barcode.
  * - `setupWeekAgo=82`: Setup completed seven days ago with a weigh-in of that many kg, so that day has
  *   the first review; with `weighToday=90`, a weigh-in today as well.
  * - `heldForWeighIn=82`: Setup completed 21 days ago with a weigh-in of that many kg, and an estimate
@@ -31,8 +32,9 @@ export default function Seed() {
   const reviewing = useReviewingStore();
   const clock = useClock();
   const entries = useEntryStore();
-  const { foods, setupWeekAgo, weighToday, heldForWeighIn } = useLocalSearchParams<{
+  const { foods, barcoded, setupWeekAgo, weighToday, heldForWeighIn } = useLocalSearchParams<{
     foods?: string;
+    barcoded?: string;
     setupWeekAgo?: string;
     weighToday?: string;
     heldForWeighIn?: string;
@@ -43,6 +45,13 @@ export default function Seed() {
         await store.add({
           name: `Sample ${String(n).padStart(2, '0')}`,
           macros: { protein: 10, carbohydrate: 20, fat: 5 },
+        });
+      }
+      if (barcoded !== undefined) {
+        await store.add({
+          name: 'Skyr',
+          macros: { protein: 11, carbohydrate: 4, fat: 0 },
+          barcode: barcoded,
         });
       }
       const today = dayAt(clock, clock.now());
@@ -67,6 +76,17 @@ export default function Seed() {
       }
       router.dismissTo('/');
     })();
-  }, [store, reviewing, entries, clock, foods, setupWeekAgo, weighToday, heldForWeighIn, router]);
+  }, [
+    store,
+    reviewing,
+    entries,
+    clock,
+    foods,
+    barcoded,
+    setupWeekAgo,
+    weighToday,
+    heldForWeighIn,
+    router,
+  ]);
   return null;
 }

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
@@ -9,10 +9,13 @@ import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { grams } from '@/components/figures';
-import { foodForm, foodOf } from '@/components/foodForm';
+import { foodForm, foodOf, formOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { FilledNote, LookingUp, StatedKcal } from '@/components/LookupLines';
+import { lookUp } from '@/components/lookUp';
+import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useScanner } from '@/components/ScannerContext';
@@ -21,6 +24,7 @@ import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
 import type { Food } from '@/domain/food';
+import type { ProductOffered } from '@/domain/product';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
@@ -43,9 +47,24 @@ const addFoodForm = foodForm.extend({
   barcode: z.string(),
 });
 
+/** Add food as it opens: nothing typed, nothing chosen. */
+const BLANK: z.input<typeof addFoodForm> = {
+  name: '',
+  protein: '',
+  carbohydrate: '',
+  fat: '',
+  fibre: '',
+  abv: '',
+  chosen: [],
+  newTags: [],
+  newTag: '',
+  barcode: '',
+};
+
 export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
+  const products = useProductLookup();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
   const router = useRouter();
@@ -54,22 +73,12 @@ export default function AddFood() {
     handleSubmit,
     setError,
     resetField,
+    reset,
     formState: { errors, isDirty, isSubmitting, isSubmitted },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(addFoodForm),
-    defaultValues: {
-      name: '',
-      protein: '',
-      carbohydrate: '',
-      fat: '',
-      fibre: '',
-      abv: '',
-      chosen: [],
-      newTags: [],
-      newTag: '',
-      barcode: '',
-    },
+    defaultValues: BLANK,
   });
   const {
     field: { value: newTag, onChange: typeNewTag },
@@ -104,20 +113,40 @@ export default function AddFood() {
   });
   const [cameraOff, setCameraOff] = useState(false);
   const [already, setAlready] = useState<Food>();
+  const [looking, setLooking] = useState(false);
+  // The product Open Food Facts filled the form from.
+  const [filledFrom, setFilledFrom] = useState<ProductOffered>();
+  // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
+  const lookingUp = useRef<AbortController>(undefined);
+  useEffect(() => () => lookingUp.current?.abort(), []);
   const scan = async () => {
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
     if (access === 'refused') return;
     const read = await scanner.scan();
     if (!read) return;
-    // The Foods first (ADR 0015): a barcode a Food carries adds nothing.
-    const kept = await store.findByBarcode(read);
-    if (kept) {
-      setAlready(kept);
+    // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
+    // It is kept at once, so a Save food pressed while the lookup runs keeps it.
+    resetField('barcode', { defaultValue: read });
+    // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
+    setLooking(true);
+    lookingUp.current = new AbortController();
+    const outcome = await lookUp(read, {
+      foods: store,
+      products,
+      signal: lookingUp.current.signal,
+    });
+    setLooking(false);
+    if (outcome.kind === 'already') {
+      setAlready(outcome.food);
       return;
     }
-    // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
-    resetField('barcode', { defaultValue: read });
+    if (outcome.kind === 'found') {
+      // The product becomes the form's defaults over a blank form, so what the user typed or
+      // chose stays theirs and still asks before it is discarded (ADR 0009).
+      reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
+      setFilledFrom(outcome.product);
+    }
   };
 
   if (already) {
@@ -137,16 +166,21 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
-      <Button
-        label={barcode ? 'Scan again' : 'Scan barcode'}
-        sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
-        secondary
-        onPress={() => void scan()}
-      />
+      {looking ? (
+        <LookingUp />
+      ) : (
+        <Button
+          label={barcode ? 'Scan again' : 'Scan barcode'}
+          sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
+          secondary
+          onPress={() => void scan()}
+        />
+      )}
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
+      {filledFrom ? <FilledNote /> : null}
       {FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
@@ -157,6 +191,9 @@ export default function AddFood() {
           />
         </View>
       ))}
+      {filledFrom?.statedKcal === undefined ? null : (
+        <StatedKcal calories={filledFrom.statedKcal} />
+      )}
       <TagsField
         offered={offered}
         chosen={chosen}

@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
+import { ScriptedProductLookup } from '@/components/ScriptedProductLookup';
 import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
 import { tagsCarried } from '@/domain/tag';
@@ -18,13 +19,14 @@ const openApp = (
   foods: InMemoryFoodStore,
   ask?: ScriptedAsk,
   scanner?: ScriptedScanner,
+  products?: ScriptedProductLookup,
 ) =>
   renderRouter(
     { _layout: () => <Stack />, '(tabs)/(foods)/foods': Foods, 'add-food': AddFood },
     {
       initialUrl,
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods} ask={ask} scanner={scanner}>
+        <TestProviders foods={foods} ask={ask} scanner={scanner} products={products}>
           {children}
         </TestProviders>
       ),
@@ -1058,5 +1060,374 @@ describe('Add food’s tags', () => {
 
     // Then Discard this food? is asked
     expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+});
+
+/** Nutella as Open Food Facts offers it, with no fibre stated. */
+const NUTELLA = {
+  name: 'Nutella',
+  barcode: '3017620422003',
+  protein: 6.3,
+  carbohydrate: 57.5,
+  fat: 30.9,
+  statedKcal: 539,
+  source: 'Open Food Facts' as const,
+};
+
+describe('Add food, a product Open Food Facts knows', () => {
+  it('fills the name and the macros from Open Food Facts', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the name and the macros are Nutella's
+    expect(await screen.findByDisplayValue('Nutella')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+    expect(screen.getByLabelText('Carbohydrate per 100 g')).toHaveDisplayValue('57.5');
+    expect(screen.getByLabelText('Fat per 100 g')).toHaveDisplayValue('30.9');
+  });
+
+  it('fills a drink’s alcohol as its percent by volume', async () => {
+    // Given Open Food Facts that knows Heineken, 5% by volume
+    const products = new ScriptedProductLookup();
+    products.answer = {
+      kind: 'found',
+      product: {
+        name: 'Heineken Beer',
+        barcode: '8712000900045',
+        abv: 5,
+        source: 'Open Food Facts',
+      },
+    };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Heineken's barcode
+    await act(async () => scanner.read('8712000900045'));
+
+    // Then its alcohol reads 5, as the label gives it
+    expect(await screen.findByLabelText('Alcohol % volume, optional')).toHaveDisplayValue('5');
+  });
+
+  it('says Looking up… where Scan barcode was, while Open Food Facts is asked', async () => {
+    // Given Open Food Facts that has not answered yet, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Add food says it is looking the product up, and offers no scan meanwhile
+    expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Scan/ })).not.toBeOnTheScreen();
+  });
+
+  it('turns a spinner beside Looking up…', async () => {
+    // Given Open Food Facts that has not answered yet, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then a spinner turns while it looks up, heard with its words as one
+    expect(await screen.findByRole('progressbar', { name: 'Looking up…' })).toBeOnTheScreen();
+  });
+
+  it('has the barcode under Scan again, then the notice', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the barcode stands before the notice
+    await screen.findByText('Filled from Open Food Facts');
+    const lines = screen.getAllByText(/^(Barcode 3017620422003|Filled from Open Food Facts)$/);
+    expect(lines.map((line) => line.children[0])).toEqual([
+      'Barcode 3017620422003',
+      'Filled from Open Food Facts',
+    ]);
+  });
+
+  it('says the form was filled from Open Food Facts, to be reviewed', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Add food says where the figures came from, and asks for a review
+    expect(await screen.findByText('Filled from Open Food Facts')).toBeOnTheScreen();
+    expect(screen.getByText('Review the values and edit anything that’s off.')).toBeOnTheScreen();
+  });
+
+  it('says the kcal stated on the label, and that Calories come from the macros', async () => {
+    // Given Open Food Facts that knows Nutella, 539 kcal stated, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the label's 539 kcal is given as a cross-check
+    expect(
+      await screen.findByText(
+        /^Stated on the label: 539\skcal per 100\sg\. Calories are worked out from the macros above\.$/,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('leaves a figure Open Food Facts does not state blank, never 0', async () => {
+    // Given Open Food Facts that knows Nutella with no fibre stated, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Nutella's name is filled, and its fibre is blank
+    expect(await screen.findByDisplayValue('Nutella')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('');
+  });
+
+  it('keeps a name typed before the scan, and fills the rest', async () => {
+    // Given Open Food Facts that knows Nutella, and Add food with "Hazelnut spread" typed as the name
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await fill(user, { Name: 'Hazelnut spread' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the typed name stands, and Nutella's protein is filled
+    expect(await screen.findByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Hazelnut spread');
+  });
+
+  it('replaces every untouched figure on a second scan, a blank included', async () => {
+    // Given Nutella filled in from a first scan, and Open Food Facts that knows oats, with no protein stated
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    products.answer = {
+      kind: 'found',
+      product: {
+        name: 'Rolled oats',
+        barcode: '5000000000017',
+        carbohydrate: 60,
+        fat: 7,
+        fibre: 10,
+        source: 'Open Food Facts',
+      },
+    };
+
+    // When Scan again reads the oats' barcode
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('5000000000017'));
+
+    // Then every figure is the oats', the protein they do not state blank
+    expect(await screen.findByDisplayValue('Rolled oats')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('10');
+  });
+
+  it('leaves without asking after a lookup with nothing typed', async () => {
+    // Given Nutella filled in from a scan over Foods, nothing typed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods shows, and nothing was asked
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('asks before leaving after a lookup when a name was typed before the scan', async () => {
+    // Given "Hazelnut spread" typed as the name, then Nutella filled in from a scan
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await fill(user, { Name: 'Hazelnut spread' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    expect(await screen.findByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked: the typed name is still the user's
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
+  it('asks before leaving after a lookup when a Tag was added before the scan', async () => {
+    // Given the New tag Lunch added, then Nutella filled in from a scan
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked: the Tag added is still the user's
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
+  it('asks before leaving after a lookup once a figure is edited', async () => {
+    // Given Nutella filled in from a scan, and its protein edited to 7
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+    await user.clear(screen.getByLabelText('Protein per 100 g'));
+    await user.type(screen.getByLabelText('Protein per 100 g'), '7');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
+  it('cancels the lookup when Add food is left while it looks up', async () => {
+    // Given Open Food Facts that has not answered yet, and Nutella's barcode read over Foods
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByText('Looking up…');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods shows, and the request was cancelled
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(products.aborted).toBe(true);
+  });
+
+  it('keeps the barcode read when Save food is pressed while it looks up', async () => {
+    // Given the oats typed over Foods, and Open Food Facts that has not answered Skyr's barcode yet
+    const foods = new InMemoryFoodStore();
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+    await screen.findByText('Looking up…');
+
+    // When the food is saved before Open Food Facts answers
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the oats are kept with the barcode that was read
+    await screen.findByText('Rolled oats');
+    expect((await foods.list()).map(({ name, barcode }) => [name, barcode])).toEqual([
+      ['rolled oats', '5711953068881'],
+    ]);
+  });
+
+  it('saves the food Open Food Facts filled in with its barcode, and its macros alone', async () => {
+    // Given Nutella filled in from a scan over Foods
+    const foods = new InMemoryFoodStore();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+
+    // When the food is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then Nutella is kept with its barcode and its macros; the stated 539 kcal is not kept
+    await screen.findByText('Nutella');
+    expect(await foods.list()).toEqual([
+      {
+        id: 1,
+        name: 'Nutella',
+        macros: { protein: 6.3, carbohydrate: 57.5, fat: 30.9 },
+        barcode: '3017620422003',
+        tags: [],
+      },
+    ]);
   });
 });

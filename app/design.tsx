@@ -25,6 +25,7 @@ import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { Link } from '@/components/Link';
+import { FilledNote, LookingUp, StatedKcal } from '@/components/LookupLines';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
@@ -714,7 +715,7 @@ export default function Design() {
 
       <Section
         title="A barcode"
-        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. A barcode a food already carries says Already in your foods, with a tick in valid, the food and its figures per 100 g; the page's button is Back to foods. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
+        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. A barcode a food already carries says Already in your foods, with a tick in valid, the food and its figures per 100 g; the page's button is Back to foods. While Open Food Facts is asked, Looking up… turns a spinner where Scan barcode was; a product it knows fills the form under a quiet note, Filled from Open Food Facts, with the kcal the label states under the fields. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
       >
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <Button
@@ -735,6 +736,11 @@ export default function Design() {
               tags: [],
             }}
           />
+        </View>
+        <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
+          <LookingUp />
+          <FilledNote />
+          <StatedKcal calories={63} />
         </View>
         <Link href="/scanner" className="font-language-bold text-body text-ink underline">
           Open the scanner page
