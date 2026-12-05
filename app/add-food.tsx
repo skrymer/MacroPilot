@@ -47,6 +47,20 @@ const addFoodForm = foodForm.extend({
   barcode: z.string(),
 });
 
+/** Add food as it opens: nothing typed, nothing chosen. */
+const BLANK: z.input<typeof addFoodForm> = {
+  name: '',
+  protein: '',
+  carbohydrate: '',
+  fat: '',
+  fibre: '',
+  abv: '',
+  chosen: [],
+  newTags: [],
+  newTag: '',
+  barcode: '',
+};
+
 export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
@@ -137,11 +151,9 @@ export default function AddFood() {
       return;
     }
     if (outcome.kind === 'found') {
-      // The product becomes the form's defaults, what the user typed kept (ADR 0009).
-      reset(
-        { ...getValues(), ...formOf(outcome.product), barcode: read },
-        { keepDirtyValues: true },
-      );
+      // The product becomes the form's defaults over a blank form, so what the user typed or
+      // chose stays theirs and still asks before it is discarded (ADR 0009).
+      reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(outcome.product);
       return;
     }

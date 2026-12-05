@@ -1296,6 +1296,47 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(ask.question).toBeUndefined();
   });
 
+  it('asks before leaving after a lookup when a name was typed before the scan', async () => {
+    // Given "Hazelnut spread" typed as the name, then Nutella filled in from a scan
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await fill(user, { Name: 'Hazelnut spread' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    expect(await screen.findByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked: the typed name is still the user's
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
+  it('asks before leaving after a lookup when a Tag was added before the scan', async () => {
+    // Given the New tag Lunch added, then Nutella filled in from a scan
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), ask, scanner, products);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('New tag'), 'Lunch');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked: the Tag added is still the user's
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
+
   it('asks before leaving after a lookup once a figure is edited', async () => {
     // Given Nutella filled in from a scan, and its protein edited to 7
     const products = new ScriptedProductLookup();
