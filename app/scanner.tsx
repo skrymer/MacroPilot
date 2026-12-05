@@ -35,7 +35,8 @@ export default function Scanner() {
   const window = useWindowDimensions();
   const frame = scanFrame(window.width, window.height);
   // Left by the way back, the scan ends with nothing; after a read, this changes nothing. Left
-  // while Barcode found shows, the page does not go back a second time, past Add food.
+  // while Barcode found shows, the close timer goes with the page; a phone unmounts it only after
+  // the pop's animation, so a Close at the last moment may still let it fire (#338).
   useEffect(
     () => () => {
       clearTimeout(closing.current);
