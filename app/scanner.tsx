@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useRef } from 'react';
 import { View } from 'react-native';
 
+import { CLOSE_SIGN, FeedButton } from '@/components/FeedButton';
 import { useScanner } from '@/components/ScannerContext';
 import { Text } from '@/components/Text';
 
@@ -26,6 +27,14 @@ export default function Scanner() {
         }}
       />
       <Text className="font-language text-body">Point the camera at the barcode</Text>
+      <FeedButton
+        label="Close"
+        sign={CLOSE_SIGN}
+        onPress={() => {
+          scanner.settle();
+          router.back();
+        }}
+      />
     </View>
   );
 }
