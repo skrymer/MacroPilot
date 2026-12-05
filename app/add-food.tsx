@@ -30,7 +30,7 @@ const FIELDS = [
 // The chosen Tags, the New tags and the New tag's text are the form's, so leaving after changing
 // only them asks too.
 const addFoodForm = foodForm.extend({
-  tags: z.array(z.string()),
+  chosen: z.array(z.string()),
   newTags: z.array(z.string()),
   newTag: z.string(),
 });
@@ -55,7 +55,7 @@ export default function AddFood() {
       fat: '',
       fibre: '',
       abv: '',
-      tags: [],
+      chosen: [],
       newTags: [],
       newTag: '',
     },
@@ -65,7 +65,7 @@ export default function AddFood() {
   } = useController({ control, name: 'newTag' });
   const {
     field: { value: chosen, onChange: choose },
-  } = useController({ control, name: 'tags' });
+  } = useController({ control, name: 'chosen' });
   // A New tag is kept with the food, so it is offered from here until then.
   const {
     field: { value: added, onChange: setAdded },
@@ -77,7 +77,7 @@ export default function AddFood() {
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.add(foodOf(said), said.tags),
+    write: (said) => store.add(foodOf(said), said.chosen),
     failed: 'Could not add food. What you typed is still here.',
     leave: () => {
       letGo();
