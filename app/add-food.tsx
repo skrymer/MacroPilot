@@ -4,6 +4,7 @@ import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
 
+import { Button } from '@/components/Button';
 import { grams } from '@/components/figures';
 import { foodForm, foodOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
@@ -11,6 +12,8 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
+import { useScanner } from '@/components/ScannerContext';
+import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
@@ -28,15 +31,17 @@ const FIELDS = [
 ] as const;
 
 // The chosen Tags, the New tags and the New tag's text are the form's, so leaving after changing
-// only them asks too.
+// only them asks too. So is the barcode scanned, so a failed save keeps it.
 const addFoodForm = foodForm.extend({
   chosen: z.array(z.string()),
   newTags: z.array(z.string()),
   newTag: z.string(),
+  barcode: z.string(),
 });
 
 export default function AddFood() {
   const store = useFoodStore();
+  const scanner = useScanner();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
   const router = useRouter();
@@ -58,6 +63,7 @@ export default function AddFood() {
       chosen: [],
       newTags: [],
       newTag: '',
+      barcode: '',
     },
   });
   const {
@@ -70,6 +76,9 @@ export default function AddFood() {
   const {
     field: { value: added, onChange: setAdded },
   } = useController({ control, name: 'newTags' });
+  const {
+    field: { value: barcode, onChange: setBarcode },
+  } = useController({ control, name: 'barcode' });
   const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
@@ -85,6 +94,11 @@ export default function AddFood() {
     },
     onRefused: show,
   });
+  const scan = async () => {
+    await scanner.camera();
+    const read = await scanner.scan();
+    if (read) setBarcode(read);
+  };
 
   return (
     <FormPage
@@ -95,6 +109,10 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
+      <Button label="Scan barcode" secondary onPress={() => void scan()} />
+      {barcode ? (
+        <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
+      ) : null}
       {FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField

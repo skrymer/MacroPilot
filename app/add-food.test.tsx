@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
+import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
 import { tagsCarried } from '@/domain/tag';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -12,13 +13,18 @@ import Foods from './(tabs)/(foods)/foods';
 import AddFood from './add-food';
 
 /** Opens the app at `initialUrl`, over `foods`. */
-const openApp = (initialUrl: string, foods: InMemoryFoodStore, ask?: ScriptedAsk) =>
+const openApp = (
+  initialUrl: string,
+  foods: InMemoryFoodStore,
+  ask?: ScriptedAsk,
+  scanner?: ScriptedScanner,
+) =>
   renderRouter(
     { _layout: () => <Stack />, '(tabs)/(foods)/foods': Foods, 'add-food': AddFood },
     {
       initialUrl,
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods} ask={ask}>
+        <TestProviders foods={foods} ask={ask} scanner={scanner}>
           {children}
         </TestProviders>
       ),
@@ -428,6 +434,32 @@ describe('Add food', () => {
 });
 
 const MACROS = { protein: 10, carbohydrate: 4, fat: 0 };
+
+describe('Add food’s barcode', () => {
+  it('offers Scan barcode', async () => {
+    // Given nothing
+
+    // When Add food opens
+    await openApp('/add-food', new InMemoryFoodStore());
+
+    // Then it offers Scan barcode
+    expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
+  });
+
+  it('shows the barcode the scanner read', async () => {
+    // Given Add food with the camera allowed, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads the barcode on a pot of Skyr
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then the barcode is shown
+    expect(await screen.findByText('Barcode 5711953068881')).toBeOnTheScreen();
+  });
+});
 
 describe('Add food’s tags', () => {
   it('offers each Tag as a chip, off', async () => {
