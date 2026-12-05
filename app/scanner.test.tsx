@@ -65,6 +65,19 @@ describe('The scanner page', () => {
     await expect(scanned).resolves.toBe('5711953068881');
   });
 
+  it('says Barcode found when the camera reads one', async () => {
+    // Given a scan begun, and its page open
+    const scanner = new ScriptedScanner();
+    void scanner.scan();
+    await openScanner(scanner);
+
+    // When the camera reads a barcode
+    await act(async () => reads('5711953068881'));
+
+    // Then the page says the barcode was found
+    expect(screen.getByText('Barcode found')).toBeOnTheScreen();
+  });
+
   it('closes back to Add food once it has read a barcode', async () => {
     // Given a scan begun, and its page open
     const scanner = new ScriptedScanner();
@@ -79,9 +92,7 @@ describe('The scanner page', () => {
     );
 
     // Then the page is gone, and Add food is showing
-    await waitFor(() =>
-      expect(screen.queryByText('Point the camera at the barcode')).not.toBeOnTheScreen(),
-    );
+    await waitFor(() => expect(screen.queryByText('Barcode found')).not.toBeOnTheScreen());
     expect(screen.getByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 

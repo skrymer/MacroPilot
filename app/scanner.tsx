@@ -1,16 +1,20 @@
 import { CameraView } from 'expo-camera';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { CLOSE_SIGN, FeedButton } from '@/components/FeedButton';
 import { useScanner } from '@/components/ScannerContext';
 import { Text } from '@/components/Text';
 
+/** How long *Barcode found* stands before the page closes, so the read is seen. */
+const FOUND_MS = 600;
+
 /** The scanner page: the camera, full-screen, reading a product's barcode (ADR 0017). */
 export default function Scanner() {
   const scanner = useScanner();
   const read = useRef(false);
+  const [found, setFound] = useState(false);
   // Left by the way back, the scan ends with nothing; after a read, this changes nothing.
   useEffect(() => () => scanner.settle(), [scanner]);
   return (
@@ -25,10 +29,13 @@ export default function Scanner() {
           if (read.current) return;
           read.current = true;
           scanner.settle(data);
-          router.back();
+          setFound(true);
+          setTimeout(() => router.back(), FOUND_MS);
         }}
       />
-      <Text className="font-language text-body">Point the camera at the barcode</Text>
+      <Text className="font-language text-body">
+        {found ? 'Barcode found' : 'Point the camera at the barcode'}
+      </Text>
       <FeedButton
         label="Close"
         sign={CLOSE_SIGN}
