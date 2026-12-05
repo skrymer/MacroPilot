@@ -740,6 +740,19 @@ export default function Design() {
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <LookingUp />
           <FilledNote />
+          <FilledNote
+            product={{
+              name: 'High protein low carb + fibre wraps',
+              barcode: '9334169000566',
+              protein: 19.4285714285714,
+              carbohydrate: 12.7142857142857,
+              carbohydrateAsGiven: 29.4285714285714,
+              fat: 9.28571428571429,
+              fibre: 16.7142857142857,
+              statedKcal: 246,
+              source: 'Open Food Facts',
+            }}
+          />
           <StatedKcal calories={63} />
         </View>
         <Link href="/scanner" className="font-language-bold text-body text-ink underline">
