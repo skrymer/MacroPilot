@@ -444,6 +444,40 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('check-adrs');
   });
 
+  it('refuses a code review that answers a finding not reproducible without naming what tried', () => {
+    // Given a code-review report whose finding is answered on reasoning alone
+    const { root } = repo();
+    const report = path.join(mkdtempSync(path.join(tmpdir(), 'report-')), 'code-review.md');
+    writeFileSync(
+      report,
+      '2. Two presses before a render. **Not reproducible**: React flushes them.\n',
+    );
+
+    // When code-review is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'code-review', '--evidence', report);
+
+    // Then it is refused, naming the finding and what would stand behind it
+    expect(status).toBe(1);
+    expect(output).toContain('Two presses before a render');
+    expect(output).toContain('a test, an evidence file or a charter');
+  });
+
+  it('records a code review whose not-reproducible answer names the test that tried', () => {
+    // Given a code-review report whose answer names the test that staged it
+    const { root } = repo();
+    const report = path.join(mkdtempSync(path.join(tmpdir(), 'report-')), 'code-review.md');
+    writeFileSync(
+      report,
+      '2. Two presses before a render. **Not reproducible**: staged in app/add-food.test.tsx, passes.\n',
+    );
+
+    // When code-review is recorded on it
+    const { status } = run(root, 'gate', '8', 'code-review', '--evidence', report);
+
+    // Then it is recorded
+    expect(status).toBe(0);
+  });
+
   it('refuses verify on photographs older than the code they are of', () => {
     // Given a photograph taken, then the code changed
     const { root, shot } = repo();

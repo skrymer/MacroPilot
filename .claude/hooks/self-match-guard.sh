@@ -21,5 +21,5 @@ while IFS= read -r use; do
     } >&2
     exit 2
   fi
-done < <(perl -ne 'while (/(?:^|[;&|(`]|\b(?:while|until|do|then|if|!))\s*((?:pgrep|pkill)\s+-[[:alpha:]]*f[[:alpha:]]*\s+[^;|&\n]*)/g) { print "$1\n" }' <<<"$code")
+done < <(perl -ne 'while (/(?:^|[;&|(`!]|\b(?:while|until|do|then|if))\s*((?:pgrep|pkill)\s+-[[:alpha:]]*f[[:alpha:]]*\s+[^;|&\n]*)/g) { print "$1\n" }' <<<"$code")
 exit 0
