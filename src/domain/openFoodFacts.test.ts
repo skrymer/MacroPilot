@@ -31,6 +31,34 @@ describe('productAnswer', () => {
     });
   });
 
+  it('offers a folded label’s carbohydrate without its fibre, the figure as given kept', () => {
+    // Given the wrap's body as Open Food Facts answered it: its carbohydrate counts its fibre
+    const body = recorded('folded-wrap-9334169000566');
+
+    // When it is translated
+    const answer = productAnswer(200, body, '9334169000566');
+
+    // Then its carbohydrate is 29.4285714285714 − 16.7142857142857 = 12.7142857142857, the 29.43 kept
+    const product = answer.kind === 'found' ? answer.product : undefined;
+    expect(product?.carbohydrate).toBeCloseTo(12.7142857142857, 9);
+    expect(product?.carbohydrateAsGiven).toBe(29.4285714285714);
+    expect(product?.fibre).toBe(16.7142857142857);
+  });
+
+  it('leaves a label right as given as given, its fibre kept', () => {
+    // Given the cookies' body: 4 × 5.5 + 4 × 58 + 9 × 26 + 2 × 3.5 = 495, their stated kcal
+    const body = recorded('cookies-3560070048786');
+
+    // When it is translated
+    const answer = productAnswer(200, body, '3560070048786');
+
+    // Then their 58 g of carbohydrate and 3.5 g of fibre stand, with no figure as given beside them
+    const product = answer.kind === 'found' ? answer.product : undefined;
+    expect(product?.carbohydrate).toBe(58);
+    expect(product?.carbohydrateAsGiven).toBeUndefined();
+    expect(product?.fibre).toBe(3.5);
+  });
+
   it('keeps a figure Open Food Facts does not state as not stated, never 0', () => {
     // Given the fruit clusters' body, which states no fibre
     const body = recorded('no-fibre-1234567890128');
