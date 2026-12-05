@@ -164,6 +164,19 @@ describe('The scanner page', () => {
     expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 
+  it('turns the torch on, heard as a switch', async () => {
+    // Given the scanner page open, its torch off
+    await openScanner(new ScriptedScanner());
+    const user = userEvent.setup();
+    expect(screen.getByRole('switch', { name: 'Torch' })).not.toBeChecked();
+
+    // When the torch is pressed
+    await user.press(screen.getByRole('switch', { name: 'Torch' }));
+
+    // Then it is on
+    expect(screen.getByRole('switch', { name: 'Torch' })).toBeChecked();
+  });
+
   it('ends the scan with nothing when left by the way back', async () => {
     // Given a scan begun, and its page open over Add food
     const scanner = new ScriptedScanner();

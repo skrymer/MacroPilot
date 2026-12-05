@@ -15,16 +15,20 @@ export const CLOSE_SIGN: Sign = { ios: 'xmark', android: 'close' };
 export function FeedButton({
   label,
   sign,
+  selected,
   onPress,
 }: {
   label: string;
   sign: Sign;
+  /** Given, it is a switch, on or off. */
+  selected?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={selected === undefined ? 'button' : 'switch'}
       accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
       onPress={onPress}
       className="min-h-target min-w-target items-center justify-center rounded-full bg-ground/60 ios:active:opacity-60"
     >

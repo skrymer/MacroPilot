@@ -16,6 +16,7 @@ export default function Scanner() {
   const scanner = useScanner();
   const read = useRef(false);
   const [found, setFound] = useState(false);
+  const [torch, setTorch] = useState(false);
   // Left by the way back, the scan ends with nothing; after a read, this changes nothing.
   useEffect(() => () => scanner.settle(), [scanner]);
   return (
@@ -40,6 +41,12 @@ export default function Scanner() {
       <Text className="font-language text-body">
         {found ? 'Barcode found' : 'Point the camera at the barcode'}
       </Text>
+      <FeedButton
+        label="Torch"
+        sign={CLOSE_SIGN}
+        selected={torch}
+        onPress={() => setTorch(!torch)}
+      />
       <FeedButton
         label="Close"
         sign={CLOSE_SIGN}
