@@ -1135,6 +1135,22 @@ describe('Add food, a product Open Food Facts knows', () => {
     expect(screen.queryByRole('button', { name: /^Scan/ })).not.toBeOnTheScreen();
   });
 
+  it('turns a spinner beside Looking up…', async () => {
+    // Given Open Food Facts that has not answered yet, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then a spinner turns while it looks up, heard with its words as one
+    expect(await screen.findByRole('progressbar', { name: 'Looking up…' })).toBeOnTheScreen();
+  });
+
   it('says the form was filled from Open Food Facts, to be reviewed', async () => {
     // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
     const products = new ScriptedProductLookup();

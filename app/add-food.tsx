@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { z } from 'zod';
 
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
@@ -21,6 +22,7 @@ import { useScanner } from '@/components/ScannerContext';
 import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
+import { useTint } from '@/components/useTint';
 import { toggled } from '@/components/toggled';
 import type { Food } from '@/domain/food';
 import { knownTag } from '@/domain/tag';
@@ -49,6 +51,7 @@ export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
   const products = useProductLookup();
+  const tint = useTint();
   // Every Tag, one no food carries included (Manage tags keeps it).
   const { tags } = useTags();
   const router = useRouter();
@@ -177,7 +180,13 @@ export default function AddFood() {
       scroll={scroll}
     >
       {looking ? (
-        <View className="min-h-target flex-row items-center justify-center gap-grid-1">
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Looking up…"
+          className="min-h-target flex-row items-center justify-center gap-grid-1"
+        >
+          <ActivityIndicator color={tint['ink-mid']} />
           <Text className="font-language text-body text-ink-mid">Looking up…</Text>
         </View>
       ) : (
@@ -190,8 +199,17 @@ export default function AddFood() {
       )}
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {filled ? (
-        <View>
-          <Text className="font-language text-label text-ink-mid">Filled from Open Food Facts</Text>
+        <View className="gap-grid-1 rounded-card bg-surface-lift p-grid-2">
+          <View className="flex-row items-center gap-grid-1">
+            <SymbolView
+              name={{ ios: 'sparkles', android: 'auto_awesome' }}
+              size={20}
+              tintColor={tint['ink-mid']}
+            />
+            <Text className="flex-1 font-language-bold text-body text-ink">
+              Filled from Open Food Facts
+            </Text>
+          </View>
           <Text className="font-language text-label text-ink-mid">
             Review the values and edit anything that’s off.
           </Text>
