@@ -1141,6 +1141,21 @@ describe('gate-pipe-guard.sh', () => {
   });
 
   it.each([
+    ['chained after a gate', 'npx prettier --write app/add-food.tsx && npm test'],
+    ['followed by git', 'npx prettier --write src/a.ts; git status --short'],
+    ['after another command', 'npm run -s lint && npx prettier --write app/design.tsx'],
+  ])('refuses a Prettier write %s, which the Bash guard rolls back', (_, command) => {
+    // Given Prettier writing a file in one command with another (#323, #324 and #327 each sent one)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused, and told to send it alone
+    expect(status).toBe(2);
+    expect(stderr).toContain('alone');
+  });
+
+  it.each([
     [
       'a gate kept in a log',
       'npx jest >j.log 2>&1; echo $?; git push >p.log 2>&1; grep Tests: p.log',

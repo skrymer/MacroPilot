@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, seven refusals (3 to 7 are below, beside their checks).
+# PreToolUse on Bash, eight refusals (3 to 8 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -19,13 +19,26 @@ input="$(cat)"
 "$(dirname "${BASH_SOURCE[0]}")/self-match-guard.sh" <<<"$input" || exit 2
 
 command="$(jq -r '.tool_input.command // empty' <<<"$input")"
-[[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
 
 code="$(perl -0pe '
   s/<<-?\s*(["\x27]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\s|\z)/$3/gs;
   s/\x27[^\x27]*\x27//g;
   s/"(?:[^"\\]|\\.)*"//gs;
 ' <<<"$command")"
+
+# 8. A Prettier write goes alone: the Bash guard rolls back a file Bash changed unless Prettier is the
+#    only command, so a chained one is undone with the command it rode on (#323, #324 and #327 each
+#    sent one, and the rule was in rn-dev's *Gotchas*).
+if grep -Eq 'prettier[^;&|]*(--write|[[:space:]]-w\b)' <<<"$code" &&
+  { grep -Eq '(&&|\|\||;|\|)' <<<"$code" || [[ "$(grep -c . <<<"$code")" -gt 1 ]]; }; then
+  {
+    echo "A Prettier write is sent alone: npx prettier --write <path>, in a command of its own."
+    echo "Chained with others, the Bash guard rolls the file back with them."
+  } >&2
+  exit 2
+fi
+
+[[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
 
 filter='\|&?[[:space:]]*(tail|head|grep)\b'
 

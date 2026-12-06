@@ -255,6 +255,9 @@ function unbacked(file) {
 /** What stands behind a line: a test, an evidence file, or a break-it charter. */
 const BACKED = /[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+/;
 
+/** A line that says its evidence is still to come: a file named for a measurement not yet taken backs nothing. */
+const STILL_TO_COME = /\bat verify\b|\bto be (?:taken|measured|written)\b/i;
+
 /**
  * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
  * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
@@ -271,7 +274,7 @@ function criteriaMapped(file) {
   }
   const bare = readFileSync(criteria, 'utf8')
     .split('\n')
-    .filter((line) => /^\s*[-*]\s/.test(line) && !BACKED.test(line));
+    .filter((line) => /^\s*[-*]\s/.test(line) && (!BACKED.test(line) || STILL_TO_COME.test(line)));
   if (bare.length > 0) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
