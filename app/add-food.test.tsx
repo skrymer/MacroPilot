@@ -1561,4 +1561,26 @@ describe('Add food, a lookup that comes back empty-handed', () => {
     expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
     expect(screen.getByText('Barcode 5799999999994')).toBeOnTheScreen();
   });
+
+  it('gives way to the notice when Scan again, after no answer, finds the product', async () => {
+    // Given a lookup that gave no answer, then Open Food Facts back and knowing Nutella
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'no answer' };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByText('Couldn’t look that up');
+    products.answer = { kind: 'found', product: NUTELLA };
+
+    // When Scan again reads the barcode once more
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then Nutella fills the form under its notice, and the note that it did not get through is gone
+    expect(await screen.findByText('Filled from Open Food Facts')).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t look that up')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Nutella');
+  });
 });

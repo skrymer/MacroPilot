@@ -148,6 +148,7 @@ export default function AddFood() {
       // chose stays theirs and still asks before it is discarded (ADR 0009).
       reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(outcome.product);
+      setTold(undefined);
     }
     if (outcome.kind === 'not known' || outcome.kind === 'no answer') {
       // Empty-handed: an earlier product's untouched figures go, what the user typed stays.
