@@ -23,9 +23,11 @@ export const foodForm = z.object({
   ),
 });
 
-/** A figure as a field shows it, to the nearest tenth: blank where none is stated, never 0. */
-const text = (figure?: number) =>
-  figure === undefined ? '' : String(Math.round(figure * 10) / 10);
+/**
+ * A figure as a field shows it, to the nearest tenth as `gramsToATenth` rounds it (the filled note
+ * quotes the same figures): blank where none is stated, never 0.
+ */
+const text = (figure?: number) => (figure === undefined ? '' : String(Number(figure.toFixed(1))));
 
 /** A product as the form would have it typed, its figures named one by one as `foodOf` reads them. */
 export function formOf(product: ProductOffered): z.input<typeof foodForm> {

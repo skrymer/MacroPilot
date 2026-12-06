@@ -147,4 +147,25 @@ describe('formOf', () => {
       abv: '5',
     });
   });
+
+  it('rounds a figure at a half tenth the way the filled note says it, so the field and its note agree', () => {
+    // Given a folded label whose carbohydrate offered is 1.45 (a float just under the half) and fibre 0.15
+    const folded = {
+      name: 'Wrap',
+      barcode: '9334169000566',
+      protein: 10,
+      carbohydrate: 1.45,
+      fat: 5,
+      fibre: 0.15,
+      statedKcal: 100,
+      source: 'Open Food Facts' as const,
+    };
+
+    // When it is given to the form
+    const form = formOf(folded);
+
+    // Then the field holds 1.4 and 0.1, as the note's 1.4 g and 0.1 g read (toFixed(1) of the stored floats)
+    expect(form.carbohydrate).toBe('1.4');
+    expect(form.fibre).toBe('0.1');
+  });
 });

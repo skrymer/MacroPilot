@@ -743,6 +743,28 @@ describe('Add food, a barcode a food already carries', () => {
     expect(screen.getByText('Already in your foods')).toBeOnTheScreen();
   });
 
+  it('goes back to Foods on Back to foods once Discard answers the question', async () => {
+    // Given Skyr kept with its barcode, Add food opened from Foods with a name typed, and Skyr's barcode read
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, ask, scanner);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await fill(user, { Name: 'skyr natural' });
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+    await user.press(await screen.findByRole('button', { name: 'Back to foods' }));
+
+    // When the question is answered Discard
+    await act(async () => ask.answer(true));
+
+    // Then Foods shows, with Skyr listed once
+    expect(await screen.findByRole('button', { name: 'Add food' })).toBeOnTheScreen();
+    expect(screen.getAllByText('Skyr')).toHaveLength(1);
+  });
+
   it('asks before it is left by Cancel when something was typed', async () => {
     // Given Skyr kept with its barcode, Add food with a name typed, and Skyr's barcode read
     const foods = new InMemoryFoodStore();
