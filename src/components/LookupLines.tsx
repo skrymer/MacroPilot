@@ -1,9 +1,11 @@
 import { ActivityIndicator, View } from 'react-native';
 
+import type { EmptyHanded } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
 
 import { grams, gramsToATenth, kcal } from './figures';
 import { QuietNote } from './QuietNote';
+import type { Sign } from './signs';
 import { Text } from './Text';
 import { useTint } from './useTint';
 
@@ -34,46 +36,46 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
       ? ''
       : ` Carbohydrate adjusted from ${gramsToATenth(asGiven)} to ${gramsToATenth(product.carbohydrate)}: Open Food Facts’ carbohydrate included the ${gramsToATenth(product.fibre)} of fibre.`;
   return (
-    <QuietNote
+    <TitledNote
       sign={{ ios: 'sparkles', android: 'auto_awesome' }}
-      title={
-        <Text className="flex-1 font-language-bold text-body text-ink">
-          Filled from Open Food Facts
-        </Text>
-      }
-    >
-      <Text className="font-language text-label text-ink-mid">
-        {`Review the values and edit anything that’s off.${adjusted}`}
-      </Text>
-    </QuietNote>
+      title="Filled from Open Food Facts"
+      words={`Review the values and edit anything that’s off.${adjusted}`}
+    />
   );
 }
 
+/** What each end of a lookup that came back empty-handed says (CONTEXT.md, **Lookup**). */
+const EMPTY_HANDED: Record<EmptyHanded, { sign: Sign; title: string; words: string }> = {
+  'not known': {
+    sign: { ios: 'questionmark.circle', android: 'help' },
+    title: 'Open Food Facts doesn’t know this product',
+    words: 'Fill in the details from its label. The barcode is kept with the food.',
+  },
+  'no answer': {
+    sign: { ios: 'icloud.slash', android: 'cloud_off' },
+    title: 'Couldn’t look that up',
+    words:
+      'The lookup didn’t get through, so MacroPilot can’t say whether this product is known. Try again in a moment, or fill in the details from the label.',
+  },
+};
+
 /**
- * A lookup that came back empty-handed (CONTEXT.md, **Lookup**), told in a quiet note: Open Food Facts
- * *answered* and knows nothing usable, or *gave no answer*. The two are never told as one: the first is
- * an answer, the second the lack of one.
+ * A lookup that came back empty-handed, told in a quiet note: Open Food Facts *answered* and knows
+ * nothing usable, or *gave no answer*. The two are never told as one: the first is an answer, the
+ * second the lack of one.
  */
-export function LookupNote({ kind }: { kind: 'not known' | 'no answer' }) {
-  const unanswered = kind === 'no answer';
+export function LookupNote({ kind }: { kind: EmptyHanded }) {
+  return <TitledNote {...EMPTY_HANDED[kind]} />;
+}
+
+/** A quiet note told in words: a bold `ink` title, and its words in `ink-mid` under it. */
+function TitledNote({ sign, title, words }: { sign: Sign; title: string; words: string }) {
   return (
     <QuietNote
-      sign={
-        unanswered
-          ? { ios: 'icloud.slash', android: 'cloud_off' }
-          : { ios: 'questionmark.circle', android: 'help' }
-      }
-      title={
-        <Text className="flex-1 font-language-bold text-body text-ink">
-          {unanswered ? 'Couldn’t look that up' : 'Open Food Facts doesn’t know this product'}
-        </Text>
-      }
+      sign={sign}
+      title={<Text className="flex-1 font-language-bold text-body text-ink">{title}</Text>}
     >
-      <Text className="font-language text-label text-ink-mid">
-        {unanswered
-          ? 'The lookup didn’t get through, so MacroPilot can’t say whether this product is known. Try again in a moment, or fill in the details from the label.'
-          : 'Fill in the details from its label. The barcode is kept with the food.'}
-      </Text>
+      <Text className="font-language text-label text-ink-mid">{words}</Text>
     </QuietNote>
   );
 }
