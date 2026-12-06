@@ -148,8 +148,7 @@ export default function AddFood() {
     // form's defaults over a blank form: what the user typed or chose stays theirs and still asks before
     // it is discarded, and an earlier product's untouched figures go (ADR 0009).
     const fill = outcome.kind === 'already' ? undefined : filledAfter(was, read, outcome);
-    const outageOverFill = outcome.kind === 'no answer' && fill !== undefined;
-    if (outcome.kind !== 'already' && !outageOverFill) {
+    if (outcome.kind !== 'already') {
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
     }
     setFilledFrom(fill);
