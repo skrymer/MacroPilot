@@ -215,6 +215,22 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('No refactor window');
   });
 
+  it('prints what the window changed line by line, so a green close is read and not trusted', () => {
+    // Given an open window in which src/a.ts was refactored and src/c.ts created
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), REFACTORED);
+    writeFileSync(path.join(root, 'src/c.ts'), ORIGINAL);
+
+    // When the window is closed green
+    const { stdout } = refactor(root, ['close']);
+
+    // Then the line it removed and the line it put in are shown, and the new file is said to be new
+    expect(stdout).toContain('-export const a = 1;');
+    expect(stdout).toContain('+export const a = 0 + 1;');
+    expect(stdout).toMatch(/src\/c\.ts[^\n]*new/);
+  });
+
   it.each([
     ['the tests fail', 'jest'],
     ['the types do not check', 'tsc'],
