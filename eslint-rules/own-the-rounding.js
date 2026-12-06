@@ -7,6 +7,10 @@
  * @type {import('eslint').Rule.RuleModule}
  */
 
+/** The ways a figure is rounded to a whole, and formatted to a place or to a locale. */
+const MATH_ROUNDINGS = new Set(['round', 'floor', 'ceil', 'trunc']);
+const FORMATTINGS = new Set(['toFixed', 'toPrecision', 'toLocaleString']);
+
 /** What a call's callee names: `a.name` or `a['name']`. */
 const nameOf = (callee) => (callee.computed ? callee.property.value : callee.property.name);
 
@@ -27,9 +31,11 @@ module.exports = {
         const { callee } = node;
         if (callee.type !== 'MemberExpression') return;
         const name = nameOf(callee);
-        const isRound =
-          name === 'round' && callee.object.type === 'Identifier' && callee.object.name === 'Math';
-        if (name === 'toFixed' || isRound) context.report({ node, messageId: 'owned' });
+        const isMathRounding =
+          MATH_ROUNDINGS.has(name) &&
+          callee.object.type === 'Identifier' &&
+          callee.object.name === 'Math';
+        if (FORMATTINGS.has(name) || isMathRounding) context.report({ node, messageId: 'owned' });
       },
     };
   },

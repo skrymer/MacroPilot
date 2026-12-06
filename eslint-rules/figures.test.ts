@@ -58,3 +58,24 @@ describe('figures/own-the-rounding', () => {
     expect(reported).not.toContain('figures/own-the-rounding');
   });
 });
+
+describe('figures/own-the-rounding, the other ways to round and format', () => {
+  it.each([
+    ['Math.floor', 'src/components/proteinWords.ts', `const known = Math.floor(grams);`],
+    ['Math.ceil', 'src/components/proteinWords.ts', `const left = Math.ceil(grams);`],
+    ['Math.trunc', 'app/(tabs)/(today)/index.tsx', `const whole = Math.trunc(kcal);`],
+    ['toPrecision', 'src/components/PastGoals.tsx', `const s = kg.toPrecision(3);`],
+    ['toLocaleString', 'src/components/ReviewLedger.tsx', `const s = kcal.toLocaleString();`],
+  ])('reports %s', (_, file, code) => {
+    // Given a screen or a component rounding or formatting a figure another way than round or toFixed
+    // (#380's altitude review: proteinWords.ts rounds the Protein Floor up where the ledger rounds it
+    // to the nearest, and the rule's first net let it through)
+    const source = code;
+
+    // When it is linted
+    const reported = lint(source, file);
+
+    // Then the rule reports it
+    expect(reported).toContain('figures/own-the-rounding');
+  });
+});
