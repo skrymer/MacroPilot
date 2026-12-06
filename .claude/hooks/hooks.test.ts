@@ -431,6 +431,103 @@ describe('probity.sh', () => {
     expect(existsSync(path.join(root, 'src/c.ts'))).toBe(false);
   });
 
+  /**
+   * A refused edit of src/a.ts, then later messages: `read` appends a Read of the file the refusal names,
+   * and `resend` sends an Edit of it (the same unless `input` differs) in a message of its own.
+   */
+  const resending = () => {
+    const { root, transcript } = message();
+    const file = path.join(root, 'src/a.ts');
+    const append = (content: object) =>
+      writeFileSync(
+        transcript,
+        `${readFileSync(transcript, 'utf8')}${JSON.stringify({ type: 'assistant', message: content })}\n`,
+      );
+    const send = (id: string, newString: string) =>
+      runHook(
+        PROBITY,
+        [],
+        JSON.stringify({
+          session_id: randomUUID(),
+          transcript_path: transcript,
+          tool_name: 'Edit',
+          tool_use_id: id,
+          tool_input: { file_path: file, old_string: 'a', new_string: newString },
+        }),
+        root,
+      );
+    let n = 0;
+    const read = () => {
+      n += 1;
+      append({
+        id: `msg_read_${n}`,
+        content: [{ type: 'tool_use', id: `read_${n}`, name: 'Read', input: { file_path: file } }],
+      });
+    };
+    const resend = (id: string, newString = 'b') => {
+      append({ id: `msg_${id}`, content: [{ type: 'tool_use', id, name: 'Edit' }] });
+      return send(id, newString);
+    };
+    // The first send, in the message the helper's transcript already holds, is refused.
+    const refused = send('first', 'b');
+    return { refused, read, resend };
+  };
+
+  it('lets one unchanged resend through when the session read the file the refusal names (the user, 7 December 2026)', () => {
+    // Given an edit probity refused, and then a Read of the file
+    const { refused, read, resend } = resending();
+    expect(refused.status).toBe(2);
+    read();
+
+    // When the very same edit is sent again
+    const { status, stderr } = resend('second_try');
+
+    // Then it goes through, saying it was resent once on that Read, unjudged
+    expect(status).toBe(0);
+    expect(stderr).toContain('resent');
+    expect(stderr).not.toContain('probity ran');
+  });
+
+  it('refuses the same edit sent again with no Read of the file between', () => {
+    // Given an edit probity refused, and nothing read since
+    const { resend } = resending();
+
+    // When the same edit is sent again
+    const { status, stderr } = resend('second_try');
+
+    // Then probity judges it, and refuses it again
+    expect(stderr).toContain('probity ran');
+    expect(status).toBe(2);
+  });
+
+  it('judges an edit that is not the refused one, though the file was read', () => {
+    // Given an edit probity refused, and a Read of the file
+    const { read, resend } = resending();
+    read();
+
+    // When a different edit of it is sent
+    const { status, stderr } = resend('second_try', 'c');
+
+    // Then probity judges it
+    expect(stderr).toContain('probity ran');
+    expect(status).toBe(2);
+  });
+
+  it('lets only one resend through: the same edit refused a second time stays refused', () => {
+    // Given an edit refused, read, resent and let through once
+    const { read, resend } = resending();
+    read();
+    expect(resend('second_try').status).toBe(0);
+
+    // When it is sent a third time, after another Read
+    read();
+    const { status, stderr } = resend('third_try');
+
+    // Then probity judges it, and its refusal stands, for the user
+    expect(stderr).toContain('probity ran');
+    expect(status).toBe(2);
+  });
+
   it('judges an edit of a later message as it would any other', () => {
     // Given a refused edit, then a later message with an edit of its own
     const { transcript, edit } = message();
