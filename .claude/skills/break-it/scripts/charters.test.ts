@@ -508,6 +508,31 @@ describe('charters.mjs gates', () => {
     expect(withDomain.status).toBe(0);
   });
 
+  it('refuses a criteria.md line that cites an ADR without a test path, and records one that names the test or lint rule that holds it', () => {
+    // Given criteria.md citing ADR 0002 backed by the ADR and a note alone, then by the lint test
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The domain imports none of src/device (ADR 0002): docs/adr/0002-x.md, look375/design-notes.txt\n',
+    );
+
+    // When simplify is recorded on it, then again after the line names the lint rule's test
+    const unheld = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The domain imports none of src/device (ADR 0002): eslint-rules/domain.test.ts\n',
+    );
+    const held = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused naming the line (an invariant nothing checks), and the second is recorded
+    expect(unheld.status).toBe(1);
+    expect(unheld.output).toContain('The domain imports none of src/device');
+    expect(held.status).toBe(0);
+  });
+
   it('refuses a criteria.md line whose evidence is still to come, as one that says it is taken at verify', () => {
     // Given criteria.md with a line that names a photograph and says it is taken at verify (#327)
     const { root } = repo();
