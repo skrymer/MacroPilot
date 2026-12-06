@@ -67,6 +67,20 @@ if grep -Eq 'gh[[:space:]]+pr[[:space:]]+create' <<<"$code"; then
     } >&2
     exit 2
   fi
+  # A lesson seen again goes to a test, script or hook now (post-mortem, *On an epic*), or to the user when it
+  # loosens a gate. Five epic-5 rows said "broken again" and deferred it, so a new row that does is refused.
+  deferred="$(git -C "$here" diff origin/main...HEAD -- .claude/skills/post-mortem/LEDGER.md 2>/dev/null |
+    grep -E '^\+\|' |
+    grep -iE 'broken again|second sighting|third sighting|recurred|came up again' |
+    grep -ivE '\.test\.|\.mjs|\.sh\b|put to the user' || true)"
+  if [[ "$branch" == post-mortem-* && -n "$deferred" ]]; then
+    {
+      echo "A ledger row says a lesson came up again but names no test, hook or script, and does not put it to the user:"
+      echo "$deferred" | cut -c1-160
+      echo "A lesson seen again goes to a test, script or hook now: name its path in the row, or say 'Put to the user' for a loosening."
+    } >&2
+    exit 2
+  fi
 fi
 
 # 3. A mutant's red or a Stryker run is read whole: on #222 a grep for *control* kept the control's

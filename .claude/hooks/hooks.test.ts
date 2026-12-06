@@ -1309,6 +1309,63 @@ describe('gate-pipe-guard.sh', () => {
     expect(status).toBe(0);
   });
 
+  /** A post-mortem branch whose ledger gains `row`. */
+  const branchWithRow = (row: string) => {
+    const root = branchWith('post-mortem-9', []);
+    const ledger = '.claude/skills/post-mortem/LEDGER.md';
+    mkdirSync(path.dirname(path.join(root, ledger)), { recursive: true });
+    writeFileSync(path.join(root, ledger), `${row}\n`);
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'row');
+    return root;
+  };
+
+  it.each([
+    [
+      'broken again, deferred',
+      '| 2026-12-06 | #9 | A lesson | Broken again (#326) | Not applied: next time | none |',
+    ],
+    [
+      'a second sighting, a sentence only',
+      '| 2026-12-06 | #9 | A lesson | Second sighting after #302 | A sentence in rn-dev | `SKILL.md` |',
+    ],
+  ])('refuses a post-mortem row that records %s, with no test, hook or script', (_, row) => {
+    // Given a post-mortem whose ledger row says the lesson came up again but names no mechanism
+    const root = branchWithRow(row);
+
+    // When its pull request is about to be opened
+    const { status, stderr } = gateIn(root, 'gh pr create --title x --body-file b.md');
+
+    // Then it is refused: a lesson seen again goes to a test, script or hook now, or to the user
+    expect(status).toBe(2);
+    expect(stderr).toContain('came up again');
+  });
+
+  it.each([
+    [
+      'a test',
+      '| 2026-12-06 | #9 | A lesson | Broken again (#326) | A red first | `tests/x.test.ts` |',
+    ],
+    [
+      'a hook',
+      '| 2026-12-06 | #9 | A lesson | Second sighting | A refusal | `.claude/hooks/gate-pipe-guard.sh` |',
+    ],
+    [
+      'the user',
+      '| 2026-12-06 | #9 | A lesson | Broken again | Put to the user: it loosens a gate | none |',
+    ],
+    ['no recurrence', '| 2026-12-06 | #9 | A lesson | It cost a run | A sentence | `SKILL.md` |'],
+  ])('lets through a post-mortem row that names %s', (_, row) => {
+    // Given a post-mortem ledger row that names its mechanism, goes to the user, or records no recurrence
+    const root = branchWithRow(row);
+
+    // When its pull request is about to be opened
+    const { status } = gateIn(root, 'gh pr create --title x --body-file b.md');
+
+    // Then it goes ahead
+    expect(status).toBe(0);
+  });
+
   /** A guarded checkout with `file` written since its commit. */
   const changedCheckout = (file: string) => {
     const root = guardedCheckout();

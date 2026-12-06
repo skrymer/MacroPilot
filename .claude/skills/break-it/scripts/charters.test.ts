@@ -483,6 +483,31 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses a criteria.md line that cites a CONTEXT.md sentence without a test under src/domain, and records one that names it', () => {
+    // Given criteria.md citing a CONTEXT.md rule, first backed by a screen test only, then by a domain test
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- CONTEXT.md (Lookup): an outage on the barcode filled from keeps the fill: app/add-food.test.tsx\n',
+    );
+
+    // When simplify is recorded on it, then again after the line names a domain test
+    const screenOnly = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- CONTEXT.md (Lookup): an outage on the barcode filled from keeps the fill: src/domain/openFoodFacts.test.ts, app/add-food.test.tsx\n',
+    );
+    const withDomain = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused naming the line (a rule that decides which value stands owns its test in the domain), and the second is recorded
+    expect(screenOnly.status).toBe(1);
+    expect(screenOnly.output).toContain('CONTEXT.md (Lookup)');
+    expect(withDomain.status).toBe(0);
+  });
+
   it('refuses a criteria.md line whose evidence is still to come, as one that says it is taken at verify', () => {
     // Given criteria.md with a line that names a photograph and says it is taken at verify (#327)
     const { root } = repo();
