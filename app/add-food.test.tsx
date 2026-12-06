@@ -722,7 +722,7 @@ describe('Add food, a barcode a food already carries', () => {
     expect((await foods.list()).map(({ name }) => name)).toEqual(['Skyr']);
   });
 
-  it('goes back to Foods on Back to foods without asking, though something was typed', async () => {
+  it('asks before Back to foods leaves when something was typed, and keeps the Already page if it is refused', async () => {
     // Given Skyr kept with its barcode, Add food opened from Foods with a name typed, and Skyr's barcode read
     const foods = new InMemoryFoodStore();
     await foods.add({ name: 'Skyr', macros: MACROS, barcode: '5711953068881' });
@@ -738,9 +738,9 @@ describe('Add food, a barcode a food already carries', () => {
     // When Back to foods is pressed
     await user.press(await screen.findByRole('button', { name: 'Back to foods' }));
 
-    // Then Foods shows, and nothing was asked
-    expect(await screen.findByRole('button', { name: 'Add food' })).toBeOnTheScreen();
-    expect(ask.question).toBeUndefined();
+    // Then it asks whether to discard the food, and the page that says it is already a Food stays
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+    expect(screen.getByText('Already in your foods')).toBeOnTheScreen();
   });
 
   it('asks before it is left by Cancel when something was typed', async () => {

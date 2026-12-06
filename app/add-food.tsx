@@ -157,7 +157,7 @@ export default function AddFood() {
 
   if (answer?.kind === 'already') {
     return (
-      <FormPage title="Add food" onCancel={leave} action="Back to foods" onAction={close}>
+      <FormPage title="Add food" onCancel={leave} action="Back to foods" onAction={leave}>
         <AlreadyInFoods food={answer.food} />
       </FormPage>
     );
