@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ProductLookupProvider } from '@/device/ProductLookupContext';
+import { ScannerProvider } from '@/device/ScannerContext';
+import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
+import { ScriptedScanner } from '@/device/ScriptedScanner';
 import { ClockProvider } from '@/lifecycle/ClockContext';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { ChangedCardStoreProvider } from '@/storage/ChangedCardStoreContext';
@@ -17,10 +21,6 @@ import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryTagStore } from '@/storage/InMemoryTagStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
-import { ProductLookupProvider } from '@/device/ProductLookupContext';
-import { ScannerProvider } from '@/device/ScannerContext';
-import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
-import { ScriptedScanner } from '@/device/ScriptedScanner';
 import { ReviewingStoreProvider } from '@/storage/ReviewingStoreContext';
 import { ReviewStoreProvider } from '@/storage/ReviewStoreContext';
 import { TagStoreProvider } from '@/storage/TagStoreContext';
