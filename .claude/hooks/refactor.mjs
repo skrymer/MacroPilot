@@ -155,6 +155,24 @@ const windowDiff = (file, blob) => {
     .join('\n')}`;
 };
 
+/** A line that decides something: an `if`, a `&&` or `||`, or a ternary. `?.` and `??` are not one. */
+const DECIDES = /\b(?:if|while)\s*\(|&&|\|\||\s\?\s/;
+
+/**
+ * The lines a window put in that decide something, from its printed diff. A green close says nothing
+ * of a guard no test pins: on #363 a window added a second way to the same result and kept the guard
+ * that skipped the first, which then changed nothing, and Stryker found it two gates later.
+ */
+const conditionsPutIn = (file, diff) =>
+  diff
+    .split('\n')
+    .filter((line) => line.startsWith('+') && DECIDES.test(line))
+    .map((line) => line.slice(1).trim())
+    .map(
+      (line) =>
+        `  ${file}: ${line}\n    .claude/skills/rn-dev/scripts/mutant-red.sh ${file} "<the condition>" "<it made true or false>" <a test> "<its name>"`,
+    );
+
 const close = () => {
   const state = readState();
   if (!state) refuse(`No refactor window is open in ${root}.`);
@@ -182,7 +200,14 @@ const close = () => {
     );
     // Green says nothing of a line the tests do not pin (on #326 a window closed green over a
     // rewrite that offered a fibre the rule did not): the diff is printed to be read.
-    for (const p of changed) console.log(windowDiff(p, before.get(p)));
+    const diffs = changed.map((p) => [p, windowDiff(p, before.get(p))]);
+    for (const [, diff] of diffs) console.log(diff);
+    const conditions = diffs.flatMap(([p, diff]) => conditionsPutIn(p, diff));
+    if (conditions.length > 0) {
+      console.log(
+        `Conditions the window put in: for each, show a test notices it (rn-dev, *Test strategy*), or delete it:\n${conditions.join('\n')}`,
+      );
+    }
     return;
   }
   for (const p of changed) {

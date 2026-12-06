@@ -32,7 +32,7 @@ code="$(perl -0pe '
 if grep -Eq 'prettier[^;&|]*(--write|[[:space:]]-w\b)' <<<"$code" &&
   { grep -Eq '(&&|\|\||;|\|)' <<<"$code" || [[ "$(grep -c . <<<"$code")" -gt 1 ]]; }; then
   {
-    echo "A Prettier write is sent alone: npx prettier --write <path>, in a command of its own."
+    echo "A Prettier write is sent alone: npx prettier --write <absolute path>, in a command of its own, with no cd before it."
     echo "Chained with others, the Bash guard rolls the file back with them."
   } >&2
   exit 2
