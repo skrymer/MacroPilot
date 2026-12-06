@@ -97,18 +97,17 @@ export default function AddFood() {
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   const leave = () => router.dismissTo('/foods');
-  // Saved, or nothing to add: what was typed is not lost by leaving, so nothing asks.
-  const close = () => {
-    letGo();
-    leave();
-  };
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) =>
       store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
     failed: 'Could not add food. What you typed is still here.',
-    leave: close,
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      leave();
+    },
     onRefused: show,
   });
   const [cameraOff, setCameraOff] = useState(false);
