@@ -3,7 +3,7 @@
  * framework-free (ADR 0002) and pays nothing for React Native's test
  * environment. The interesting code (macro arithmetic, portion scaling, day
  * boundaries) stays fast enough to run on every keystroke. Only screens
- * and the storage and lifecycle adapters pay for `jest-expo`.
+ * and the storage, lifecycle and device adapters pay for `jest-expo`.
  *
  * @type {import('jest').Config}
  */
