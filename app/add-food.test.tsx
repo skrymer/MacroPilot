@@ -1583,4 +1583,30 @@ describe('Add food, a lookup that comes back empty-handed', () => {
     expect(screen.queryByText('Couldn’t look that up')).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Name')).toHaveDisplayValue('Nutella');
   });
+
+  it('saves the food typed in with the barcode scanned, after a note, and the next scan of it is already a food', async () => {
+    // Given the oats typed over Foods, then a barcode Open Food Facts gave no answer for
+    const foods = new InMemoryFoodStore();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'no answer' };
+    const scanner = new ScriptedScanner();
+    await openApp('/foods', foods, undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await fill(user, OATS);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5799999999994'));
+    await screen.findByText('Couldn’t look that up');
+
+    // When the food is saved, and Add food is opened to scan the same barcode again
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+    await screen.findByText('Rolled oats');
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then the oats were kept with that barcode, and the second scan says they are already in your foods
+    expect((await foods.list()).map(({ barcode }) => barcode)).toEqual(['5799999999994']);
+    expect(await screen.findByText('Already in your foods')).toBeOnTheScreen();
+  });
 });
