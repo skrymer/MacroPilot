@@ -74,10 +74,36 @@ fi
 if [ -n "$file" ] && [ -f .claude/hooks/undefined-names.mjs ]; then
   node .claude/hooks/undefined-names.mjs <<<"$input" || exit 2
 fi
+# One unchanged resend of a refused write goes through when the session has read the file since (the
+# user's word, 7 December 2026, after #373: probity refused a one-word change on a premise a Read of
+# `useDiscard` disproved). The same write, the same file, a Read of it after the refusal: let through
+# unjudged, once. A second refusal of it stands, for the user. A write that differs is judged as ever.
+resent=""
+if [ -n "$file" ] && [ -n "$transcript" ] && [ -f "$transcript" ]; then
+  denied_dir="${TMPDIR:-/tmp}/probity-denied-$(md5sum <<<"$transcript" | cut -c1-16)"
+  mkdir -p "$denied_dir"
+  find "$denied_dir" -mindepth 1 -mmin +1440 -delete 2>/dev/null
+  sig="$(jq -cS '[.tool_name, .tool_input]' <<<"$input" | md5sum | cut -c1-16)"
+  seen="$(cat "$denied_dir/$sig" 2>/dev/null || true)"
+  if [ -n "$seen" ] && [ "$seen" != used ] &&
+    tail -n +$((seen + 1)) "$transcript" |
+      jq -e --arg f "$file" 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .name == "Read" and .input.file_path == $f)' >/dev/null 2>&1; then
+    echo used >"$denied_dir/$sig"
+    echo "$file was resent once, unchanged, after a Read of it since probity refused it, and is let through unjudged (the user's word, 7 December 2026). A second refusal of it stands." >&2
+    exit 0
+  fi
+fi
 # Claude Code lets a write through on any exit but 2, so a probity that crashed would wave every
 # edit through unjudged. Only its own verdicts, allow (0) and refuse (2), pass as they are.
 verdict="$(node_modules/.bin/probity --agent claude-code <<<"$input")"
 status=$?
+# A refusal is kept by its write's signature and the line of the transcript it stood at, for that resend.
+# What was already let through once stays marked, so a second refusal is not offered a second resend.
+if { [ "$status" = 2 ] || grep -q '"permissionDecision": *"deny"' <<<"$verdict"; } &&
+  [ -n "${denied_dir:-}" ] && [ -n "${sig:-}" ] && [ "${seen:-}" != used ]; then
+  at="$(grep -nF "\"id\":\"$id\"" "$transcript" 2>/dev/null | head -1 | cut -d: -f1)"
+  [ -n "$at" ] && echo "$at" >"$denied_dir/$sig"
+fi
 # Probity refuses with exit 0 and a deny on stdout, not with exit 2: Claude Code reads either.
 denied=""
 if [ "$status" = 2 ] || grep -q '"permissionDecision": *"deny"' <<<"$verdict"; then denied=1; fi
