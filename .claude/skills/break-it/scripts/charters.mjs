@@ -259,6 +259,14 @@ const BACKED = /[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+/;
 const STILL_TO_COME = /\bat verify\b|\bto be (?:taken|measured|written)\b/i;
 
 /**
+ * A line that cites a CONTEXT.md sentence is a rule the domain owns, so it names a test under
+ * src/domain (ADR 0001, 0002): on #327 and #363 such a rule got its first green in app/ and was moved
+ * into the domain by simplify, after the cost was paid.
+ */
+const DOMAIN_RULE = /CONTEXT\.md/;
+const DOMAIN_TEST = /src\/domain\/[\w./-]*\.test\.tsx?/;
+
+/**
  * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
  * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
  * PRD story the issue names to its test or measurement (feature-sign-off's entry). On #323 a
@@ -274,7 +282,13 @@ function criteriaMapped(file) {
   }
   const bare = readFileSync(criteria, 'utf8')
     .split('\n')
-    .filter((line) => /^\s*[-*]\s/.test(line) && (!BACKED.test(line) || STILL_TO_COME.test(line)));
+    .filter(
+      (line) =>
+        /^\s*[-*]\s/.test(line) &&
+        (!BACKED.test(line) ||
+          STILL_TO_COME.test(line) ||
+          (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line))),
+    );
   if (bare.length > 0) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
