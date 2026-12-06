@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, eight refusals (3 to 8 are below, beside their checks).
+# PreToolUse on Bash, nine refusals (3 to 9 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -34,6 +34,22 @@ if grep -Eq 'prettier[^;&|]*(--write|[[:space:]]-w\b)' <<<"$code" &&
   {
     echo "A Prettier write is sent alone: npx prettier --write <absolute path>, in a command of its own, with no cd before it."
     echo "Chained with others, the Bash guard rolls the file back with them."
+  } >&2
+  exit 2
+fi
+
+# 9. A Bash command that writes a file probity guards (src/, app/, eslint-rules/) is refused before it
+#    runs: bash-write-guard.sh rolls it back after, which costs the run and once left a file half
+#    changed (four rollbacks across epic 5: python on a test, `sed -i` on a source, `cat >>` on a lint
+#    rule's test). An in-place sed or perl, a redirect into such a path and a tee into one are the
+#    ways seen; what a quoted string or a heredoc body writes is data, and is not read here.
+GUARDED_PATH='(^|[[:space:]=])(\./)?(src|app|eslint-rules)/[^[:space:];&|]*'
+if grep -Eq "(sed|perl)[^;&|]*[[:space:]]-[a-zA-Z]*i[a-zA-Z]*[[:space:]][^;&|]*$GUARDED_PATH" <<<"$code" ||
+  grep -Eq ">>?[[:space:]]*(\./)?(src|app|eslint-rules)/" <<<"$code" ||
+  grep -Eq 'tee([[:space:]]+-[a-zA-Z]+)*[[:space:]]+(\./)?(src|app|eslint-rules)/' <<<"$code"; then
+  {
+    echo "This writes a file under src/, app/ or eslint-rules/ through Bash, which probity never sees, and the"
+    echo "Bash guard would roll it back after the run. Change it with Edit or Write, so probity can judge it."
   } >&2
   exit 2
 fi

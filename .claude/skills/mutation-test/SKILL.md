@@ -46,6 +46,7 @@ What genuinely sits outside it:
 
 - **`/verify` — the emulator and the iPhone.** The only thing that observes layout, the keyboard, a kill and relaunch, or a camera.
 - **Native config.** Permission strings and plugins live in `app.json` and the generated native project, not in mutable TypeScript.
+- **Tooling code: `eslint-rules/*.js` and the `.claude/` scripts.** Stryker mutates only `src/` and `app/` TypeScript, so a condition added to a lint rule or a script is judged by no gate. Each one owes its own red, from `mutant-red.sh` (it rewrites a `from` import and a `require`), and `refactor.mjs`'s close lists the conditions a window put in; on #380 a guard rode into a rule's first green unpinned and was found only because a window's close listed it.
 
 The consequence: [`0001`](../../../docs/adr/0001-a-unit-owes-its-own-test-when-it-owns-something.md) defers code that owns nothing to the **screen test**, and Stryker *runs* the screen tests. So a surviving mutant in a screen is **not** excused by "the screen test covers it" — Stryker ran that test and it did not notice. Either the screen test is under-asserted, or the mutant is equivalent.
 
