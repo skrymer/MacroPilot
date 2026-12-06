@@ -119,4 +119,53 @@ describe('formOf', () => {
       abv: '5',
     });
   });
+
+  it('gives each figure to a tenth of a gram, a figure stated to many digits as the tenth it is nearest', () => {
+    // Given the wrap as Open Food Facts states it, figures to fifteen digits, and an ABV a hundredth under 5
+    const wrap = {
+      name: 'High protein low carb + fibre wraps',
+      barcode: '9334169000566',
+      protein: 36.6666666666667,
+      carbohydrate: 12.7142857142857,
+      fat: 9.28571428571429,
+      fibre: 16.7142857142857,
+      abv: 4.96,
+      statedKcal: 246,
+      source: 'Open Food Facts' as const,
+    };
+
+    // When it is given to the form
+    const form = formOf(wrap);
+
+    // Then each field holds the nearest tenth (36.7, 12.7, 9.3, 16.7), and a whole tenth carries no trailing zero (5)
+    expect(form).toEqual({
+      name: 'High protein low carb + fibre wraps',
+      protein: '36.7',
+      carbohydrate: '12.7',
+      fat: '9.3',
+      fibre: '16.7',
+      abv: '5',
+    });
+  });
+
+  it('rounds a figure at a half tenth the way the filled note says it, so the field and its note agree', () => {
+    // Given a folded label whose carbohydrate offered is 1.45 (a float just under the half) and fibre 0.15
+    const folded = {
+      name: 'Wrap',
+      barcode: '9334169000566',
+      protein: 10,
+      carbohydrate: 1.45,
+      fat: 5,
+      fibre: 0.15,
+      statedKcal: 100,
+      source: 'Open Food Facts' as const,
+    };
+
+    // When it is given to the form
+    const form = formOf(folded);
+
+    // Then the field holds 1.4 and 0.1, as the note's 1.4 g and 0.1 g read (toFixed(1) of the stored floats)
+    expect(form.carbohydrate).toBe('1.4');
+    expect(form.fibre).toBe('0.1');
+  });
 });

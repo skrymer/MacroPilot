@@ -4,7 +4,7 @@ import { alcoholPer100g, isAbv, MAX_ABV } from '@/domain/abv';
 import { isFoodName, type NewFood } from '@/domain/food';
 import type { ProductOffered } from '@/domain/product';
 
-import { grams } from './figures';
+import { grams, toATenth } from './figures';
 import { optionalAmount } from './figureText';
 
 const macro = (name: string) =>
@@ -23,18 +23,21 @@ export const foodForm = z.object({
   ),
 });
 
-/** A figure as a field shows it: blank where none is stated, never 0. */
-const text = (figure?: number) => (figure === undefined ? '' : String(figure));
+/**
+ * A figure as a field shows it, to the nearest tenth (of a gram, of a percent for alcohol), rounded
+ * as the filled note rounds the same figures: blank where none is stated, never 0.
+ */
+const fieldText = (figure?: number) => (figure === undefined ? '' : String(toATenth(figure)));
 
 /** A product as the form would have it typed, its figures named one by one as `foodOf` reads them. */
 export function formOf(product: ProductOffered): z.input<typeof foodForm> {
   return {
     name: product.name,
-    protein: text(product.protein),
-    carbohydrate: text(product.carbohydrate),
-    fat: text(product.fat),
-    fibre: text(product.fibre),
-    abv: text(product.abv),
+    protein: fieldText(product.protein),
+    carbohydrate: fieldText(product.carbohydrate),
+    fat: fieldText(product.fat),
+    fibre: fieldText(product.fibre),
+    abv: fieldText(product.abv),
   };
 }
 
