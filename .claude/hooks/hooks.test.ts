@@ -595,6 +595,22 @@ describe('bash-write-guard.sh', () => {
     expect(stderr).toContain('ask the user');
   });
 
+  it('hands the user only the test to delete when one command deleted a source and a test, and says to delete the source alone', () => {
+    // Given a checkout holding a guarded source file and its test
+    const root = guardedCheckout();
+    commitFile(root, 'src/b.ts');
+    commitFile(root, 'src/b.test.ts');
+
+    // When one Bash command deletes both (#375: the source was rolled back only because the test was)
+    const { status, stderr } = guarded("git rm -q 'src/b.ts' 'src/b.test.ts'", root);
+
+    // Then both are back, the user is asked to run an rm for the test alone, and the source is told to go alone
+    expect(status).toBe(2);
+    expect(stderr).toContain(`rm ${path.join(root, 'src/b.test.ts')}`);
+    expect(stderr).not.toContain(`rm ${path.join(root, 'src/b.ts')}`);
+    expect(stderr).toContain('alone');
+  });
+
   it('puts a source file back when Bash moved it, rather than lose it at both ends', () => {
     // Given a checkout whose src/a.ts probity guards
     const root = guardedCheckout();

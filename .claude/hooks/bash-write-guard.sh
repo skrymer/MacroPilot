@@ -269,10 +269,22 @@ case "$mode" in
       sed 's/^/  /' <<<"$changed"
       echo "Change these with Edit or Write, so probity can judge the change."
       if grep -q ' (deleted)$' <<<"$changed"; then
+        gone="$(sed -n 's/^\(.*\) (deleted)$/\1/p' <<<"$changed")"
+        # What only the user deletes: a test, a lint rule, the lint config. A source file Bash may delete
+        # (nothing else rolled back with it), so one listed here was put back only because it was deleted
+        # beside one of those (#375: nine sources and five tests in one `rm`, all fourteen rolled back).
+        theirs="$(grep -E '\.test\.tsx?$|/eslint-rules/|/eslint\.config\.js$' <<<"$gone" || true)"
+        ours="$(grep -vE '\.test\.tsx?$|/eslint-rules/|/eslint\.config\.js$' <<<"$gone" || true)"
+        if [ -n "$theirs" ] && [ -n "$ours" ]; then
+          echo "Source files were put back only because the command deleted a test beside them: delete the"
+          echo "sources alone, in a command of their own, with no test file in it:"
+          sed 's/^/  /' <<<"$ours"
+          gone="$theirs"
+        fi
         echo "Edit and Write cannot delete. Stop and ask the user to run this, before building on it: print"
         echo "it as \`! <command>\` for them to type, end your turn, and check \`git status\` when they come back"
         echo "(an answer of 'done' to a question is not the command run):"
-        sed -n 's/^\(.*\) (deleted)$/  rm \1/p' <<<"$changed"
+        sed 's/^/  rm /' <<<"$gone"
       fi
     } >&2
     exit 2

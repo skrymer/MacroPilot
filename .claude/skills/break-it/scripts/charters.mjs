@@ -267,6 +267,14 @@ const DOMAIN_RULE = /CONTEXT\.md/;
 const DOMAIN_TEST = /src\/domain\/[\w./-]*\.test\.tsx?/;
 
 /**
+ * A line that cites an ADR names the test or lint rule's test that holds what it says: on #375 an ADR
+ * amendment said the domain imports none of src/device, backed by the ADR itself and a note, and
+ * nothing checked it until simplify found the lint rule did not name the directory.
+ */
+const ADR_CITED = /docs\/adr\/|\bADR \d{4}\b/;
+const A_TEST = /[\w./-]+\.test\.tsx?\b|\.ya?ml\b/;
+
+/**
  * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
  * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
  * PRD story the issue names to its test or measurement (feature-sign-off's entry). On #323 a
@@ -287,7 +295,8 @@ function criteriaMapped(file) {
         /^\s*[-*]\s/.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
-          (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line))),
+          (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
+          (ADR_CITED.test(line) && !A_TEST.test(line))),
     );
   if (bare.length > 0) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
