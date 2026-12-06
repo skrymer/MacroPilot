@@ -48,7 +48,14 @@ const FRAMEWORK_FREE_DOMAIN = {
               'src/domain/ is pure TypeScript (ADR 0002). The domain core computes; the UI presents.',
           },
           {
-            group: ['@/storage/**', '**/storage/**', '@/lifecycle/**', '**/lifecycle/**'],
+            group: [
+              '@/storage/**',
+              '**/storage/**',
+              '@/lifecycle/**',
+              '**/lifecycle/**',
+              '@/device/**',
+              '**/device/**',
+            ],
             message:
               'src/domain/ does not depend on an adapter or a port (ADR 0002). Dependencies point inwards: they import the domain, never the reverse.',
           },
