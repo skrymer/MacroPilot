@@ -1,0 +1,60 @@
+import { lint } from './lint';
+
+describe('figures/own-the-rounding', () => {
+  it.each([
+    [
+      'a screen rounding',
+      'app/(tabs)/(today)/index.tsx',
+      `const centre = String(Math.round(kcal));`,
+    ],
+    ['a component rounding', 'src/components/GoalCard.tsx', `const now = Math.round(percent);`],
+    [
+      'a component formatting to a place',
+      'src/components/PastGoals.tsx',
+      `const s = kg.toFixed(1);`,
+    ],
+    [
+      'a form helper formatting to a place',
+      'src/components/goalForm.ts',
+      `const s = (x).toFixed(2);`,
+    ],
+  ])('reports %s', (_, file, code) => {
+    // Given a screen or a component rounding or formatting a figure where it shows it (#374: the
+    // field rounded one way and the note another, and 1.45 read 1.5 in one and 1.4 in the other)
+    const source = code;
+
+    // When it is linted
+    const reported = lint(source, file);
+
+    // Then the rule reports it
+    expect(reported).toContain('figures/own-the-rounding');
+  });
+
+  it.each([
+    [
+      'figures.ts, where a figure is rounded',
+      'src/components/figures.ts',
+      `const w = Math.round(weight);`,
+    ],
+    [
+      'the domain, which rounds for its own sums',
+      'src/domain/abv.ts',
+      `const a = Math.round(x * 1e6) / 1e6;`,
+    ],
+    [
+      'a test, which works expected values out',
+      'src/components/figures.test.ts',
+      `const w = (1.45).toFixed(1);`,
+    ],
+    ['a use of a figures helper', 'app/add-food.tsx', `const label = wholeKcal(calories);`],
+  ])('accepts %s', (_, file, code) => {
+    // Given code that does not round where a figure is shown
+    const source = code;
+
+    // When it is linted
+    const reported = lint(source, file);
+
+    // Then the rule does not report it
+    expect(reported).not.toContain('figures/own-the-rounding');
+  });
+});
