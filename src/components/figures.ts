@@ -12,9 +12,15 @@ export const cm = (height: number) => `${height}${String.fromCharCode(0xa0)}cm`;
 /** A weight to a tenth of a kilo, as a scale shows it: `82.0 kg`. */
 export const kg = (weight: number) => `${weight.toFixed(1)}${String.fromCharCode(0xa0)}kg`;
 
+/**
+ * A figure to the nearest tenth, as both a field and a note give it, so that they agree: 1.45 is 1.4
+ * in each, where `Math.round(x * 10) / 10` would give the field 1.5.
+ */
+export const toATenth = (figure: number) => Number(figure.toFixed(1));
+
 /** Grams to a tenth, as a label's note gives them: `16.7 g`. */
 export const gramsToATenth = (weight: number) =>
-  `${weight.toFixed(1)}${String.fromCharCode(0xa0)}g`;
+  `${toATenth(weight).toFixed(1)}${String.fromCharCode(0xa0)}g`;
 
 /** A Goal's start and target: `90.0 → 86.0 kg`. */
 export const kgFromTo = (start: number, target: number) => `${start.toFixed(1)} → ${kg(target)}`;
