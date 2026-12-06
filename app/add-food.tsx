@@ -147,11 +147,11 @@ export default function AddFood() {
     // A Food that carries the barcode fills nothing. Otherwise a product's figures, or none, become the
     // form's defaults over a blank form: what the user typed or chose stays theirs and still asks before
     // it is discarded, and an earlier product's untouched figures go (ADR 0009).
-    const fill = outcome.kind === 'already' ? undefined : filledAfter(was, read, outcome);
     if (outcome.kind !== 'already') {
+      const fill = filledAfter(was, read, outcome);
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
+      setFilledFrom(fill);
     }
-    setFilledFrom(fill);
     setAnswer(outcome);
   };
 
