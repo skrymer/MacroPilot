@@ -20,8 +20,12 @@ appId: com.skrymer.macropilot
 
 # Part of one name, typed, leaves that food alone under Matching foods.
 - openLink: 'macropilot://log'
-- tapOn: 'Filter foods'
-- inputText: 'at'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter foods'
+      - eraseText
+      - inputText: 'at'
 - extendedWaitUntil:
     visible: 'Matching foods'
     timeout: 10000
@@ -30,8 +34,12 @@ appId: com.skrymer.macropilot
 
 # Logged from the narrowed list, it is said on Log, and the filter still holds.
 - tapOn: 'Log Oats, .*'
-- tapOn: 'Weight \(g\)'
-- inputText: '200'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '200'
 - tapOn: 'Log entry'
 - extendedWaitUntil:
     visible: 'Logged: Oats, 200 grams, 660 calories, 26 grams of protein'

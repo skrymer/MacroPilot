@@ -24,8 +24,12 @@ appId: com.skrymer.macropilot
 - tapOn: 'Birth date, Choose a date'
 - tapOn: 'OK'
 - assertVisible: 'Birth date, .*[0-9]{4}'
-- tapOn: 'Height \(cm\)'
-- inputText: '181'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Height \(cm\)'
+      - eraseText
+      - inputText: '181'
 - tapOn: 'Save profile'
 - extendedWaitUntil:
     visible: 'Sex, Male'

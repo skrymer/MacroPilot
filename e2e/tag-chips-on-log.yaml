@@ -7,16 +7,36 @@ appId: com.skrymer.macropilot
 # Skyr is added carrying Breakfast; oats carry no Tag.
 - openLink: 'macropilot://foods'
 - tapOn: 'Add your first food'
-- tapOn: 'Name'
-- inputText: 'Skyr'
-- tapOn: 'Protein per.*'
-- inputText: '11'
-- tapOn: 'Carbohydrate per.*'
-- inputText: '4'
-- tapOn: 'Fat per.*'
-- inputText: '0'
-- tapOn: 'New tag'
-- inputText: 'Breakfast'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Skyr'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '11'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '4'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '0'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'New tag'
+      - eraseText
+      - inputText: 'Breakfast'
 - tapOn: 'Add'
 - tapOn: 'Save food'
 - extendedWaitUntil:
@@ -44,8 +64,12 @@ appId: com.skrymer.macropilot
 
 # Logged from the narrowed list, it is said on Log, and Breakfast still holds.
 - tapOn: 'Log Skyr, .*'
-- tapOn: 'Weight \(g\)'
-- inputText: '150'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '150'
 - tapOn: 'Log entry'
 - extendedWaitUntil:
     visible: 'Logged: Skyr.*'

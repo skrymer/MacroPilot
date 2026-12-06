@@ -19,8 +19,12 @@ appId: com.skrymer.macropilot
 
 # Weighed from the list, the oats are a tile once Log is back.
 - tapOn: 'Log Oats, .*'
-- tapOn: 'Weight \(g\)'
-- inputText: '200'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '200'
 - tapOn: 'Log entry'
 - extendedWaitUntil:
     visible: 'Frequent foods'
@@ -29,8 +33,12 @@ appId: com.skrymer.macropilot
 
 # Logged again from the tile, it is said on Log.
 - tapOn: 'Log Oats'
-- tapOn: 'Weight \(g\)'
-- inputText: '100'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
 - tapOn: 'Log entry'
 - extendedWaitUntil:
     visible: 'Logged: Oats, 100 grams, 330 calories, 13 grams of protein'

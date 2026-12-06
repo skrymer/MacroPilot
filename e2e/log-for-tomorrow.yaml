@@ -14,8 +14,12 @@ appId: com.skrymer.macropilot
 # Tomorrow chosen, the button says so, and the entry is said on Log as logged for tomorrow.
 - openLink: 'macropilot://log'
 - tapOn: 'Log Oats, .*'
-- tapOn: 'Weight \(g\)'
-- inputText: '200'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '200'
 - tapOn: 'Tomorrow · .*'
 - tapOn: 'Log for tomorrow'
 - extendedWaitUntil:

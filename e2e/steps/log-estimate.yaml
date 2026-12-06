@@ -6,10 +6,18 @@ appId: com.skrymer.macropilot
 - tapOn: 'Log an estimate instead'
 # The label field is found by its placeholder: agent-device names an empty field by its hint before
 # its label, and the caption above it, hidden from a screen reader, is not the field (ADR 0011; #125).
-- tapOn: 'e.g. Lunch at restaurant'
-- inputText: '${LABEL}'
-- tapOn: 'Calories'
-- inputText: '${CALORIES}'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'e.g. Lunch at restaurant'
+      - eraseText
+      - inputText: '${LABEL}'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Calories'
+      - eraseText
+      - inputText: '${CALORIES}'
 - tapOn: 'Log estimated entry'
 - extendedWaitUntil:
     visible: 'Logged: ${output.logged}, .*'

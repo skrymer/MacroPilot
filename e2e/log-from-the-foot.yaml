@@ -24,8 +24,12 @@ appId: com.skrymer.macropilot
       - scroll
 - assertNotVisible: 'Log an estimate instead'
 - tapOn: 'Log Sample 12, .*'
-- tapOn: 'Weight \(g\)'
-- inputText: '50'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '50'
 - tapOn: 'Log entry'
 
 # Back on the sheet, at its top: the Logged line and the estimate's button both in view.

@@ -8,16 +8,36 @@ appId: com.skrymer.macropilot
 # Skyr is added carrying Breakfast.
 - openLink: 'macropilot://foods'
 - tapOn: 'Add your first food'
-- tapOn: 'Name'
-- inputText: 'Skyr'
-- tapOn: 'Protein per.*'
-- inputText: '11'
-- tapOn: 'Carbohydrate per.*'
-- inputText: '4'
-- tapOn: 'Fat per.*'
-- inputText: '0'
-- tapOn: 'New tag'
-- inputText: 'Breakfast'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Skyr'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '11'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '4'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '0'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'New tag'
+      - eraseText
+      - inputText: 'Breakfast'
 - tapOn: 'Add'
 - tapOn: 'Save food'
 - extendedWaitUntil:
@@ -26,8 +46,12 @@ appId: com.skrymer.macropilot
 
 # Manage tags, from Foods' bar; Brunch is added, on no food.
 - tapOn: 'Manage tags'
-- tapOn: 'New tag'
-- inputText: 'Brunch'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'New tag'
+      - eraseText
+      - inputText: 'Brunch'
 - tapOn: 'Add'
 - extendedWaitUntil:
     visible: 'Brunch, 0 foods'
@@ -36,10 +60,12 @@ appId: com.skrymer.macropilot
 
 # Brunch is renamed "breakfast": the form offers Merge, under the reference's words.
 - tapOn: 'Brunch, 0 foods'
-- tapOn: 'Name'
-- eraseText: 10
-- tapOn: 'Name'
-- inputText: 'breakfast'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText: 10
+      - inputText: 'breakfast'
 - assertVisible: '“Breakfast” already exists — its 1 food and this tag’s 0 foods become one tag.'
 - tapOn: 'Merge'
 - extendedWaitUntil:
