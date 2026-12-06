@@ -25,7 +25,7 @@ import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { Link } from '@/components/Link';
-import { FilledNote, LookingUp, StatedKcal } from '@/components/LookupLines';
+import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
@@ -484,16 +484,6 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
-      {__DEV__ ? (
-        <>
-          <Link
-            href="/prototype/barcode-lookup"
-            className="font-language-bold text-body text-ink underline"
-          >
-            Barcode lookup prototype
-          </Link>
-        </>
-      ) : null}
 
       <Section
         title="The day ring"
@@ -715,7 +705,7 @@ export default function Design() {
 
       <Section
         title="A barcode"
-        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. A barcode a food already carries says Already in your foods, with a tick in valid, the food and its figures per 100 g; the page's button is Back to foods. While Open Food Facts is asked, Looking up… turns a spinner where Scan barcode was; a product it knows fills the form under a quiet note, Filled from Open Food Facts, with the kcal the label states under the fields. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
+        note="Scan barcode stands at the top of Add food's card, outlined, with the barcode sign; once one is read it says Scan again, the barcode under it. A barcode a food already carries says Already in your foods, with a tick in valid, the food and its figures per 100 g; the page's button is Back to foods. While Open Food Facts is asked, Looking up… turns a spinner where Scan barcode was; a product it knows fills the form under a quiet note, Filled from Open Food Facts, with the kcal the label states under the fields. A lookup that comes back empty-handed is told in a quiet note above Scan again, never red: Open Food Facts doesn’t know this product, when it answered and knows nothing usable; or Couldn’t look that up, when it gave no answer, so nothing is said of whether the product is known. The camera refused is a quiet note with Open Settings, never an alert. The scanner page is dark over the camera, the feed dimmed around a clear frame; a read turns the frame accent with a tick, says Barcode found, plays the success haptic and closes."
       >
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <Button
@@ -739,6 +729,8 @@ export default function Design() {
         </View>
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <LookingUp />
+          <LookupNote kind="not known" />
+          <LookupNote kind="no answer" />
           <FilledNote />
           <FilledNote
             product={{
