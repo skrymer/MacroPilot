@@ -231,6 +231,37 @@ describe('refactor.mjs close', () => {
     expect(stdout).toMatch(/src\/c\.ts[^\n]*new/);
   });
 
+  it('lists each condition a window put in, with the mutant-red.sh to run on it, so a guard that changes nothing is found at the close', () => {
+    // Given an open window in which src/a.ts gained a guard (#363: a window kept a guard that a second way made dead)
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n',
+    );
+
+    // When the window is closed green
+    const { stdout } = refactor(root, ['close']);
+
+    // Then the line with the condition is listed, with the command that shows whether any test notices it
+    expect(stdout).toContain('Conditions the window put in');
+    expect(stdout).toContain('process.argv.length > 99 && 1 ? 1 : 1');
+    expect(stdout).toContain('.claude/skills/rn-dev/scripts/mutant-red.sh src/a.ts');
+  });
+
+  it('says no condition was put in when a window changed none', () => {
+    // Given an open window in which src/a.ts was refactored without a condition
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), REFACTORED);
+
+    // When the window is closed green
+    const { stdout } = refactor(root, ['close']);
+
+    // Then there is no list of conditions
+    expect(stdout).not.toContain('Conditions the window put in');
+  });
+
   it.each([
     ['the tests fail', 'jest'],
     ['the types do not check', 'tsc'],
