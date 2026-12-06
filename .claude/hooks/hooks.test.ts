@@ -1254,6 +1254,38 @@ describe('gate-pipe-guard.sh', () => {
   });
 
   it.each([
+    ['an in-place sed', "sed -i 's/a/b/' src/components/figures.ts"],
+    ['an in-place perl', "perl -pi -e 's/a/b/' app/add-food.tsx"],
+    ['an append to a test', 'echo x >> eslint-rules/figures.test.ts'],
+    ['a heredoc redirect into source', "cat > src/b.ts <<'EOF'\nexport const b = 1;\nEOF"],
+    ['a tee into source', 'echo x | tee src/c.ts'],
+  ])('refuses %s into a file probity guards, which the Bash guard rolls back', (_, command) => {
+    // Given a Bash command that writes a file under src/, app/ or eslint-rules/ (four rollbacks this epic)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused before it runs, told to use Edit or Write
+    expect(status).toBe(2);
+    expect(stderr).toContain('Edit or Write');
+  });
+
+  it.each([
+    ['a sed on a doc', "sed -i 's/a/b/' docs/x.md"],
+    ['a read with sed -n', 'sed -n 1,5p src/a.ts'],
+    ['a log redirect', 'npx jest src/a.test.ts > /tmp/j.log 2>&1; echo $?'],
+    ['a grep of source', 'grep -n kcal src/components/figures.ts'],
+  ])('lets %s through', (_, command) => {
+    // Given a Bash command that reads source or writes somewhere probity does not guard
+
+    // When it is about to run
+    const { status } = gate(command);
+
+    // Then it goes ahead
+    expect(status).toBe(0);
+  });
+
+  it.each([
     ['chained after a gate', 'npx prettier --write app/add-food.tsx && npm test'],
     ['followed by git', 'npx prettier --write src/a.ts; git status --short'],
     ['after another command', 'npm run -s lint && npx prettier --write app/design.tsx'],
