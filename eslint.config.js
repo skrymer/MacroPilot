@@ -12,6 +12,7 @@ const pressableRole = require('./eslint-rules/pressable-role');
 const fontScaleInAHelper = require('./eslint-rules/font-scale-in-a-helper');
 const touchTarget = require('./eslint-rules/touch-target');
 const noCoercedNumber = require('./eslint-rules/no-coerced-number');
+const ownTheRounding = require('./eslint-rules/own-the-rounding');
 const noDarkVariant = require('./eslint-rules/no-dark-variant');
 const noDashPlaceholder = require('./eslint-rules/no-dash-placeholder');
 const noBarePressable = require('./eslint-rules/no-bare-pressable');
@@ -158,6 +159,20 @@ const FORMS = {
 };
 
 /**
+ * A figure is rounded and formatted in `src/components/figures.ts`, where a field and the note beside
+ * it cannot round it two ways (#374). The screens and the components are held to it; the domain rounds
+ * for its own sums, and a test works its expected values out.
+ */
+const figuresPlugin = { rules: { 'own-the-rounding': ownTheRounding } };
+
+const FIGURES = {
+  files: ['app/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+  ignores: ['src/components/figures.ts', '**/*.test.{ts,tsx}'],
+  plugins: { figures: figuresPlugin },
+  rules: allErrors('figures', figuresPlugin),
+};
+
+/**
  * The components, where a `Pressable` carries the platform's press and the target for every screen;
  * and the design page and the prototypes, whose controls are specimens of a component to be.
  */
@@ -258,6 +273,7 @@ module.exports = defineConfig([
   PRESSABLE_HOMES,
   CAPPED_TEXT_HOMES,
   FORMS,
+  FIGURES,
   INJECTED_CLOCK,
   SYSTEM_CLOCK,
   NO_ALERT,

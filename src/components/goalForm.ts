@@ -13,7 +13,7 @@ import {
 
 import { NO_BUDGET, noRoom } from './budgetWords';
 import { optionalFigure } from './figureText';
-import { kcal } from './figures';
+import { kcal, oneDecimal } from './figures';
 
 /**
  * A Goal as it is typed: a target weight in kg and a rate in kg a week, judged against today's Trend
@@ -31,7 +31,7 @@ export const goalForm = ({
       .pipe(z.number('Enter a target weight'))
       .refine(
         (targetKg) => isTargetWeight(targetKg, trendKg),
-        `A weight-loss goal needs a target weight below your current trend weight (${trendKg.toFixed(1)} kg)`,
+        `A weight-loss goal needs a target weight below your current trend weight (${oneDecimal(trendKg)} kg)`,
       ),
     rateKgPerWeek: optionalFigure
       .pipe(z.number('Enter a weekly rate'))

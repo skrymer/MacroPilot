@@ -26,6 +26,34 @@ const checkout = () => {
 const run = (root: string, ...args: string[]) =>
   spawnSync('bash', [SCRIPT, ...args], { cwd: root, encoding: 'utf8' });
 
+describe('mutant-red.sh, a source that requires a sibling (an ESLint rule, #380)', () => {
+  it('makes a relative require absolute in the copy, as it does a relative import', () => {
+    // Given a source that requires a sibling, and a jest that reads the mutant copy it is given
+    const root = checkout();
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      "const { nameOf } = require('./name-of');\nexport const side = (s: string) => s === 'left' && nameOf(s);\n",
+    );
+    const { env } = jestStandIn(root, `cat "${root}/tests/zz-mutant-a.ts" >>"${root}/seen.txt"`);
+
+    // When the script runs a mutant of it
+    run2(env, root);
+
+    // Then the copy the tests ran against requires the sibling by its absolute path
+    expect(readFileSync(path.join(root, 'seen.txt'), 'utf8')).toContain(
+      `require('${root}/src/./name-of')`,
+    );
+  });
+});
+
+/** The script on the checkout's `src/a.ts`, with `env`'s PATH holding the stand-in `npx`. */
+const run2 = (env: { PATH: string }, root: string) =>
+  spawnSync('bash', [SCRIPT, 'src/a.ts', "=== 'left'", '=== "right"', 'src/a.test.ts', 'x'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  });
+
 describe('mutant-red.sh', () => {
   it('refuses a mutant whose text is not in the source exactly once, and leaves no copy', () => {
     // Given a source without the text to replace
