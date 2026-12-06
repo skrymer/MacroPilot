@@ -4,6 +4,9 @@ import { productOffered, type ProductOffered } from './product';
 export type ProductAnswer =
   { kind: 'found'; product: ProductOffered } | { kind: 'not known' } | { kind: 'no answer' };
 
+/** The two ends of a lookup that come back empty-handed: answered and knows nothing, or no answer. */
+export type EmptyHanded = Exclude<ProductAnswer['kind'], 'found'>;
+
 type Body = {
   status?: number;
   product?: { product_name?: string; nutriments?: Record<string, unknown> };

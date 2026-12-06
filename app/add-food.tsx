@@ -13,8 +13,8 @@ import { foodForm, foodOf, formOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { FilledNote, LookingUp, StatedKcal } from '@/components/LookupLines';
-import { lookUp } from '@/components/lookUp';
+import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
+import { lookUp, type LookupOutcome } from '@/components/lookUp';
 import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
@@ -23,8 +23,6 @@ import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
-import type { Food } from '@/domain/food';
-import type { ProductOffered } from '@/domain/product';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
@@ -112,10 +110,10 @@ export default function AddFood() {
     onRefused: show,
   });
   const [cameraOff, setCameraOff] = useState(false);
-  const [already, setAlready] = useState<Food>();
   const [looking, setLooking] = useState(false);
-  // The product Open Food Facts filled the form from.
-  const [filledFrom, setFilledFrom] = useState<ProductOffered>();
+  // How the last lookup ended (CONTEXT.md, **Lookup**): a Food carries the barcode, a product fills the
+  // form, or an empty-handed end that is told in a note.
+  const [answer, setAnswer] = useState<LookupOutcome>();
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
@@ -130,6 +128,8 @@ export default function AddFood() {
     resetField('barcode', { defaultValue: read });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
+    // The last lookup's note is about the last barcode, and says nothing of this one while it runs.
+    setAnswer(undefined);
     lookingUp.current = new AbortController();
     const outcome = await lookUp(read, {
       foods: store,
@@ -137,22 +137,21 @@ export default function AddFood() {
       signal: lookingUp.current.signal,
     });
     setLooking(false);
-    if (outcome.kind === 'already') {
-      setAlready(outcome.food);
-      return;
+    // A Food that carries the barcode fills nothing. Otherwise a product's figures, or none, become the
+    // form's defaults over a blank form: what the user typed or chose stays theirs and still asks before
+    // it is discarded, and an earlier product's untouched figures go (ADR 0009).
+    if (outcome.kind !== 'already') {
+      const figures = outcome.kind === 'found' ? formOf(outcome.product) : {};
+      reset({ ...BLANK, ...figures, barcode: read }, { keepDirtyValues: true });
     }
-    if (outcome.kind === 'found') {
-      // The product becomes the form's defaults over a blank form, so what the user typed or
-      // chose stays theirs and still asks before it is discarded (ADR 0009).
-      reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
-      setFilledFrom(outcome.product);
-    }
+    setAnswer(outcome);
   };
 
-  if (already) {
+  const filledFrom = answer?.kind === 'found' ? answer.product : undefined;
+  if (answer?.kind === 'already') {
     return (
       <FormPage title="Add food" onCancel={leave} action="Back to foods" onAction={close}>
-        <AlreadyInFoods food={already} />
+        <AlreadyInFoods food={answer.food} />
       </FormPage>
     );
   }
@@ -166,6 +165,9 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
+      {answer?.kind === 'not known' || answer?.kind === 'no answer' ? (
+        <LookupNote kind={answer.kind} />
+      ) : null}
       {looking ? (
         <LookingUp />
       ) : (
