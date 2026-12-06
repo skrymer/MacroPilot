@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { Goal } from '@/domain/goal';
 
 import { dateWords } from './DateField';
-import { kgAWeek, kgFromTo, spokenKg } from './figures';
+import { kgAWeek, kgFromTo, oneDecimal, spokenKg, spokenKgAWeek } from './figures';
 import { Hairline } from './Hairline';
 import { OpeningRow } from './OpeningRow';
 import { ShowAll } from './ShowAll';
@@ -18,7 +18,7 @@ function GoalLine({ goal }: { goal: Goal }) {
   return (
     <View
       accessible
-      accessibilityLabel={`Set ${dateWords(goal.setOn)}, ${goal.startKg.toFixed(1)} to ${spokenKg(goal.targetKg)}, ${Number(goal.rateKgPerWeek.toFixed(2))} kilograms a week`}
+      accessibilityLabel={`Set ${dateWords(goal.setOn)}, ${oneDecimal(goal.startKg)} to ${spokenKg(goal.targetKg)}, ${spokenKgAWeek(goal.rateKgPerWeek)}`}
       className="gap-1 px-grid-2 py-grid-1"
     >
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">

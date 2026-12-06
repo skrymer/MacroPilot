@@ -6,7 +6,7 @@ import { budgetSpan } from '@/domain/ledger';
 import type { Review } from '@/domain/review';
 
 import { monthDayWords } from './dayWords';
-import { kcal, spokenKcal } from './figures';
+import { kcal, spokenKcal, wholeKcal } from './figures';
 import { stepLine } from './stepLine';
 import { Text } from './Text';
 import { useTint } from './useTint';
@@ -36,7 +36,7 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
       accessibilityLabel={
         reviews.length === 1
           ? `Budget of ${spokenKcal(last.budgetKcal)}, from 1 review`
-          : `Budget over ${reviews.length} reviews, from ${Math.round(first.budgetKcal)} to ${spokenKcal(last.budgetKcal)}`
+          : `Budget over ${reviews.length} reviews, from ${wholeKcal(first.budgetKcal)} to ${spokenKcal(last.budgetKcal)}`
       }
       className="gap-1 px-grid-2 pb-grid-2"
     >

@@ -14,7 +14,7 @@ import { DayRing, type Standing } from '@/components/DayRing';
 import { EmptyLine } from '@/components/EmptyLine';
 import { EntryRow } from '@/components/EntryRow';
 import { totalsWords } from '@/components/entryWords';
-import { kg, spokenKg } from '@/components/figures';
+import { kg, spokenKg, wholeKcal } from '@/components/figures';
 import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
 import { MaintainingRow } from '@/components/MaintainingRow';
@@ -110,7 +110,7 @@ function RingCard({
   children: ReactNode;
 }) {
   const { kcal, over, share } = againstBudget(totals.calories, review.budgetKcal);
-  const centre = String(Math.round(kcal));
+  const centre = wholeKcal(kcal);
   const unit = over ? 'kcal over' : 'kcal left';
   const judged = VERDICT[dayVerdict(totals, review)];
   const verdict = count === 0 ? NOTHING_LOGGED : judged;

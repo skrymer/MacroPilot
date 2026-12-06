@@ -10,7 +10,7 @@ import { dateWords } from './DateField';
 import { monthDayWords } from './dayWords';
 import { Pill } from './Pill';
 import { FIGURE_SET } from './figureSet';
-import { grams, kcal, kg, spokenKcal } from './figures';
+import { grams, kcal, kg, spokenKcal, wholeKcal } from './figures';
 import { Hairline } from './Hairline';
 import { OpeningRow } from './OpeningRow';
 import { ShowAll } from './ShowAll';
@@ -56,7 +56,7 @@ function FullRow({ row: { review, changeKcal } }: { row: Row }) {
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">
         <View className="flex-row items-baseline gap-grid-1">
           <Text className={`text-figure ${FIGURE_SET.weighed}`}>
-            {Math.round(review.budgetKcal)}
+            {wholeKcal(review.budgetKcal)}
           </Text>
           <Text className="font-language text-body text-ink-mid">kcal budget</Text>
         </View>
