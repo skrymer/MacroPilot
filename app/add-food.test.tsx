@@ -1609,4 +1609,25 @@ describe('Add food, a lookup that comes back empty-handed', () => {
     expect((await foods.list()).map(({ barcode }) => barcode)).toEqual(['5799999999994']);
     expect(await screen.findByText('Already in your foods')).toBeOnTheScreen();
   });
+
+  it('stands above the barcode line and the fields, where a screen reader reaches it first', async () => {
+    // Given a lookup that gave no answer for a barcode, read from Add food
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'no answer' };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads the barcode
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then the note comes before the barcode line, which comes before the fields
+    await screen.findByText('Couldn’t look that up');
+    const lines = screen.getAllByText(/^(Couldn’t look that up|Barcode 5799999999994)$/);
+    expect(lines.map((line) => line.children[0])).toEqual([
+      'Couldn’t look that up',
+      'Barcode 5799999999994',
+    ]);
+  });
 });
