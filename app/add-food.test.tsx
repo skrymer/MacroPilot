@@ -1514,4 +1514,26 @@ describe('Add food, a lookup that comes back empty-handed', () => {
       screen.getByText('Fill in the details from its label. The barcode is kept with the food.'),
     ).toBeOnTheScreen();
   });
+
+  it('says the lookup did not get through when Open Food Facts gave no answer', async () => {
+    // Given Open Food Facts that gives no answer, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'no answer' };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads a barcode
+    await act(async () => scanner.read('5711953068881'));
+
+    // Then Add food says it could not look the product up, not that the product is unknown
+    expect(await screen.findByText('Couldn’t look that up')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'The lookup didn’t get through, so MacroPilot can’t say whether this product is known. Try again in a moment, or fill in the details from the label.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Open Food Facts doesn’t know this product')).not.toBeOnTheScreen();
+  });
 });

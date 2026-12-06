@@ -15,6 +15,7 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FilledNote, LookingUp, NotKnownNote, StatedKcal } from '@/components/LookupLines';
 import { lookUp } from '@/components/lookUp';
+import { QuietNote } from '@/components/QuietNote';
 import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
@@ -116,8 +117,8 @@ export default function AddFood() {
   const [looking, setLooking] = useState(false);
   // The product Open Food Facts filled the form from.
   const [filledFrom, setFilledFrom] = useState<ProductOffered>();
-  // Open Food Facts answered, and knows nothing usable of the barcode.
-  const [notKnown, setNotKnown] = useState(false);
+  // How a lookup came back empty-handed: Open Food Facts answered and knows nothing usable, or gave no answer.
+  const [told, setTold] = useState<'not known' | 'no answer'>();
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
@@ -149,7 +150,7 @@ export default function AddFood() {
       reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(outcome.product);
     }
-    if (outcome.kind === 'not known') setNotKnown(true);
+    if (outcome.kind === 'not known' || outcome.kind === 'no answer') setTold(outcome.kind);
   };
 
   if (already) {
@@ -169,7 +170,22 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
-      {notKnown ? <NotKnownNote /> : null}
+      {told === 'not known' ? <NotKnownNote /> : null}
+      {told === 'no answer' ? (
+        <QuietNote
+          sign={{ ios: 'icloud.slash', android: 'cloud_off' }}
+          title={
+            <Text className="flex-1 font-language-bold text-body text-ink">
+              Couldn’t look that up
+            </Text>
+          }
+        >
+          <Text className="font-language text-label text-ink-mid">
+            The lookup didn’t get through, so MacroPilot can’t say whether this product is known.
+            Try again in a moment, or fill in the details from the label.
+          </Text>
+        </QuietNote>
+      ) : null}
       {looking ? (
         <LookingUp />
       ) : (
