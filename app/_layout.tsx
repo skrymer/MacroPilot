@@ -11,14 +11,14 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AskProvider } from '@/components/AskContext';
-import { CameraScanner } from '@/components/CameraScanner';
-import { OpenFoodFactsLookup } from '@/components/OpenFoodFactsLookup';
-import { ProductLookupProvider } from '@/components/ProductLookupContext';
-import { ScannerProvider } from '@/components/ScannerContext';
 import { useFormPresentation } from '@/components/FormHeader';
 import { LoggedProvider } from '@/components/LoggedContext';
 import { usePagePresentation } from '@/components/PageStack';
 import { SystemAsk } from '@/components/SystemAsk';
+import { CameraScanner } from '@/device/CameraScanner';
+import { OpenFoodFactsLookup } from '@/device/OpenFoodFactsLookup';
+import { ProductLookupProvider } from '@/device/ProductLookupContext';
+import { ScannerProvider } from '@/device/ScannerContext';
 import { ClockProvider } from '@/lifecycle/ClockContext';
 import { SystemClock } from '@/lifecycle/SystemClock';
 import { ChangedCardStoreProvider } from '@/storage/ChangedCardStoreContext';

@@ -60,6 +60,7 @@ module.exports = {
       testMatch: [
         '<rootDir>/app/**/*.test.tsx',
         '<rootDir>/src/components/**/*.test.{ts,tsx}',
+        '<rootDir>/src/device/**/*.test.{ts,tsx}',
         '<rootDir>/src/storage/**/*.test.ts',
         '<rootDir>/src/lifecycle/**/*.test.ts',
       ],

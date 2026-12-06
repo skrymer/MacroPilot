@@ -10,6 +10,7 @@ There is no backend to hold the rules ([`0003`](./0003-data-and-rules-live-on-th
 src/domain/      the rules: nutrition arithmetic, portions, days, targets, the trend, reviews
 src/storage/     expo-sqlite adapters behind narrow ports, and their in-memory fakes
 src/lifecycle/   the Clock port: SystemClock and ScriptedClock
+src/device/      the phone's camera and network: the Scanner and ProductLookup ports, CameraScanner and OpenFoodFactsLookup, their fakes and contexts, and the lookup over them
 src/components/  shared UI: presents values, judges nothing
 app/             Expo Router screens: present values, judge nothing
 ```
@@ -35,3 +36,9 @@ A directory is added when it carries meaning. There is no `ports/`, no `applicat
 
 - A screen that computes a total is a defect, not a shortcut.
 - The ESLint rule is load-bearing. Removing it to unblock something reverses this decision, and is argued as such.
+
+## Amended: the phone's camera and network have a directory of their own
+
+*6 December 2026, on #375, at epic 5's wrap-up.*
+
+Epic 5 put two ports to the outside world, the `Scanner` and the `ProductLookup`, with their real adapters (`CameraScanner`, over `expo-camera`; `OpenFoodFactsLookup`, over `fetch`), their fakes, their providers and the function that asks the Foods first and then Open Food Facts (`lookUp`), in `src/components/`. That directory presents and judges nothing, and an adapter that talks to the network or the camera is neither a shared piece of UI nor the domain. The user chose to move them rather than amend the table to say that `components` also holds them. They live in **`src/device/`**, beside `src/storage/` and `src/lifecycle/`, each directory with the same shape: ports, adapters, fakes. Nothing about the rule changes: the domain still imports none of it, and `app/` still presents what it returns.

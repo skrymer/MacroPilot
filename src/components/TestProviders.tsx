@@ -17,6 +17,10 @@ import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryTagStore } from '@/storage/InMemoryTagStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
+import { ProductLookupProvider } from '@/device/ProductLookupContext';
+import { ScannerProvider } from '@/device/ScannerContext';
+import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
+import { ScriptedScanner } from '@/device/ScriptedScanner';
 import { ReviewingStoreProvider } from '@/storage/ReviewingStoreContext';
 import { ReviewStoreProvider } from '@/storage/ReviewStoreContext';
 import { TagStoreProvider } from '@/storage/TagStoreContext';
@@ -24,11 +28,7 @@ import { WeighInStoreProvider } from '@/storage/WeighInStoreContext';
 
 import { AskProvider } from './AskContext';
 import { LoggedProvider } from './LoggedContext';
-import { ProductLookupProvider } from './ProductLookupContext';
-import { ScannerProvider } from './ScannerContext';
 import { ScriptedAsk } from './ScriptedAsk';
-import { ScriptedProductLookup } from './ScriptedProductLookup';
-import { ScriptedScanner } from './ScriptedScanner';
 
 /**
  * For screen tests: the providers the root layout gives every screen, over the fakes. Each has a

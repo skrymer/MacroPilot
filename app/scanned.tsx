@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 
-import { useScanner } from '@/components/ScannerContext';
+import { useScanner } from '@/device/ScannerContext';
 
 /**
  * Development builds only: `macropilot://scanned?barcode=…` hands the open scan that barcode, as the
