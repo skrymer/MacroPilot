@@ -1630,4 +1630,25 @@ describe('Add food, a lookup that comes back empty-handed', () => {
       'Barcode 5799999999994',
     ]);
   });
+
+  it('takes the note down while Scan again looks up, so it never says the lookup failed while it runs', async () => {
+    // Given a lookup that gave no answer, and Open Food Facts that now has not answered yet
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'no answer' };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5711953068881'));
+    await screen.findByText('Couldn’t look that up');
+    products.answer = 'pending';
+
+    // When Scan again reads another barcode, and the lookup is still running
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then it says it is looking up, and the note about the earlier lookup is gone
+    expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t look that up')).not.toBeOnTheScreen();
+  });
 });

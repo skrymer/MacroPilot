@@ -128,6 +128,8 @@ export default function AddFood() {
     resetField('barcode', { defaultValue: read });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
+    // The last lookup's note is about the last barcode, and says nothing of this one while it runs.
+    setAnswer(undefined);
     lookingUp.current = new AbortController();
     const outcome = await lookUp(read, {
       foods: store,
