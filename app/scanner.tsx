@@ -11,9 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CANCEL_SIGN } from '@/components/BarButton';
 import { FeedButton } from '@/components/FeedButton';
 import { scanFrame } from '@/components/scanFrame';
-import { useScanner } from '@/components/ScannerContext';
 import { CHOSEN_SIGN, TORCH_OFF, TORCH_ON } from '@/components/signs';
 import { Text } from '@/components/Text';
+import { useScanner } from '@/device/ScannerContext';
 
 import TOKENS from '../design-tokens';
 import { variables } from '../design-variables';

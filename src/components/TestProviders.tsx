@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ProductLookupProvider } from '@/device/ProductLookupContext';
+import { ScannerProvider } from '@/device/ScannerContext';
+import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
+import { ScriptedScanner } from '@/device/ScriptedScanner';
 import { ClockProvider } from '@/lifecycle/ClockContext';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { ChangedCardStoreProvider } from '@/storage/ChangedCardStoreContext';
@@ -24,11 +28,7 @@ import { WeighInStoreProvider } from '@/storage/WeighInStoreContext';
 
 import { AskProvider } from './AskContext';
 import { LoggedProvider } from './LoggedContext';
-import { ProductLookupProvider } from './ProductLookupContext';
-import { ScannerProvider } from './ScannerContext';
 import { ScriptedAsk } from './ScriptedAsk';
-import { ScriptedProductLookup } from './ScriptedProductLookup';
-import { ScriptedScanner } from './ScriptedScanner';
 
 /**
  * For screen tests: the providers the root layout gives every screen, over the fakes. Each has a

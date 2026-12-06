@@ -3,8 +3,8 @@ import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
-import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
+import { ScriptedScanner } from '@/device/ScriptedScanner';
 
 import Foods from './(tabs)/(foods)/foods';
 import AddFood from './add-food';

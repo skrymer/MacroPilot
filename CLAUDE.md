@@ -29,6 +29,7 @@ Documents and comments here stand alone: they do not refer to other repositories
 src/domain/      pure TypeScript: no react, react-native or expo, no ports
 src/storage/     expo-sqlite adapters behind narrow ports, and their in-memory fakes
 src/lifecycle/   the Clock port: SystemClock and ScriptedClock
+src/device/      the phone's camera and network: the Scanner and ProductLookup ports, their adapters, fakes and contexts, and lookUp
 src/components/  shared UI: presents values, judges nothing
 app/             Expo Router screens: present values, judge nothing
 ```

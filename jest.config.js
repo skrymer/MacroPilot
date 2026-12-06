@@ -3,7 +3,7 @@
  * framework-free (ADR 0002) and pays nothing for React Native's test
  * environment. The interesting code (macro arithmetic, portion scaling, day
  * boundaries) stays fast enough to run on every keystroke. Only screens
- * and the storage and lifecycle adapters pay for `jest-expo`.
+ * and the storage, lifecycle and device adapters pay for `jest-expo`.
  *
  * @type {import('jest').Config}
  */
@@ -60,6 +60,7 @@ module.exports = {
       testMatch: [
         '<rootDir>/app/**/*.test.tsx',
         '<rootDir>/src/components/**/*.test.{ts,tsx}',
+        '<rootDir>/src/device/**/*.test.{ts,tsx}',
         '<rootDir>/src/storage/**/*.test.ts',
         '<rootDir>/src/lifecycle/**/*.test.ts',
       ],

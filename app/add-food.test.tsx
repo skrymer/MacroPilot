@@ -4,9 +4,9 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
-import { ScriptedProductLookup } from '@/components/ScriptedProductLookup';
-import { ScriptedScanner } from '@/components/ScriptedScanner';
 import { TestProviders } from '@/components/TestProviders';
+import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
+import { ScriptedScanner } from '@/device/ScriptedScanner';
 import { tagsCarried } from '@/domain/tag';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
