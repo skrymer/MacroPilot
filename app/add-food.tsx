@@ -149,7 +149,12 @@ export default function AddFood() {
       reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(outcome.product);
     }
-    if (outcome.kind === 'not known' || outcome.kind === 'no answer') setTold(outcome.kind);
+    if (outcome.kind === 'not known' || outcome.kind === 'no answer') {
+      // Empty-handed: an earlier product's untouched figures go, what the user typed stays.
+      reset({ ...BLANK, barcode: read }, { keepDirtyValues: true });
+      setFilledFrom(undefined);
+      setTold(outcome.kind);
+    }
   };
 
   if (already) {

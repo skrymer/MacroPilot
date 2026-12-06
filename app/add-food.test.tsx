@@ -1536,4 +1536,29 @@ describe('Add food, a lookup that comes back empty-handed', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText('Open Food Facts doesn’t know this product')).not.toBeOnTheScreen();
   });
+
+  it('replaces the fill of an earlier product when a new scan is not known, clearing what was untouched', async () => {
+    // Given Nutella filled in from a scan, and Open Food Facts that now does not know the next barcode
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+    products.answer = { kind: 'not known' };
+
+    // When Scan again reads a barcode Open Food Facts does not know
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then the note says it is not known, Nutella's note and figures are gone, and the new barcode stands
+    expect(await screen.findByText('Open Food Facts doesn’t know this product')).toBeOnTheScreen();
+    expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Stated on the label/)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
+    expect(screen.getByText('Barcode 5799999999994')).toBeOnTheScreen();
+  });
 });
