@@ -8,14 +8,15 @@ const recorded = (file: string) =>
   readFileSync(path.join(__dirname, 'openFoodFacts.recorded', `${file}.json`), 'utf8');
 
 describe('productAnswer', () => {
-  it('finds a full product, every figure as Open Food Facts states it', () => {
+  it('finds a full product, every figure as Open Food Facts states it but a fibre its kcal does not vouch for', () => {
     // Given Nutella's body as Open Food Facts answered it, with a 200
     const body = recorded('nutella-3017620422003');
 
     // When it is translated
     const answer = productAnswer(200, body, '3017620422003');
 
-    // Then it is found: 6.3 g protein, 57.5 g carbohydrate, 30.9 g fat, 0 g fibre, 539 kcal stated
+    // Then it is found: 6.3 g protein, 57.5 g carbohydrate, 30.9 g fat, 539 kcal stated; its 0 g of fibre
+    // is not offered, since 533.3 kcal with it or without it is no closer to 539 (#326, Fibre dropped)
     expect(answer).toEqual({
       kind: 'found',
       product: {
@@ -24,11 +25,38 @@ describe('productAnswer', () => {
         protein: 6.3,
         carbohydrate: 57.5,
         fat: 30.9,
-        fibre: 0,
         statedKcal: 539,
         source: 'Open Food Facts',
       },
     });
+  });
+
+  it('offers a folded label’s carbohydrate without its fibre, the figure as given kept', () => {
+    // Given the wrap's body as Open Food Facts answered it: its carbohydrate counts its fibre
+    const body = recorded('folded-wrap-9334169000566');
+
+    // When it is translated
+    const answer = productAnswer(200, body, '9334169000566');
+
+    // Then its carbohydrate is 29.4285714285714 − 16.7142857142857 = 12.7142857142857, the 29.43 kept
+    const product = answer.kind === 'found' ? answer.product : undefined;
+    expect(product?.carbohydrate).toBeCloseTo(12.7142857142857, 9);
+    expect(product?.carbohydrateAsGiven).toBe(29.4285714285714);
+    expect(product?.fibre).toBe(16.7142857142857);
+  });
+
+  it('leaves a label right as given as given, its fibre kept', () => {
+    // Given the cookies' body: 4 × 5.5 + 4 × 58 + 9 × 26 + 2 × 3.5 = 495, their stated kcal
+    const body = recorded('cookies-3560070048786');
+
+    // When it is translated
+    const answer = productAnswer(200, body, '3560070048786');
+
+    // Then their 58 g of carbohydrate and 3.5 g of fibre stand, with no figure as given beside them
+    const product = answer.kind === 'found' ? answer.product : undefined;
+    expect(product?.carbohydrate).toBe(58);
+    expect(product?.carbohydrateAsGiven).toBeUndefined();
+    expect(product?.fibre).toBe(3.5);
   });
 
   it('keeps a figure Open Food Facts does not state as not stated, never 0', () => {

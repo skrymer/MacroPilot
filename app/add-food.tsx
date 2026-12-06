@@ -180,7 +180,7 @@ export default function AddFood() {
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
-      {filledFrom ? <FilledNote /> : null}
+      {filledFrom ? <FilledNote product={filledFrom} /> : null}
       {FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField

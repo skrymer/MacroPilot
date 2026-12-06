@@ -1075,6 +1075,69 @@ const NUTELLA = {
 };
 
 describe('Add food, a product Open Food Facts knows', () => {
+  it('fills a folded label’s lower carbohydrate, and says it was adjusted and why', async () => {
+    // Given Open Food Facts that knows the wrap, its carbohydrate offered less its folded-in fibre
+    const products = new ScriptedProductLookup();
+    products.answer = {
+      kind: 'found',
+      product: {
+        name: 'High protein low carb + fibre wraps',
+        barcode: '9334169000566',
+        protein: 19.4285714285714,
+        carbohydrate: 12.7142857142857,
+        carbohydrateAsGiven: 29.4285714285714,
+        fat: 9.28571428571429,
+        fibre: 16.7142857142857,
+        statedKcal: 246,
+        source: 'Open Food Facts',
+      },
+    };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads the wrap's barcode
+    await act(async () => scanner.read('9334169000566'));
+
+    // Then the notice says the carbohydrate went from 29.4 g to 12.7 g, the 16.7 g of fibre taken out
+    expect(
+      await screen.findByText(
+        /^Review the values and edit anything that’s off\. Carbohydrate adjusted from 29\.4\sg to 12\.7\sg: Open Food Facts’ carbohydrate included the 16\.7\sg of fibre\.$/,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('says nothing was adjusted for a label right as given', async () => {
+    // Given Open Food Facts that knows the cookies: 4 × 5.5 + 4 × 58 + 9 × 26 + 2 × 3.5 = 495, as stated
+    const products = new ScriptedProductLookup();
+    products.answer = {
+      kind: 'found',
+      product: {
+        name: 'Cookies Tout Chocolat',
+        barcode: '3560070048786',
+        protein: 5.5,
+        carbohydrate: 58,
+        fat: 26,
+        fibre: 3.5,
+        statedKcal: 495,
+        source: 'Open Food Facts',
+      },
+    };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads the cookies' barcode
+    await act(async () => scanner.read('3560070048786'));
+
+    // Then the notice asks for a review, and says nothing of an adjustment
+    expect(
+      await screen.findByText('Review the values and edit anything that’s off.'),
+    ).toBeOnTheScreen();
+  });
+
   it('fills the name and the macros from Open Food Facts', async () => {
     // Given Open Food Facts that knows Nutella, and Add food with Scan barcode pressed
     const products = new ScriptedProductLookup();

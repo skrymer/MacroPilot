@@ -67,4 +67,24 @@ describe('productOffered', () => {
     // Then the ABV is not stated, and Skyr's other figures stand
     expect(offered).toEqual(SKYR);
   });
+
+  it('offers carbohydrate without the fibre folded into it, keeping the figure as given', () => {
+    // Given the wrap's record: its fibre folded into its carbohydrate (foldedFibre.test.ts)
+    const wrap = {
+      ...SKYR,
+      protein: 19.4285714285714,
+      carbohydrate: 29.4285714285714,
+      fat: 9.28571428571429,
+      fibre: 16.7142857142857,
+      statedKcal: 246,
+    };
+
+    // When it is offered
+    const offered = productOffered(wrap);
+
+    // Then its carbohydrate is 29.4285714285714 − 16.7142857142857, the figure as given kept beside it
+    expect(offered.carbohydrate).toBeCloseTo(12.7142857142857, 9);
+    expect(offered.carbohydrateAsGiven).toBe(29.4285714285714);
+    expect(offered.fibre).toBe(16.7142857142857);
+  });
 });

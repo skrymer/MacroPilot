@@ -1,4 +1,5 @@
 import { isAbv } from './abv';
+import { foldedFibre } from './foldedFibre';
 import { isAmount, isFoodName } from './food';
 
 /**
@@ -16,10 +17,15 @@ export type ProductOffered = {
   fibre?: number;
   abv?: number;
   statedKcal?: number;
+  /** The carbohydrate as the source gave it, where its folded-in fibre was taken out of `carbohydrate`. */
+  carbohydrateAsGiven?: number;
   source: 'Open Food Facts';
 };
 
-export function productOffered(product: ProductOffered): ProductOffered {
+/** The product offered, from what the source states: only the domain sets `carbohydrateAsGiven`. */
+export function productOffered(
+  product: Omit<ProductOffered, 'carbohydrateAsGiven'>,
+): ProductOffered {
   if (!isFoodName(product.name)) throw new Error('A product needs a name');
   for (const macro of ['protein', 'carbohydrate', 'fat'] as const) {
     const grams = product[macro];
@@ -27,9 +33,11 @@ export function productOffered(product: ProductOffered): ProductOffered {
   }
   // A fibre or ABV the domain refuses is a source's slip, not the product's: it is dropped, the rest stands.
   const { fibre, abv } = product;
-  return {
+  const kept = {
     ...product,
     fibre: fibre !== undefined && isAmount(fibre) ? fibre : undefined,
     abv: abv !== undefined && isAbv(abv) ? abv : undefined,
   };
+  // Folded-in fibre (CONTEXT.md): the stated kcal decides the carbohydrate and the fibre offered.
+  return { ...kept, ...foldedFibre(kept) };
 }

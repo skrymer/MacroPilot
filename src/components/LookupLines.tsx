@@ -1,6 +1,8 @@
 import { ActivityIndicator, View } from 'react-native';
 
-import { grams, kcal } from './figures';
+import type { ProductOffered } from '@/domain/product';
+
+import { grams, gramsToATenth, kcal } from './figures';
 import { QuietNote } from './QuietNote';
 import { Text } from './Text';
 import { useTint } from './useTint';
@@ -22,7 +24,15 @@ export function LookingUp() {
 }
 
 /** Add food's quiet note once Open Food Facts filled it: the source, and the ask to review it. */
-export function FilledNote() {
+export function FilledNote({ product }: { product?: ProductOffered }) {
+  const asGiven = product?.carbohydrateAsGiven;
+  // Folded-in fibre (CONTEXT.md): where the carbohydrate was adjusted, the note says from what and why.
+  // `productOffered` sets the figure as given only with a carbohydrate and a fibre beside it, so the
+  // last two checks never fire; they narrow the optional fields' types.
+  const adjusted =
+    asGiven === undefined || product?.carbohydrate === undefined || product.fibre === undefined
+      ? ''
+      : ` Carbohydrate adjusted from ${gramsToATenth(asGiven)} to ${gramsToATenth(product.carbohydrate)}: Open Food Facts’ carbohydrate included the ${gramsToATenth(product.fibre)} of fibre.`;
   return (
     <QuietNote
       sign={{ ios: 'sparkles', android: 'auto_awesome' }}
@@ -33,7 +43,7 @@ export function FilledNote() {
       }
     >
       <Text className="font-language text-label text-ink-mid">
-        Review the values and edit anything that’s off.
+        {`Review the values and edit anything that’s off.${adjusted}`}
       </Text>
     </QuietNote>
   );

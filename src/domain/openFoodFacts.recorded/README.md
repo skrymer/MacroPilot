@@ -12,6 +12,8 @@ Recorded once, on 5 December 2026, with MacroPilot's User-Agent, from
 | `status-0-0000000000017.json` | An invalid code: `status` 0 | 200 |
 | `not-found-5799999999994.json` | A product Open Food Facts does not know | 404 |
 | `no-name-9780000000002.json` | `status` 1 with an empty product: no name | 200 |
+| `folded-wrap-9334169000566.json` | A label whose carbohydrate counts its fibre (folded-in fibre, #326), recorded 6 December 2026 | 200 |
+| `cookies-3560070048786.json` | A label right as given, its fibre vouched for: 4 × 5.5 + 4 × 58 + 9 × 26 + 2 × 3.5 = 495, its stated kcal | 200 |
 
 Open Food Facts holds no product with a negative nutriment or a refused fibre: the translation's test
 makes those from the Nutella body with one field changed, and says so where it does.
