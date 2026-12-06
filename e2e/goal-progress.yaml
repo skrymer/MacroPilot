@@ -14,10 +14,18 @@ appId: com.skrymer.macropilot
     text: 'Profile'
     rightOf: 'Foods'
 - tapOn: 'Set a goal'
-- tapOn: 'Target weight \(kg\)'
-- inputText: '75'
-- tapOn: 'Rate \(kg a week\)'
-- inputText: '0.5'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Target weight \(kg\)'
+      - eraseText
+      - inputText: '75'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Rate \(kg a week\)'
+      - eraseText
+      - inputText: '0.5'
 - tapOn: 'Set goal'
 - extendedWaitUntil:
     visible: '81.5 → 75.0 kg'

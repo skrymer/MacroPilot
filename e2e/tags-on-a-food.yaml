@@ -7,16 +7,36 @@ appId: com.skrymer.macropilot
 # Skyr is added carrying Breakfast, a New tag.
 - openLink: 'macropilot://foods'
 - tapOn: 'Add your first food'
-- tapOn: 'Name'
-- inputText: 'Skyr'
-- tapOn: 'Protein per.*'
-- inputText: '11'
-- tapOn: 'Carbohydrate per.*'
-- inputText: '4'
-- tapOn: 'Fat per.*'
-- inputText: '0'
-- tapOn: 'New tag'
-- inputText: 'Breakfast'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Skyr'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '11'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '4'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '0'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'New tag'
+      - eraseText
+      - inputText: 'Breakfast'
 - tapOn: 'Add'
 - tapOn: 'Save food'
 - extendedWaitUntil:
@@ -25,20 +45,40 @@ appId: com.skrymer.macropilot
 
 # Oats take Breakfast, offered as a chip, and Lunch, new.
 - tapOn: 'Add food'
-- tapOn: 'Name'
-- inputText: 'Oats'
-- tapOn: 'Protein per.*'
-- inputText: '13'
-- tapOn: 'Carbohydrate per.*'
-- inputText: '56'
-- tapOn: 'Fat per.*'
-- inputText: '6'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Oats'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '13'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '56'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '6'
 - scrollUntilVisible:
     element: 'Breakfast'
     direction: DOWN
 - tapOn: 'Breakfast'
-- tapOn: 'New tag'
-- inputText: 'Lunch'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'New tag'
+      - eraseText
+      - inputText: 'Lunch'
 - tapOn: 'Add'
 - tapOn: 'Save food'
 

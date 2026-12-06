@@ -12,14 +12,30 @@ appId: com.skrymer.macropilot
 - assertVisible:
     text: 'Add food'
     rightOf: 'Cancel'
-- tapOn: 'Name'
-- inputText: 'Milk'
-- tapOn: 'Protein per.*'
-- inputText: '3'
-- tapOn: 'Carbohydrate per.*'
-- inputText: '5'
-- tapOn: 'Fat per.*'
-- inputText: '3'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Milk'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '3'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '5'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '3'
 # With something typed, the X and back each ask, and Cancel keeps the form.
 - tapOn: 'Cancel'
 - assertVisible: 'Discard this food?'

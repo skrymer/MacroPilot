@@ -11,15 +11,23 @@ appId: com.skrymer.macropilot
 - tapOn: 'Male'
 - tapOn: 'Birth date, Choose a date'
 - tapOn: 'OK'
-- tapOn: 'Height \(cm\)'
-- inputText: '181'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Height \(cm\)'
+      - eraseText
+      - inputText: '181'
 - tapOn: 'Save profile'
 - extendedWaitUntil:
     visible: 'Sex, Male'
     timeout: 10000
 - openLink: 'macropilot://log-weight'
-- tapOn: 'Weight \(kg\)'
-- inputText: '82'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(kg\)'
+      - eraseText
+      - inputText: '82'
 - tapOn: 'Save weight'
 - extendedWaitUntil:
     visible: 'Nothing logged yet, 2529 kcal left, 164 grams of protein to go'

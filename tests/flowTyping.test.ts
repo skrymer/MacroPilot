@@ -75,6 +75,22 @@ const blindIn = (list: unknown[], at: string, nested = false): string[] =>
 
 const typedBlind = (file: string) => blindIn(steps(file), file);
 
+/**
+ * Each `inputText` that is not in a `retry` right after an `eraseText`: agent-device's test keyboard
+ * sometimes gets no acknowledgement for a dispatch (#113, a third time on #327), and a dispatch with
+ * no acknowledgement may still have landed. A retry makes the step run again, and the erase makes
+ * the field end the same whether or not the first attempt typed.
+ */
+const unretried = (list: unknown[], at: string, nested = false, retried = false): string[] =>
+  list.flatMap((step, i) => {
+    const where = nested ? `${at}, command ${i + 1}` : `${at}: step ${i + 1}`;
+    const inner = commandsOf(step);
+    if (inner) return unretried(inner, where, true, retried || command(step) === 'retry');
+    if (command(step) !== 'inputText') return [];
+    const erased = retried && command(list[i - 1]) === 'eraseText';
+    return erased || TYPES_INTO_FOCUS.has(where) ? [] : [where];
+  });
+
 describe('the rule', () => {
   it('counts a tap written as a map by its text, so a Log … button that opens a page is no field', () => {
     // Given typing after a tap, written as a map, on the button that opens the weight form
@@ -112,6 +128,29 @@ describe('the rule', () => {
   });
 });
 
+describe('the retry rule', () => {
+  it('names typing that is not in a retry which erases the field first', () => {
+    // Given typing after a tap with no retry, and typing in a retry that does not erase first
+    const list = [
+      { tapOn: 'Name' },
+      { inputText: 'Skyr' },
+      { retry: { maxRetries: 2, commands: [{ tapOn: 'Name' }, { inputText: 'Skyr' }] } },
+      {
+        retry: {
+          maxRetries: 2,
+          commands: [{ tapOn: 'Name' }, { eraseText: 50 }, { inputText: 'Skyr' }],
+        },
+      },
+    ];
+
+    // When the typing is checked
+    const loose = unretried(list, 'a flow');
+
+    // Then the first two are named and the erased one is not
+    expect(loose).toEqual(['a flow: step 2', 'a flow: step 3, command 2']);
+  });
+});
+
 /** Every `inputText` in a list of steps, nested ones included. */
 const typings = (list: unknown[]): number =>
   list.reduce<number>(
@@ -142,5 +181,16 @@ describe('the flows', () => {
 
     // Then each follows a tap on its field
     expect(blind).toEqual([]);
+  });
+
+  it('type inside a retry that erases the field first, so a dispatch with no acknowledgement runs again', () => {
+    // Given every flow and shared step
+    const files = flows();
+
+    // When each inputText's retry is read
+    const loose = files.flatMap((file) => unretried(steps(file), file));
+
+    // Then each is in a retry, after an erase
+    expect(loose).toEqual([]);
   });
 });

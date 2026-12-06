@@ -7,14 +7,30 @@ appId: com.skrymer.macropilot
 - openLink: 'macropilot://foods'
 # An empty Foods asks for the first food, and a listed one has Add food over the list.
 - tapOn: 'Add your first food|Add food'
-- tapOn: 'Name'
-- inputText: '${NAME}'
-- tapOn: 'Protein per.*'
-- inputText: '${PROTEIN}'
-- tapOn: 'Carbohydrate per.*'
-- inputText: '${CARBOHYDRATE}'
-- tapOn: 'Fat per.*'
-- inputText: '${FAT}'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: '${NAME}'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '${PROTEIN}'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '${CARBOHYDRATE}'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '${FAT}'
 # No hideKeyboard: agent-device types with a headless keyboard, and hiding one not shown is a back,
 # which leaves the form.
 - tapOn: 'Save food'
