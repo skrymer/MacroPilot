@@ -1651,4 +1651,96 @@ describe('Add food, a lookup that comes back empty-handed', () => {
     expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
     expect(screen.queryByText('Couldn’t look that up')).not.toBeOnTheScreen();
   });
+
+  it('takes the filled note down while Scan again looks up, so it never speaks for the barcode now being read', async () => {
+    // Given Nutella filled in from a scan, and Open Food Facts that has not answered the next one yet
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByText('Filled from Open Food Facts');
+    products.answer = 'pending';
+
+    // When Scan again reads another barcode, and the lookup is still running
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then it is looking up, and Nutella's note and its stated kcal are not drawn over the new barcode
+    expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
+    expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Stated on the label/)).not.toBeOnTheScreen();
+  });
+
+  it('keeps the fill when the barcode it came from is scanned again and the lookup gets no answer', async () => {
+    // Given Nutella filled in from a scan, and the user's own name for it typed over Nutella
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+    await user.clear(screen.getByLabelText('Name'));
+    await user.type(screen.getByLabelText('Name'), 'My spread');
+    products.answer = { kind: 'no answer' };
+
+    // When Scan again reads the same barcode, and Open Food Facts gives no answer
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then the note says the lookup did not get through, and Nutella's figures, its note and the name stay
+    expect(await screen.findByText('Couldn’t look that up')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('My spread');
+    expect(screen.getByText('Filled from Open Food Facts')).toBeOnTheScreen();
+  });
+
+  it('clears the fill when another barcode is scanned and the lookup gets no answer', async () => {
+    // Given Nutella filled in from a scan, and Open Food Facts that now gives no answer
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+    products.answer = { kind: 'no answer' };
+
+    // When Scan again reads a different barcode
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then Nutella's figures and note are gone, and the lookup's note stands
+    expect(await screen.findByText('Couldn’t look that up')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
+    expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
+  });
+
+  it('clears the fill when the barcode it came from is scanned again and is now not known', async () => {
+    // Given Nutella filled in from a scan, and Open Food Facts that now answers that it does not know it
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByDisplayValue('Nutella');
+    products.answer = { kind: 'not known' };
+
+    // When Scan again reads the same barcode
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('3017620422003'));
+
+    // Then an answer is not an outage: the note says it is not known, and Nutella's figures are gone
+    expect(await screen.findByText('Open Food Facts doesn’t know this product')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
+    expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
+  });
 });

@@ -7,6 +7,20 @@ export type ProductAnswer =
 /** The two ends of a lookup that come back empty-handed: answered and knows nothing, or no answer. */
 export type EmptyHanded = Exclude<ProductAnswer['kind'], 'found'>;
 
+/**
+ * The product a form stands filled from once a lookup of `read` ends: the one found, in place of the
+ * one before. An outage on the barcode the form is already filled from leaves that fill, since nothing
+ * contradicts it; any other end (an answer of not known, or another barcode) leaves none.
+ */
+export function filledAfter(
+  last: ProductOffered | undefined,
+  read: string,
+  answer: ProductAnswer,
+): ProductOffered | undefined {
+  if (answer.kind === 'found') return answer.product;
+  return answer.kind === 'no answer' && last?.barcode === read ? last : undefined;
+}
+
 type Body = {
   status?: number;
   product?: { product_name?: string; nutriments?: Record<string, unknown> };

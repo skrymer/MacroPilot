@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { productAnswer } from './openFoodFacts';
+import { filledAfter, productAnswer } from './openFoodFacts';
+import type { ProductOffered } from './product';
 
 /** A recorded body, as text, as the network gives it. */
 const recorded = (file: string) =>
@@ -230,5 +231,78 @@ describe('productAnswer', () => {
 
     // Then there is no answer: whether the product is known is not known
     expect(answer).toEqual({ kind: 'no answer' });
+  });
+});
+
+/** Two products as Open Food Facts offers them: the form stands filled from one, and the other is scanned. */
+const SKYR: ProductOffered = {
+  name: 'Skyr',
+  barcode: '5711953068881',
+  protein: 11,
+  carbohydrate: 4,
+  fat: 0,
+  statedKcal: 62,
+  source: 'Open Food Facts',
+};
+const NUTELLA: ProductOffered = {
+  name: 'Nutella',
+  barcode: '3017620422003',
+  protein: 6.3,
+  carbohydrate: 57.5,
+  fat: 30.9,
+  statedKcal: 539,
+  source: 'Open Food Facts',
+};
+
+describe('filledAfter', () => {
+  it('stands filled from the product a lookup found, in place of the one before', () => {
+    // Given a form filled from Skyr, and Nutella's barcode that Open Food Facts knows
+    const last = SKYR;
+
+    // When Nutella's barcode is read and found
+    const filled = filledAfter(last, NUTELLA.barcode, { kind: 'found', product: NUTELLA });
+
+    // Then the form stands filled from Nutella
+    expect(filled).toBe(NUTELLA);
+  });
+
+  it('keeps the product the form is filled from when its own barcode is read and the lookup gets no answer', () => {
+    // Given a form filled from Nutella
+
+    // When Nutella's barcode is read again and Open Food Facts gives no answer
+    const filled = filledAfter(NUTELLA, NUTELLA.barcode, { kind: 'no answer' });
+
+    // Then nothing contradicts Nutella, and the form stays filled from it
+    expect(filled).toBe(NUTELLA);
+  });
+
+  it('leaves no fill when its own barcode is read and Open Food Facts answers that it does not know it', () => {
+    // Given a form filled from Nutella
+
+    // When Nutella's barcode is read again and Open Food Facts answers not known
+    const filled = filledAfter(NUTELLA, NUTELLA.barcode, { kind: 'not known' });
+
+    // Then an answer is not an outage: no product stands behind the form
+    expect(filled).toBeUndefined();
+  });
+
+  it('leaves no fill when another barcode is read and the lookup gets no answer', () => {
+    // Given a form filled from Skyr
+
+    // When Nutella's barcode is read and Open Food Facts gives no answer
+    const filled = filledAfter(SKYR, NUTELLA.barcode, { kind: 'no answer' });
+
+    // Then nothing says Skyr's figures belong to this barcode: no product stands behind the form
+    expect(filled).toBeUndefined();
+  });
+
+  it('leaves no fill when the form was not filled and the lookup gets no answer', () => {
+    // Given a form never filled from a product
+
+    // When a barcode is read and Open Food Facts gives no answer
+    const filled = filledAfter(undefined, NUTELLA.barcode, { kind: 'no answer' });
+
+    // Then there is no fill to keep, and no product stands behind the form
+    expect(filled).toBeUndefined();
   });
 });

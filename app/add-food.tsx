@@ -23,6 +23,8 @@ import { Text } from '@/components/Text';
 import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
 import { toggled } from '@/components/toggled';
+import { filledAfter } from '@/domain/openFoodFacts';
+import type { ProductOffered } from '@/domain/product';
 import { knownTag } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
@@ -114,10 +116,14 @@ export default function AddFood() {
   // How the last lookup ended (CONTEXT.md, **Lookup**): a Food carries the barcode, a product fills the
   // form, or an empty-handed end that is told in a note.
   const [answer, setAnswer] = useState<LookupOutcome>();
+  // The product the form stands filled from, which an outage on its own barcode leaves (`filledAfter`).
+  const [filledFrom, setFilledFrom] = useState<ProductOffered>();
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
   const scan = async () => {
+    // What the form stood filled from when Scan was pressed: the lookup below takes the notes down.
+    const was = filledFrom;
     const access = await scanner.camera();
     setCameraOff(access === 'refused');
     if (access === 'refused') return;
@@ -130,6 +136,7 @@ export default function AddFood() {
     setLooking(true);
     // The last lookup's note is about the last barcode, and says nothing of this one while it runs.
     setAnswer(undefined);
+    setFilledFrom(undefined);
     lookingUp.current = new AbortController();
     const outcome = await lookUp(read, {
       foods: store,
@@ -141,13 +148,13 @@ export default function AddFood() {
     // form's defaults over a blank form: what the user typed or chose stays theirs and still asks before
     // it is discarded, and an earlier product's untouched figures go (ADR 0009).
     if (outcome.kind !== 'already') {
-      const figures = outcome.kind === 'found' ? formOf(outcome.product) : {};
-      reset({ ...BLANK, ...figures, barcode: read }, { keepDirtyValues: true });
+      const fill = filledAfter(was, read, outcome);
+      reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
+      setFilledFrom(fill);
     }
     setAnswer(outcome);
   };
 
-  const filledFrom = answer?.kind === 'found' ? answer.product : undefined;
   if (answer?.kind === 'already') {
     return (
       <FormPage title="Add food" onCancel={leave} action="Back to foods" onAction={close}>
