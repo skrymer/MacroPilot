@@ -1652,6 +1652,28 @@ describe('Add food, a lookup that comes back empty-handed', () => {
     expect(screen.queryByText('Couldn’t look that up')).not.toBeOnTheScreen();
   });
 
+  it('takes the filled note down while Scan again looks up, so it never speaks for the barcode now being read', async () => {
+    // Given Nutella filled in from a scan, and Open Food Facts that has not answered the next one yet
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('3017620422003'));
+    await screen.findByText('Filled from Open Food Facts');
+    products.answer = 'pending';
+
+    // When Scan again reads another barcode, and the lookup is still running
+    await user.press(await screen.findByRole('button', { name: 'Scan again' }));
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then it is looking up, and Nutella's note and its stated kcal are not drawn over the new barcode
+    expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
+    expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Stated on the label/)).not.toBeOnTheScreen();
+  });
+
   it('keeps the fill when the barcode it came from is scanned again and the lookup gets no answer', async () => {
     // Given Nutella filled in from a scan, and the user's own name for it typed over Nutella
     const products = new ScriptedProductLookup();
