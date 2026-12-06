@@ -50,21 +50,29 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
 }
 
 /**
- * A lookup Open Food Facts answered, and knows nothing usable of (CONTEXT.md, **Lookup**), told in a
- * quiet note.
+ * A lookup that came back empty-handed (CONTEXT.md, **Lookup**), told in a quiet note: Open Food Facts
+ * *answered* and knows nothing usable, or *gave no answer*. The two are never told as one: the first is
+ * an answer, the second the lack of one.
  */
-export function NotKnownNote() {
+export function LookupNote({ kind }: { kind: 'not known' | 'no answer' }) {
+  const unanswered = kind === 'no answer';
   return (
     <QuietNote
-      sign={{ ios: 'questionmark.circle', android: 'help' }}
+      sign={
+        unanswered
+          ? { ios: 'icloud.slash', android: 'cloud_off' }
+          : { ios: 'questionmark.circle', android: 'help' }
+      }
       title={
         <Text className="flex-1 font-language-bold text-body text-ink">
-          Open Food Facts doesn’t know this product
+          {unanswered ? 'Couldn’t look that up' : 'Open Food Facts doesn’t know this product'}
         </Text>
       }
     >
       <Text className="font-language text-label text-ink-mid">
-        Fill in the details from its label. The barcode is kept with the food.
+        {unanswered
+          ? 'The lookup didn’t get through, so MacroPilot can’t say whether this product is known. Try again in a moment, or fill in the details from the label.'
+          : 'Fill in the details from its label. The barcode is kept with the food.'}
       </Text>
     </QuietNote>
   );

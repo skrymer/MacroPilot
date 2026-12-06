@@ -13,9 +13,8 @@ import { foodForm, foodOf, formOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { FilledNote, LookingUp, NotKnownNote, StatedKcal } from '@/components/LookupLines';
+import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
 import { lookUp } from '@/components/lookUp';
-import { QuietNote } from '@/components/QuietNote';
 import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
@@ -170,22 +169,7 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
-      {told === 'not known' ? <NotKnownNote /> : null}
-      {told === 'no answer' ? (
-        <QuietNote
-          sign={{ ios: 'icloud.slash', android: 'cloud_off' }}
-          title={
-            <Text className="flex-1 font-language-bold text-body text-ink">
-              Couldn’t look that up
-            </Text>
-          }
-        >
-          <Text className="font-language text-label text-ink-mid">
-            The lookup didn’t get through, so MacroPilot can’t say whether this product is known.
-            Try again in a moment, or fill in the details from the label.
-          </Text>
-        </QuietNote>
-      ) : null}
+      {told ? <LookupNote kind={told} /> : null}
       {looking ? (
         <LookingUp />
       ) : (
