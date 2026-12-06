@@ -49,6 +49,27 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
   );
 }
 
+/**
+ * A lookup Open Food Facts answered, and knows nothing usable of (CONTEXT.md, **Lookup**), told in a
+ * quiet note.
+ */
+export function NotKnownNote() {
+  return (
+    <QuietNote
+      sign={{ ios: 'questionmark.circle', android: 'help' }}
+      title={
+        <Text className="flex-1 font-language-bold text-body text-ink">
+          Open Food Facts doesn’t know this product
+        </Text>
+      }
+    >
+      <Text className="font-language text-label text-ink-mid">
+        Fill in the details from its label. The barcode is kept with the food.
+      </Text>
+    </QuietNote>
+  );
+}
+
 /** The kcal a label states, under the fields: a cross-check, never stored (CONTEXT.md, Calories). */
 export function StatedKcal({ calories }: { calories: number }) {
   return (

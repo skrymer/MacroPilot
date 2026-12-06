@@ -13,7 +13,7 @@ import { foodForm, foodOf, formOf } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { FilledNote, LookingUp, StatedKcal } from '@/components/LookupLines';
+import { FilledNote, LookingUp, NotKnownNote, StatedKcal } from '@/components/LookupLines';
 import { lookUp } from '@/components/lookUp';
 import { useProductLookup } from '@/components/ProductLookupContext';
 import { useDiscard } from '@/components/useDiscard';
@@ -116,6 +116,8 @@ export default function AddFood() {
   const [looking, setLooking] = useState(false);
   // The product Open Food Facts filled the form from.
   const [filledFrom, setFilledFrom] = useState<ProductOffered>();
+  // Open Food Facts answered, and knows nothing usable of the barcode.
+  const [notKnown, setNotKnown] = useState(false);
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
@@ -147,6 +149,7 @@ export default function AddFood() {
       reset({ ...BLANK, ...formOf(outcome.product), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(outcome.product);
     }
+    if (outcome.kind === 'not known') setNotKnown(true);
   };
 
   if (already) {
@@ -166,6 +169,7 @@ export default function AddFood() {
       onAction={save}
       scroll={scroll}
     >
+      {notKnown ? <NotKnownNote /> : null}
       {looking ? (
         <LookingUp />
       ) : (

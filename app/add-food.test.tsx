@@ -1494,3 +1494,24 @@ describe('Add food, a product Open Food Facts knows', () => {
     ]);
   });
 });
+
+describe('Add food, a lookup that comes back empty-handed', () => {
+  it('says Open Food Facts does not know a product it answered nothing usable for', async () => {
+    // Given Open Food Facts that answers it does not know the barcode, and Add food with Scan barcode pressed
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'not known' };
+    const scanner = new ScriptedScanner();
+    await openApp('/add-food', new InMemoryFoodStore(), undefined, scanner, products);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads a barcode
+    await act(async () => scanner.read('5799999999994'));
+
+    // Then Add food says Open Food Facts does not know it, and that the barcode is kept with the food
+    expect(await screen.findByText('Open Food Facts doesn’t know this product')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Fill in the details from its label. The barcode is kept with the food.'),
+    ).toBeOnTheScreen();
+  });
+});
