@@ -6,7 +6,7 @@ import type { GoalProgress } from '@/domain/progress';
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dateWords } from './DateField';
 import { FIGURE_SET } from './figureSet';
-import { kg, kgAWeek, percent, wholePercent } from './figures';
+import { kg, kgAWeek, percent, whole } from './figures';
 import { PACE_WORDS } from './paceWords';
 import { Pill } from './Pill';
 import { Text } from './Text';
@@ -48,7 +48,7 @@ export function GoalCard({
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Goal completion"
-        accessibilityValue={{ min: 0, max: 100, now: wholePercent(progress.percent) }}
+        accessibilityValue={{ min: 0, max: 100, now: whole(progress.percent) }}
         className="h-grid-1 overflow-hidden rounded-full bg-line"
       >
         <View className="h-full rounded-full bg-within" style={{ width: `${progress.percent}%` }} />

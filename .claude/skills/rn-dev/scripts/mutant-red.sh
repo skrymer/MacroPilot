@@ -34,7 +34,7 @@ copy() {
   FROM="$from" TO="$1" DIR="$root/$(dirname "$source")" node -e '
 const fs = require("fs");
 const s = fs.readFileSync(process.argv[1], "utf8").replace(process.env.FROM, process.env.TO);
-fs.writeFileSync(process.argv[2], s.replace(/from (["\x27])(\.\.?\/)/g, (_, q, rel) => `from ${q}${process.env.DIR}/${rel}`));
+fs.writeFileSync(process.argv[2], s.replace(/(from |require\()(["\x27])(\.\.?\/)/g, (_, head, q, rel) => `${head}${q}${process.env.DIR}/${rel}`));
 ' "$source" "$root/$mutant"
 }
 {

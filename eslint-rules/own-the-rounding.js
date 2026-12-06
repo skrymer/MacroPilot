@@ -11,8 +11,7 @@
 const MATH_ROUNDINGS = new Set(['round', 'floor', 'ceil', 'trunc']);
 const FORMATTINGS = new Set(['toFixed', 'toPrecision', 'toLocaleString']);
 
-/** What a call's callee names: `a.name` or `a['name']`. */
-const nameOf = (callee) => (callee.computed ? callee.property.value : callee.property.name);
+const { nameOf } = require('./name-of');
 
 module.exports = {
   meta: {
@@ -31,10 +30,7 @@ module.exports = {
         const { callee } = node;
         if (callee.type !== 'MemberExpression') return;
         const name = nameOf(callee);
-        const isMathRounding =
-          MATH_ROUNDINGS.has(name) &&
-          callee.object.type === 'Identifier' &&
-          callee.object.name === 'Math';
+        const isMathRounding = MATH_ROUNDINGS.has(name) && nameOf(callee.object) === 'Math';
         if (FORMATTINGS.has(name) || isMathRounding) context.report({ node, messageId: 'owned' });
       },
     };

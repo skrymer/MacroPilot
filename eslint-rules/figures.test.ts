@@ -59,6 +59,22 @@ describe('figures/own-the-rounding', () => {
   });
 });
 
+describe('figures/own-the-rounding, what is not a rounding of a figure', () => {
+  it.each([
+    ['a round of something that is not Math', `const s = clock.round(now);`],
+    ['a floor of something that is not Math', `const s = list.floor(index);`],
+  ])('accepts %s', (_, code) => {
+    // Given a call named like a rounding on an object that is not Math
+    const source = code;
+
+    // When it is linted as a component
+    const reported = lint(source, 'src/components/Calendar.tsx');
+
+    // Then the rule does not report it: only Math's roundings are a figure's
+    expect(reported).not.toContain('figures/own-the-rounding');
+  });
+});
+
 describe('figures/own-the-rounding, the other ways to round and format', () => {
   it.each([
     ['Math.floor', 'src/components/proteinWords.ts', `const known = Math.floor(grams);`],
