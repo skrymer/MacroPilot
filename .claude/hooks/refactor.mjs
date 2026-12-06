@@ -29,6 +29,7 @@
 // - REFACTOR_NOW, in seconds since the epoch, stands in for the clock (tests only).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -137,6 +138,23 @@ const open = (tests) => {
   );
 };
 
+/** What a window did to one file: its lines against the snapshot's blob, or that the file is new or gone. */
+const windowDiff = (file, blob) => {
+  const now = path.join(root, file);
+  if (blob === undefined) return `--- ${file}: new in the window`;
+  if (!existsSync(now)) return `--- ${file}: deleted in the window`;
+  const then = path.join(tmpdir(), `refactor-before-${process.pid}-${path.basename(file)}`);
+  writeFileSync(then, execFileSync('git', ['cat-file', 'blob', blob], { cwd: root }));
+  const out = spawnSync('git', ['diff', '--no-index', '--unified=2', '--', then, now], {
+    encoding: 'utf8',
+  }).stdout;
+  rmSync(then, { force: true });
+  return `--- ${file}\n${out
+    .split('\n')
+    .filter((line) => !/^(diff --git|index |--- |\+\+\+ )/.test(line))
+    .join('\n')}`;
+};
+
 const close = () => {
   const state = readState();
   if (!state) refuse(`No refactor window is open in ${root}.`);
@@ -162,6 +180,9 @@ const close = () => {
     console.log(
       `Refactor window closed in ${root}. Changed in it:\n${changed.map((p) => `  ${p}`).join('\n') || '  nothing'}`,
     );
+    // Green says nothing of a line the tests do not pin (on #326 a window closed green over a
+    // rewrite that offered a fibre the rule did not): the diff is printed to be read.
+    for (const p of changed) console.log(windowDiff(p, before.get(p)));
     return;
   }
   for (const p of changed) {
