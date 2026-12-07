@@ -4,6 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { Text } from '@/components/Text';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import AddFood from './add-food';
@@ -29,6 +30,8 @@ const openAddRecipe = (foods: InMemoryFoodStore) =>
       'add-ingredient': AddIngredient,
       'ingredient-grams': IngredientGrams,
       'add-food': AddFood,
+      // Foods, as far as a link to it goes.
+      foods: () => <Text>The foods</Text>,
     },
     {
       initialUrl: '/add-recipe',
@@ -93,6 +96,25 @@ describe('Add recipe', () => {
 
     // Then the list of foods is showing again, offering the beans to put in
     expect(await screen.findByLabelText(/^Add Beans, /)).toBeOnTheScreen();
+  });
+
+  it('leaves a kept recipe for Foods when Weigh it later is pressed', async () => {
+    // Given Chilli with 100 g of oats added, and so kept
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // When Weigh it later is pressed
+    await user.press(await screen.findByRole('button', { name: 'Weigh it later' }));
+
+    // Then Foods is showing, and New recipe is gone
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(screen.queryByText('Kept as you go. Weigh it when it’s cooked.')).not.toBeOnTheScreen();
   });
 
   it('says a recipe needs a name, and opens no list of foods, when Add ingredient is pressed without one', async () => {

@@ -40,9 +40,12 @@ export default function AddRecipe() {
       onCancel={() => router.back()}
       line={
         kept ? (
-          <Text className="text-center font-language text-label text-ink-mid">
-            Kept as you go. Weigh it when it’s cooked.
-          </Text>
+          <>
+            <Text className="text-center font-language text-label text-ink-mid">
+              Kept as you go. Weigh it when it’s cooked.
+            </Text>
+            <Button label="Weigh it later" secondary onPress={() => router.dismissTo('/foods')} />
+          </>
         ) : undefined
       }
       action="Weigh it now"
