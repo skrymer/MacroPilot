@@ -5,7 +5,7 @@ import { useCorrected, useLogged } from './LoggedContext';
 
 /**
  * Reads a list again when an entry was written after the user came here from its form, as Today
- * does: a log or a correction made on a page over it, once this page is the one in front.
+ * does: an entry logged or corrected on a page over it, once this page is the one in front.
  */
 export function useReadAgainOnWrite(readAgain: () => Promise<unknown>) {
   const [logged] = useLogged();

@@ -616,6 +616,20 @@ describe('Correct entry', () => {
     );
   });
 
+  it('opens an Estimated Entry that states a protein of 0 at 0, not blank', async () => {
+    // Given an estimate of 120 kcal that states 0 g of protein
+    const entries = new InMemoryEntryStore();
+    await entries.add(
+      estimatedEntry({ label: 'black coffee', calories: 120, protein: 0 }, '2026-11-24'),
+    );
+
+    // When Correct entry opens on it
+    await openCorrectEntry(entries, 1);
+
+    // Then its protein field holds 0, a known zero and not a Not stated
+    expect(await screen.findByLabelText('Protein (optional)')).toHaveDisplayValue('0');
+  });
+
   it('names the food of a Weighed Entry as the page’s first line, above its weight', async () => {
     // Given 180 g of rolled OATS logged on the 24th
     const entries = new InMemoryEntryStore([OATS]);
