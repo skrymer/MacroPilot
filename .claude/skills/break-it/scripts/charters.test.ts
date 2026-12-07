@@ -508,6 +508,66 @@ describe('charters.mjs gates', () => {
     expect(withDomain.status).toBe(0);
   });
 
+  it.each([
+    [
+      'aborts a call, with no Pending: line',
+      'export const look = () => new AbortController();\n',
+      '- A lookup is let go on leaving: app/add.test.tsx\n',
+      1,
+    ],
+    [
+      'awaits a port, with a Pending: line that says none is owed',
+      'export const save = async (store) => { await store.add(1); };\n',
+      '- A save keeps the food: app/add.test.tsx\n- Pending: none owed, the page closes before it lands: app/add.test.tsx\n',
+      0,
+    ],
+  ])('judges simplify on a change that %s', (_, source, criteria, status) => {
+    // Given a change to app/ that aborts or awaits a port's call, and criteria.md as given
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(path.join(root, 'app/add.tsx'), source);
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(path.join(gates, 'criteria.md'), criteria);
+
+    // When simplify is recorded on it
+    const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then an abort with no Pending: line is refused, and a Pending: line that says why none is owed is recorded
+    expect(recorded.status).toBe(status);
+  });
+
+  it('refuses simplify on a change that awaits a port with no Pending: line naming a screen test, and records one that has it', () => {
+    // Given a change to app/ that awaits a port's call (#323, #325, #327: what shows while it is pending was missed), and criteria.md without a Pending: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/add.tsx'),
+      'export const scan = async (scanner) => { const read = await scanner.scan(); return read; };\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- A scan fills the barcode: app/add.test.tsx\n',
+    );
+
+    // When simplify is recorded on it, then again after a Pending: line names the held fake's test
+    const without = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- A scan fills the barcode: app/add.test.tsx\n- Pending: Save while the scan is held does nothing: app/add.test.tsx\n',
+    );
+    const withPending = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused, naming Pending:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Pending:');
+    expect(withPending.status).toBe(0);
+  });
+
   it('refuses a criteria.md line that cites an ADR without a test path, and records one that names the test or lint rule that holds it', () => {
     // Given criteria.md citing ADR 0002 backed by the ADR and a note alone, then by the lint test
     const { root } = repo();

@@ -301,6 +301,35 @@ function criteriaMapped(file) {
   if (bare.length > 0) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
+  const lines = readFileSync(criteria, 'utf8').split('\n');
+  if (awaitsAPort() && !lines.some((line) => PENDING.test(line))) {
+    throw new Stop(
+      `this change awaits a port's call in a screen: add to ${criteria} a "- Pending:" line naming the screen test that holds the fake while it is pending (what shows, what a press does), or "- Pending: none owed, <why>"`,
+    );
+  }
+}
+
+/**
+ * A screen or component that awaits a port's call, or aborts one, has a state while it is pending: on
+ * #323, #325 and #327 what showed or what a press did then was missed, and code review found it.
+ */
+const AWAITS_A_PORT = /\bawait\s+[a-z]\w*\.\w+\(|\bnew AbortController\(/;
+const PENDING = /^\s*[-*]\s*Pending:.*(?:\.test\.tsx\b|none owed)/i;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line that awaits a port. */
+function awaitsAPort() {
+  return git([
+    'diff',
+    '-U0',
+    branchPoint(),
+    treeNow(),
+    '--',
+    ':/app',
+    ':/src/components',
+    ':(top,exclude,glob)**/*.test.*',
+  ])
+    .split('\n')
+    .some((line) => line.startsWith('+') && !line.startsWith('+++') && AWAITS_A_PORT.test(line));
 }
 
 function gate(issue, name, { photos, evidence: report }) {
