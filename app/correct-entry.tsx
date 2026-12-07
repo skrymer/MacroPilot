@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { View } from 'react-native';
 
 import { estimateForm } from '@/components/estimateForm';
 import { useCorrected } from '@/components/LoggedContext';
@@ -12,6 +13,7 @@ import { gramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { useOverLine } from '@/components/useOverLine';
 import { useDiscard } from '@/components/useDiscard';
+import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
 import { dateOf } from '@/domain/day';
 import {
@@ -100,6 +102,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
   const day = entry.day === useToday() ? 'today' : 'tomorrow';
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day, entry.id);
+  const { scroll, onLayoutOf, show } = useFirstFault(['label', 'calories', 'protein']);
   const save = useSave({
     form: { handleSubmit, setError },
     write: async (estimate) => {
@@ -112,6 +115,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
       letGo();
       router.back();
     },
+    onRefused: show,
   });
   return (
     <FormPage
@@ -121,15 +125,22 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action="Save changes"
       onAction={save}
+      scroll={scroll}
     >
-      <FormField control={control} name="label" label="Label" />
-      <FormField control={control} name="calories" label="Calories" keyboardType="decimal-pad" />
-      <FormField
-        control={control}
-        name="protein"
-        label="Protein (optional)"
-        keyboardType="decimal-pad"
-      />
+      <View onLayout={onLayoutOf('label')}>
+        <FormField control={control} name="label" label="Label" />
+      </View>
+      <View onLayout={onLayoutOf('calories')}>
+        <FormField control={control} name="calories" label="Calories" keyboardType="decimal-pad" />
+      </View>
+      <View onLayout={onLayoutOf('protein')}>
+        <FormField
+          control={control}
+          name="protein"
+          label="Protein (optional)"
+          keyboardType="decimal-pad"
+        />
+      </View>
     </FormPage>
   );
 }

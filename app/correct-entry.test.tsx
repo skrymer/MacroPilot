@@ -1,5 +1,5 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -27,7 +27,7 @@ const OATS = { id: 1, name: 'rolled OATS', macros: { protein: 13, carbohydrate: 
 /** Opens Correct entry on the entry `id`, over `entries`, on the 24th. */
 const openCorrectEntry = (entries: InMemoryEntryStore, id: number) =>
   renderRouter(
-    { index: () => null, 'correct-entry': CorrectEntry },
+    { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
     {
       initialUrl: `/correct-entry?id=${id}`,
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -207,6 +207,7 @@ describe('Correct entry', () => {
     const user = userEvent.setup();
     await renderRouter(
       {
+        _layout: () => <Stack />,
         '(tabs)/(today)/_layout': TodayStack,
         '(tabs)/(today)/index': Today,
         log: () => null,
@@ -337,7 +338,7 @@ describe('Correct entry', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'correct-entry': CorrectEntry },
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
       {
         initialUrl: '/',
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -411,7 +412,7 @@ describe('Correct entry', () => {
     });
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'correct-entry': CorrectEntry },
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
       {
         initialUrl: '/correct-entry?id=2',
         wrapper: ({ children }: { children: ReactNode }) => (
