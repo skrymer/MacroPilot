@@ -63,7 +63,13 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number; name: string
       <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
         {shownName(entry.name)}
       </Text>
-      <FormField control={control} name="grams" label="Weight (g)" keyboardType="decimal-pad" />
+      <FormField
+        control={control}
+        name="grams"
+        label="Weight (g)"
+        keyboardType="decimal-pad"
+        autoFocus
+      />
     </FormPage>
   );
 }
