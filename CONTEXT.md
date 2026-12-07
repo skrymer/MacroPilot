@@ -17,7 +17,11 @@ _Avoid_: target user, real user
 ### Food
 
 **Food**:
-A reusable definition of something edible: a name and its **Macros** per 100 g.
+A reusable definition of something edible: a name and its **Macros** per 100 g. Its name, Macros and **Tags** can be corrected; its barcode cannot, and a wrong one is put right by deleting the Food and scanning again (the reference's rule). A corrected name reaches every **Entry** of it, and corrected Macros reach its **Recipes** and none of its Entries. Deleting one always succeeds, and makes it **Retired**.
+
+**Retired**:
+A **Food** the user deleted. It leaves Foods, Log and the **Lookup**, and stays behind them with its name, Macros and barcode, so past **Entries** keep its name and **Recipes** keep it as an **Ingredient**. Every delete retires, whether or not the Food was used (the user's decision of 7 December 2026, epic 6's grilling; epic 1 and the reference refuse the delete of a Food that was logged or is an Ingredient).
+_Avoid_: archived, hidden, soft-deleted
 _Avoid_: product, item, ingredient (a role a Food plays in a recipe)
 
 **Macros**:
@@ -33,7 +37,7 @@ A Food's energy in kcal, always derived from its Macros and never entered: 4 per
 _Avoid_: energy, kJ
 
 **Lookup**:
-Asking for a scanned barcode's product: first the **Foods**, then Open Food Facts ([`0015`](./docs/adr/0015-the-phone-asks-open-food-facts-directly-foods-first-and-nothing-cached.md)). It ends one of four ways: **already a Food** (a Food carries the barcode, and nothing is added), **found** (Open Food Facts knows the product, and its figures fill in Add food for review, each to the nearest tenth (of a gram, of a percent for alcohol): a figure it states to fifteen digits reads 36.7; the stated figures decide folded-in fibre, and the rounding comes after), **not known** (Open Food Facts answered and knows nothing usable), or **no answer** (offline, timed out, refused or unreadable, so whether the product is known is not known). *Not known* and *no answer* are never told as one: the first is an answer, the second the lack of one, and each says so on Add food. An outage on the barcode Add food was last filled from leaves that fill, since nothing contradicts it; any other end replaces it. A barcode is on at most one Food.
+Asking for a scanned barcode's product: first the **Foods**, then Open Food Facts ([`0015`](./docs/adr/0015-the-phone-asks-open-food-facts-directly-foods-first-and-nothing-cached.md)). It ends one of four ways: **already a Food** (a Food carries the barcode, and nothing is added), **found** (Open Food Facts knows the product, and its figures fill in Add food for review, each to the nearest tenth (of a gram, of a percent for alcohol): a figure it states to fifteen digits reads 36.7; the stated figures decide folded-in fibre, and the rounding comes after), **not known** (Open Food Facts answered and knows nothing usable), or **no answer** (offline, timed out, refused or unreadable, so whether the product is known is not known). *Not known* and *no answer* are never told as one: the first is an answer, the second the lack of one, and each says so on Add food. An outage on the barcode Add food was last filled from leaves that fill, since nothing contradicts it; any other end replaces it. A barcode is on at most one Food that is not **Retired**; the Lookup skips a Retired one, so its product is found again as a new Food.
 _Avoid_: search, query, miss
 
 **Folded-in fibre**:
@@ -51,10 +55,25 @@ _Avoid_: unknown, missing, empty, N/A
 A name the user gives a group of **Foods**, such as *Breakfast*, to narrow Log to them. A Food carries any number; a Tag may carry none. Its name is trimmed and 1 to 30 characters, kept as typed, and two names that differ only in case are one Tag, the first spelling kept; accents are not folded, so *Café* and *Cafe* are two. Renaming a Tag to another's name merges them: the other's spelling stays, and it carries the Foods of both. Deleting a Tag takes it off its Foods and deletes none of them. A Tag new on the Add food form is saved with the Food, so a cancelled form leaves none behind (the user's decision of 2 December 2026; the reference saves it as it is typed). In epic 4 a Food's Tags are given when it is added; changing them waits for editing a Food (epic 6).
 _Avoid_: label, category
 
+**Recipe**:
+A dish the user makes from **Foods**: a name, its **Ingredients**, and its **Cooked weight**. It is saved as soon as it has a name and one Ingredient, since the Ingredients go in while cooking and the dish may be weighed hours or days later; until its Cooked weight is in, it is **Not weighed yet** (the user's decision of 7 December 2026, epic 6's grilling). A weighed Recipe is a **Food**: its **Macros** per 100 g, all five, are its Ingredients' summed and spread over its Cooked weight, so it is logged in grams like any Food (the user's decision of 7 December 2026; the reference keeps only its calories and protein). Its fibre and alcohol are what its Ingredients state, summed, and **Not stated** only where none states any, so its **Calories** are always its Ingredients' (the reference's rule, the user's word of 7 December 2026). Cooked again, it is the same Recipe edited, its grams and Cooked weight changed, never a copy; Entries already logged keep their figures (the user's word of 7 December 2026, who named cooking a recipe again among the reference's faults). It is weighed again whenever its grams change, and may be at any edit, with the last Cooked weight offered and never kept unasked. An Ingredient's Food corrected works every Recipe that holds it out again, as it is saved (the reference's rule, the user's word of 7 December 2026).
+_Avoid_: meal, dish
+
+**Ingredient**:
+A **Food** in a **Recipe**, and the grams of it put in, weighed as it went in. It is never a Recipe, so no Recipe holds another or itself (the reference's rule, the user's word of 7 December 2026), and never a **Retired** Food when it is added. Its grams, like a **Weighed Entry**'s and a Cooked weight, are more than 0.
+
+**Cooked weight**:
+What a **Recipe**'s finished dish weighs, in grams, without its pot.
+_Avoid_: yield, total weight
+
+**Not weighed yet**:
+A **Recipe** with no **Cooked weight**. It has no figures per 100 g, so it is listed on Foods with the way to weigh it, and is not offered in Log.
+_Avoid_: draft, unfinished
+
 ### Log
 
 **Entry**:
-One occasion of eating, on one day: a **Weighed Entry** or an **Estimated Entry**. Its figures are taken when it is logged and do not change when its Food does.
+One occasion of eating, on one day: a **Weighed Entry** or an **Estimated Entry**. Its figures are taken when it is logged and do not change when its Food does. An Entry of today or tomorrow can be corrected, as it can be deleted: a **Weighed Entry**'s grams, an **Estimated Entry**'s label, calories and protein; never its day, which is a delete and a new Entry, so a **Weekly Review** that has counted a day is never rewritten (the user's decision of 7 December 2026; the reference only deletes). A Weighed Entry's corrected grams scale the figures it was logged with, never its Food's figures now, so a grams fix brings in no later correction of the Food (the user's word of 7 December 2026).
 _Avoid_: log (the verb is fine), record, meal
 
 **Weighed Entry**:

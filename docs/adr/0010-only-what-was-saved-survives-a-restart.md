@@ -27,3 +27,7 @@ Android can end the app's screen without the user asking. A change to the system
 - Changing the text size with a form open loses what was typed. It is the accepted cost.
 - Today must be a sound place to land from anywhere, because it is where every restart lands.
 - A later form long enough that losing it hurts (a recipe, with its weighed ingredients) reopens this decision for itself.
+
+## Amended: a Recipe is saved as it is built (7 December 2026)
+
+Epic 6 reopened this for the Recipe, as the last consequence above said it would, and the decision stands unchanged. A Recipe needs no draft and no restored form, because it is **saved** from the moment it has a name and one Ingredient, and every Ingredient added, changed or removed after that is saved as it is made (`CONTEXT.md`, *Recipe* and *Not weighed yet*; the user's decision in epic 6's grilling). Its Ingredients go in while cooking and the dish may be weighed hours or days later, so the recipe is a saved thing that waits, *Not weighed yet*, on Foods. A restart loses at most the one Ingredient's grams being typed, as it loses any form's fields, and opens on Today.

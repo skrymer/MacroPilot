@@ -484,6 +484,19 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
+      {__DEV__ ? (
+        <Link href="/prototype/recipe" className="font-language-bold text-body text-ink underline">
+          Recipe prototype
+        </Link>
+      ) : null}
+      {__DEV__ ? (
+        <Link
+          href="/prototype/edit-food"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Edit food prototype
+        </Link>
+      ) : null}
 
       <Section
         title="The day ring"
