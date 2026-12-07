@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -84,6 +84,21 @@ describe('Add recipe', () => {
     // Then it says the recipe needs a name, and the list of foods did not open
     expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
+
+  it('says the name is missing as the field is left, before anything is pressed', async () => {
+    // Given New recipe open with no name typed
+    const foods = await oatsAndSkyr();
+    await openAddRecipe(foods);
+    const name = await screen.findByLabelText('Name');
+
+    // When the field is left
+    await act(async () => {
+      fireEvent(name, 'blur');
+    });
+
+    // Then it says the recipe needs a name
+    expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
   });
 
   it('asks the chosen food’s grams, and says what they add', async () => {
