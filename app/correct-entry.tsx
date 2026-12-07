@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { estimateForm } from '@/components/estimateForm';
+import { useCorrected } from '@/components/LoggedContext';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
@@ -24,6 +25,7 @@ import { useReading } from '@/storage/useReading';
 function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
   const router = useRouter();
   const store = useEntryStore();
+  const [, corrected] = useCorrected();
   const { control, handleSubmit, setError } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
@@ -31,7 +33,10 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
   });
   const save = useSave({
     form: { handleSubmit, setError },
-    write: ({ grams }) => store.update(entry.id, correctedGrams(entry, grams)),
+    write: async ({ grams }) => {
+      await store.update(entry.id, correctedGrams(entry, grams));
+      corrected();
+    },
     failed: 'Could not save entry. What you typed is still here.',
     leave: () => router.back(),
   });
@@ -51,6 +56,7 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
 function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
   const router = useRouter();
   const store = useEntryStore();
+  const [, corrected] = useCorrected();
   const { control, handleSubmit, setError } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(estimateForm),
@@ -62,7 +68,10 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
   });
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (estimate) => store.update(entry.id, estimatedEntry(estimate, entry.day)),
+    write: async (estimate) => {
+      await store.update(entry.id, estimatedEntry(estimate, entry.day));
+      corrected();
+    },
     failed: 'Could not save entry. What you typed is still here.',
     leave: () => router.back(),
   });

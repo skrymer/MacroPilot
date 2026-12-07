@@ -19,7 +19,7 @@ import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { Hairline } from '@/components/Hairline';
-import { useLogged } from '@/components/LoggedContext';
+import { useCorrected, useLogged } from '@/components/LoggedContext';
 import { proteinWords } from '@/components/proteinWords';
 import { ShowAll } from '@/components/ShowAll';
 import { Text } from '@/components/Text';
@@ -248,13 +248,14 @@ function Tomorrow({ today }: { today: string }) {
   const deletion = useEntryDelete(readAgain);
   // An entry for tomorrow can be written after the user has come here from its form, as today's can.
   const [logged] = useLogged();
+  const [corrections] = useCorrected();
   const navigation = useNavigation();
   const readIt = useEffectEvent(() => {
     if (navigation.isFocused()) void readAgain();
   });
   useEffect(() => {
-    if (logged) readIt();
-  }, [logged]);
+    if (logged || corrections > 0) readIt();
+  }, [logged, corrections]);
   if (found === 'unreadable') {
     return (
       <View className="pt-grid-2">
@@ -346,13 +347,14 @@ export default function Today() {
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;
   // An entry can be written after the user has come here from its form.
   const [logged] = useLogged();
+  const [corrections] = useCorrected();
   const navigation = useNavigation();
   const readIt = useEffectEvent(() => {
     if (navigation.isFocused()) void readAgain();
   });
   useEffect(() => {
-    if (logged) readIt();
-  }, [logged]);
+    if (logged || corrections > 0) readIt();
+  }, [logged, corrections]);
   const deletion = useEntryDelete(readAgain);
   const listed = Array.isArray(found) ? found : [];
   const totals = totalsOf(listed);

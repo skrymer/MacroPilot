@@ -1,4 +1,5 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -7,6 +8,8 @@ import { estimatedEntry, weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 
+import TodayStack from './(tabs)/(today)/_layout';
+import Today from './(tabs)/(today)/index';
 import CorrectEntry from './correct-entry';
 
 /** Noon on 24 November 2026, on a phone in UTC. */
@@ -117,6 +120,120 @@ describe('Correct entry', () => {
 
     // Then its weight is filled
     expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it('is on Today once it is written, where the user had gone back there by then', async () => {
+    // Given 200 g of oats on Today, pressed and corrected to 100 g, the write held, and the user gone back to Today
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 200, '2026-11-24'));
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        'correct-entry': CorrectEntry,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: /^Rolled oats, 200 grams, / }));
+    const grams = await screen.findByLabelText('Weight (g)');
+    await user.clear(grams);
+    await user.type(grams, '100');
+    const written = entries.holdWrites();
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+    await act(async () => router.back());
+    expect(await screen.findByText('200 g, 26 g protein')).toBeOnTheScreen();
+
+    // When it is written
+    await act(async () => written());
+
+    // Then Today shows the corrected figures
+    expect(await screen.findByText('100 g, 13 g protein')).toBeOnTheScreen();
+    expect(screen.queryByText('200 g, 26 g protein')).not.toBeOnTheScreen();
+  });
+
+  it('is on tomorrow’s card once it is written, where the user had gone back to Today by then', async () => {
+    // Given 200 g of oats logged for tomorrow, corrected to 100 g with the write held, and the user gone back to Today
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 200, '2026-11-25'));
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        'correct-entry': CorrectEntry,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: /^Rolled oats, 200 grams, / }));
+    const grams = await screen.findByLabelText('Weight (g)');
+    await user.clear(grams);
+    await user.type(grams, '100');
+    const written = entries.holdWrites();
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+    await act(async () => router.back());
+    expect(await screen.findByText('200 g, 26 g protein')).toBeOnTheScreen();
+
+    // When it is written
+    await act(async () => written());
+
+    // Then tomorrow's card shows the corrected figures
+    expect(await screen.findByText('100 g, 13 g protein')).toBeOnTheScreen();
+    expect(screen.queryByText('200 g, 26 g protein')).not.toBeOnTheScreen();
+  });
+
+  it('shows a corrected estimate on Today once it is written, where the user had gone back by then', async () => {
+    // Given a snack on Today, relabelled Cake with the write held, and the user gone back to Today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300 }, '2026-11-24'));
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        'correct-entry': CorrectEntry,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: /^Snack, / }));
+    const label = await screen.findByLabelText('Label');
+    await user.clear(label);
+    await user.type(label, 'Cake');
+    const written = entries.holdWrites();
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+    await act(async () => router.back());
+    expect(await screen.findByText('Snack')).toBeOnTheScreen();
+
+    // When it is written
+    await act(async () => written());
+
+    // Then Today names it Cake
+    expect(await screen.findByText('Cake')).toBeOnTheScreen();
+    expect(screen.queryByText('Snack')).not.toBeOnTheScreen();
   });
 
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
