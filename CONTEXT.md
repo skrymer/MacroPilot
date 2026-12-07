@@ -73,7 +73,7 @@ _Avoid_: draft, unfinished
 ### Log
 
 **Entry**:
-One occasion of eating, on one day: a **Weighed Entry** or an **Estimated Entry**. Its figures are taken when it is logged and do not change when its Food does.
+One occasion of eating, on one day: a **Weighed Entry** or an **Estimated Entry**. Its figures are taken when it is logged and do not change when its Food does. An Entry of today or tomorrow can be corrected, as it can be deleted: a **Weighed Entry**'s grams, an **Estimated Entry**'s label, calories and protein; never its day, which is a delete and a new Entry, so a **Weekly Review** that has counted a day is never rewritten (the user's decision of 7 December 2026; the reference only deletes). A Weighed Entry's corrected grams scale the figures it was logged with, never its Food's figures now, so a grams fix brings in no later correction of the Food (the user's word of 7 December 2026).
 _Avoid_: log (the verb is fine), record, meal
 
 **Weighed Entry**:
