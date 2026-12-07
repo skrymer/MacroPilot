@@ -43,6 +43,39 @@ const deleteFrom = async (name: string) => {
 };
 
 describe('Foods', () => {
+  it('opens Edit food on the Food that is pressed', async () => {
+    // Given Foods open on Oats and Skyr, with an edit page to go to
+    const foods = new InMemoryFoodStore();
+    const macros = { protein: 13, carbohydrate: 56, fat: 6 };
+    await foods.add({ name: 'Skyr', macros });
+    await foods.add({ name: 'Oats', macros });
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        log: () => null,
+        'edit-food': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+
+    // When Oats is pressed
+    await user.press(await screen.findByRole('button', { name: /^Oats, / }));
+
+    // Then Edit food opens on Oats, which is the second Food kept
+    expect(screen).toHavePathname('/edit-food');
+    expect(screen).toHaveSearchParams({ id: '2' });
+  });
+
   it('says a food’s calories and protein per 100 g, worked out from its macros', async () => {
     // Given one food
     const foods = new InMemoryFoodStore();

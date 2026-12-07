@@ -47,7 +47,11 @@ export default function Foods() {
             onDelete={() => void deletion.begin(item)}
             fault={deletion.faultOn(item.id)}
           >
-            <FoodRow food={item} onDelete={() => void deletion.begin(item)} />
+            <FoodRow
+              food={item}
+              onOpen={() => router.navigate({ pathname: '/edit-food', params: { id: item.id } })}
+              onDelete={() => void deletion.begin(item)}
+            />
             <TagPills food={item} />
           </DeletableRow>
         </CardSlice>
