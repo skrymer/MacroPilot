@@ -77,8 +77,8 @@ const OATS: Food = {
 
 type Variant = 'A' | 'B';
 type State = 'foods' | 'page' | 'ingredients' | 'grams' | 'weigh' | 'finish' | 'one';
-/** Why the steps are open: a new Recipe, the same one cooked again, or one corrected. */
-type Mode = 'new' | 'again' | 'edit';
+/** Why the steps are open: a new Recipe, or one already weighed, edited. */
+type Mode = 'new' | 'edit';
 
 const STATES: Record<Variant, readonly [State, string][]> = {
   A: [
@@ -285,6 +285,8 @@ export default function RecipePrototype() {
   const [cooked, setCooked] = useState(String(COOKED));
   const [weighed, setWeighed] = useState(false);
   const [mode, setMode] = useState<Mode>('new');
+  /** An Ingredient's grams changed in this edit, so the dish is weighed again. */
+  const [changed, setChanged] = useState(false);
   const [gramsTyped, setGramsTyped] = useState('400');
   const [lines, setLines] = useState<readonly Line[]>(CHILLI);
   /** The Ingredient whose grams are being changed; none while one is being added. */
@@ -300,7 +302,10 @@ export default function RecipePrototype() {
     setGramsTyped('400');
     setState('grams');
   };
-  const remove = (line: Line) => setLines(lines.filter((l) => l.name !== line.name));
+  const remove = (line: Line) => {
+    setLines(lines.filter((l) => l.name !== line.name));
+    setChanged(true);
+  };
   const leave = () => router.back();
   const bar = (
     <Bar
@@ -401,21 +406,10 @@ export default function RecipePrototype() {
         <FormPage
           title="Chilli con carne"
           onCancel={() => setState('foods')}
-          line={
-            <Button
-              label="Edit"
-              secondary
-              onPress={() => {
-                setMode('edit');
-                setState('ingredients');
-              }}
-            />
-          }
-          action="Cook again"
+          action="Edit"
           onAction={() => {
-            setMode('again');
-            setWeighed(false);
-            setCooked('');
+            setMode('edit');
+            setChanged(false);
             setState('ingredients');
           }}
         >
@@ -467,6 +461,7 @@ export default function RecipePrototype() {
           action={editing ? 'Save' : 'Add to recipe'}
           onAction={() => {
             if (typed > 0) {
+              setChanged(true);
               setLines(
                 editing
                   ? lines.map((l) => (l.name === editing.name ? { ...l, grams: typed } : l))
@@ -508,24 +503,36 @@ export default function RecipePrototype() {
       <>
         <Stack.Screen options={presentation} />
         <FormPage
-          title={{ new: 'New recipe', again: 'Cook again', edit: 'Edit recipe' }[mode]}
+          title={mode === 'new' ? 'New recipe' : 'Edit recipe'}
           onCancel={mode === 'new' ? leave : () => setState('foods')}
           line={
-            mode === 'edit' ? (
-              <Text className="text-center font-language text-label text-ink-mid">
-                {`Keeps its cooked weight, ${grams(Number.parseFloat(cooked) || COOKED)}.`}
-              </Text>
-            ) : (
+            mode === 'edit' && !changed ? undefined : (
               <>
                 <Text className="text-center font-language text-label text-ink-mid">
-                  Kept as you go. Weigh it when it’s cooked.
+                  {mode === 'edit'
+                    ? 'Its grams changed, so weigh the dish again.'
+                    : 'Kept as you go. Weigh it when it’s cooked.'}
                 </Text>
-                <Button label="Weigh it later" secondary onPress={() => setState('foods')} />
+                <Button
+                  label="Weigh it later"
+                  secondary
+                  onPress={() => {
+                    setWeighed(false);
+                    setState('foods');
+                  }}
+                />
               </>
             )
           }
-          action={mode === 'edit' ? 'Save changes' : 'Weigh it now'}
-          onAction={mode === 'edit' ? saved : () => setState('weigh')}
+          action={mode === 'edit' && !changed ? 'Save changes' : 'Weigh it now'}
+          onAction={
+            mode === 'edit' && !changed
+              ? saved
+              : () => {
+                  if (mode === 'edit') setCooked('');
+                  setState('weigh');
+                }
+          }
         >
           {bar}
           <NameField name={name} onName={setName} />
@@ -562,10 +569,12 @@ export default function RecipePrototype() {
           {bar}
           <RawTotal lines={lines} />
           <CookedField cooked={cooked} onCooked={setCooked} lines={lines} />
-          {mode === 'again' ? (
-            <Text className="font-language text-label text-ink-mid">
-              {`Last time ${grams(COOKED)}`}
-            </Text>
+          {mode === 'edit' ? (
+            <Button
+              label={`Same as last time: ${grams(COOKED)}`}
+              secondary
+              onPress={() => setCooked(String(COOKED))}
+            />
           ) : null}
         </FormPage>
       </>
