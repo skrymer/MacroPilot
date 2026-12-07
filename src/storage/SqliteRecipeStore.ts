@@ -1,23 +1,21 @@
-import { inNameOrder, isFoodName, type Food } from '@/domain/food';
+import { inNameOrder, isFoodName } from '@/domain/food';
 import type { Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
-import type { SqlDatabase } from './SqlDatabase';
+import type { SqlDatabase, SqlStatements } from './SqlDatabase';
+import { foodOfRow, type Row as FoodRow } from './SqliteFoodStore';
 
-type Row = {
-  recipe_id: number;
-  recipe: string;
-  grams: number;
-  id: number;
-  name: string;
-  protein: number;
-  carbohydrate: number;
-  fat: number;
-  fibre: number | null;
-  alcohol: number | null;
-  barcode: string | null;
-};
+/** An Ingredient's row joined to its Recipe and its Food. */
+type Row = FoodRow & { recipe_id: number; recipe: string; grams: number };
+
+/** A Retired Food is not written to, and one deleted meanwhile is refused where it is put in. */
+async function assertOffered(tx: SqlStatements, foodId: number) {
+  const offered = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [
+    foodId,
+  ]);
+  if (offered.length === 0) throw new Error('The food is not kept');
+}
 
 export class SqliteRecipeStore implements RecipeStore {
   constructor(private readonly db: SqlDatabase) {}
@@ -29,10 +27,7 @@ export class SqliteRecipeStore implements RecipeStore {
     // The Recipe and its first Ingredient are kept together or not at all.
     let id = 0;
     await db.withTransactionAsync(async (tx) => {
-      const offered = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [
-        foodId,
-      ]);
-      if (offered.length === 0) throw new Error('The food is not kept');
+      await assertOffered(tx, foodId);
       await tx.runAsync('INSERT INTO recipes (name) VALUES (?)', [name]);
       const [kept] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
       id = kept!.id;
@@ -46,12 +41,8 @@ export class SqliteRecipeStore implements RecipeStore {
 
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
     const db = await withSchema(this.db);
-    // The Food is checked where it is put in, so one deleted meanwhile is not.
     await db.withTransactionAsync(async (tx) => {
-      const offered = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [
-        foodId,
-      ]);
-      if (offered.length === 0) throw new Error('The food is not kept');
+      await assertOffered(tx, foodId);
       // A Food already in the Recipe keeps its place and takes the grams last given.
       await tx.runAsync(
         'UPDATE recipe_ingredients SET grams = ? WHERE recipe_id = ? AND food_id = ?',
@@ -75,27 +66,16 @@ export class SqliteRecipeStore implements RecipeStore {
         ORDER BY r.id, i.id`,
       [],
     );
-    const recipes: Recipe[] = [];
+    const byRecipe = new Map<number, Recipe>();
     for (const row of rows) {
-      let recipe = recipes.find(({ id }) => id === row.recipe_id);
-      if (!recipe) {
-        recipe = { id: row.recipe_id, name: row.recipe, ingredients: [] };
-        recipes.push(recipe);
-      }
-      const food: Food = {
-        id: row.id,
-        name: row.name,
-        macros: {
-          protein: row.protein,
-          carbohydrate: row.carbohydrate,
-          fat: row.fat,
-          fibre: row.fibre ?? undefined,
-          alcohol: row.alcohol ?? undefined,
-        },
-        barcode: row.barcode ?? undefined,
+      const recipe = byRecipe.get(row.recipe_id) ?? {
+        id: row.recipe_id,
+        name: row.recipe,
+        ingredients: [],
       };
-      recipe.ingredients.push({ food, grams: row.grams });
+      recipe.ingredients.push({ food: foodOfRow(row), grams: row.grams });
+      byRecipe.set(row.recipe_id, recipe);
     }
-    return inNameOrder(recipes);
+    return inNameOrder([...byRecipe.values()]);
   }
 }

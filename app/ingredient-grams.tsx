@@ -10,7 +10,7 @@ import { kcal } from '@/components/figures';
 import { Text } from '@/components/Text';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
-import { ingredient, rawTotal } from '@/domain/recipe';
+import { ingredient, ingredientCalories } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
@@ -39,7 +39,7 @@ function GramsForm({ food }: { food: Food }) {
     formState: { errors },
   } = form;
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
-  const adds = typed.success ? rawTotal([ingredient(food, typed.data.grams)]).calories : undefined;
+  const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
   const kept = useRef(recipe ? Number(recipe) : undefined);
   const save = useSave({

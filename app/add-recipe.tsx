@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -13,10 +12,9 @@ import { recipeForm } from '@/components/recipeForm';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
-import { rawTotal } from '@/domain/recipe';
+import { ingredientCalories, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
-import { useRecipeStore } from '@/storage/RecipeStoreContext';
-import { useReading } from '@/storage/useReading';
+import { useRecipes } from '@/storage/useRecipes';
 
 /** Add recipe, step 1 of a Recipe: its name and its Ingredients (CONTEXT.md, *Recipe*). */
 export default function AddRecipe() {
@@ -33,10 +31,8 @@ export default function AddRecipe() {
     defaultValues: { name: '' },
   });
   const name = useWatch({ control, name: 'name' });
-  const store = useRecipeStore();
-  const list = useCallback(() => store.list(), [store]);
-  const { found } = useReading(list);
-  const kept = Array.isArray(found) ? found.find(({ id }) => String(id) === recipe) : undefined;
+  const { recipes } = useRecipes();
+  const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
   useDiscard(isDirty && !kept, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
@@ -67,7 +63,7 @@ export default function AddRecipe() {
       ) : (
         <View className="overflow-hidden rounded-card bg-surface-lift">
           {lines.map(({ food, grams: weight }, i) => {
-            const calories = rawTotal([{ food, grams: weight }]).calories;
+            const calories = ingredientCalories({ food, grams: weight });
             return (
               <View key={food.id}>
                 {i > 0 ? <Hairline /> : null}

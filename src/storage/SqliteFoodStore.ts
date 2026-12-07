@@ -5,7 +5,8 @@ import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
-type Row = {
+/** A row of `foods`, as it is read. */
+export type Row = {
   id: number;
   name: string;
   protein: number;
@@ -15,6 +16,31 @@ type Row = {
   alcohol: number | null;
   barcode: string | null;
 };
+
+/** The Food a row is, a figure not stated left undefined; its Tags are the caller's to give. */
+export function foodOfRow({
+  id,
+  name,
+  protein,
+  carbohydrate,
+  fat,
+  fibre,
+  alcohol,
+  barcode,
+}: Row): Food {
+  return {
+    id,
+    name,
+    macros: {
+      protein,
+      carbohydrate,
+      fat,
+      fibre: fibre ?? undefined,
+      alcohol: alcohol ?? undefined,
+    },
+    barcode: barcode ?? undefined,
+  };
+}
 
 /** Makes each named Tag that is not one yet, and links the food to each: a name in any case is that Tag. */
 async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
@@ -108,20 +134,6 @@ export class SqliteFoodStore implements FoodStore {
       byFood.set(food_id, tags);
     }
     const tagsOf = (food: number) => inTagOrder(byFood.get(food) ?? []);
-    return inNameOrder(
-      rows.map(({ id, name, protein, carbohydrate, fat, fibre, alcohol, barcode }) => ({
-        id,
-        name,
-        tags: tagsOf(id),
-        macros: {
-          protein,
-          carbohydrate,
-          fat,
-          fibre: fibre ?? undefined,
-          alcohol: alcohol ?? undefined,
-        },
-        barcode: barcode ?? undefined,
-      })),
-    );
+    return inNameOrder(rows.map((row) => ({ ...foodOfRow(row), tags: tagsOf(row.id) })));
   }
 }
