@@ -146,6 +146,22 @@ describe('Edit food', () => {
     expect(await screen.findByText(note)).toBeOnTheScreen();
   });
 
+  it('says nothing of logged food for a name changed alone', async () => {
+    // Given Edit food open on Oats
+    const foods = await skyrAndOats();
+    const user = userEvent.setup();
+    await openEditFood(foods, 2);
+    const name = await screen.findByLabelText('Name');
+
+    // When only the name is changed
+    await user.clear(name);
+    await user.type(name, 'Porridge oats');
+
+    // Then no note about logged food is shown
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Porridge oats');
+    expect(screen.queryByText(/already logged/)).not.toBeOnTheScreen();
+  });
+
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
     // Given Edit food open on Oats
     const foods = await skyrAndOats();
