@@ -206,4 +206,24 @@ describe('SqliteEntryStore', () => {
       ]),
     );
   });
+
+  it('gives an entry its food’s name as it is now, with the figures it was logged with, on every day', async () => {
+    // Given 80 g of oats logged on two days, and the food then renamed and its protein corrected
+    const { db, food } = await withFood(OATS);
+    const entries = new SqliteEntryStore(db);
+    await entries.add(weighedEntry(food, 80, '2026-11-24'));
+    await entries.add(weighedEntry(food, 50, '2026-11-25'));
+    await new SqliteFoodStore(db).update(food.id, {
+      name: 'Rolled oats',
+      macros: { protein: 20, carbohydrate: 56.1, fat: 6.5 },
+    });
+
+    // When both days are listed
+    const first = await entries.listOn('2026-11-24');
+    const second = await entries.listOn('2026-11-25');
+
+    // Then each entry reads the new name, and keeps the protein it was logged with (10.56 g of 80 g, and 6.6 g of 50 g)
+    expect(first.map(({ name, protein }) => [name, protein])).toEqual([['Rolled oats', 10.56]]);
+    expect(second.map(({ name, protein }) => [name, protein])).toEqual([['Rolled oats', 6.6]]);
+  });
 });

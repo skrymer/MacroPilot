@@ -1,4 +1,4 @@
-import { estimatedEntry, weighedEntry } from '@/domain/entry';
+import { weighedEntry } from '@/domain/entry';
 
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteEntryStore } from './SqliteEntryStore';
@@ -502,5 +502,161 @@ describe('SqliteFoodStore', () => {
 
     // Then the new Food is the one the barcode finds
     expect((await store.findByBarcode('5711953068881'))?.name).toBe('Skyr natural');
+  });
+
+  it('rewrites a food’s name and Macros, and keeps its barcode and its id', async () => {
+    // Given Skyr kept with its barcode, a fibre and no alcohol
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    await store.add({
+      name: 'Skyr',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2, fibre: 1 },
+      barcode: '5711953068881',
+    });
+
+    // When it is updated with a new name, other figures and no fibre
+    await store.update(1, {
+      name: 'Skyr natural',
+      macros: { protein: 10.5, carbohydrate: 3.9, fat: 0 },
+    });
+
+    // Then it is the same Food, under the new name with the new figures, a zero fat still 0, its fibre Not stated and its barcode kept
+    expect(await store.list()).toEqual([
+      {
+        id: 1,
+        name: 'Skyr natural',
+        macros: {
+          protein: 10.5,
+          carbohydrate: 3.9,
+          fat: 0,
+          fibre: undefined,
+          alcohol: undefined,
+        },
+        barcode: '5711953068881',
+        tags: [],
+      },
+    ]);
+  });
+
+  it('replaces a food’s Tags with the names given, making a new one and taking a Tag in another case for that Tag', async () => {
+    // Given Skyr tagged Breakfast and Snack
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast', 'Snack']);
+
+    // When it is updated with breakfast in another case and a new Tag, and Snack left out
+    await store.update(1, { name: 'Skyr', macros }, ['breakfast', 'Protein']);
+
+    // Then it carries Breakfast as it was first spelt, which is the Tag it was, and the new Protein; Snack is left off
+    const [skyr] = await store.list();
+    expect(skyr?.tags?.map(({ name }) => name)).toEqual(['Breakfast', 'Protein']);
+    expect(skyr?.tags?.[0]?.id).toBe(1);
+  });
+
+  it.each([
+    ['a food that is not there', 99],
+    ['a Retired Food', 1],
+  ])('refuses to update %s, changing nothing', async (_what, id) => {
+    // Given Skyr deleted, so Retired, and Oats kept
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+    await store.add({ name: 'Oats', macros });
+    await store.delete(1);
+
+    // When it is updated
+    const updating = store.update(id, { name: 'Changed', macros }, ['Lunch']);
+
+    // Then it is refused, and Oats is as it was, with no Tag made
+    await expect(updating).rejects.toThrow('is not kept');
+    expect((await store.list()).map(({ name }) => name)).toEqual(['Oats']);
+  });
+
+  it('keeps one of two updates made at once to a food, never the Tags of both', async () => {
+    // Given Skyr tagged Breakfast
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+
+    // When it is updated at once to Lunch and to Snack
+    await Promise.all([
+      store.update(1, { name: 'Skyr', macros }, ['Lunch']),
+      store.update(1, { name: 'Skyr', macros }, ['Snack']),
+    ]);
+
+    // Then it carries the Tags of the second alone, which ran after the first
+    const [skyr] = await store.list();
+    expect(skyr?.tags?.map(({ name }) => name)).toEqual(['Snack']);
+  });
+
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'food_tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'food_tags (the links taken off)',
+      "CREATE TRIGGER refuse BEFORE DELETE ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps a food as it was when %s refuses a change in its update, rejecting with the fault',
+    async (_table, refusal) => {
+      // Given Skyr tagged Breakfast, and a table that refuses a change
+      const db = new BetterSqliteDatabase();
+      const store = new SqliteFoodStore(db);
+      const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+      await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+      await db.execAsync(refusal);
+
+      // When it is updated with a new name and a new Tag
+      const updating = store.update(1, { name: 'Skyr natural', macros }, ['Protein']);
+
+      // Then it fails with that fault, and Skyr keeps its name and its Tag, with no Tag made
+      await expect(updating).rejects.toThrow('refused');
+      await db.execAsync('DROP TRIGGER refuse');
+      const [skyr] = await store.list();
+      expect([skyr?.name, skyr?.tags?.map(({ name }) => name)]).toEqual(['Skyr', ['Breakfast']]);
+      expect(await db.getAllAsync('SELECT name FROM tags', [])).toEqual([{ name: 'Breakfast' }]);
+    },
+  );
+
+  it('rewrites a food’s fibre and alcohol when they are stated, a 0 included, and clears them when they are not', async () => {
+    // Given Skyr with no fibre or alcohol, and then updated with a fibre of 2 and 0 alcohol
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    await store.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    await store.update(1, {
+      name: 'Skyr',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2, fibre: 2, alcohol: 0 },
+    });
+    const stated = (await store.list())[0]?.macros;
+
+    // When it is updated again with neither stated
+    await store.update(1, { name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const cleared = (await store.list())[0]?.macros;
+
+    // Then the first had fibre 2 and a known 0 alcohol, and the second has neither
+    expect(stated).toMatchObject({ fibre: 2, alcohol: 0 });
+    expect(cleared?.fibre).toBeUndefined();
+    expect(cleared?.alcohol).toBeUndefined();
+  });
+
+  it('rewrites a food’s alcohol to the grams it is given, past 0', async () => {
+    // Given Skyr with no alcohol
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros });
+
+    // When it is updated with 3 g alcohol
+    await store.update(1, { name: 'Skyr', macros: { ...macros, alcohol: 3 } });
+
+    // Then it has 3 g
+    expect((await store.list())[0]?.macros.alcohol).toBe(3);
   });
 });

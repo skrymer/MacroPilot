@@ -5,6 +5,11 @@ export interface FoodStore {
   /** With the names of its Tags: a new name is made a Tag, and one a Tag has in any case is that Tag. */
   add(food: NewFood, tagNames?: readonly string[]): Promise<void>;
   /**
+   * Rewrites a kept Food's name and Macros, and with `tagNames` its Tags, as `add` makes them: its
+   * barcode and id stay. One that is not there, or is Retired, rejects.
+   */
+  update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void>;
+  /**
    * Retires it (ADR 0018): no list or Lookup offers it again, and its Entries keep its name. One that
    * is not there is gone already.
    */

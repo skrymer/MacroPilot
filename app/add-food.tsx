@@ -8,8 +8,7 @@ import { z } from 'zod';
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
-import { grams } from '@/components/figures';
-import { foodForm, foodOf, formOf } from '@/components/foodForm';
+import { FOOD_FIELDS, foodOf, formOf, taggedFoodForm } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
@@ -25,27 +24,12 @@ import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
 import { filledAfter } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
-import { knownTag } from '@/domain/tag';
+import { tagAdded } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useTags } from '@/storage/useTags';
 
-const FIELDS = [
-  ['name', 'Name'],
-  ['protein', `Protein per ${grams(100)}`],
-  ['carbohydrate', `Carbohydrate per ${grams(100)}`],
-  ['fat', `Fat per ${grams(100)}`],
-  ['fibre', `Fibre per ${grams(100)}, optional`],
-  ['abv', 'Alcohol % volume, optional'],
-] as const;
-
-// The chosen Tags, the New tags and the New tag's text are the form's, so leaving after changing
-// only them asks too. So is the barcode scanned, so a failed save keeps it.
-const addFoodForm = foodForm.extend({
-  chosen: z.array(z.string()),
-  newTags: z.array(z.string()),
-  newTag: z.string(),
-  barcode: z.string(),
-});
+// The barcode scanned is the form's too, so a failed save keeps it.
+const addFoodForm = taggedFoodForm.extend({ barcode: z.string() });
 
 /** Add food as it opens: nothing typed, nothing chosen. */
 const BLANK: z.input<typeof addFoodForm> = {
@@ -97,7 +81,7 @@ export default function AddFood() {
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   const leave = () => router.dismissTo('/foods');
-  const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
+  const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) =>
@@ -189,7 +173,7 @@ export default function AddFood() {
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
       {filledFrom ? <FilledNote product={filledFrom} /> : null}
-      {FIELDS.map(([name, label]) => (
+      {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
             control={control}
@@ -208,11 +192,9 @@ export default function AddFood() {
         typed={newTag}
         onType={typeNewTag}
         onAdd={(typed) => {
-          const kept = knownTag(offered, typed);
-          if (!kept) setAdded([...added, typed]);
-          const name = kept ?? typed;
-          // Keeps the form's Tags free of repeats; a toggle and the store would both bear one.
-          if (!chosen.includes(name)) choose([...chosen, name]);
+          const next = tagAdded(offered, chosen, added, typed);
+          setAdded(next.added);
+          choose(next.chosen);
         }}
         onToggle={(name) => choose(toggled(chosen, name))}
       />

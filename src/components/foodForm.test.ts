@@ -1,4 +1,4 @@
-import { foodForm, foodOf, formOf } from './foodForm';
+import { foodAsEdited, foodForm, foodOf, formOf, formOfFood } from './foodForm';
 
 /** What each field is told, by its name. */
 const faults = (typed: Record<string, string>) =>
@@ -167,5 +167,110 @@ describe('formOf', () => {
     // Then the field holds 1.4 and 0.1, as the note's 1.4 g and 0.1 g read (toFixed(1) of the stored floats)
     expect(form.carbohydrate).toBe('1.4');
     expect(form.fibre).toBe('0.1');
+  });
+});
+
+describe('foodAsEdited', () => {
+  it('keeps a stored figure the form shows to a tenth and was left as shown, and takes a figure that was changed', () => {
+    // Given a Food stored at 1.45 g protein, 3.04 carbohydrate, 0.25 fat, no fibre and 3.945 g alcohol (5 %), shown as 1.4, 3, 0.3, blank and 5
+    const stored = {
+      id: 1,
+      name: 'Cake',
+      macros: { protein: 1.45, carbohydrate: 3.04, fat: 0.25, alcohol: 3.945 },
+    };
+
+    // When the form says the name changed, the protein left as shown, the carbohydrate changed to 4, the fat as shown, and the alcohol as shown
+    const food = foodAsEdited(
+      { name: 'Sponge', protein: 1.4, carbohydrate: 4, fat: 0.3, fibre: undefined, abv: 5 },
+      stored,
+    );
+
+    // Then the name and the carbohydrate are the new ones, and the other figures are as stored
+    expect(food).toEqual({
+      name: 'Sponge',
+      macros: {
+        protein: 1.45,
+        carbohydrate: 4,
+        fat: 0.25,
+        fibre: undefined,
+        alcohol: 3.945,
+      },
+    });
+  });
+});
+
+describe('foodAsEdited, alcohol', () => {
+  it('keeps the stored alcohol when its percent is left as the field showed it to a tenth, and takes one that was changed or newly given', () => {
+    // Given a Food stored at 3.58995 g alcohol (4.55 %, shown to a tenth), and one with none
+    const stored = {
+      id: 1,
+      name: 'Cider',
+      macros: { protein: 0, carbohydrate: 3, fat: 0, alcohol: 3.58995 },
+    };
+    const none = { id: 2, name: 'Water', macros: { protein: 0, carbohydrate: 0, fat: 0 } };
+    const shown = formOfFood(stored).abv;
+    const form = { name: 'Cider', protein: 0, carbohydrate: 3, fat: 0, fibre: undefined };
+
+    // When the percent is left as shown, changed to 6, and given to the Food with none
+    const left = foodAsEdited({ ...form, abv: Number(shown) }, stored);
+    const changed = foodAsEdited({ ...form, abv: 6 }, stored);
+    const given = foodAsEdited({ ...form, abv: 5 }, none);
+
+    // Then the stored alcohol stays, the changed percent is 6 % of grams (4.734 g), and the new one 5 % (3.945 g)
+    expect(left.macros.alcohol).toBe(3.58995);
+    expect(changed.macros.alcohol).toBeCloseTo(4.734, 6);
+    expect(given.macros.alcohol).toBeCloseTo(3.945, 6);
+  });
+});
+
+describe('formOfFood', () => {
+  it('gives a kept Food as typed: each figure to a tenth, a stated 0 as 0, alcohol as the percent it was typed as, and a figure not stated blank', () => {
+    // Given a beer that states a fibre of 0 and 3.945 g of alcohol (5 % by volume), and oats that state neither
+    const beer = {
+      id: 1,
+      name: 'Beer',
+      macros: { protein: 1.45, carbohydrate: 3.04, fat: 0, fibre: 0, alcohol: 3.945 },
+    };
+    const oats = { id: 2, name: 'Oats', macros: { protein: 13.2, carbohydrate: 56.1, fat: 6.5 } };
+
+    // When each is given as the form would have it typed
+    const typedBeer = formOfFood(beer);
+    const typedOats = formOfFood(oats);
+
+    // Then the beer reads 1.4 (1.45 is 1.4, as every note says it), 3, 0, 0 and 5, and the oats leave fibre and alcohol blank
+    expect(typedBeer).toEqual({
+      name: 'Beer',
+      protein: '1.4',
+      carbohydrate: '3',
+      fat: '0',
+      fibre: '0',
+      abv: '5',
+    });
+    expect(typedOats).toEqual({
+      name: 'Oats',
+      protein: '13.2',
+      carbohydrate: '56.1',
+      fat: '6.5',
+      fibre: '',
+      abv: '',
+    });
+  });
+});
+
+describe('formOfFood, a stated 0 alcohol', () => {
+  it('opens a Food that states 0 alcohol at 0, not blank', () => {
+    // Given a Food that states 0 g alcohol and 0 g fibre
+    const water = {
+      id: 1,
+      name: 'Water',
+      macros: { protein: 0, carbohydrate: 0, fat: 0, fibre: 0, alcohol: 0 },
+    };
+
+    // When it is given as the form would have it typed
+    const typed = formOfFood(water);
+
+    // Then the alcohol percent and the fibre read 0
+    expect(typed.abv).toBe('0');
+    expect(typed.fibre).toBe('0');
   });
 });

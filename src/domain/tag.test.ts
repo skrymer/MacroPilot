@@ -1,4 +1,4 @@
-import { knownTag, mergeTarget, sameTagName, tagName, tagNameFault } from './tag';
+import { knownTag, mergeTarget, sameTagName, tagAdded, tagName, tagNameFault } from './tag';
 
 describe('mergeTarget', () => {
   const breakfast = { id: 1, name: 'Breakfast' };
@@ -117,5 +117,22 @@ describe('sameTagName', () => {
 
     // Then they are two Tags
     expect(same).toBe(false);
+  });
+});
+
+describe('tagAdded', () => {
+  it('chooses a Tag once, whether it is typed as one already on or as a New tag twice', () => {
+    // Given Breakfast offered and on, and Lunch a New tag already added and on
+    const offered = ['Breakfast', 'Lunch'];
+    const chosen = ['Breakfast', 'Lunch'];
+    const added = ['Lunch'];
+
+    // When breakfast and Lunch are typed again, in other cases
+    const again = tagAdded(offered, chosen, added, 'breakfast');
+    const alsoAgain = tagAdded(offered, chosen, added, 'lunch');
+
+    // Then each stays chosen once, and no New tag is added
+    expect(again).toEqual({ chosen: ['Breakfast', 'Lunch'], added: ['Lunch'] });
+    expect(alsoAgain).toEqual({ chosen: ['Breakfast', 'Lunch'], added: ['Lunch'] });
   });
 });
