@@ -35,16 +35,18 @@ export class InMemoryEntryStore implements EntryStore {
     await this.writable;
     if (this.unwritable) throw new Error('The entry cannot be written');
     // Its day and its food stay, as the table keeps them.
-    this.entries = this.entries.map((kept) =>
-      kept.id === id
-        ? ({
-            ...entry,
-            day: kept.day,
-            id,
-            name: isEstimated(entry) ? entry.label : kept.name,
-          } as LoggedEntry)
-        : kept,
-    );
+    this.entries = this.entries.map((kept) => {
+      if (kept.id !== id) return kept;
+      if (isEstimated(entry)) return { ...entry, day: kept.day, id, name: entry.label };
+      // A weighed entry stays of its own food, whatever the entry given says.
+      return {
+        ...entry,
+        day: kept.day,
+        foodId: 'foodId' in kept ? kept.foodId : entry.foodId,
+        id,
+        name: kept.name,
+      };
+    });
   }
 
   async delete(id: number): Promise<void> {
