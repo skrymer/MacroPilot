@@ -19,6 +19,21 @@ describe('frequentFoods', () => {
     // Then they are Skyr then Oats, the deleted one gone
     expect(frequent.map(({ name }) => name)).toEqual(['Skyr', 'Oats']);
   });
+
+  it('still gives ten when one logged more than them all is deleted', () => {
+    // Given foods 1 to 11 kept, food n logged n times, and food 12, deleted since, logged most
+    const foods = Array.from({ length: 11 }, (_, i) => ({ id: i + 1 }));
+    const tallies = [
+      ...foods.map(({ id }) => ({ foodId: id, count: id, latestDay: '2026-12-01' })),
+      { foodId: 12, count: 20, latestDay: '2026-12-01' },
+    ];
+
+    // When the frequent foods are given
+    const frequent = frequentFoods(tallies, foods);
+
+    // Then they are the ten kept foods logged most, 11 down to 2
+    expect(frequent.map(({ id }) => id)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+  });
 });
 
 describe('frequentWindow', () => {
