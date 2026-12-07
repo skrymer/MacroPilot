@@ -35,20 +35,14 @@ appId: com.skrymer.macropilot
     timeout: 10000
 - assertVisible: 'Save changes'
 
-# A name and a Macro changed: the note about logged food shows, and Save changes keeps both.
+# The name changed and saved (the note about logged food and the Macros are Jest's).
 - retry:
     maxRetries: 2
     commands:
-      - tapOn: 'Name'
+      # A filled field is found by what it holds: its label is not in the tree once it has a value.
+      - tapOn: 'Oats'
       - eraseText
       - inputText: 'Porridge oats'
-- retry:
-    maxRetries: 2
-    commands:
-      - tapOn: 'Protein per.*'
-      - eraseText
-      - inputText: '20'
-- assertVisible: 'Food you.ve already logged keeps the figures it was logged with.'
 - tapOn: 'Save changes'
 - extendedWaitUntil:
     visible: 'Porridge oats, .*'
