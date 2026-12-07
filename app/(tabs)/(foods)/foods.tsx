@@ -63,6 +63,9 @@ export default function Foods() {
           <View className="pb-grid-2">
             {/* Not `push`, which opens a second form over the first when it is pressed twice. */}
             <Button label="Add food" onPress={() => router.navigate('/add-food')} />
+            <View className="mt-grid-1">
+              <Button label="Add recipe" onPress={() => router.navigate('/add-recipe')} />
+            </View>
           </View>
         ) : undefined
       }

@@ -11,6 +11,7 @@ import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import TabsLayout from '../_layout';
 import FoodsStack from './_layout';
+import AddRecipe from '../../add-recipe';
 import Foods from './foods';
 
 /** Opens the app on Foods, over `foods`. */
@@ -43,6 +44,37 @@ const deleteFrom = async (name: string) => {
 };
 
 describe('Foods', () => {
+  it('opens New recipe from Add recipe, with its name, no Ingredients yet and Add ingredient', async () => {
+    // Given Foods open on Oats, with a page for a new recipe to go to
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+        'add-recipe': AddRecipe,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+
+    // When Add recipe is pressed
+    await user.press(await screen.findByRole('button', { name: 'Add recipe' }));
+
+    // Then New recipe is open: the name, the empty Ingredients and Add ingredient
+    expect(await screen.findByLabelText('Name')).toBeOnTheScreen();
+    expect(screen.getByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeOnTheScreen();
+  });
+
   it('opens Edit food on the Food that is pressed', async () => {
     // Given Foods open on Oats and Skyr, with an edit page to go to
     const foods = new InMemoryFoodStore();
