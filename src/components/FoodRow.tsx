@@ -8,11 +8,14 @@ import { Row } from './Row';
 export function FoodRow({
   food: { name, macros },
   onLog,
+  verb = 'Log',
   onOpen,
   onDelete,
 }: {
   food: Food;
   onLog?: () => void;
+  /** What pressing it does, said first to a screen reader: *Log Oats*, or *Add Oats* to a Recipe. */
+  verb?: string;
   /** Opens the Food to edit it: the press of its row on Foods, where `onLog` is not given. */
   onOpen?: () => void;
   /** A screen reader's *Delete*, in place of the swipe it cannot make. */
@@ -26,7 +29,7 @@ export function FoodRow({
       name={shown}
       detail={words.detail}
       figure={words.figure}
-      spoken={onLog ? `Log ${spoken}` : spoken}
+      spoken={onLog ? `${verb} ${spoken}` : spoken}
       onPress={onLog ?? onOpen}
       onDelete={onDelete}
     />

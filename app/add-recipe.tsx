@@ -22,7 +22,8 @@ export default function AddRecipe() {
       <Text className="font-language text-label text-ink-mid">
         Add each food as it goes in, weighed raw.
       </Text>
-      <Button label="Add ingredient" secondary onPress={() => undefined} />
+      {/* Not `push`, which opens a second sheet over the first when it is pressed twice. */}
+      <Button label="Add ingredient" secondary onPress={() => router.navigate('/add-ingredient')} />
     </FormPage>
   );
 }

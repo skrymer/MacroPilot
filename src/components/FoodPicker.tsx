@@ -32,6 +32,7 @@ export function FoodPicker({
   title,
   onCancel,
   onPick,
+  verb,
   before,
   afterFilter,
   scrollToTopOn,
@@ -40,6 +41,8 @@ export function FoodPicker({
   title: string;
   onCancel: () => void;
   onPick: (id: number) => void;
+  /** What pressing a food does, said first to a screen reader: *Log* by default, *Add* for a Recipe. */
+  verb?: string;
   /** At the very top of the list: Log's line saying what was just logged. */
   before?: ReactNode;
   /** Under the filter: Log's way to an estimate. */
@@ -88,7 +91,7 @@ export function FoodPicker({
         renderItem={({ item, index }) => (
           // The heading begins the card.
           <CardSlice first={false} last={index === listed.length - 1}>
-            <FoodRow food={item} onLog={() => onPick(item.id)} />
+            <FoodRow food={item} onLog={() => onPick(item.id)} verb={verb} />
           </CardSlice>
         )}
         contentContainerClassName="px-page py-grid-2"
@@ -121,6 +124,7 @@ export function FoodPicker({
                 unreadable={narrowable && tallies === 'unreadable'}
                 nothingLogged={narrowable && Array.isArray(tallies) && frequent.length === 0}
                 onLog={onPick}
+                verb={verb}
                 onRetry={() => void readTalliesAgain()}
               />
             )}

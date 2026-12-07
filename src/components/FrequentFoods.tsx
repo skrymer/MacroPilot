@@ -17,6 +17,7 @@ export function FrequentFoods({
   unreadable,
   nothingLogged,
   onLog,
+  verb,
   onRetry,
 }: {
   frequent: readonly Food[];
@@ -24,6 +25,8 @@ export function FrequentFoods({
   /** There are foods to log, and none was logged by weight in the window. */
   nothingLogged: boolean;
   onLog: (id: number) => void;
+  /** What pressing a tile does, said first to a screen reader (`FrequentTile`'s default is *Log*). */
+  verb?: string;
   onRetry: () => void;
 }) {
   if (unreadable) return <Unreadable words="Couldn’t load your frequent foods" onRetry={onRetry} />;
@@ -42,7 +45,7 @@ export function FrequentFoods({
       </Text>
       <SidewaysRow>
         {frequent.map((food) => (
-          <FrequentTile key={food.id} food={food} onLog={() => onLog(food.id)} />
+          <FrequentTile key={food.id} food={food} onLog={() => onLog(food.id)} verb={verb} />
         ))}
       </SidewaysRow>
     </View>
