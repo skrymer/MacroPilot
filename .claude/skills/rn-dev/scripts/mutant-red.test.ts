@@ -125,6 +125,39 @@ describe('mutant-red.sh', () => {
   });
 });
 
+describe('mutant-red.sh, the red a refactor window reads', () => {
+  it('records a mutant that fails its test, as its source and the text mutated, in the git dir', () => {
+    // Given a git checkout whose test passes its controls and fails against the mutant (the third run)
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    const { env } = jestStandIn(
+      root,
+      `[ "$(wc -l <"${root}/calls.log")" -ge 3 ] && exit 1 || exit 0`,
+    );
+
+    // When the script runs the mutant
+    runWith(env, root, MUTANT);
+
+    // Then the red is recorded where refactor.mjs close looks for it
+    expect(readFileSync(path.join(root, '.git/refactor-window-reds'), 'utf8')).toBe(
+      "src/a.ts\t=== 'left'\n",
+    );
+  });
+
+  it('records nothing when the test passes against the mutant too', () => {
+    // Given a git checkout whose test passes its controls and the mutant alike
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    const { env } = jestStandIn(root, 'exit 0');
+
+    // When the script runs the mutant
+    runWith(env, root, MUTANT);
+
+    // Then no red is recorded: no test noticed the mutant
+    expect(existsSync(path.join(root, '.git/refactor-window-reds'))).toBe(false);
+  });
+});
+
 /** A mutant of `src/a.ts` that is found exactly once. */
 const MUTANT = ['src/a.ts', "=== 'left'", "=== 'right'", 'src/a.test.ts', 'x'];
 

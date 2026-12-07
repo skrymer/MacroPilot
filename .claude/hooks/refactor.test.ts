@@ -250,6 +250,98 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('A refactor window is open');
   });
 
+  it('closes once mutant-red.sh has recorded a red for each condition the window put in', () => {
+    // Given an open window in which src/a.ts gained a guard, and a red recorded against it as mutant-red.sh records one
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n',
+    );
+    const reds = git(
+      root,
+      'rev-parse',
+      '--path-format=absolute',
+      '--git-path',
+      'refactor-window-reds',
+    ).stdout.trim();
+    writeFileSync(reds, 'src/a.ts\tprocess.argv.length > 99\n');
+
+    // When the window is closed green
+    const { status } = refactor(root, ['close']);
+
+    // Then it closes
+    expect(status).toBe(0);
+    expect(refactor(root, ['status']).stdout).toContain('No refactor window');
+  });
+
+  it('counts no red recorded against another file, even of the same text', () => {
+    // Given an open window in which src/a.ts gained a guard, and a red of that text recorded against src/b.ts
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n',
+    );
+    const reds = git(
+      root,
+      'rev-parse',
+      '--path-format=absolute',
+      '--git-path',
+      'refactor-window-reds',
+    ).stdout.trim();
+    writeFileSync(reds, 'src/b.ts\tprocess.argv.length > 99\n');
+
+    // When the window is closed green
+    const { status } = refactor(root, ['close']);
+
+    // Then it is refused: no test was shown to notice src/a.ts's guard
+    expect(status).not.toBe(0);
+  });
+
+  it('counts no red recorded before the window opened', () => {
+    // Given a red recorded against src/a.ts before the window opened, and a guard of that text put in during it
+    const root = checkout();
+    const reds = git(
+      root,
+      'rev-parse',
+      '--path-format=absolute',
+      '--git-path',
+      'refactor-window-reds',
+    ).stdout.trim();
+    writeFileSync(reds, 'src/a.ts\tprocess.argv.length > 99\n');
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n',
+    );
+
+    // When the window is closed green
+    const { status } = refactor(root, ['close']);
+
+    // Then it is refused: the old red says nothing of this window's guard
+    expect(status).not.toBe(0);
+  });
+
+  it('rolls back and closes on close --roll-back, the way out of a window held open by a condition', () => {
+    // Given an open window held open by a guard no red pins
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n',
+    );
+    refactor(root, ['close']);
+
+    // When it is closed with --roll-back
+    const { status } = refactor(root, ['close', '--roll-back']);
+
+    // Then the source is as the window found it, and the window is closed
+    expect(status).toBe(0);
+    expect(read(root, 'src/a.ts')).toBe(ORIGINAL);
+    expect(refactor(root, ['status']).stdout).toContain('No refactor window');
+  });
+
   it('says no condition was put in when a window changed none', () => {
     // Given an open window in which src/a.ts was refactored without a condition
     const root = checkout();

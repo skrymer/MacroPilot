@@ -70,4 +70,11 @@ echo "control passes"
 
 copy "$to"
 echo "== mutant: $name, against $source with: $from -> $to"
-npx jest -t "$name" -- "$pattern" 2>&1 | clean || true
+red=0
+npx jest -t "$name" -- "$pattern" >"$root/$mutant.out" 2>&1 || red=1
+clean <"$root/$mutant.out"
+# A red is recorded where refactor.mjs close reads it: a condition a window put in closes only once a
+# test is shown to notice it. Read the run above all the same: a test can fail for the wrong reason.
+if [ "$red" = 1 ] && reds="$(git rev-parse --path-format=absolute --git-path refactor-window-reds 2>/dev/null)"; then
+  printf '%s\t%s\n' "$source" "$from" >>"$reds"
+fi
