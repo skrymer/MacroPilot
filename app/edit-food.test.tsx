@@ -1,4 +1,4 @@
-import { fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -80,6 +80,31 @@ describe('Edit food', () => {
     // Then no barcode is shown
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
     expect(screen.queryByText(/^Barcode/)).not.toBeOnTheScreen();
+  });
+
+  it('saves a new name and Macros to the same Food, and leaves its barcode', async () => {
+    // Given Edit food open on Skyr
+    const foods = await skyrAndOats();
+    const user = userEvent.setup();
+    await openEditFood(foods, 1);
+    const name = await screen.findByLabelText('Name');
+
+    // When the name is changed, fibre is given and Save changes is pressed
+    await user.clear(name);
+    await user.type(name, 'Skyr natural');
+    await user.type(screen.getByLabelText(/^Fibre per 100\sg, optional$/), '1.5');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then it is the same Food, renamed, with its fibre and its barcode
+    await waitFor(async () =>
+      expect((await foods.list()).find(({ id }) => id === 1)).toEqual({
+        id: 1,
+        name: 'Skyr natural',
+        macros: { protein: 11, carbohydrate: 4, fat: 0.2, fibre: 1.5, alcohol: undefined },
+        barcode: '5711953068881',
+        tags: [],
+      }),
+    );
   });
 
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
