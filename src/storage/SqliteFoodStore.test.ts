@@ -79,7 +79,7 @@ describe('SqliteFoodStore', () => {
     expect(foods.map(({ name }) => name)).toEqual(['apple', 'Milk', 'oats', 'Zucchini']);
   });
 
-  it('deletes one food for good, and never gives its id to another', async () => {
+  it('leaves out only the one food deleted of three of one name, its id given to no other', async () => {
     // Given three foods of one name, on a database opened again after
     const db = new BetterSqliteDatabase();
     const store = new SqliteFoodStore(db);

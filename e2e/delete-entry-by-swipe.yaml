@@ -25,18 +25,20 @@ appId: com.skrymer.macropilot
 - extendedWaitUntil:
     visible: 'Logged: Oats.*'
     timeout: 10000
-# Its food, swiped and answered, is refused while the entry depends on it, and says so over its row.
+# Its food, swiped and answered, is deleted though the entry is of it: it leaves Foods (ADR 0018).
 - openLink: 'macropilot://foods'
 - swipe:
     from: 'Oats, .*'
     direction: LEFT
 - assertVisible: 'Delete this food?'
+- assertVisible: 'Oats will be removed from your catalog.'
 - tapOn: 'Delete'
 - extendedWaitUntil:
-    visible: 'Could not delete food. Oats has logged Entries.*'
+    visible: 'Build your food catalog'
     timeout: 10000
-- assertVisible: 'Oats, .*'
+- assertNotVisible: 'Could not delete food.*'
 
+# The entry keeps its food's name and figures on Today.
 - openLink: 'macropilot://'
 - extendedWaitUntil:
     visible: 'Oats, 100 grams, .*'
