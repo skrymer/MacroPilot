@@ -21,7 +21,7 @@ export function useDelete<Item extends { id: number }>({
 }) {
   const ask = useAsk();
   const busy = useRef(false);
-  const [fault, setFault] = useState<{ id: number; why: string }>();
+  const [fault, setFault] = useState<{ id: number }>();
   // What stopped it may be gone by the time the page is come back to.
   useFocusEffect(useCallback(() => () => setFault(undefined), []));
   const begin = async (item: Item) => {
@@ -34,9 +34,11 @@ export function useDelete<Item extends { id: number }>({
         await onDeleted();
       }
     } catch {
-      setFault({ id: item.id, why: failed });
+      setFault({ id: item.id });
     }
     busy.current = false;
   };
-  return { begin, fault };
+  /** Why the one of that id is still there, or undefined. */
+  const faultOn = (id: number) => (fault?.id === id ? failed : undefined);
+  return { begin, fault, faultOn };
 }

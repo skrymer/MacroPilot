@@ -65,7 +65,9 @@ export class SqliteFoodStore implements FoodStore {
     const db = await withSchema(this.db);
     const rows = await db.getAllAsync<Row>('SELECT * FROM foods WHERE retired = 0 ORDER BY id', []);
     const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
-      'SELECT food_tags.food_id, tags.id, tags.name FROM food_tags JOIN tags ON tags.id = food_tags.tag_id',
+      `SELECT food_tags.food_id, tags.id, tags.name FROM food_tags
+       JOIN tags ON tags.id = food_tags.tag_id
+       JOIN foods ON foods.id = food_tags.food_id AND foods.retired = 0`,
       [],
     );
     // Grouped once, so that a long catalog is read in one pass over its links.

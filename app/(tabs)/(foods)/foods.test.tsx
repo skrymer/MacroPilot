@@ -216,6 +216,23 @@ describe('Foods', () => {
     expect(screen.queryByText('Could not delete food')).not.toBeOnTheScreen();
   });
 
+  it('says a delete failed over the one food asked about, and no other', async () => {
+    // Given Foods open on two foods, in a database that cannot be written, and Milk asked about
+    const foods = new InMemoryFoodStore();
+    const macros = { protein: 3, carbohydrate: 5, fat: 3 };
+    for (const name of ['milk', 'oats']) await foods.add({ name, macros });
+    foods.unwritable = true;
+    const ask = new ScriptedAsk();
+    await openFoods(foods, ask);
+    await deleteFrom('Milk');
+
+    // When the user says to
+    await act(async () => ask.answer(true));
+
+    // Then it is said once, over Milk alone
+    expect(await screen.findAllByText('Could not delete food')).toHaveLength(1);
+  });
+
   it('says a food was not deleted over its name, since what is under the lowest row is out of view', async () => {
     // Given Foods open on a food that cannot be deleted, asked about
     const foods = new InMemoryFoodStore();

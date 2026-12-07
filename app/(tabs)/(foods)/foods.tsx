@@ -45,7 +45,7 @@ export default function Foods() {
           <DeletableRow
             ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
             onDelete={() => void deletion.begin(item)}
-            fault={item.id === deletion.fault?.id ? deletion.fault.why : undefined}
+            fault={deletion.faultOn(item.id)}
           >
             <FoodRow food={item} onDelete={() => void deletion.begin(item)} />
             <TagPills food={item} />
