@@ -25,7 +25,7 @@ Each decision is carried by a component in `src/components/`, so a screen gets i
 | The rest of a long list | `ShowAll` | `design/no-bare-pressable` | [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
 | An empty list under a summary | `EmptyLine` | Review | [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
 | A page with nothing else on it | `Notice` | Review | [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
-| It failed: a page unread, a delete, a save | `Failure`; `Unreadable` in place of a page, with *Retry* | Review | [*Asking and telling*](../../../DESIGN.md#asking-and-telling) |
+| It failed: a page unread, a delete, a save | `Failure`; `Unreadable` in place of a card's content, with *Retry*; `UnreadablePage` for a form page that could not read what it edits (its bar with the way out, the words, *Retry*), never copied into a screen | Review | [*Asking and telling*](../../../DESIGN.md#asking-and-telling) |
 | Text, a field, a link | `Text`, `Input`, `Link` | `a11y/capped-text` | [`0007`](../../../docs/adr/0007-figures-are-fixed-size-and-text-scales-to-double.md) |
 
 A decision with no component yet (the *Logged:* card, drawn on Log) gets one when a second screen needs it.
