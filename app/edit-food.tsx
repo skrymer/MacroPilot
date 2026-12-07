@@ -1,12 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useController, useForm } from 'react-hook-form';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
+import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
+import { Unreadable } from '@/components/Unreadable';
 import { TagsField } from '@/components/TagsField';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
@@ -113,7 +116,19 @@ function EditForm({ food }: { food: Food }) {
 /** Edit food, presented as every form is, from a Food's row on Foods (DESIGN.md, *Lists and rows*). */
 export default function EditFood() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { foods } = useFoods();
+  const router = useRouter();
+  const { foods, readAgain } = useFoods();
+  if (foods === 'unreadable') {
+    return (
+      <SafeAreaView edges={['bottom', 'left', 'right']} className="flex-1 bg-ground">
+        <FormHeader title="Edit food" onCancel={() => router.back()} />
+        {/* iOS's bar is glass over the sheet, and what stands under it is hidden unless inset for it. */}
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="p-page">
+          <Unreadable words="Couldn’t load your foods" onRetry={() => void readAgain()} />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
   const food = Array.isArray(foods) ? foods.find((f) => String(f.id) === id) : undefined;
   return food ? <EditForm food={food} /> : null;
 }

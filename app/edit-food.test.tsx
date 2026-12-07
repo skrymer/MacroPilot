@@ -222,6 +222,22 @@ describe('Edit food', () => {
     expect((await foods.list()).map(({ name: kept }) => kept)).toContain('Porridge oats');
   });
 
+  it('says it could not load the foods, with Retry, and opens the form on Retry', async () => {
+    // Given the foods cannot be read
+    const foods = await skyrAndOats();
+    foods.unreadable = true;
+    const user = userEvent.setup();
+
+    // When Edit food opens on Oats, and Retry is pressed once they can be read
+    await openEditFood(foods, 2);
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    foods.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the form opens on Oats
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
+  });
+
   it('shows no barcode line for a Food that carries none', async () => {
     // Given Oats, which carries no barcode
     const foods = await skyrAndOats();
