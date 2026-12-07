@@ -586,4 +586,33 @@ describe('Correct entry', () => {
     // Then the form opens on the oats
     expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('180');
   });
+
+  it('can be left by Cancel when the entries could not be loaded', async () => {
+    // Given Correct entry open over the first page, and the entries cannot be read
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    entries.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/correct-entry?id=1'));
+    expect(await screen.findByText('Couldn’t load your entries')).toBeOnTheScreen();
+
+    // When Cancel is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then the page is gone
+    await waitFor(() =>
+      expect(screen.queryByText('Couldn’t load your entries')).not.toBeOnTheScreen(),
+    );
+  });
 });
