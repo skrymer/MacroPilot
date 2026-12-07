@@ -13,8 +13,9 @@ import type { SqlDatabase } from './SqlDatabase';
  * whole of Unicode, which SQLite's `lower()` and NOCASE do not; names that fold alike are one Tag. A
  * food's link to a Tag goes with either.
  *
- * Nothing is migrated in development (ADR 0008): after a change here, the app is deleted from the
- * phone before it is installed again.
+ * A deleted Food is Retired, never erased (ADR 0018), so its Entries keep its name.
+ *
+ * A change here is migrated in `withSchema`, keeping every row a phone holds (ADR 0008, as amended).
  */
 const SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -29,8 +30,6 @@ const SCHEMA = `
     barcode TEXT,
     retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
   );
-  -- A barcode is on at most one Food that is not Retired; any number carry none.
-  CREATE UNIQUE INDEX IF NOT EXISTS foods_barcode ON foods (barcode) WHERE barcode IS NOT NULL AND retired = 0;
   CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     day TEXT NOT NULL,
