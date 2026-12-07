@@ -40,6 +40,7 @@ import { ScriptedAsk } from './ScriptedAsk';
 export function TestProviders({
   clock,
   foods,
+  recipes,
   entries,
   profile,
   weighIns,
@@ -53,6 +54,7 @@ export function TestProviders({
 }: {
   clock?: ScriptedClock;
   foods?: InMemoryFoodStore;
+  recipes?: InMemoryRecipeStore;
   entries?: InMemoryEntryStore;
   profile?: InMemoryProfileStore;
   weighIns?: InMemoryWeighInStore;
@@ -78,7 +80,10 @@ export function TestProviders({
   // Over the foods' Tags, as the phone's two stores are tables of one database.
   const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
   // Over the foods its Ingredients are of, as the phone's two stores are tables of one database.
-  const recipeStore = useMemo(() => new InMemoryRecipeStore(foods ?? noFoods), [foods, noFoods]);
+  const recipeStore = useMemo(
+    () => recipes ?? new InMemoryRecipeStore(foods ?? noFoods),
+    [recipes, foods, noFoods],
+  );
   // An Entry takes its Food's name now: the phone's two stores are tables of one database.
   (entries ?? noEntries).namesFrom(() => (foods ?? noFoods).kept());
   const tables = {

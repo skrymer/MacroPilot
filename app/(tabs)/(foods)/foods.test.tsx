@@ -8,6 +8,7 @@ import { TestProviders } from '@/components/TestProviders';
 import { weighedEntry } from '@/domain/entry';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import TabsLayout from '../_layout';
 import FoodsStack from './_layout';
@@ -44,6 +45,41 @@ const deleteFrom = async (name: string) => {
 };
 
 describe('Foods', () => {
+  it('lists a Recipe Not weighed yet with its Ingredient count, and Weigh it', async () => {
+    // Given Foods open on Oats and Skyr, and a kept Recipe Chilli of both
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.addIngredient(id, 2, 200);
+
+    // When Foods opens
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then the Recipe is listed as not weighed yet, with its two Ingredients and Weigh it
+    expect(
+      await screen.findByLabelText('Chilli, Recipe, 2 ingredients, Not weighed yet'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it' })).toBeOnTheScreen();
+  });
+
   it('opens New recipe from Add recipe, with its name, no Ingredients yet and Add ingredient', async () => {
     // Given Foods open on Oats, with a page for a new recipe to go to
     const foods = new InMemoryFoodStore();

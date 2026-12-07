@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -8,12 +9,15 @@ import { DeletableRow } from '@/components/DeletableRow';
 import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { TagPills } from '@/components/TagPills';
+import { Text } from '@/components/Text';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
+import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useReading } from '@/storage/useReading';
 
 const FAILED = 'Could not delete food';
 
@@ -22,6 +26,10 @@ export default function Foods() {
   const store = useFoodStore();
   const { foods, readAgain } = useFoods();
   const listed = Array.isArray(foods) ? foods : [];
+  // A Recipe is kept as it goes, and is Not weighed yet until its Cooked weight is in.
+  const recipeStore = useRecipeStore();
+  const listRecipes = useCallback(() => recipeStore.list(), [recipeStore]);
+  const { found: recipes } = useReading(listRecipes);
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
@@ -66,6 +74,26 @@ export default function Foods() {
             <View className="mt-grid-1">
               <Button label="Add recipe" onPress={() => router.navigate('/add-recipe')} />
             </View>
+            {Array.isArray(recipes)
+              ? recipes.map(({ id, name, ingredients }) => {
+                  const shown = shownName(name);
+                  const count = `${ingredients.length} ${ingredients.length === 1 ? 'ingredient' : 'ingredients'}`;
+                  return (
+                    <View key={id} className="mt-grid-2 gap-grid-1">
+                      <View
+                        accessible
+                        accessibilityLabel={`${shown}, Recipe, ${count}, Not weighed yet`}
+                      >
+                        <Text className="font-language text-body text-ink">{shown}</Text>
+                        <Text className="font-language text-label text-ink-mid">
+                          {`Recipe · ${count} · Not weighed yet`}
+                        </Text>
+                      </View>
+                      <Button label="Weigh it" secondary onPress={() => undefined} />
+                    </View>
+                  );
+                })
+              : null}
           </View>
         ) : undefined
       }
