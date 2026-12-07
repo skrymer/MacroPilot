@@ -1,0 +1,60 @@
+import { fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import { TestProviders } from '@/components/TestProviders';
+import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+
+import EditFood from './edit-food';
+
+/** Skyr, with its barcode; Oats, with none. */
+const skyrAndOats = async () => {
+  const foods = new InMemoryFoodStore();
+  await foods.add({
+    name: 'Skyr',
+    macros: { protein: 11, carbohydrate: 4, fat: 0.2 },
+    barcode: '5711953068881',
+  });
+  await foods.add({ name: 'Oats', macros: { protein: 13.2, carbohydrate: 56.1, fat: 6.5 } });
+  return foods;
+};
+
+/** Opens Edit food on the Food `id`, over `foods`. */
+const openEditFood = (foods: InMemoryFoodStore, id: number) =>
+  renderRouter(
+    { index: () => null, 'edit-food': EditFood },
+    {
+      initialUrl: `/edit-food?id=${id}`,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods}>{children}</TestProviders>
+      ),
+    },
+  );
+
+describe('Edit food', () => {
+  it('opens on the Food it was opened for, its name typed in', async () => {
+    // Given Skyr and Oats
+    const foods = await skyrAndOats();
+
+    // When Edit food opens on Oats
+    await openEditFood(foods, 2);
+
+    // Then its name field holds Oats
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
+  });
+
+  it('says a blanked name’s fault as the field is left, as Add food does', async () => {
+    // Given Edit food open on Oats
+    const foods = await skyrAndOats();
+    const user = userEvent.setup();
+    await openEditFood(foods, 2);
+    const name = await screen.findByLabelText('Name');
+
+    // When the name is blanked and the field left
+    await user.clear(name);
+    fireEvent(name, 'blur');
+
+    // Then the form says what it wants
+    expect(await screen.findByText('Enter a name for this food')).toBeOnTheScreen();
+  });
+});
