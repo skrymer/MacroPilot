@@ -25,7 +25,7 @@ export default function Foods() {
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
-      message: `${shownName(name)} will be removed from your catalog. A food you’ve logged entries against can’t be deleted — your entries depend on it.`,
+      message: `${shownName(name)} will be removed from your catalog.`,
     }),
     remove: async ({ id, name }) => {
       if ((await store.delete(id)) === 'logged') {

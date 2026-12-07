@@ -67,7 +67,7 @@ export class InMemoryFoodStore implements FoodStore {
   async delete(id: number): Promise<'deleted' | 'logged'> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
-    if (this.entries?.hasEntryOf(id)) return 'logged';
+    // Retired, as SqliteFoodStore retires it: no read here offers it again, and entries keep its name.
     this.foods = this.foods.filter((food) => food.id !== id);
     return 'deleted';
   }

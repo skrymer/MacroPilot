@@ -104,8 +104,7 @@ describe('Foods', () => {
     await deleteFrom('Rolled oats');
     expect(ask.question).toEqual({
       title: 'Delete this food?',
-      message:
-        'Rolled oats will be removed from your catalog. A food you’ve logged entries against can’t be deleted — your entries depend on it.',
+      message: 'Rolled oats will be removed from your catalog.',
       loses: 'Delete',
     });
 
@@ -234,7 +233,7 @@ describe('Foods', () => {
     expect(met.map((text) => text.children[0])).toEqual(['Could not delete food', 'Milk']);
   });
 
-  it('keeps a logged food, and says which it is and why', async () => {
+  it('deletes a logged food as it does any other, and says nothing more', async () => {
     // Given Foods open on two, one of them logged and asked to be deleted
     const foods = new InMemoryFoodStore();
     const macros = { protein: 13, carbohydrate: 56, fat: 6 };
@@ -246,18 +245,17 @@ describe('Foods', () => {
     const ask = new ScriptedAsk();
     await openFoods(foods, ask, entries);
     await deleteFrom('Rolled oats');
-    expect(ask.question?.message).toBe(
-      'Rolled oats will be removed from your catalog. A food you’ve logged entries against can’t be deleted — your entries depend on it.',
-    );
+    expect(ask.question?.message).toBe('Rolled oats will be removed from your catalog.');
 
     // When the user says to
     await act(async () => ask.answer(true));
 
-    // Then it is there, with why
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not delete food. Rolled oats has logged Entries and can’t be deleted.',
-    );
-    expect(await foods.list()).toHaveLength(2);
+    // Then it is gone from Foods, with no alert, and its entry is kept
+    expect(await screen.findByText('Milk')).toBeOnTheScreen();
+    expect(screen.queryByText('Rolled oats')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(await foods.list()).toHaveLength(1);
+    expect(await entries.listOn('2026-11-24')).toHaveLength(1);
   });
 
   it('says no more of a delete that failed once Foods is left', async () => {
