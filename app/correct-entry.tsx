@@ -6,27 +6,34 @@ import { useForm } from 'react-hook-form';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
+import { useSave } from '@/components/useSave';
 import { dateOf } from '@/domain/day';
-import { isEstimated } from '@/domain/entry';
+import { correctedGrams, isEstimated, type WeighedEntry } from '@/domain/entry';
 import { useToday } from '@/lifecycle/useToday';
-import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReading } from '@/storage/useReading';
 
 /** The form of a Weighed Entry, given the entry. */
-function GramsForm({ entry }: { entry: LoggedEntry }) {
+function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
   const router = useRouter();
-  const { control } = useForm({
+  const store = useEntryStore();
+  const { control, handleSubmit, setError } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
-    defaultValues: { grams: String('grams' in entry ? entry.grams : '') },
+    defaultValues: { grams: String(entry.grams) },
+  });
+  const save = useSave({
+    form: { handleSubmit, setError },
+    write: ({ grams }) => store.update(entry.id, correctedGrams(entry, grams)),
+    failed: 'Could not save entry. What you typed is still here.',
+    leave: () => router.back(),
   });
   return (
     <FormPage
       title="Correct entry"
       onCancel={() => router.back()}
       action="Save changes"
-      onAction={() => {}}
+      onAction={save}
     >
       <FormField control={control} name="grams" label="Weight (g)" keyboardType="decimal-pad" />
     </FormPage>

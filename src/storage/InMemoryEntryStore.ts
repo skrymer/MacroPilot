@@ -30,6 +30,15 @@ export class InMemoryEntryStore implements EntryStore {
     this.entries.push({ ...entry, id: ++this.lastId, name: this.nameOf(entry) });
   }
 
+  async update(id: number, entry: Entry): Promise<void> {
+    await this.writable;
+    if (this.unwritable) throw new Error('The entry cannot be written');
+    // Its day and its food stay, as the table keeps them.
+    this.entries = this.entries.map((kept) =>
+      kept.id === id ? ({ ...entry, day: kept.day, id, name: kept.name } as LoggedEntry) : kept,
+    );
+  }
+
   async delete(id: number): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The entry cannot be deleted');

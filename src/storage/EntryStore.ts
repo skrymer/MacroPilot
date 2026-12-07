@@ -8,6 +8,11 @@ export type LoggedEntry = Entry & { id: number; name: string };
 /** What the user has eaten. A call that fails rejects, and has changed nothing. */
 export interface EntryStore {
   add(entry: Entry): Promise<void>;
+  /**
+   * Rewrites an entry's grams (or label), calories and protein. Its day and its food are never
+   * written; one that is not there is gone already.
+   */
+  update(id: number, entry: Entry): Promise<void>;
   /** One that is not there is gone already. */
   delete(id: number): Promise<void>;
   /** Oldest first. */
