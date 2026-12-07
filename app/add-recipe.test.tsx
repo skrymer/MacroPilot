@@ -7,6 +7,7 @@ import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { Text } from '@/components/Text';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import AddFood from './add-food';
 import AddIngredient from './add-ingredient';
@@ -21,8 +22,8 @@ const oatsAndSkyr = async () => {
   return foods;
 };
 
-/** Opens New recipe, over `foods`. */
-const openAddRecipe = (foods: InMemoryFoodStore) =>
+/** Opens New recipe, over `foods`, and `recipes` where they are given. */
+const openAddRecipe = (foods: InMemoryFoodStore, recipes?: InMemoryRecipeStore) =>
   renderRouter(
     {
       _layout: () => <Stack />,
@@ -37,7 +38,9 @@ const openAddRecipe = (foods: InMemoryFoodStore) =>
     {
       initialUrl: '/add-recipe',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods}>{children}</TestProviders>
+        <TestProviders foods={foods} recipes={recipes}>
+          {children}
+        </TestProviders>
       ),
     },
   );
@@ -97,6 +100,28 @@ describe('Add recipe', () => {
 
     // Then the list of foods is showing again, offering the beans to put in
     expect(await screen.findByLabelText(/^Add Beans, /)).toBeOnTheScreen();
+  });
+
+  it('says the ingredient could not be added, and keeps what was typed, when the recipes cannot be written', async () => {
+    // Given New recipe named Chilli over recipes that cannot be written, with oats chosen
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    recipes.unwritable = true;
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // When Add to recipe is pressed
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then it says so above the button, and the grams are still there
+    expect(
+      await screen.findByText('Could not add the ingredient. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('100');
   });
 
   it('leaves a kept recipe for Foods when Weigh it later is pressed', async () => {

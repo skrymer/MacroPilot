@@ -34,7 +34,10 @@ function GramsForm({ food }: { food: Food }) {
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: '' },
   });
-  const { control } = form;
+  const {
+    control,
+    formState: { errors },
+  } = form;
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const adds = typed.success ? rawTotal([ingredient(food, typed.data.grams)]).calories : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
@@ -55,6 +58,7 @@ function GramsForm({ food }: { food: Food }) {
     <FormPage
       title="Add ingredient"
       onCancel={() => router.back()}
+      fault={errors.root?.message}
       action="Add to recipe"
       onAction={save}
     >
