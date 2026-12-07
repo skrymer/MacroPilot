@@ -65,6 +65,8 @@ export class InMemoryFoodStore implements FoodStore {
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
+    // A Retired Food is already gone from the list, so one list answers both refusals.
+    if (!this.foods.some((kept) => kept.id === id)) throw new Error('The food is not kept');
     const { name, macros } = newFood(food);
     const tags = tagNames && inTagOrder(tagNames.map((given) => this.tagNamed(given)));
     this.foods = this.foods.map((kept) =>

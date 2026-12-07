@@ -256,3 +256,21 @@ describe('formOfFood', () => {
     });
   });
 });
+
+describe('formOfFood, a stated 0 alcohol', () => {
+  it('opens a Food that states 0 alcohol at 0, not blank', () => {
+    // Given a Food that states 0 g alcohol and 0 g fibre
+    const water = {
+      id: 1,
+      name: 'Water',
+      macros: { protein: 0, carbohydrate: 0, fat: 0, fibre: 0, alcohol: 0 },
+    };
+
+    // When it is given as the form would have it typed
+    const typed = formOfFood(water);
+
+    // Then the alcohol percent and the fibre read 0
+    expect(typed.abv).toBe('0');
+    expect(typed.fibre).toBe('0');
+  });
+});

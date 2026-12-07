@@ -601,6 +601,10 @@ describe('SqliteFoodStore', () => {
       'food_tags',
       "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
     ],
+    [
+      'food_tags (the links taken off)',
+      "CREATE TRIGGER refuse BEFORE DELETE ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
   ])(
     'keeps a food as it was when %s refuses a change in its update, rejecting with the fault',
     async (_table, refusal) => {
