@@ -10,7 +10,7 @@ module.exports = {
     docs: { description: "A form's useForm sets mode: 'onTouched'" },
     schema: [],
     messages: {
-      mode: "A form judged only when sent shows no field fixed as it is typed. Set mode: 'onTouched' (DESIGN.md, Forms).",
+      mode: "A form judged only when sent shows no field fixed as it is typed. Set mode: 'onTouched' (DESIGN.md, Forms). Its red is a screen test: a field emptied and left (fireEvent blur) says its fault before any save.",
     },
   },
 
