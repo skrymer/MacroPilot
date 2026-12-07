@@ -569,4 +569,21 @@ describe('Correct entry', () => {
     // Then the field says so, and nothing was pressed to save
     expect(await screen.findByText('Enter the weight in grams')).toBeOnTheScreen();
   });
+
+  it('says it could not load the entries, with Retry, and opens the form on Retry', async () => {
+    // Given 180 g of oats logged on the 24th, and the entries cannot be read
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    entries.unreadable = true;
+    const user = userEvent.setup();
+
+    // When Correct entry opens on it, and Retry is pressed once they can be read
+    await openCorrectEntry(entries, 1);
+    expect(await screen.findByText('Couldn’t load your entries')).toBeOnTheScreen();
+    entries.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the form opens on the oats
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('180');
+  });
 });
