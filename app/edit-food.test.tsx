@@ -257,6 +257,20 @@ describe('Edit food', () => {
     expect(screen.getByRole('checkbox', { name: 'Dinner' })).toBeOnTheScreen();
   });
 
+  it('opens the other Food’s figures, not the first Food’s, when a link puts another Food on the page', async () => {
+    // Given Edit food open on Skyr
+    const foods = await skyrAndOats();
+    await openEditFood(foods, 1);
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Skyr');
+
+    // When the page is pointed at Oats
+    await act(async () => router.setParams({ id: '2' }));
+
+    // Then the form is Oats', with its name and its protein
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveDisplayValue('Oats'));
+    expect(screen.getByLabelText(/^Protein per 100\sg$/)).toHaveDisplayValue('13.2');
+  });
+
   it('shows no barcode line for a Food that carries none', async () => {
     // Given Oats, which carries no barcode
     const foods = await skyrAndOats();

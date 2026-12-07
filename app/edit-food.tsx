@@ -130,5 +130,6 @@ export default function EditFood() {
     );
   }
   const food = Array.isArray(foods) ? foods.find((f) => String(f.id) === id) : undefined;
-  return food ? <EditForm food={food} /> : null;
+  // A link can put another food on this page, and what was typed is not of it.
+  return food ? <EditForm key={food.id} food={food} /> : null;
 }
