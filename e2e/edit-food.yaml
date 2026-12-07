@@ -1,7 +1,7 @@
-# A food is opened by a press on its row on Foods, its name and a Macro are changed and saved, and the
-# food and the entry logged of it show the new name; the entry keeps the figures it was logged with
-# (ADR 0018's neighbour, PRD #387). Jest cannot press a row on a device's list or show the system's
-# page presentation (ADR 0011).
+# A food is opened by a press on its row on Foods, its name is changed and saved, and the food and the
+# entry logged of it show the new name, the entry under its logged figures (PRD #387). Jest cannot
+# press a row on a device's list or show the system's page presentation (ADR 0011); the Macros, the
+# note about logged food and the figures a changed Macro leaves an entry are Jest's.
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
@@ -35,12 +35,13 @@ appId: com.skrymer.macropilot
     timeout: 10000
 - assertVisible: 'Save changes'
 
-# The name changed and saved (the note about logged food and the Macros are Jest's).
+# The name changed and saved.
 - retry:
     maxRetries: 2
     commands:
-      # A filled field is found by what it holds: its label is not in the tree once it has a value.
-      - tapOn: 'Oats'
+      # A filled field is named by its value, not its contentDescription *Name* (ADR 0011, the exception);
+      # both what it holds and what is typed, so a retry after a typed value still finds it.
+      - tapOn: 'Oats|Porridge oats'
       - eraseText
       - inputText: 'Porridge oats'
 - tapOn: 'Save changes'
@@ -48,8 +49,8 @@ appId: com.skrymer.macropilot
     visible: 'Porridge oats, .*'
     timeout: 10000
 
-# The entry of it reads the new name, with the figures it was logged with.
+# The entry of it reads the new name, under the figures it was logged with (330 kcal a 100 g).
 - openLink: 'macropilot://'
 - extendedWaitUntil:
-    visible: 'Porridge oats, 100 grams, [0-9]+ calories, 13 grams of protein'
+    visible: 'Porridge oats, 100 grams, 330 calories, 13 grams of protein'
     timeout: 10000
