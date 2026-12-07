@@ -90,6 +90,50 @@ describe('Edit food', () => {
     expect(screen.getByRole('checkbox', { name: 'Dinner' })).not.toBeChecked();
   });
 
+  it('turns a Tag off by a press, and puts a New tag on as a chip that is on', async () => {
+    // Given Edit food open on Skyr, tagged Breakfast
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    const user = userEvent.setup();
+    await openEditFood(foods, 1);
+
+    // When Breakfast is pressed, and Protein is typed as a New tag and added
+    await user.press(await screen.findByRole('checkbox', { name: 'Breakfast' }));
+    await user.type(screen.getByLabelText('New tag'), 'Protein');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // Then Breakfast is off and Protein is a chip that is on
+    expect(screen.getByRole('checkbox', { name: 'Breakfast' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Protein' })).toBeChecked();
+  });
+
+  it('saves the Tags chosen, a New tag made with the Food and the Tag turned off left on no Food', async () => {
+    // Given Edit food open on Skyr, tagged Breakfast, with Breakfast turned off and Protein added
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    const user = userEvent.setup();
+    await openEditFood(foods, 1);
+    await user.press(await screen.findByRole('checkbox', { name: 'Breakfast' }));
+    await user.type(screen.getByLabelText('New tag'), 'Protein');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // When Save changes is pressed
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then Skyr carries Protein alone, and Breakfast is still a Tag, on no Food
+    await waitFor(async () =>
+      expect((await foods.list())[0]?.tags?.map(({ name }) => name)).toEqual(['Protein']),
+    );
+    expect(foods.countedTags().map(({ name, foods: count }) => [name, count])).toEqual([
+      ['Breakfast', 0],
+      ['Protein', 1],
+    ]);
+  });
+
   it('shows no barcode line for a Food that carries none', async () => {
     // Given Oats, which carries no barcode
     const foods = await skyrAndOats();

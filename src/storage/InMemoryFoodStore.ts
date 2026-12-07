@@ -62,11 +62,14 @@ export class InMemoryFoodStore implements FoodStore {
     return this.foods;
   }
 
-  async update(id: number, food: NewFood): Promise<void> {
+  async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
     const { name, macros } = newFood(food);
-    this.foods = this.foods.map((kept) => (kept.id === id ? { ...kept, name, macros } : kept));
+    const tags = tagNames && inTagOrder(tagNames.map((given) => this.tagNamed(given)));
+    this.foods = this.foods.map((kept) =>
+      kept.id === id ? { ...kept, name, macros, ...(tags && { tags }) } : kept,
+    );
   }
 
   async delete(id: number): Promise<void> {
