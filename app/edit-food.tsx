@@ -1,19 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
+import { z } from 'zod';
 
 import { grams } from '@/components/figures';
 import { foodForm, foodOf, formOfFood } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { TagsField } from '@/components/TagsField';
 import { Text } from '@/components/Text';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useTags } from '@/storage/useTags';
 
 const FIELDS = [
   ['name', 'Name'],
@@ -24,10 +27,14 @@ const FIELDS = [
   ['abv', 'Alcohol % volume, optional'],
 ] as const;
 
+// The chosen Tags are the form's, so leaving after changing only them asks too.
+const editFoodForm = foodForm.extend({ chosen: z.array(z.string()) });
+
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
   const router = useRouter();
   const store = useFoodStore();
+  const { tags } = useTags();
   const {
     control,
     handleSubmit,
@@ -35,9 +42,12 @@ function EditForm({ food }: { food: Food }) {
     formState: { errors, isSubmitted, dirtyFields },
   } = useForm({
     mode: 'onTouched',
-    resolver: zodResolver(foodForm),
-    defaultValues: formOfFood(food),
+    resolver: zodResolver(editFoodForm),
+    defaultValues: { ...formOfFood(food), chosen: (food.tags ?? []).map(({ name }) => name) },
   });
+  const {
+    field: { value: chosen },
+  } = useController({ control, name: 'chosen' });
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) => store.update(food.id, foodOf(said)),
@@ -75,6 +85,14 @@ function EditForm({ food }: { food: Food }) {
           keyboardType={name === 'name' ? undefined : 'decimal-pad'}
         />
       ))}
+      <TagsField
+        offered={(Array.isArray(tags) ? tags : []).map(({ name }) => name)}
+        chosen={chosen}
+        typed=""
+        onType={() => {}}
+        onAdd={() => {}}
+        onToggle={() => {}}
+      />
     </FormPage>
   );
 }

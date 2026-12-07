@@ -72,6 +72,24 @@ describe('Edit food', () => {
     expect(screen.queryByLabelText(/barcode/i)).not.toBeOnTheScreen();
   });
 
+  it('offers every Tag, with the Food’s own chosen', async () => {
+    // Given Skyr tagged Breakfast, and Oats tagged Dinner
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    await foods.add({ name: 'Oats', macros: { protein: 13.2, carbohydrate: 56.1, fat: 6.5 } }, [
+      'Dinner',
+    ]);
+
+    // When Edit food opens on Skyr
+    await openEditFood(foods, 1);
+
+    // Then Breakfast is on and Dinner is offered, off
+    expect(await screen.findByRole('checkbox', { name: 'Breakfast' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Dinner' })).not.toBeChecked();
+  });
+
   it('shows no barcode line for a Food that carries none', async () => {
     // Given Oats, which carries no barcode
     const foods = await skyrAndOats();
