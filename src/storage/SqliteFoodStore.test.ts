@@ -548,8 +548,8 @@ describe('SqliteFoodStore', () => {
 
     // Then it carries Breakfast as it was first spelt, which is the Tag it was, and the new Protein; Snack is left off
     const [skyr] = await store.list();
-    expect(skyr?.tags.map(({ name }) => name)).toEqual(['Breakfast', 'Protein']);
-    expect(skyr?.tags[0]?.id).toBe(1);
+    expect(skyr?.tags?.map(({ name }) => name)).toEqual(['Breakfast', 'Protein']);
+    expect(skyr?.tags?.[0]?.id).toBe(1);
   });
 
   it.each([
@@ -585,7 +585,7 @@ describe('SqliteFoodStore', () => {
 
     // Then it carries the Tags of the second alone, which ran after the first
     const [skyr] = await store.list();
-    expect(skyr?.tags.map(({ name }) => name)).toEqual(['Snack']);
+    expect(skyr?.tags?.map(({ name }) => name)).toEqual(['Snack']);
   });
 
   it.each([
@@ -618,7 +618,7 @@ describe('SqliteFoodStore', () => {
       await expect(updating).rejects.toThrow('refused');
       await db.execAsync('DROP TRIGGER refuse');
       const [skyr] = await store.list();
-      expect([skyr?.name, skyr?.tags.map(({ name }) => name)]).toEqual(['Skyr', ['Breakfast']]);
+      expect([skyr?.name, skyr?.tags?.map(({ name }) => name)]).toEqual(['Skyr', ['Breakfast']]);
       expect(await db.getAllAsync('SELECT name FROM tags', [])).toEqual([{ name: 'Breakfast' }]);
     },
   );
