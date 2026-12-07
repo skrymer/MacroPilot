@@ -506,7 +506,16 @@ export default function RecipePrototype() {
           title={mode === 'new' ? 'New recipe' : 'Edit recipe'}
           onCancel={mode === 'new' ? leave : () => setState('foods')}
           line={
-            mode === 'edit' && !changed ? undefined : (
+            mode === 'edit' && !changed ? (
+              <Button
+                label="Weigh it again"
+                secondary
+                onPress={() => {
+                  setCooked('');
+                  setState('weigh');
+                }}
+              />
+            ) : (
               <>
                 <Text className="text-center font-language text-label text-ink-mid">
                   {mode === 'edit'
