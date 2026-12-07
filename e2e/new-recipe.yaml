@@ -1,0 +1,63 @@
+# A Recipe is started on Foods by its name and an Ingredient chosen from Log's own list of foods, kept
+# as it goes in, and left Not weighed yet: listed on Foods, and offered nowhere that logs (CONTEXT.md,
+# *Recipe*; PRD #387). Jest cannot press a list's row on a device, present the page, or show the
+# system's header (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# New recipe opens from Foods with its name and no Ingredients yet.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add recipe'
+- extendedWaitUntil:
+    visible: 'New recipe'
+    timeout: 10000
+- assertVisible: 'Add each food as it goes in, weighed raw.'
+
+# Named, an Ingredient is chosen from Log's own list, said as Add and not Log.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Chilli'
+- tapOn: 'Add ingredient'
+- extendedWaitUntil:
+    visible: 'Add Oats, .*'
+    timeout: 10000
+- assertNotVisible: 'Log Oats, .*'
+- tapOn: 'Add Oats, .*'
+
+# Its grams are typed, and it goes in: the Recipe is kept, listed with its raw total.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Oats, 100 grams, 330 calories'
+    timeout: 10000
+- assertVisible: 'Kept as you go. Weigh it when it’s cooked.'
+
+# On Foods it is Not weighed yet, with the way to weigh it.
+- openLink: 'macropilot://foods'
+- extendedWaitUntil:
+    visible: 'Chilli, Recipe, 1 ingredient, Not weighed yet'
+    timeout: 10000
+- assertVisible: 'Weigh it'
+
+# And it is not offered where a food is logged.
+- openLink: 'macropilot://log'
+- extendedWaitUntil:
+    visible: 'Log Oats, .*'
+    timeout: 10000
+- assertNotVisible: 'Log Chilli.*'
