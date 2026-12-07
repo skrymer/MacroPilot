@@ -56,6 +56,21 @@ export function loggable<E extends Entry>(entry: E, today: string): E {
 
 export const isPortion = (grams: number) => Number.isFinite(grams) && grams > 0;
 
+/**
+ * The Weighed Entry with its grams corrected: the calories and protein it was logged with, scaled to
+ * the new grams, never worked out from its Food as it stands now. Unrounded.
+ */
+export function correctedGrams(entry: WeighedEntry, grams: number): WeighedEntry {
+  if (!isPortion(grams)) throw new Error('grams must be more than 0');
+  const scale = grams / entry.grams;
+  return {
+    ...entry,
+    grams,
+    calories: entry.calories * scale,
+    protein: entry.protein * scale,
+  };
+}
+
 /** Unrounded. */
 export function weighedEntry(food: Food, grams: number, day: string): WeighedEntry {
   if (!isPortion(grams)) throw new Error('grams must be more than 0');

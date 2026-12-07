@@ -1,4 +1,4 @@
-import { estimatedEntry, loggable, weighedEntry } from './entry';
+import { correctedGrams, estimatedEntry, loggable, weighedEntry } from './entry';
 
 /** 294 kcal and 13 g protein per 100 g. */
 const OATS = { id: 7, name: 'oats', macros: { protein: 13, carbohydrate: 20, fat: 18 } };
@@ -92,4 +92,37 @@ describe('loggable', () => {
     // Then it is refused
     expect(logging).toThrow('an Entry can be dated no later than tomorrow');
   });
+});
+
+describe('correctedGrams', () => {
+  it('scales the calories and protein the entry was logged with, keeping its food and its day', () => {
+    // Given 180 g logged at 300 kcal and 18 g protein, whatever its food says now
+    const logged = { day: '2026-12-02', foodId: 7, grams: 180, calories: 300, protein: 18 };
+
+    // When its grams are corrected to 150
+    const corrected = correctedGrams(logged, 150);
+
+    // Then the figures are 150/180 of those logged: 250 kcal and 15 g, on the same food and day
+    expect(corrected).toEqual({
+      day: '2026-12-02',
+      foodId: 7,
+      grams: 150,
+      calories: 250,
+      protein: 15,
+    });
+  });
+
+  it.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses %s g, as logging an entry does',
+    (grams) => {
+      // Given 180 g logged at 300 kcal and 18 g protein
+      const logged = { day: '2026-12-02', foodId: 7, grams: 180, calories: 300, protein: 18 };
+
+      // When its grams are corrected to that
+      const correcting = () => correctedGrams(logged, grams);
+
+      // Then it is refused
+      expect(correcting).toThrow('grams must be more than 0');
+    },
+  );
 });
