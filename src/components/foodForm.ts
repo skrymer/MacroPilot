@@ -76,12 +76,13 @@ export function formOfFood({ name, macros }: Food): z.input<typeof foodForm> {
  */
 export function foodAsEdited(said: z.output<typeof foodForm>, stored: Food): NewFood {
   const asked = foodOf(said);
+  // The figure is as its field showed it, to a tenth, as `formOfFood` fills it.
+  const leftAsShown = (was?: number, now?: number) => was !== undefined && now === toATenth(was);
   const keep = (was: number | undefined, now: number | undefined) =>
-    was !== undefined && now === toATenth(was) ? was : now;
+    leftAsShown(was, now) ? was : now;
   const { protein, carbohydrate, fat, fibre, alcohol } = stored.macros;
-  // The percent the field showed, to a tenth, as `formOfFood` fills it.
-  const shownAbv = alcohol === undefined ? undefined : toATenth(abvOf(alcohol));
-  const alcoholKept = said.abv !== undefined && said.abv === shownAbv;
+  // No alcohol is NaN, which no typed percent equals.
+  const shownAbv = abvOf(alcohol ?? Number.NaN);
   return {
     name: asked.name,
     macros: {
@@ -89,7 +90,7 @@ export function foodAsEdited(said: z.output<typeof foodForm>, stored: Food): New
       carbohydrate: keep(carbohydrate, asked.macros.carbohydrate)!,
       fat: keep(fat, asked.macros.fat)!,
       fibre: keep(fibre, asked.macros.fibre),
-      alcohol: alcoholKept ? alcohol : asked.macros.alcohol,
+      alcohol: leftAsShown(shownAbv, said.abv) ? alcohol : asked.macros.alcohol,
     },
   };
 }
