@@ -455,6 +455,18 @@ describe('SqliteFoodStore', () => {
     ]);
   });
 
+  it('reads a new database from two calls made at once, as a page opening makes them', async () => {
+    // Given a database nothing has read yet
+    const db = new BetterSqliteDatabase();
+    const store = new SqliteFoodStore(db);
+
+    // When two reads are made at once
+    const reading = Promise.all([store.list(), new SqliteEntryStore(db).listOn('2026-12-01')]);
+
+    // Then both are read, empty
+    await expect(reading).resolves.toEqual([[], []]);
+  });
+
   it('frees a Retired Food’s barcode in a database made before a Food could be retired', async () => {
     // Given Skyr, in a database made before, deleted
     const store = new SqliteFoodStore(await madeBeforeRetired());
