@@ -642,4 +642,17 @@ describe('SqliteFoodStore', () => {
     expect(cleared?.fibre).toBeUndefined();
     expect(cleared?.alcohol).toBeUndefined();
   });
+
+  it('rewrites a food’s alcohol to the grams it is given, past 0', async () => {
+    // Given Skyr with no alcohol
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros });
+
+    // When it is updated with 3 g alcohol
+    await store.update(1, { name: 'Skyr', macros: { ...macros, alcohol: 3 } });
+
+    // Then it has 3 g
+    expect((await store.list())[0]?.macros.alcohol).toBe(3);
+  });
 });
