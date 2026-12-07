@@ -8,6 +8,7 @@ import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry, weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
+import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 
 import TodayStack from './(tabs)/(today)/_layout';
 import Today from './(tabs)/(today)/index';
@@ -257,7 +258,7 @@ describe('Correct entry', () => {
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
     entries.unwritable = false;
-    expect((await entries.listOn('2026-11-24'))[0]?.grams).toBe(180);
+    expect((await entries.listOn('2026-11-24'))[0]).toMatchObject({ grams: 180 });
   });
 
   it('says an estimate’s refusal in words, and saves nothing', async () => {
@@ -391,7 +392,87 @@ describe('Correct entry', () => {
     // Then neither asked, and the second is gone, saved
     await waitFor(() => expect(screen.queryByLabelText('Weight (g)')).not.toBeOnTheScreen());
     expect(ask.question).toBeUndefined();
-    expect((await entries.listOn('2026-11-24'))[0]?.grams).toBe(150);
+    expect((await entries.listOn('2026-11-24'))[0]).toMatchObject({ grams: 150 });
+  });
+
+  it('speaks of the day with the entry’s old calories taken out and the new ones in', async () => {
+    // Given 1500 kcal of lunch and a 300 kcal snack today, 1800 of a budget of 1840, and the snack open
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 1500 }, '2026-11-24'));
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300 }, '2026-11-24'));
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-24',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/correct-entry?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries} reviews={reviews}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const calories = await screen.findByLabelText('Calories');
+
+    // When the snack is corrected to 400 kcal, the day at 1900
+    await user.clear(calories);
+    await user.type(calories, '400');
+
+    // Then the line says about 60 kcal over its 1840 kcal budget, and not 360
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/^This puts you about 60\skcal over your 1840\skcal budget\.$/),
+      ).toBeOnTheScreen(),
+    );
+  });
+
+  it('speaks of the day with a weighed entry’s old calories out and its corrected calories in', async () => {
+    // Given 1500 kcal of lunch and 100 g of oats (294 kcal) today, 1794 of a budget of 1840, and the oats open
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 1500 }, '2026-11-24'));
+    await entries.add(weighedEntry(OATS, 100, '2026-11-24'));
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-24',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/correct-entry?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries} reviews={reviews}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const grams = await screen.findByLabelText('Weight (g)');
+
+    // When the weight is corrected to 200 g, which is 588 kcal and the day 2088
+    await user.clear(grams);
+    await user.type(grams, '200');
+
+    // Then the line says about 248 kcal over its 1840 kcal budget
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/^This puts you about 248\skcal over your 1840\skcal budget\.$/),
+      ).toBeOnTheScreen(),
+    );
   });
 
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
