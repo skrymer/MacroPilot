@@ -58,6 +58,18 @@ describe('Edit food', () => {
     expect(screen.getByLabelText('Alcohol % volume, optional')).toHaveDisplayValue('');
   });
 
+  it('shows the barcode a Food carries, with no field to change it', async () => {
+    // Given Skyr, which carries a barcode
+    const foods = await skyrAndOats();
+
+    // When Edit food opens on Skyr
+    await openEditFood(foods, 1);
+
+    // Then the barcode is shown, and no field holds it
+    expect(await screen.findByText('Barcode 5711953068881')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/barcode/i)).not.toBeOnTheScreen();
+  });
+
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
     // Given Edit food open on Oats
     const foods = await skyrAndOats();

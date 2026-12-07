@@ -6,6 +6,7 @@ import { grams } from '@/components/figures';
 import { foodForm, formOfFood } from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { Text } from '@/components/Text';
 import type { Food } from '@/domain/food';
 import { useFoods } from '@/storage/useFoods';
 
@@ -33,6 +34,9 @@ function EditForm({ food }: { food: Food }) {
       action="Save changes"
       onAction={() => {}}
     >
+      {food.barcode ? (
+        <Text className="font-language text-label text-ink-mid">{`Barcode ${food.barcode}`}</Text>
+      ) : null}
       {FIELDS.map(([name, label]) => (
         <FormField
           key={name}
