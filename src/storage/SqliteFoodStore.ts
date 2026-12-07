@@ -56,6 +56,8 @@ export class SqliteFoodStore implements FoodStore {
     const db = await withSchema(this.db);
     // The food, its new Tags and its links are rewritten together or not at all.
     await db.withTransactionAsync(async (tx) => {
+      const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
+      if (kept.length === 0) throw new Error('The food is not kept');
       await tx.runAsync(
         'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
         [

@@ -552,6 +552,25 @@ describe('SqliteFoodStore', () => {
     expect(skyr?.tags[0]?.id).toBe(1);
   });
 
+  it.each([
+    ['a food that is not there', 99],
+    ['a Retired Food', 1],
+  ])('refuses to update %s, changing nothing', async (_what, id) => {
+    // Given Skyr deleted, so Retired, and Oats kept
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+    await store.add({ name: 'Oats', macros });
+    await store.delete(1);
+
+    // When it is updated
+    const updating = store.update(id, { name: 'Changed', macros }, ['Lunch']);
+
+    // Then it is refused, and Oats is as it was, with no Tag made
+    await expect(updating).rejects.toThrow('is not kept');
+    expect((await store.list()).map(({ name }) => name)).toEqual(['Oats']);
+  });
+
   it('keeps one of two updates made at once to a food, never the Tags of both', async () => {
     // Given Skyr tagged Breakfast
     const store = new SqliteFoodStore(new BetterSqliteDatabase());
