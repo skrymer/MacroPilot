@@ -358,6 +358,42 @@ describe('Correct entry', () => {
     expect(ask.question).toEqual({ title: 'Discard changes?', loses: 'Discard' });
   });
 
+  it('leaves an unchanged form without asking, and a saved one too', async () => {
+    // Given Correct entry open over the first page on 180 g of oats, nothing changed
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/correct-entry?id=1'));
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('180');
+
+    // When the form is left, and then opened again, changed and saved
+    await act(async () => router.back());
+    expect(ask.question).toBeUndefined();
+    expect(screen.queryByLabelText('Weight (g)')).not.toBeOnTheScreen();
+    await act(async () => router.push('/correct-entry?id=1'));
+    const grams = await screen.findByLabelText('Weight (g)');
+    await user.clear(grams);
+    await user.type(grams, '150');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then neither asked, and the second is gone, saved
+    await waitFor(() => expect(screen.queryByLabelText('Weight (g)')).not.toBeOnTheScreen());
+    expect(ask.question).toBeUndefined();
+    expect((await entries.listOn('2026-11-24'))[0]?.grams).toBe(150);
+  });
+
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
     // Given 180 g of oats logged on the 24th (529.2 kcal and 23.4 g protein), and Correct entry open on it
     const entries = new InMemoryEntryStore([OATS]);
