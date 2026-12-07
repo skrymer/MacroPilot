@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
@@ -39,7 +40,7 @@ const storesOf = async (...kept: (typeof OATS)[]) => {
 
 /** Opens the app on Log, over those stores. */
 const openLog = (
-  stores: { foods: InMemoryFoodStore; entries: InMemoryEntryStore },
+  stores: { foods: InMemoryFoodStore; entries: InMemoryEntryStore; ask?: ScriptedAsk },
   clock = atNoon(),
 ) =>
   renderRouter(
@@ -379,14 +380,16 @@ describe('Log', () => {
   });
 
   it('keeps what it said was logged through a form left without logging, and replaces it', async () => {
-    // Given an entry logged and said so, and a second food's form opened and left
-    await openLog(await storesOf(OATS, COFFEE));
+    // Given an entry logged and said so, and a second food's form opened and left, discarded
+    const ask = new ScriptedAsk();
+    await openLog({ ...(await storesOf(OATS, COFFEE)), ask });
     const user = userEvent.setup();
     await weigh(user, /^Log Rolled oats/, '80');
     await user.press(screen.getByRole('button', { name: 'Log entry' }));
     await screen.findByText('Logged: Rolled oats');
     await weigh(user, /^Log Coffee/, '250');
     await act(() => router.back());
+    await act(async () => ask.answer(true));
     expect(screen.getByText('Logged: Rolled oats')).toBeOnTheScreen();
     await weigh(user, /^Log Coffee/, '250');
 
@@ -507,15 +510,33 @@ describe('Log', () => {
     expect(screen.queryByText('Couldn’t load your foods')).not.toBeOnTheScreen();
   });
 
-  it('cancels back to Log with nothing logged', async () => {
+  it('asks Discard this entry? before a food’s form with grams typed is left, and keeps it when kept', async () => {
     // Given 80 g of a food typed
-    const stores = await storesOf(OATS);
-    await openLog(stores);
+    const ask = new ScriptedAsk();
+    await openLog({ ...(await storesOf(OATS)), ask });
     const user = userEvent.setup();
     await weigh(user, /^Log Rolled oats/, '80');
 
-    // When the user cancels
+    // When the user cancels, and then keeps the form
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this entry?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('80');
+  });
+
+  it('cancels back to Log with nothing logged', async () => {
+    // Given 80 g of a food typed
+    const stores = await storesOf(OATS);
+    const ask = new ScriptedAsk();
+    await openLog({ ...stores, ask });
+    const user = userEvent.setup();
+    await weigh(user, /^Log Rolled oats/, '80');
+
+    // When the user cancels, and discards what was typed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => ask.answer(true));
 
     // Then Log is there, saying nothing was logged, and nothing was
     expect(await screen.findByRole('header', { name: 'Log' })).toBeOnTheScreen();

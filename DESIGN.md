@@ -160,7 +160,7 @@ A target is at least 44pt on iOS and 48dp on Android, each platform's own floor,
 | --- | --- | --- |
 | A form (grams, an estimate, a food) | iOS's page sheet, Android's full-screen page, with an X (*Forms*) | A sheet the height of its contents |
 | Deleting | The system's own question, naming what goes, answered *Delete* or *Cancel*: an action sheet on iOS, a dialog on Android, in sentence case there as Material 3 has it | A question drawn by us |
-| Leaving a form with something typed | The same question, answered *Discard* or *Cancel*, on every way out, a swipe on the sheet included. A form of up to three fields does not ask, and neither does a form left as it opened | A silent loss of six fields |
+| Leaving a form with something typed | The same question, answered *Discard* or *Cancel*, on every way out, a swipe on the sheet included, whatever the form's size. A form left as it opened does not ask (the user's word, 8 December 2026: every form asks, with no exemption for a short one) | A silent loss of what was typed |
 | It worked, and the page shows it (a row goes, a row appears) | Nothing | A message repeating it |
 | It worked, and the result is on another page (an entry logged) | A card at the top of the page with a tick in `valid`, announced by a screen reader. It stays until the next replaces it or the page is left | A toast, a timer, a haptic |
 | The camera is refused, now or before | A quiet note on Add food under *Scan barcode*, on `surface-lift` with the camera's sign in `ink-mid`: *Camera access is off*, and *Open Settings*, which opens the app's own page there (#323) | An alert, or `fault`: a refusal is the user's choice, not a fault |
