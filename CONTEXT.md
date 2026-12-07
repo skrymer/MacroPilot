@@ -17,7 +17,7 @@ _Avoid_: target user, real user
 ### Food
 
 **Food**:
-A reusable definition of something edible: a name and its **Macros** per 100 g. Deleting one always succeeds, and makes it **Retired**.
+A reusable definition of something edible: a name and its **Macros** per 100 g. Its name, Macros and **Tags** can be corrected; its barcode cannot, and a wrong one is put right by deleting the Food and scanning again (the reference's rule). A corrected name reaches every **Entry** of it, and corrected Macros reach its **Recipes** and none of its Entries. Deleting one always succeeds, and makes it **Retired**.
 
 **Retired**:
 A **Food** the user deleted. It leaves Foods, Log and the **Lookup**, and stays behind them with its name, Macros and barcode, so past **Entries** keep its name and **Recipes** keep it as an **Ingredient**. Every delete retires, whether or not the Food was used (the user's decision of 7 December 2026, epic 6's grilling; epic 1 and the reference refuse the delete of a Food that was logged or is an Ingredient).

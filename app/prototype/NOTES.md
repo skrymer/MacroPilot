@@ -26,6 +26,6 @@
 
 **Settled while grilling:** Food, Recipe, Ingredient, Entry's name (CONTEXT.md); ADR 0018 for the delete by swipe.
 
-**Verdict (<date>):**
+**Verdict (7 December 2026):** as it stands (the user's word: *looks good*, and *yes* to the list of many). Pressing a Food on Foods opens *Edit food*; the barcode is shown and not changed; once a Macro moves, the note says logged food keeps its figures, and *Also updates N recipes* lists the three that move most, as *was … per 100 g* under the name and the new figure at the right, with *Show all N* for the rest, those that move most first (the user's question: *what if there are many recipes, like butter or milk?*).
 
 **Teardown:** `app/prototype/edit-food.tsx`, this section, and the *Edit food prototype* link in `app/design.tsx`.
