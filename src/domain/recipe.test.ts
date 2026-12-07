@@ -1,7 +1,23 @@
-import { ingredient, rawTotal, withIngredient } from './recipe';
+import { ingredient, isKept, rawTotal, withIngredient } from './recipe';
 
 const OATS = { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } };
 const SKYR = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
+
+describe('isKept', () => {
+  it.each([
+    ['a name and one Ingredient', 'Chilli', [{ food: OATS, grams: 100 }], true],
+    ['a name and no Ingredient', 'Chilli', [], false],
+    ['one Ingredient and no name', '', [{ food: OATS, grams: 100 }], false],
+    ['one Ingredient and a name of spaces', '   ', [{ food: OATS, grams: 100 }], false],
+  ])('is %s: %s', (_what, name, ingredients, kept) => {
+    // Given a Recipe so far
+    // When it is asked whether it is kept
+    const asked = isKept(name, ingredients);
+
+    // Then it is, only with a name and an Ingredient
+    expect(asked).toBe(kept);
+  });
+});
 
 describe('ingredient', () => {
   it('keeps grams of more than 0 as they went in', () => {

@@ -1,11 +1,16 @@
 import { isPortion } from './entry';
-import { caloriesPer100g, type Food } from './food';
+import { caloriesPer100g, isFoodName, type Food } from './food';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };
+
+/** A Recipe is kept as soon as it has a name and one Ingredient (CONTEXT.md, *Recipe*). */
+export function isKept(name: string, ingredients: readonly Ingredient[]): boolean {
+  return isFoodName(name) && ingredients.length > 0;
+}
 
 /** Grams, as a Weighed Entry's, are more than 0. */
 export function ingredient(food: Food, grams: number): Ingredient {
