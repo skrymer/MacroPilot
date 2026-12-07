@@ -75,6 +75,39 @@ const deleteFrom = async (row: string | RegExp) => {
   });
 };
 
+describe('Today, correcting an entry', () => {
+  it('opens the correction page of the entry that is pressed', async () => {
+    // Given Today on two entries of the 24th, with a page to correct one on
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(estimatedEntry({ label: 'pub lunch', calories: 100 }, '2026-11-24'));
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        'correct-entry': () => null,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When the oats are pressed
+    await user.press(await screen.findByRole('button', { name: /^Rolled oats, 180 grams, / }));
+
+    // Then the correction page opens on the second entry kept
+    expect(screen).toHavePathname('/correct-entry');
+    expect(screen).toHaveSearchParams({ id: '2' });
+  });
+});
+
 describe('Today before Setup', () => {
   it.each([
     [false, false, 'Add your details and log your weight to see your calorie budget', 'Profile'],

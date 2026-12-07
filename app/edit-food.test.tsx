@@ -238,6 +238,32 @@ describe('Edit food', () => {
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
   });
 
+  it('can be left by Cancel when the foods could not be loaded', async () => {
+    // Given Edit food open over the first page, and the foods cannot be read
+    const foods = await skyrAndOats();
+    foods.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/edit-food?id=2'));
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+
+    // When Cancel is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then the page is gone
+    await waitFor(() =>
+      expect(screen.queryByText('Couldn’t load your foods')).not.toBeOnTheScreen(),
+    );
+  });
+
   it('offers the Tags the foods carry and no other chip', async () => {
     // Given Skyr tagged Breakfast, and Oats tagged Dinner
     const foods = new InMemoryFoodStore();

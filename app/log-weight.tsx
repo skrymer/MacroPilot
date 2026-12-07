@@ -2,13 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormField } from '@/components/FormField';
-import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
-import { Unreadable } from '@/components/Unreadable';
+import { UnreadablePage } from '@/components/UnreadablePage';
 import { useSave } from '@/components/useSave';
 import { weightForm } from '@/components/weightForm';
 import { newWeighIn, weighInOn } from '@/domain/weighIn';
@@ -65,13 +62,12 @@ export default function LogWeight() {
   const { weighIns, readAgain } = useWeighIns();
   if (weighIns === 'unreadable') {
     return (
-      <SafeAreaView edges={['bottom', 'left', 'right']} className="flex-1 bg-ground">
-        <FormHeader title="Log weight" onCancel={() => router.dismissTo('/')} />
-        {/* iOS's bar is glass over the sheet, and what stands under it is hidden unless inset for it. */}
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="p-page">
-          <Unreadable words="Couldn’t load your weight" onRetry={() => void readAgain()} />
-        </ScrollView>
-      </SafeAreaView>
+      <UnreadablePage
+        title="Log weight"
+        words="Couldn’t load your weight"
+        onCancel={() => router.dismissTo('/')}
+        onRetry={() => void readAgain()}
+      />
     );
   }
   // Nothing before the first read, which is quick (DESIGN.md, *Asking and telling*).

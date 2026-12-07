@@ -1,5 +1,5 @@
-import { useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { dayWords } from '@/components/dayWords';
@@ -19,7 +19,7 @@ import { FIGURE_SET } from '@/components/figureSet';
 import { GoalRow } from '@/components/GoalRow';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { Hairline } from '@/components/Hairline';
-import { useLogged } from '@/components/LoggedContext';
+import { useReadAgainOnWrite } from '@/components/useReadAgainOnWrite';
 import { proteinWords } from '@/components/proteinWords';
 import { ShowAll } from '@/components/ShowAll';
 import { Text } from '@/components/Text';
@@ -247,14 +247,7 @@ function Tomorrow({ today }: { today: string }) {
   const [all, setAll] = useState(false);
   const deletion = useEntryDelete(readAgain);
   // An entry for tomorrow can be written after the user has come here from its form, as today's can.
-  const [logged] = useLogged();
-  const navigation = useNavigation();
-  const readIt = useEffectEvent(() => {
-    if (navigation.isFocused()) void readAgain();
-  });
-  useEffect(() => {
-    if (logged) readIt();
-  }, [logged]);
+  useReadAgainOnWrite(readAgain);
   if (found === 'unreadable') {
     return (
       <View className="pt-grid-2">
@@ -345,14 +338,7 @@ export default function Today() {
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, day) : undefined;
   // An entry can be written after the user has come here from its form.
-  const [logged] = useLogged();
-  const navigation = useNavigation();
-  const readIt = useEffectEvent(() => {
-    if (navigation.isFocused()) void readAgain();
-  });
-  useEffect(() => {
-    if (logged) readIt();
-  }, [logged]);
+  useReadAgainOnWrite(readAgain);
   const deletion = useEntryDelete(readAgain);
   const listed = Array.isArray(found) ? found : [];
   const totals = totalsOf(listed);

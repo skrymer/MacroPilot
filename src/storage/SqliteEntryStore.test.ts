@@ -207,6 +207,65 @@ describe('SqliteEntryStore', () => {
     );
   });
 
+  it('rewrites a weighed entry’s grams, calories and protein, and leaves its day and its food', async () => {
+    // Given 80 g of oats logged on the 24th
+    const { db, food } = await withFood(OATS);
+    const store = new SqliteEntryStore(db);
+    await store.add(weighedEntry(food, 80, '2026-11-24'));
+    const [logged] = await store.listOn('2026-11-24');
+
+    // When it is updated to 50 g, 100 kcal and 4 g protein, with another day in the entry it is given
+    await store.update(logged!.id, {
+      day: '2026-12-01',
+      foodId: food.id,
+      grams: 50,
+      calories: 100,
+      protein: 4,
+    });
+
+    // Then it is the same entry on the 24th, of the same food, with those figures
+    expect(await store.listOn('2026-11-24')).toEqual([
+      {
+        id: logged!.id,
+        day: '2026-11-24',
+        foodId: food.id,
+        grams: 50,
+        calories: 100,
+        protein: 4,
+        name: 'rolled OATS',
+      },
+    ]);
+    expect(await store.listOn('2026-12-01')).toEqual([]);
+  });
+
+  it('rewrites an estimate’s label, calories and protein, a protein not stated kept not stated and not 0', async () => {
+    // Given an estimate of 850 kcal with 30 g protein
+    const db = new BetterSqliteDatabase();
+    const store = new SqliteEntryStore(db);
+    await store.add(
+      estimatedEntry({ label: 'pub LUNCH', calories: 850, protein: 30 }, '2026-11-24'),
+    );
+    const [logged] = await store.listOn('2026-11-24');
+
+    // When it is updated to another label and 700 kcal, with no protein stated
+    await store.update(
+      logged!.id,
+      estimatedEntry({ label: 'Pub lunch', calories: 700 }, '2026-11-24'),
+    );
+
+    // Then it has the new label and calories, and its protein is not stated
+    expect(await store.listOn('2026-11-24')).toEqual([
+      {
+        id: logged!.id,
+        day: '2026-11-24',
+        label: 'Pub lunch',
+        calories: 700,
+        protein: undefined,
+        name: 'Pub lunch',
+      },
+    ]);
+  });
+
   it('gives an entry its food’s name as it is now, with the figures it was logged with, on every day', async () => {
     // Given 80 g of oats logged on two days, and the food then renamed and its protein corrected
     const { db, food } = await withFood(OATS);

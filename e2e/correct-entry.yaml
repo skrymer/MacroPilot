@@ -1,0 +1,53 @@
+# An entry of today is opened by a press on its row on Today, its weight is corrected and saved, and
+# the row and the day follow with the figures it was logged with, scaled (CONTEXT.md, *Entry*; PRD
+# #387). Jest cannot press a row on a device's list or show the system's page presentation (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# Logged on Log, the entry is on Today.
+- openLink: 'macropilot://log'
+- tapOn: 'Log Oats, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Oats.*'
+    timeout: 10000
+
+# Pressed on Today, the entry opens as a form at the grams it was logged with.
+- openLink: 'macropilot://'
+- extendedWaitUntil:
+    visible: 'Oats, 100 grams, .*'
+    timeout: 10000
+- tapOn: 'Oats, 100 grams, .*'
+- extendedWaitUntil:
+    visible: 'Correct entry'
+    timeout: 10000
+- assertVisible: 'Save changes'
+
+# Corrected to 200 g and saved, the row reads 200 g with twice the protein it was logged with.
+- retry:
+    maxRetries: 2
+    commands:
+      # A filled field is named by its value, not its contentDescription *Weight (g)* (ADR 0011, the
+      # exception); both what it holds and what is typed, so a retry after a typed value still finds it.
+      - tapOn: '100|200'
+      - eraseText
+      - inputText: '200'
+- tapOn: 'Save changes'
+- extendedWaitUntil:
+    visible: 'Oats, 200 grams, [0-9]+ calories, 26 grams of protein'
+    timeout: 10000
+- assertNotVisible: 'Oats, 100 grams, .*'
