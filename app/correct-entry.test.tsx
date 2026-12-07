@@ -47,6 +47,53 @@ describe('Correct entry', () => {
     expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('180');
   });
 
+  it('opens an Estimated Entry at its label and calories, and a protein it did not state blank, never 0', async () => {
+    // Given an estimate of 850 kcal that states no protein, and one of 300 kcal with 12 g
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'pub lunch', calories: 850 }, '2026-11-24'));
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300, protein: 12 }, '2026-11-24'));
+
+    // When Correct entry opens on the first
+    await openCorrectEntry(entries, 1);
+
+    // Then its label and calories are filled, and its protein is blank
+    expect(await screen.findByLabelText('Label')).toHaveDisplayValue('pub lunch');
+    expect(screen.getByLabelText('Calories')).toHaveDisplayValue('850');
+    expect(screen.getByLabelText('Protein (optional)')).toHaveDisplayValue('');
+  });
+
+  it('saves an estimate’s corrected label, calories and protein, and a protein cleared as not stated', async () => {
+    // Given Correct entry open on a snack of 300 kcal and 12 g protein
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300, protein: 12 }, '2026-11-24'));
+    const user = userEvent.setup();
+    await openCorrectEntry(entries, 1);
+    const label = await screen.findByLabelText('Label');
+
+    // When the label and calories are changed, the protein cleared, and Save changes pressed
+    await user.clear(label);
+    await user.type(label, 'Cake');
+    const calories = screen.getByLabelText('Calories');
+    await user.clear(calories);
+    await user.type(calories, '250');
+    await user.clear(screen.getByLabelText('Protein (optional)'));
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then the entry is Cake at 250 kcal with its protein not stated, which is not 0
+    await waitFor(async () =>
+      expect(await entries.listOn('2026-11-24')).toEqual([
+        {
+          id: 1,
+          day: '2026-11-24',
+          label: 'Cake',
+          calories: 250,
+          protein: undefined,
+          name: 'Cake',
+        },
+      ]),
+    );
+  });
+
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
     // Given 180 g of oats logged on the 24th (529.2 kcal and 23.4 g protein), and Correct entry open on it
     const entries = new InMemoryEntryStore([OATS]);

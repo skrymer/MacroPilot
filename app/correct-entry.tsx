@@ -3,12 +3,19 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { estimateForm } from '@/components/estimateForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
 import { useSave } from '@/components/useSave';
 import { dateOf } from '@/domain/day';
-import { correctedGrams, isEstimated, type WeighedEntry } from '@/domain/entry';
+import {
+  correctedGrams,
+  estimatedEntry,
+  isEstimated,
+  type EstimatedEntry,
+  type WeighedEntry,
+} from '@/domain/entry';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReading } from '@/storage/useReading';
@@ -40,6 +47,44 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
   );
 }
 
+/** The form of an Estimated Entry, given the entry. */
+function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
+  const router = useRouter();
+  const store = useEntryStore();
+  const { control, handleSubmit, setError } = useForm({
+    mode: 'onTouched',
+    resolver: zodResolver(estimateForm),
+    defaultValues: {
+      label: entry.label,
+      calories: String(entry.calories),
+      protein: entry.protein === undefined ? '' : String(entry.protein),
+    },
+  });
+  const save = useSave({
+    form: { handleSubmit, setError },
+    write: (estimate) => store.update(entry.id, estimatedEntry(estimate, entry.day)),
+    failed: 'Could not save entry. What you typed is still here.',
+    leave: () => router.back(),
+  });
+  return (
+    <FormPage
+      title="Correct entry"
+      onCancel={() => router.back()}
+      action="Save changes"
+      onAction={save}
+    >
+      <FormField control={control} name="label" label="Label" />
+      <FormField control={control} name="calories" label="Calories" keyboardType="decimal-pad" />
+      <FormField
+        control={control}
+        name="protein"
+        label="Protein (optional)"
+        keyboardType="decimal-pad"
+      />
+    </FormPage>
+  );
+}
+
 /** Correct entry, from the row of an entry of today or tomorrow (CONTEXT.md, *Entry*). */
 export default function CorrectEntry() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,5 +96,6 @@ export default function CorrectEntry() {
   }, [store, today]);
   const { found } = useReading(list);
   const entry = Array.isArray(found) ? found.find((kept) => String(kept.id) === id) : undefined;
-  return entry && !isEstimated(entry) ? <GramsForm entry={entry} /> : null;
+  if (!entry) return null;
+  return isEstimated(entry) ? <EstimateForm entry={entry} /> : <GramsForm entry={entry} />;
 }
