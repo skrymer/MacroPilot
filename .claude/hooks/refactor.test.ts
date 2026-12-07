@@ -231,22 +231,23 @@ describe('refactor.mjs close', () => {
     expect(stdout).toMatch(/src\/c\.ts[^\n]*new/);
   });
 
-  it('lists each condition a window put in, with the mutant-red.sh to run on it, so a guard that changes nothing is found at the close', () => {
+  it('refuses to close while a condition the window put in has no mutant red, keeping the window and the change', () => {
     // Given an open window in which src/a.ts gained a guard (#363: a window kept a guard that a second way made dead)
     const root = checkout();
     refactor(root, ['open', 'src/a.test.ts']);
-    writeFileSync(
-      path.join(root, 'src/a.ts'),
-      'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n',
-    );
+    const guarded = 'export const a = process.argv.length > 99 && 1 ? 1 : 1;\n';
+    writeFileSync(path.join(root, 'src/a.ts'), guarded);
 
-    // When the window is closed green
-    const { stdout } = refactor(root, ['close']);
+    // When the window is closed green, with no mutant red run on the guard
+    const { status, stderr } = refactor(root, ['close']);
 
-    // Then the line with the condition is listed, with the command that shows whether any test notices it
-    expect(stdout).toContain('Conditions the window put in');
-    expect(stdout).toContain('process.argv.length > 99 && 1 ? 1 : 1');
-    expect(stdout).toContain('.claude/skills/rn-dev/scripts/mutant-red.sh src/a.ts');
+    // Then the close is refused, naming the condition and the mutant-red.sh to run on it, and the window and the change stand
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('Conditions the window put in');
+    expect(stderr).toContain('process.argv.length > 99 && 1 ? 1 : 1');
+    expect(stderr).toContain('.claude/skills/rn-dev/scripts/mutant-red.sh src/a.ts');
+    expect(read(root, 'src/a.ts')).toBe(guarded);
+    expect(refactor(root, ['status']).stdout).toContain('A refactor window is open');
   });
 
   it('says no condition was put in when a window changed none', () => {

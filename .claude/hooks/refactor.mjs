@@ -194,20 +194,22 @@ const close = () => {
     rmSync(state.snapshot, { force: true });
   };
   if (failed.length === 0) {
-    end();
-    console.log(
-      `Refactor window closed in ${root}. Changed in it:\n${changed.map((p) => `  ${p}`).join('\n') || '  nothing'}`,
-    );
     // Green says nothing of a line the tests do not pin (on #326 a window closed green over a
     // rewrite that offered a fibre the rule did not): the diff is printed to be read.
     const diffs = changed.map((p) => [p, windowDiff(p, before.get(p))]);
     for (const [, diff] of diffs) console.log(diff);
+    // A condition the window put in stays open until a test is shown to notice it: on six of epic 5's
+    // issues one rode in unpinned, and Stryker or code review found it later.
     const conditions = diffs.flatMap(([p, diff]) => conditionsPutIn(p, diff));
     if (conditions.length > 0) {
-      console.log(
-        `Conditions the window put in: for each, show a test notices it (rn-dev, *Test strategy*), or delete it:\n${conditions.join('\n')}`,
+      refuse(
+        `Conditions the window put in: for each, show a test notices it (rn-dev, *Test strategy*), or delete it. The window stays open:\n${conditions.join('\n')}`,
       );
     }
+    end();
+    console.log(
+      `Refactor window closed in ${root}. Changed in it:\n${changed.map((p) => `  ${p}`).join('\n') || '  nothing'}`,
+    );
     return;
   }
   for (const p of changed) {
