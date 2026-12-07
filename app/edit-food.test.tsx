@@ -129,6 +129,23 @@ describe('Edit food', () => {
     expect((await foods.list()).find(({ id }) => id === 1)?.name).toBe('Skyr');
   });
 
+  it('says logged food keeps its figures once a Macro differs, and not before', async () => {
+    // Given Edit food open on Oats, nothing changed
+    const foods = await skyrAndOats();
+    const user = userEvent.setup();
+    await openEditFood(foods, 2);
+    const protein = await screen.findByLabelText(/^Protein per 100\sg$/);
+    const note = 'Food you’ve already logged keeps the figures it was logged with.';
+    expect(screen.queryByText(note)).not.toBeOnTheScreen();
+
+    // When the protein is changed
+    await user.clear(protein);
+    await user.type(protein, '14');
+
+    // Then the note is shown
+    expect(await screen.findByText(note)).toBeOnTheScreen();
+  });
+
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
     // Given Edit food open on Oats
     const foods = await skyrAndOats();

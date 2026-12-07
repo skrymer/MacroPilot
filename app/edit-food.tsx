@@ -32,7 +32,7 @@ function EditForm({ food }: { food: Food }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitted },
+    formState: { errors, isSubmitted, dirtyFields },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(foodForm),
@@ -49,6 +49,17 @@ function EditForm({ food }: { food: Food }) {
       title="Edit food"
       onCancel={() => router.back()}
       fault={formFault({ errors, isSubmitted })}
+      line={
+        dirtyFields.protein ||
+        dirtyFields.carbohydrate ||
+        dirtyFields.fat ||
+        dirtyFields.fibre ||
+        dirtyFields.abv ? (
+          <Text className="font-language text-label text-ink-mid">
+            Food you’ve already logged keeps the figures it was logged with.
+          </Text>
+        ) : undefined
+      }
       action="Save changes"
       onAction={save}
     >
