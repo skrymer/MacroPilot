@@ -261,9 +261,11 @@ const STILL_TO_COME = /\bat verify\b|\bto be (?:taken|measured|written)\b/i;
 /**
  * A line that cites a CONTEXT.md sentence is a rule the domain owns, so it names a test under
  * src/domain (ADR 0001, 0002): on #327 and #363 such a rule got its first green in app/ and was moved
- * into the domain by simplify, after the cost was paid.
+ * into the domain by simplify, after the cost was paid. A cited term is the sign, *CONTEXT.md (Lookup)*:
+ * a bare mention matched too, and on #380 a line saying CONTEXT.md names no rule was reworded to dodge
+ * the pattern (narrowed on the user's word, epic 5's post-mortem).
  */
-const DOMAIN_RULE = /CONTEXT\.md/;
+const DOMAIN_RULE = /CONTEXT\.md\s*\(/;
 const DOMAIN_TEST = /src\/domain\/[\w./-]*\.test\.tsx?/;
 
 /**

@@ -568,6 +568,24 @@ describe('charters.mjs gates', () => {
     expect(withPending.status).toBe(0);
   });
 
+  it('records a criteria.md line that mentions CONTEXT.md without citing a term of it', () => {
+    // Given criteria.md with a line saying CONTEXT.md names no rule (#380's first draft, refused and reworded to dodge the pattern)
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- A figure is rounded in figures.ts alone; CONTEXT.md names no rule for it: eslint-rules/figures.test.ts\n',
+    );
+
+    // When simplify is recorded on it
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded: only a cited term, *CONTEXT.md (Lookup)*, is a domain rule that owes a src/domain test
+    expect(status).toBe(0);
+  });
+
   it('refuses a criteria.md line that cites an ADR without a test path, and records one that names the test or lint rule that holds it', () => {
     // Given criteria.md citing ADR 0002 backed by the ADR and a note alone, then by the lint test
     const { root } = repo();
