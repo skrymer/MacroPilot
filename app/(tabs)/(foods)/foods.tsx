@@ -72,14 +72,17 @@ export default function Foods() {
             {/* Not `push`, which opens a second form over the first when it is pressed twice. */}
             <Button label="Add food" onPress={() => router.navigate('/add-food')} />
             <View className="mt-grid-1">
-              <Button label="Add recipe" onPress={() => router.navigate('/add-recipe')} />
+              <Button label="Add recipe" secondary onPress={() => router.navigate('/add-recipe')} />
             </View>
             {Array.isArray(recipes)
               ? recipes.map(({ id, name, ingredients }) => {
                   const shown = shownName(name);
                   const count = `${ingredients.length} ${ingredients.length === 1 ? 'ingredient' : 'ingredients'}`;
                   return (
-                    <View key={id} className="mt-grid-2 gap-grid-1">
+                    <View
+                      key={id}
+                      className="mt-grid-2 gap-grid-1 rounded-card bg-surface p-grid-2"
+                    >
                       <View
                         accessible
                         accessibilityLabel={`${shown}, Recipe, ${count}, Not weighed yet`}
