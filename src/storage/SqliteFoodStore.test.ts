@@ -503,4 +503,37 @@ describe('SqliteFoodStore', () => {
     // Then the new Food is the one the barcode finds
     expect((await store.findByBarcode('5711953068881'))?.name).toBe('Skyr natural');
   });
+
+  it('rewrites a food’s name and Macros, and keeps its barcode and its id', async () => {
+    // Given Skyr kept with its barcode, a fibre and no alcohol
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    await store.add({
+      name: 'Skyr',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2, fibre: 1 },
+      barcode: '5711953068881',
+    });
+
+    // When it is updated with a new name, other figures and no fibre
+    await store.update(1, {
+      name: 'Skyr natural',
+      macros: { protein: 10.5, carbohydrate: 3.9, fat: 0 },
+    });
+
+    // Then it is the same Food, under the new name with the new figures, a zero fat still 0, its fibre Not stated and its barcode kept
+    expect(await store.list()).toEqual([
+      {
+        id: 1,
+        name: 'Skyr natural',
+        macros: {
+          protein: 10.5,
+          carbohydrate: 3.9,
+          fat: 0,
+          fibre: undefined,
+          alcohol: undefined,
+        },
+        barcode: '5711953068881',
+        tags: [],
+      },
+    ]);
+  });
 });

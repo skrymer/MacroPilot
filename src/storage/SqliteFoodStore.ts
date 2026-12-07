@@ -51,6 +51,23 @@ export class SqliteFoodStore implements FoodStore {
     });
   }
 
+  async update(id: number, food: NewFood): Promise<void> {
+    const { name, macros } = newFood(food);
+    const db = await withSchema(this.db);
+    await db.runAsync(
+      'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
+      [
+        name,
+        macros.protein,
+        macros.carbohydrate,
+        macros.fat,
+        macros.fibre ?? null,
+        macros.alcohol ?? null,
+        id,
+      ],
+    );
+  }
+
   async delete(id: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
