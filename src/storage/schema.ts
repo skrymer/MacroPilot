@@ -26,10 +26,11 @@ const SCHEMA = `
     fat REAL NOT NULL,
     fibre REAL,
     alcohol REAL,
-    barcode TEXT
+    barcode TEXT,
+    retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
   );
-  -- A barcode is on at most one Food; any number carry none.
-  CREATE UNIQUE INDEX IF NOT EXISTS foods_barcode ON foods (barcode) WHERE barcode IS NOT NULL;
+  -- A barcode is on at most one Food that is not Retired; any number carry none.
+  CREATE UNIQUE INDEX IF NOT EXISTS foods_barcode ON foods (barcode) WHERE barcode IS NOT NULL AND retired = 0;
   CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     day TEXT NOT NULL,
@@ -94,5 +95,19 @@ const SCHEMA = `
 /** Made on every call rather than once, so a call after one that failed can succeed. */
 export async function withSchema(db: SqlDatabase): Promise<SqlDatabase> {
   await db.execAsync(SCHEMA);
+  // A database made before a Food could be retired: every Food it holds is kept, not Retired.
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(foods)', []);
+  if (!columns.some(({ name }) => name === 'retired')) {
+    await db.execAsync(
+      'ALTER TABLE foods ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))',
+    );
+  }
+  // A barcode is on at most one Food that is not Retired; any number carry none. Made once the
+  // column is there, in place of the index that held every Food to it.
+  await db.execAsync(`
+    DROP INDEX IF EXISTS foods_barcode;
+    CREATE UNIQUE INDEX IF NOT EXISTS foods_live_barcode ON foods (barcode)
+      WHERE barcode IS NOT NULL AND retired = 0;
+  `);
   return db;
 }

@@ -53,9 +53,8 @@ export class SqliteFoodStore implements FoodStore {
 
   async delete(id: number): Promise<'deleted' | 'logged'> {
     const db = await withSchema(this.db);
-    const entries = await db.getAllAsync('SELECT id FROM entries WHERE food_id = ? LIMIT 1', [id]);
-    if (entries.length > 0) return 'logged';
-    await db.runAsync('DELETE FROM foods WHERE id = ?', [id]);
+    // Retired, never erased: its Entries keep its name (ADR 0018).
+    await db.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
     return 'deleted';
   }
 
@@ -66,7 +65,7 @@ export class SqliteFoodStore implements FoodStore {
 
   async list(): Promise<Food[]> {
     const db = await withSchema(this.db);
-    const rows = await db.getAllAsync<Row>('SELECT * FROM foods ORDER BY id', []);
+    const rows = await db.getAllAsync<Row>('SELECT * FROM foods WHERE retired = 0 ORDER BY id', []);
     const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
       'SELECT food_tags.food_id, tags.id, tags.name FROM food_tags JOIN tags ON tags.id = food_tags.tag_id',
       [],

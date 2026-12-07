@@ -10,7 +10,11 @@ export class SqliteTagStore implements TagStore {
   async list(): Promise<CountedTag[]> {
     const db = await withSchema(this.db);
     const rows = await db.getAllAsync<CountedTag>(
-      'SELECT tags.id, tags.name, COUNT(food_tags.food_id) AS foods FROM tags LEFT JOIN food_tags ON food_tags.tag_id = tags.id GROUP BY tags.id',
+      // A Retired Food carries its Tags still, and is counted on none.
+      `SELECT tags.id, tags.name, COUNT(foods.id) AS foods FROM tags
+       LEFT JOIN food_tags ON food_tags.tag_id = tags.id
+       LEFT JOIN foods ON foods.id = food_tags.food_id AND foods.retired = 0
+       GROUP BY tags.id`,
       [],
     );
     return inTagOrder(rows);

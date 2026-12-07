@@ -4,6 +4,25 @@ import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteEntryStore } from './SqliteEntryStore';
 import { SqliteFoodStore } from './SqliteFoodStore';
 
+/** A phone's database as it was made before a Food could be retired, holding Skyr and an entry of it. */
+async function madeBeforeRetired(): Promise<BetterSqliteDatabase> {
+  const db = new BetterSqliteDatabase();
+  await db.execAsync(`
+    CREATE TABLE foods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+      carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT
+    );
+    CREATE UNIQUE INDEX foods_barcode ON foods (barcode) WHERE barcode IS NOT NULL;
+    CREATE TABLE entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, food_id INTEGER REFERENCES foods (id),
+      grams REAL, label TEXT, calories REAL NOT NULL, protein REAL
+    );
+    INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+    INSERT INTO entries (day, food_id, grams, calories, protein) VALUES ('2026-12-01', 1, 150, 99.3, 16.5);
+  `);
+  return db;
+}
+
 describe('SqliteFoodStore', () => {
   it('gives back a food as it was added, its name as typed and a zero still zero', async () => {
     // Given a food added to a store, and a store opened again on the same database
@@ -76,7 +95,7 @@ describe('SqliteFoodStore', () => {
     expect((await reopened.list()).map(({ id }) => id)).toEqual([1, 2, 4]);
   });
 
-  it('keeps a food that has an entry, on an engine that does not hold to its keys unasked', async () => {
+  it('retires a food that has an entry, which keeps its name and figures, on an engine that does not hold to its keys unasked', async () => {
     // Given a logged food, in a database that starts as a phone's does
     const db = new BetterSqliteDatabase();
     const store = new SqliteFoodStore(db);
@@ -87,12 +106,13 @@ describe('SqliteFoodStore', () => {
     await db.execAsync('PRAGMA foreign_keys = OFF');
 
     // When it is deleted
-    const answer = await store.delete(food.id);
+    await store.delete(food.id);
 
-    // Then it is refused, and is there, as is its entry
-    expect(answer).toBe('logged');
-    expect(await store.list()).toHaveLength(1);
-    expect(await new SqliteEntryStore(db).listOn('2026-11-24')).toHaveLength(1);
+    // Then it is listed no more, and its entry keeps its name and figures (39 kcal and 1 g protein a 100 g, at 80 g)
+    expect(await store.list()).toEqual([]);
+    expect(await new SqliteEntryStore(db).listOn('2026-11-24')).toEqual([
+      expect.objectContaining({ name: 'oats', grams: 80, calories: 31.2, protein: 0.8 }),
+    ]);
   });
 
   it('holds a logged food’s row to its entries, whoever deletes it', async () => {
@@ -111,25 +131,29 @@ describe('SqliteFoodStore', () => {
     await expect(deleting).rejects.toThrow('FOREIGN KEY');
   });
 
-  it('says a food is kept because it is logged, until its only entry is deleted', async () => {
-    // Given a logged food that was not deleted, for that reason
+  it('retires a food never logged the same way, kept in the store with its name, Macros and barcode', async () => {
+    // Given a food with a barcode and no entries
     const db = new BetterSqliteDatabase();
     const store = new SqliteFoodStore(db);
-    const entries = new SqliteEntryStore(db);
-    await store.add({ name: 'oats', macros: { protein: 1, carbohydrate: 2, fat: 3 } });
-    const [food] = await store.list();
-    if (food === undefined) throw new Error('The food was not kept');
-    await entries.add(estimatedEntry({ label: 'oats', calories: 1 }, '2026-11-24'));
-    await entries.add(weighedEntry(food, 80, '2026-11-24'));
-    expect(await store.delete(food.id)).toBe('logged');
-    await entries.delete(2);
+    await store.add({
+      name: 'oats',
+      macros: { protein: 1, carbohydrate: 2, fat: 3 },
+      barcode: '5701234567890',
+    });
 
-    // When it is deleted again
-    const answer = await store.delete(food.id);
+    // When it is deleted
+    await store.delete(1);
 
-    // Then it is gone
-    expect(answer).toBe('deleted');
+    // Then it is listed no more, and its row is kept, Retired
     expect(await store.list()).toEqual([]);
+    expect(
+      await db.getAllAsync(
+        'SELECT name, protein, carbohydrate, fat, barcode, retired FROM foods',
+        [],
+      ),
+    ).toEqual([
+      { name: 'oats', protein: 1, carbohydrate: 2, fat: 3, barcode: '5701234567890', retired: 1 },
+    ]);
   });
 
   it('keeps nothing of a food the domain refuses', async () => {
@@ -366,5 +390,50 @@ describe('SqliteFoodStore', () => {
 
     // Then no food is found, Oats with no barcode included
     expect(found).toBeUndefined();
+  });
+
+  it('adds a food with a Retired Food’s barcode, and finds the new one by it', async () => {
+    // Given Skyr kept with its barcode, then deleted
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros, barcode: '5711953068881' });
+    await store.delete(1);
+
+    // When the product is added again with the same barcode
+    await store.add({ name: 'Skyr natural', macros, barcode: '5711953068881' });
+
+    // Then the new Food is the one the barcode finds
+    expect((await store.findByBarcode('5711953068881'))?.name).toBe('Skyr natural');
+  });
+
+  it('keeps every Food and Entry of a database made before a Food could be retired', async () => {
+    // Given a phone's database as it was made before, holding a food and an entry of it
+    const db = await madeBeforeRetired();
+
+    // When the foods and that day's entries are read
+    const foods = await new SqliteFoodStore(db).list();
+    const entries = await new SqliteEntryStore(db).listOn('2026-12-01');
+
+    // Then both are kept as they were
+    expect(foods.map(({ name, barcode }) => [name, barcode])).toEqual([['Skyr', '5711953068881']]);
+    expect(entries).toEqual([
+      expect.objectContaining({ name: 'Skyr', grams: 150, calories: 99.3 }),
+    ]);
+  });
+
+  it('frees a Retired Food’s barcode in a database made before a Food could be retired', async () => {
+    // Given Skyr, in a database made before, deleted
+    const store = new SqliteFoodStore(await madeBeforeRetired());
+    await store.delete(1);
+
+    // When the product is added again with Skyr's barcode
+    await store.add({
+      name: 'Skyr natural',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2 },
+      barcode: '5711953068881',
+    });
+
+    // Then the new Food is the one the barcode finds
+    expect((await store.findByBarcode('5711953068881'))?.name).toBe('Skyr natural');
   });
 });
