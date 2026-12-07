@@ -236,6 +236,67 @@ describe('Correct entry', () => {
     expect(screen.queryByText('Snack')).not.toBeOnTheScreen();
   });
 
+  it('says a save failed and keeps what was typed, saving nothing', async () => {
+    // Given Correct entry open on 180 g of oats, in a database that cannot be written
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    entries.unwritable = true;
+    const user = userEvent.setup();
+    await openCorrectEntry(entries, 1);
+    const grams = await screen.findByLabelText('Weight (g)');
+
+    // When 150 is typed and Save changes is pressed
+    await user.clear(grams);
+    await user.type(grams, '150');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then it says so, 150 is still typed, and the entry is as it was
+    expect(
+      await screen.findByText('Could not save entry. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
+    entries.unwritable = false;
+    expect((await entries.listOn('2026-11-24'))[0]?.grams).toBe(180);
+  });
+
+  it('says an estimate’s refusal in words, and saves nothing', async () => {
+    // Given Correct entry open on a snack of 300 kcal
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300 }, '2026-11-24'));
+    const user = userEvent.setup();
+    await openCorrectEntry(entries, 1);
+    const calories = await screen.findByLabelText('Calories');
+
+    // When the calories are cleared and Save changes is pressed
+    await user.clear(calories);
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then it asks for a calorie figure, and the snack is as it was
+    expect(await screen.findAllByText('Enter an estimated calorie figure')).not.toHaveLength(0);
+    expect((await entries.listOn('2026-11-24'))[0]?.calories).toBe(300);
+  });
+
+  it('says an estimate’s save failed and keeps what was typed', async () => {
+    // Given Correct entry open on a snack of 300 kcal, in a database that cannot be written
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300 }, '2026-11-24'));
+    entries.unwritable = true;
+    const user = userEvent.setup();
+    await openCorrectEntry(entries, 1);
+    const calories = await screen.findByLabelText('Calories');
+
+    // When 250 is typed and Save changes is pressed
+    await user.clear(calories);
+    await user.type(calories, '250');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then it says so, and 250 is still typed
+    expect(
+      await screen.findByText('Could not save entry. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Calories')).toHaveDisplayValue('250');
+  });
+
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
     // Given 180 g of oats logged on the 24th (529.2 kcal and 23.4 g protein), and Correct entry open on it
     const entries = new InMemoryEntryStore([OATS]);

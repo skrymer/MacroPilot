@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 
 import { estimateForm } from '@/components/estimateForm';
 import { useCorrected } from '@/components/LoggedContext';
+import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
@@ -26,7 +27,12 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
   const router = useRouter();
   const store = useEntryStore();
   const [, corrected] = useCorrected();
-  const { control, handleSubmit, setError } = useForm({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitted },
+  } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: String(entry.grams) },
@@ -44,6 +50,7 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
     <FormPage
       title="Correct entry"
       onCancel={() => router.back()}
+      fault={formFault({ errors, isSubmitted })}
       action="Save changes"
       onAction={save}
     >
@@ -57,7 +64,12 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
   const router = useRouter();
   const store = useEntryStore();
   const [, corrected] = useCorrected();
-  const { control, handleSubmit, setError } = useForm({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitted },
+  } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(estimateForm),
     defaultValues: {
@@ -79,6 +91,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
     <FormPage
       title="Correct entry"
       onCancel={() => router.back()}
+      fault={formFault({ errors, isSubmitted })}
       action="Save changes"
       onAction={save}
     >
