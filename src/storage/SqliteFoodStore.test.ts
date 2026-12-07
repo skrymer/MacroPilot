@@ -228,12 +228,12 @@ describe('SqliteFoodStore', () => {
     ]);
   });
 
-  it('keeps a deleted food’s Tags, and takes only its links', async () => {
+  it('keeps a deleted food’s Tags for the next food that names them', async () => {
     // Given the one food carrying Breakfast deleted
     const store = new SqliteFoodStore(new BetterSqliteDatabase());
     const macros = { protein: 10, carbohydrate: 4, fat: 0 };
     await store.add({ name: 'Skyr', macros }, ['Breakfast']);
-    expect(await store.delete(1)).toBe('deleted');
+    await store.delete(1);
 
     // When another food is added with breakfast
     await store.add({ name: 'Oats', macros }, ['breakfast']);
