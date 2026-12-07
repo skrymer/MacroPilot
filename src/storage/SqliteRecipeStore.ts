@@ -27,6 +27,10 @@ export class SqliteRecipeStore implements RecipeStore {
     // The Recipe and its first Ingredient are kept together or not at all.
     let id = 0;
     await db.withTransactionAsync(async (tx) => {
+      const offered = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [
+        foodId,
+      ]);
+      if (offered.length === 0) throw new Error('The food is not kept');
       await tx.runAsync('INSERT INTO recipes (name) VALUES (?)', [name]);
       const [kept] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
       id = kept!.id;
