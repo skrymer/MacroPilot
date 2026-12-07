@@ -1,7 +1,9 @@
-import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { weighedEntry } from '@/domain/entry';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
@@ -132,6 +134,36 @@ describe('Edit food', () => {
       ['Breakfast', 0],
       ['Protein', 1],
     ]);
+  });
+
+  it('asks Discard changes? before a changed form is left, and keeps it as it was when kept', async () => {
+    // Given Edit food open on Oats with its name changed
+    const foods = await skyrAndOats();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/edit-food?id=2'));
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Porridge oats');
+
+    // When the form is left, and the user keeps it
+    await act(async () => router.back());
+    expect(ask.question).toEqual({ title: 'Discard changes?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Porridge oats');
   });
 
   it('shows no barcode line for a Food that carries none', async () => {

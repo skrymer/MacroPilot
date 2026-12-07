@@ -11,6 +11,7 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { TagsField } from '@/components/TagsField';
 import { Text } from '@/components/Text';
+import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { toggled } from '@/components/toggled';
 import { useSave } from '@/components/useSave';
@@ -45,7 +46,7 @@ function EditForm({ food }: { food: Food }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitted, dirtyFields },
+    formState: { errors, isSubmitted, isDirty, isSubmitting, dirtyFields },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(editFoodForm),
@@ -67,11 +68,17 @@ function EditForm({ food }: { food: Food }) {
     field: { value: newTag, onChange: typeNewTag },
   } = useController({ control, name: 'newTag' });
   const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
+  // What is being saved is not there to be discarded.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) => store.update(food.id, foodOf(said), said.chosen),
     failed: 'Could not save food. What you typed is still here.',
-    leave: () => router.back(),
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      router.back();
+    },
   });
   return (
     <FormPage
