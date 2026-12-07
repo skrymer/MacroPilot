@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
+import AddFood from './add-food';
 import AddIngredient from './add-ingredient';
 import AddRecipe from './add-recipe';
 import IngredientGrams from './ingredient-grams';
@@ -27,6 +28,7 @@ const openAddRecipe = (foods: InMemoryFoodStore) =>
       'add-recipe': AddRecipe,
       'add-ingredient': AddIngredient,
       'ingredient-grams': IngredientGrams,
+      'add-food': AddFood,
     },
     {
       initialUrl: '/add-recipe',
@@ -70,6 +72,27 @@ describe('Add recipe', () => {
     expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
     expect(screen.getByText(/^Raw total 100\sg · 330\skcal$/)).toBeOnTheScreen();
     expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
+  });
+
+  it('reaches a new food from Add ingredient, and offers it once it is saved', async () => {
+    // Given the list of foods open from New recipe named Chilli, over Oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+
+    // When a food, Beans, is filled in and saved
+    await user.type(await screen.findByLabelText('Name'), 'Beans');
+    await user.type(screen.getByLabelText('Protein per 100 g'), '21');
+    await user.type(screen.getByLabelText('Carbohydrate per 100 g'), '60');
+    await user.type(screen.getByLabelText('Fat per 100 g'), '1');
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the list of foods is showing again, offering the beans to put in
+    expect(await screen.findByLabelText(/^Add Beans, /)).toBeOnTheScreen();
   });
 
   it('says a recipe needs a name, and opens no list of foods, when Add ingredient is pressed without one', async () => {

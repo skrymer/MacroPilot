@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { Button } from '@/components/Button';
 import { FoodPicker } from '@/components/FoodPicker';
 
 /** Add ingredient: Log's own list of Foods, to choose the next Ingredient of a Recipe. */
@@ -12,6 +13,14 @@ export default function AddIngredient() {
       title="Add ingredient"
       verb="Add"
       onCancel={() => router.back()}
+      afterFilter={
+        <Button
+          label="Add food"
+          secondary
+          // A food made from here is left back to this list, to be put in.
+          onPress={() => router.navigate({ pathname: '/add-food', params: { then: 'back' } })}
+        />
+      }
       // Not `push`, which opens a second form over the first when it is pressed twice.
       onPick={(id) =>
         router.navigate({
