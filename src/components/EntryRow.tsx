@@ -27,7 +27,7 @@ export function EntryRow({
     <DeletableRow
       ref={ref}
       onDelete={() => void deletion.begin(entry)}
-      fault={entry.id === deletion.fault?.id ? deletion.fault.why : undefined}
+      fault={deletion.faultOn(entry.id)}
     >
       <Row name={name} {...entryWords(name, entry)} onDelete={() => void deletion.begin(entry)} />
     </DeletableRow>

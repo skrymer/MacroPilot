@@ -41,3 +41,17 @@ Saving details, a weigh-in or a Goal can make a **Weekly Review** due, and both 
 **`ReviewingStore` is the port for a save that can make a review due.** Its `saveProfile`, `saveWeighIn` and `saveGoal` each run, in one `withTransactionAsync`, the save, the reads the review needs, `reviewDue`, and the review's write. A failure anywhere keeps neither, and the caller hears the first fault. The stores' SQL is shared as functions over `SqlStatements` (`writeProfile`, `listReviews`, …), so the transaction and the single-store calls run the same statements. Its in-memory fake keeps the same promise over the in-memory stores, whose writes fail only where a test makes them: it tries the review's store before it writes anything, so a refused review leaves neither. When a save lands, its provider tells the readers of every table it writes (`useSavedReading`), since a save can land after the user has left its form.
 
 The rejected alternative: keep two writes, and run any due review when Today reads, as the reference does at its summary read. It repairs #154 at the next open, but leaves #166's form wrong, and a window in which the stored targets disagree with what was saved.
+
+## Amended: the schema is migrated from epic 6
+
+*The schema is not migrated in development* ended on 7 December 2026, with epic 6's first schema change (ADR 0018's Retired Food). The user has tested four epics on the iPhone, and its database holds Foods and Entries they would miss; issue #388 asked for a migration that keeps every one, and that is the decision the line above left for its own day.
+
+So a change to the schema is now made in `withSchema` (`src/storage/schema.ts`) in a way that runs on a database of any earlier shape, every time a store opens it:
+
+- **A new table or index** is `CREATE … IF NOT EXISTS`, as before.
+- **A new column** is added with `ALTER TABLE … ADD COLUMN` when `PRAGMA table_info` does not list it, with a `DEFAULT` that is what every row already held means (a Food made before it is not Retired).
+- **An index whose definition changes** is made under a new name, and the old name dropped (`DROP INDEX IF EXISTS`), since `CREATE … IF NOT EXISTS` would keep the old definition on an old database. An index on a migrated column is made after the column is added.
+- **Each step is idempotent**, so a phone stopped half way through finishes on the next open, and no version number is kept.
+- **Each migration is tested** against better-sqlite3, on a database made with the schema as it was before (its DDL written into the test, never read from the code), holding a row of every table the change touches: every row kept, and the new rule holding on it.
+
+A change no `ALTER TABLE` can make (a column's type, a `CHECK`, a column removed) is a table rebuilt in a transaction, and is its own decision when one is needed.

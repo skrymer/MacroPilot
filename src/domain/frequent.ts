@@ -31,7 +31,8 @@ export function frequentFoods<F extends { id: number }>(
   foods: readonly F[],
 ): F[] {
   const byId = new Map(foods.map((food) => [food.id, food]));
-  return rankFrequent(tallies).flatMap((id) => byId.get(id) ?? []);
+  // Left out before the ten are taken, so a Retired Food never holds a place.
+  return rankFrequent(tallies.filter(({ foodId }) => byId.has(foodId))).map((id) => byId.get(id)!);
 }
 
 /** How many frequent foods are kept: a shortlist. */

@@ -25,13 +25,9 @@ export default function Foods() {
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
-      message: `${shownName(name)} will be removed from your catalog. A food you’ve logged entries against can’t be deleted — your entries depend on it.`,
+      message: `${shownName(name)} will be removed from your catalog.`,
     }),
-    remove: async ({ id, name }) => {
-      if ((await store.delete(id)) === 'logged') {
-        return `${FAILED}. ${shownName(name)} has logged Entries and can’t be deleted.`;
-      }
-    },
+    remove: ({ id }) => store.delete(id),
     failed: FAILED,
     onDeleted: readAgain,
   });
@@ -49,7 +45,7 @@ export default function Foods() {
           <DeletableRow
             ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
             onDelete={() => void deletion.begin(item)}
-            fault={item.id === deletion.fault?.id ? deletion.fault.why : undefined}
+            fault={deletion.faultOn(item.id)}
           >
             <FoodRow food={item} onDelete={() => void deletion.begin(item)} />
             <TagPills food={item} />

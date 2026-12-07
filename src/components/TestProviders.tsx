@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ProductLookupProvider } from '@/device/ProductLookupContext';
@@ -75,8 +75,6 @@ export function TestProviders({
   const [nobodyKnows] = useState(() => new ScriptedProductLookup());
   // Over the foods' Tags, as the phone's two stores are tables of one database.
   const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
-  // The phone's two stores are tables of one database.
-  useEffect(() => (foods ?? noFoods).loggedIn(entries ?? noEntries));
   const tables = {
     profile: profile ?? noProfile,
     weighIns: weighIns ?? noWeighIns,

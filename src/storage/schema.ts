@@ -2,7 +2,7 @@ import type { SqlDatabase } from './SqlDatabase';
 
 /**
  * Every table, whichever store is called first. AUTOINCREMENT, so an id is never used again after a
- * delete. A food's macros are grams per 100 g, and NULL is not stated, which is not zero. A phone's
+ * delete (a Food is never erased, so of an entry or a Tag). A food's macros are grams per 100 g, and NULL is not stated, which is not zero. A phone's
  * engine holds to its keys only where it is told to, on each connection.
  *
  * An entry is of a food, with its grams, or has a label of its own, and never half of each.
@@ -11,10 +11,12 @@ import type { SqlDatabase } from './SqlDatabase';
  *
  * A Tag's name is kept as typed, and `folded` is it lower-cased the way JavaScript does, across the
  * whole of Unicode, which SQLite's `lower()` and NOCASE do not; names that fold alike are one Tag. A
- * food's link to a Tag goes with either.
+ * food's link to a Tag goes with the Tag.
  *
- * Nothing is migrated in development (ADR 0008): after a change here, the app is deleted from the
- * phone before it is installed again.
+ * A deleted Food is Retired, never erased (ADR 0018), so its Entries keep its name and its links
+ * stay; the cascade from foods is left from before, and fires for nothing.
+ *
+ * A change here is migrated in `withSchema`, keeping every row a phone holds (ADR 0008, as amended).
  */
 const SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -28,8 +30,6 @@ const SCHEMA = `
     alcohol REAL,
     barcode TEXT
   );
-  -- A barcode is on at most one Food; any number carry none.
-  CREATE UNIQUE INDEX IF NOT EXISTS foods_barcode ON foods (barcode) WHERE barcode IS NOT NULL;
   CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     day TEXT NOT NULL,
@@ -94,5 +94,23 @@ const SCHEMA = `
 /** Made on every call rather than once, so a call after one that failed can succeed. */
 export async function withSchema(db: SqlDatabase): Promise<SqlDatabase> {
   await db.execAsync(SCHEMA);
+  // One turn from the look to the change, or calls made at once each see no column and each add it.
+  await db.withTransactionAsync(async (tx) => {
+    // Added here on every database, new or made before a Food could be retired: every Food already
+    // held is kept, not Retired.
+    const columns = await tx.getAllAsync<{ name: string }>('PRAGMA table_info(foods)', []);
+    if (!columns.some(({ name }) => name === 'retired')) {
+      await tx.execAsync(
+        'ALTER TABLE foods ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))',
+      );
+    }
+    // A barcode is on at most one Food that is not Retired; any number carry none. Made once the
+    // column is there, in place of the index that held every Food to it.
+    await tx.execAsync(`
+      DROP INDEX IF EXISTS foods_barcode;
+      CREATE UNIQUE INDEX IF NOT EXISTS foods_live_barcode ON foods (barcode)
+        WHERE barcode IS NOT NULL AND retired = 0;
+    `);
+  });
   return db;
 }

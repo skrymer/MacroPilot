@@ -43,11 +43,6 @@ export class InMemoryEntryStore implements EntryStore {
     return food.name;
   }
 
-  /** Whether a food is logged, as the table's key knows. */
-  hasEntryOf(foodId: number): boolean {
-    return this.entries.some((entry) => !isEstimated(entry) && entry.foodId === foodId);
-  }
-
   /** The next read waits until what this gives back is called, and then says what it would have. */
   holdNextRead(): () => void {
     const { until, release } = held();

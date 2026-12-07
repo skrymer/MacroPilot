@@ -63,10 +63,7 @@ export default function ManageTags() {
           return (
             <View key={tag.id}>
               <Hairline />
-              <DeletableRow
-                onDelete={remove}
-                fault={tag.id === deletion.fault?.id ? deletion.fault.why : undefined}
-              >
+              <DeletableRow onDelete={remove} fault={deletion.faultOn(tag.id)}>
                 <TagRow
                   name={tag.name}
                   foods={tag.foods}
