@@ -346,6 +346,7 @@ function gate(issue, name, { photos, evidence: report }) {
     }
     if (name === 'code-review') unbacked(file);
     if (name === 'simplify') criteriaMapped(file);
+    reReadOverProse(issue, name, file);
   }
   if (photos) {
     const stale = stalePhotos(photos);
@@ -356,7 +357,25 @@ function gate(issue, name, { photos, evidence: report }) {
   mkdirSync(dirOf(issue), { recursive: true });
   const gates = loadGates(issue);
   gates[name] = codeOf(name);
+  gates.mutable = { ...gates.mutable, [name]: codeNow(MUTABLE) };
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
+/** A report's section saying the gate was read again by hand, not run. */
+const RE_READ = /^#+\s.*\bre-?read\b/im;
+
+/**
+ * A gate is read again by hand only over a delta of prose (feature-sign-off; the user's word on #363,
+ * *do not add an exemption*): a re-read over code or a test since its last run is refused, and the
+ * gate is run again in full.
+ */
+function reReadOverProse(issue, name, file) {
+  const ranOn = loadGates(issue).mutable?.[name];
+  if (ranOn && RE_READ.test(readFileSync(file, 'utf8')) && ranOn !== codeNow(MUTABLE)) {
+    throw new Stop(
+      `${file} says ${name} was re-read by hand, but code or a test changed since it ran: run ${name} again in full`,
+    );
+  }
 }
 
 /** Every gate on the code as it stands: a fix made after one sends it round again. */

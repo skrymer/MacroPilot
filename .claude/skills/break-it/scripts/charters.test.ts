@@ -568,6 +568,50 @@ describe('charters.mjs gates', () => {
     expect(withPending.status).toBe(0);
   });
 
+  it.each([
+    ['refuses', 'code', 'a.ts', 'export const a = 2;\n', 1],
+    ['records', 'prose', 'NOTES.md', '# notes\n', 0],
+  ])(
+    '%s a gate re-read by hand over a delta of %s since its last run',
+    (_, __, file, content, status) => {
+      // Given simplify recorded once, then a delta, then a report that says it was re-read by hand (#363: a re-read over a code delta)
+      const { root } = repo();
+      const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+      const report = path.join(gates, 'simplify.md');
+      writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+      writeFileSync(report, '# /simplify\nNothing to clean.\n');
+      run(root, 'gate', '8', 'simplify', '--evidence', report);
+      writeFileSync(path.join(root, file), content);
+      utimesSync(
+        path.join(root, file),
+        new Date(Date.now() - 60_000),
+        new Date(Date.now() - 60_000),
+      );
+      writeFileSync(report, '# /simplify\nNothing to clean.\n\n## Re-read by hand\nNothing new.\n');
+
+      // When simplify is recorded on the re-read
+      const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+      // Then a re-read over code is refused, as feature-sign-off allows it over prose alone, and one over prose is recorded
+      expect(recorded.status).toBe(status);
+    },
+  );
+
+  it('records a first stamp whose report has a re-read section, as there is no earlier run to compare', () => {
+    // Given simplify never recorded, and a report with a re-read section
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n\n## Re-read by hand\nNothing new.\n');
+
+    // When simplify is recorded
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded
+    expect(status).toBe(0);
+  });
+
   it('records a criteria.md line that mentions CONTEXT.md without citing a term of it', () => {
     // Given criteria.md with a line saying CONTEXT.md names no rule (#380's first draft, refused and reworded to dodge the pattern)
     const { root } = repo();
