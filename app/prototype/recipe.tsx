@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { CardSlice } from '@/components/CardSlice';
+import { DeletableRow } from '@/components/DeletableRow';
 import { FieldFrame } from '@/components/FieldFrame';
 import { FoodRow } from '@/components/FoodRow';
 import { FormHeader, useFormPresentation } from '@/components/FormHeader';
@@ -146,19 +147,31 @@ function Bar(props: {
   );
 }
 
-function IngredientRows({ lines, onPress }: { lines: readonly Line[]; onPress: () => void }) {
+/** The Ingredients: a press edits one's grams, a swipe to the left deletes it. */
+function IngredientRows({
+  lines,
+  onEdit,
+  onDelete,
+}: {
+  lines: readonly Line[];
+  onEdit: (line: Line) => void;
+  onDelete: (line: Line) => void;
+}) {
   return (
     <View className="overflow-hidden rounded-card bg-surface-lift">
       {lines.map((line, i) => (
         <View key={line.name}>
           {i > 0 ? <Hairline /> : null}
-          <Row
-            name={line.name}
-            detail={grams(line.grams)}
-            figure={kcal(kcalOf(line))}
-            spoken={`${line.name}, ${spokenGrams(line.grams)}, ${spokenKcal(kcalOf(line))}`}
-            onPress={onPress}
-          />
+          <DeletableRow onDelete={() => onDelete(line)}>
+            <Row
+              name={line.name}
+              detail={grams(line.grams)}
+              figure={kcal(kcalOf(line))}
+              spoken={`${line.name}, ${spokenGrams(line.grams)}, ${spokenKcal(kcalOf(line))}`}
+              onPress={() => onEdit(line)}
+              onDelete={() => onDelete(line)}
+            />
+          </DeletableRow>
         </View>
       ))}
     </View>
@@ -268,8 +281,21 @@ export default function RecipePrototype() {
   const [name, setName] = useState('Chilli con carne');
   const [cooked, setCooked] = useState(String(COOKED));
   const [gramsTyped, setGramsTyped] = useState('400');
+  const [lines, setLines] = useState<readonly Line[]>(CHILLI);
+  /** The Ingredient whose grams are being changed; none while one is being added. */
+  const [editing, setEditing] = useState<Line>();
   const presentation = useFormPresentation();
-  const lines = empty ? [] : CHILLI;
+  const edit = (line: Line) => {
+    setEditing(line);
+    setGramsTyped(String(line.grams));
+    setState('grams');
+  };
+  const add = () => {
+    setEditing(undefined);
+    setGramsTyped('400');
+    setState('grams');
+  };
+  const remove = (line: Line) => setLines(lines.filter((l) => l.name !== line.name));
   const leave = () => router.back();
   const bar = (
     <Bar
@@ -283,6 +309,7 @@ export default function RecipePrototype() {
       onState={setState}
       onEmpty={(e) => {
         setEmpty(e);
+        setLines(e ? [] : CHILLI);
         setName(e ? '' : 'Chilli con carne');
         setCooked(e ? '' : String(COOKED));
       }}
@@ -315,7 +342,7 @@ export default function RecipePrototype() {
               <View className="gap-grid-1 px-grid-2 py-3">
                 <Text className="font-language text-body text-ink">Chilli con carne</Text>
                 <Text className="font-language text-label text-ink-mid">
-                  {`Recipe · ${CHILLI.length} ingredients · Not weighed yet`}
+                  {`Recipe · ${lines.length} ingredients · Not weighed yet`}
                 </Text>
                 <Button
                   label="Weigh it"
@@ -343,20 +370,44 @@ export default function RecipePrototype() {
 
   if (state === 'grams') {
     const typed = Number.parseFloat(gramsTyped);
+    const food = editing?.name ?? 'Kidney beans, drained';
     return (
       <>
         <Stack.Screen options={presentation} />
         <FormPage
-          title="Kidney beans, drained"
+          title={food}
           onCancel={() => setState('ingredients')}
-          action="Add to recipe"
-          onAction={() => setState('ingredients')}
+          line={
+            editing ? (
+              <Button
+                label="Remove from recipe"
+                secondary
+                onPress={() => {
+                  remove(editing);
+                  setState('ingredients');
+                }}
+              />
+            ) : undefined
+          }
+          action={editing ? 'Save' : 'Add to recipe'}
+          onAction={() => {
+            if (typed > 0) {
+              setLines(
+                editing
+                  ? lines.map((l) => (l.name === editing.name ? { ...l, grams: typed } : l))
+                  : [...lines.filter((l) => l.name !== food), { name: food, grams: typed }],
+              );
+            }
+            setState('ingredients');
+          }}
         >
           {bar}
-          <Text className="font-language text-label text-ink-mid">
-            Picked from Log’s own list: Frequent foods, the filter, the tags, Scan barcode and Add
-            food.
-          </Text>
+          {editing ? null : (
+            <Text className="font-language text-label text-ink-mid">
+              Picked from Log’s own list: Frequent foods, the filter, the tags, Scan barcode and Add
+              food.
+            </Text>
+          )}
           <FieldFrame label="Weight (g)">
             <Input
               accessibilityLabel="Weight in grams"
@@ -369,7 +420,7 @@ export default function RecipePrototype() {
           </FieldFrame>
           {typed > 0 ? (
             <Text className="font-language text-label text-ink-mid">
-              {`Adds ${kcal(kcalOf({ name: 'Kidney beans, drained', grams: typed }))}`}
+              {`${editing ? 'Comes to' : 'Adds'} ${kcal(kcalOf({ name: food, grams: typed }))}`}
             </Text>
           ) : null}
         </FormPage>
@@ -403,13 +454,13 @@ export default function RecipePrototype() {
               Add each food as it goes in, weighed raw.
             </Text>
           ) : (
-            <IngredientRows lines={lines} onPress={() => setState('grams')} />
+            <IngredientRows lines={lines} onEdit={edit} onDelete={remove} />
           )}
           <Button
             label="Add ingredient"
             sign={{ ios: 'plus', android: 'add' }}
             secondary
-            onPress={() => setState('grams')}
+            onPress={add}
           />
           {lines.length > 0 ? <RawTotal lines={lines} /> : null}
         </FormPage>
@@ -468,7 +519,7 @@ export default function RecipePrototype() {
             Add each food as it goes in, weighed raw.
           </Text>
         ) : (
-          <IngredientRows lines={lines} onPress={() => undefined} />
+          <IngredientRows lines={lines} onEdit={() => undefined} onDelete={remove} />
         )}
         <Button
           label="Add ingredient"

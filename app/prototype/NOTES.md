@@ -10,6 +10,6 @@
 
 **Settled while grilling:** Recipe, Ingredient, Cooked weight and Not weighed yet (CONTEXT.md). Figures per 100 g follow ADR 0002's rule that they are derived; the preview shows nothing, never 0 kcal, until there is an Ingredient and a weight (DESIGN.md, *Figures*). Fibre here is summed where any Ingredient states it, as the reference does: not yet decided.
 
-**Verdict (<date>):**
+**Verdict (7 December 2026):** **A, the steps** (the user's word). Step 1 ends with *Weigh it later* beside *Weigh it now*, since the recipe is kept as it goes (the user's question, *How can I save the recipe as draft if its steps?*). An Ingredient is edited by pressing it (its grams, *Save*, or *Remove from recipe*) and deleted by a swipe to the left (the user's word).
 
 **Teardown:** `app/prototype/recipe.tsx`, this section (and this file and `app/prototype/` once empty, with `exempt.sh off`), and the *Recipe prototype* link in `app/design.tsx`.
