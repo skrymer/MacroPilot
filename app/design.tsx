@@ -489,6 +489,14 @@ export default function Design() {
           Recipe prototype
         </Link>
       ) : null}
+      {__DEV__ ? (
+        <Link
+          href="/prototype/edit-food"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Edit food prototype
+        </Link>
+      ) : null}
 
       <Section
         title="The day ring"

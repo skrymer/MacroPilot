@@ -13,3 +13,19 @@
 **Verdict (7 December 2026):** **A, the steps** (the user's word). Step 1 ends with *Weigh it later* beside *Weigh it now*, since the recipe is kept as it goes (the user's question, *How can I save the recipe as draft if its steps?*). An Ingredient is edited by pressing it (its grams, *Save*, or *Remove from recipe*) and deleted by a swipe to the left (the user's word). A weighed Recipe on Foods opens its page (per 100 g, its Ingredients, raw and cooked weights) with one **Edit**: changed grams end step 1 with *Weigh it now* / *Weigh it later*, unchanged ones with *Save changes* beside *Weigh it again*, and the Weigh step offers *Same as last time* beside the empty field, so a new pot is never saved at the old weight unasked. *Cook again* beside Edit was tried and merged into it, the difference being only the weight (the user's word: *prototype looks good*).
 
 **Teardown:** `app/prototype/recipe.tsx`, this section (and this file and `app/prototype/` once empty, with `exempt.sh off`), and the *Recipe prototype* link in `app/design.tsx`.
+
+# PROTOTYPE — how a Food is edited (throwaway)
+
+**Question:** how a plain Food is edited: pressing it on Foods opens *Edit food*, Add food's form filled, with its name, Macros and Tags; the barcode shown and not changed; and, once the Macros move, the note that logged food keeps its figures and the Recipes it will work out again. Not in question: that a corrected Ingredient's Food works its Recipes out again, and that an Entry shows its Food's name now (CONTEXT.md).
+
+**Run:** design page › **Edit food prototype**, or `macropilot://prototype/edit-food`.
+
+**Variants:** one, to judge as it stands.
+
+**The floating bar:** *Foods* (Kidney beans and Nutella), *Edit, as it opens* (the beans' figures as stored), *Edit, carbohydrate 22* (a Macro moved: the note, and *Also updates 1 recipe*, Chilli con carne before → after per 100 g).
+
+**Settled while grilling:** Food, Recipe, Ingredient, Entry's name (CONTEXT.md); ADR 0018 for the delete by swipe.
+
+**Verdict (<date>):**
+
+**Teardown:** `app/prototype/edit-food.tsx`, this section, and the *Edit food prototype* link in `app/design.tsx`.
