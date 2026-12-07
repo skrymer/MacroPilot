@@ -1,21 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { estimateForm } from '@/components/estimateForm';
-import { useCorrected } from '@/components/LoggedContext';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { useOverLine } from '@/components/useOverLine';
-import { useDiscard } from '@/components/useDiscard';
+import { useCorrectEntry } from '@/components/useCorrectEntry';
 import { useFirstFault } from '@/components/useFirstFault';
-import { useSave } from '@/components/useSave';
-import { dateOf } from '@/domain/day';
+import { dateOf, logDayOf } from '@/domain/day';
 import {
   correctedGrams,
   estimatedEntry,
@@ -29,46 +27,29 @@ import { useReading } from '@/storage/useReading';
 
 /** The form of a Weighed Entry, given the entry. */
 function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
-  const router = useRouter();
-  const store = useEntryStore();
-  const [, corrected] = useCorrected();
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitted, isDirty, isSubmitting },
-  } = useForm({
+  const form = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: String(entry.grams) },
   });
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
-  const day = entry.day === useToday() ? 'today' : 'tomorrow';
+  const { control, formState } = form;
+  const day = logDayOf(entry.day, useToday());
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(
     () => (typed.success ? correctedGrams(entry, typed.data.grams).calories : undefined),
     day,
     entry.id,
   );
-  const save = useSave({
-    form: { handleSubmit, setError },
-    write: async ({ grams }) => {
-      await store.update(entry.id, correctedGrams(entry, grams));
-      corrected();
-    },
-    failed: 'Could not save entry. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      router.back();
-    },
+  const { save, cancel } = useCorrectEntry({
+    form,
+    id: entry.id,
+    entryOf: ({ grams }) => correctedGrams(entry, grams),
   });
   return (
     <FormPage
       title="Correct entry"
-      onCancel={() => router.back()}
-      fault={formFault({ errors, isSubmitted })}
+      onCancel={cancel}
+      fault={formFault(formState)}
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action="Save changes"
       onAction={save}
@@ -80,15 +61,7 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
 
 /** The form of an Estimated Entry, given the entry. */
 function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
-  const router = useRouter();
-  const store = useEntryStore();
-  const [, corrected] = useCorrected();
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitted, isDirty, isSubmitting },
-  } = useForm({
+  const form = useForm({
     mode: 'onTouched',
     resolver: zodResolver(estimateForm),
     defaultValues: {
@@ -97,31 +70,22 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
       protein: entry.protein === undefined ? '' : String(entry.protein),
     },
   });
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
-  const day = entry.day === useToday() ? 'today' : 'tomorrow';
+  const { control, formState } = form;
+  const day = logDayOf(entry.day, useToday());
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day, entry.id);
   const { scroll, onLayoutOf, show } = useFirstFault(['label', 'calories', 'protein']);
-  const save = useSave({
-    form: { handleSubmit, setError },
-    write: async (estimate) => {
-      await store.update(entry.id, estimatedEntry(estimate, entry.day));
-      corrected();
-    },
-    failed: 'Could not save entry. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      router.back();
-    },
+  const { save, cancel } = useCorrectEntry({
+    form,
+    id: entry.id,
+    entryOf: (estimate) => estimatedEntry(estimate, entry.day),
     onRefused: show,
   });
   return (
     <FormPage
       title="Correct entry"
-      onCancel={() => router.back()}
-      fault={formFault({ errors, isSubmitted })}
+      onCancel={cancel}
+      fault={formFault(formState)}
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action="Save changes"
       onAction={save}
