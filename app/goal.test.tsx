@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
@@ -43,7 +44,7 @@ const setUp = async () => {
 /** Opens the app at `initialUrl`, over the stores given. */
 const openApp = (
   initialUrl: string,
-  stores: Awaited<ReturnType<typeof setUp>> & { entries?: InMemoryEntryStore },
+  stores: Awaited<ReturnType<typeof setUp>> & { entries?: InMemoryEntryStore; ask?: ScriptedAsk },
 ) =>
   renderRouter(
     { _layout: () => <Stack />, '(tabs)/(profile)/profile': Profile, goal: Goal },
@@ -73,6 +74,23 @@ describe('The goal form', () => {
     expect(screen.getByText('your trend, smoothed from recent weigh-ins')).toBeOnTheScreen();
     expect(screen.getByLabelText('Target weight (kg)')).toBeOnTheScreen();
     expect(screen.getByLabelText('Rate (kg a week)')).toBeOnTheScreen();
+  });
+
+  it('asks Discard this goal? before a target typed is left, and keeps it when kept', async () => {
+    // Given the goal form open from Profile, with a target typed
+    const ask = new ScriptedAsk();
+    await openApp('/profile', { ...(await setUp()), ask });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Set a goal' }));
+    await user.type(await screen.findByLabelText('Target weight (kg)'), '78');
+
+    // When the user cancels, and then keeps the form
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this goal?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Target weight (kg)')).toHaveDisplayValue('78');
   });
 
   it('opens from Profile in Maintenance Mode, to cut again', async () => {
