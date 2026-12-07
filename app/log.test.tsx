@@ -526,6 +526,23 @@ describe('Log', () => {
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('80');
   });
 
+  it('asks Discard this estimate? before an estimate with a label typed is left, and keeps it when kept', async () => {
+    // Given an estimate's form with a label typed
+    const ask = new ScriptedAsk();
+    await openLog({ ...(await storesOf(OATS)), ask });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Log an estimate instead' }));
+    await user.type(await screen.findByLabelText('Label'), 'pub lunch');
+
+    // When the user cancels, and then keeps the form
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this estimate?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Label')).toHaveDisplayValue('pub lunch');
+  });
+
   it('cancels back to Log with nothing logged', async () => {
     // Given 80 g of a food typed
     const stores = await storesOf(OATS);
