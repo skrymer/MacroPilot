@@ -12,6 +12,7 @@ import { Hairline } from '@/components/Hairline';
 import { recipeForm } from '@/components/recipeForm';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
+import { useDiscard } from '@/components/useDiscard';
 import { rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -22,7 +23,11 @@ export default function AddRecipe() {
   const router = useRouter();
   // Once the Recipe has a name and an Ingredient it is kept, and this page is of it.
   const { recipe } = useLocalSearchParams<{ recipe?: string }>();
-  const { control, trigger } = useForm({
+  const {
+    control,
+    trigger,
+    formState: { isDirty },
+  } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(recipeForm),
     defaultValues: { name: '' },
@@ -32,6 +37,8 @@ export default function AddRecipe() {
   const list = useCallback(() => store.list(), [store]);
   const { found } = useReading(list);
   const kept = Array.isArray(found) ? found.find(({ id }) => String(id) === recipe) : undefined;
+  // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
+  useDiscard(isDirty && !kept, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
   const total = rawTotal(lines);
   return (

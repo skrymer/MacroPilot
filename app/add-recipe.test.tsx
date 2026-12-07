@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { Text } from '@/components/Text';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -115,6 +116,34 @@ describe('Add recipe', () => {
     // Then Foods is showing, and New recipe is gone
     expect(await screen.findByText('The foods')).toBeOnTheScreen();
     expect(screen.queryByText('Kept as you go. Weigh it when it’s cooked.')).not.toBeOnTheScreen();
+  });
+
+  it('asks Discard this recipe? before a named recipe with no Ingredient is left', async () => {
+    // Given New recipe open over the first page, a name typed and no Ingredient added
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe'));
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+
+    // When it is left, and the user keeps it
+    await act(async () => router.back());
+    expect(ask.question).toEqual({ title: 'Discard this recipe?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Chilli');
   });
 
   it('says a recipe needs a name, and opens no list of foods, when Add ingredient is pressed without one', async () => {
