@@ -4,6 +4,9 @@ import { caloriesPer100g, isFoodName, type Food } from './food';
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
 
+/** A kept Recipe Not weighed yet: its name and its Ingredients, in the order they went in. */
+export type Recipe = { id: number; name: string; ingredients: Ingredient[] };
+
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };
 

@@ -1,0 +1,84 @@
+import type { Food } from '@/domain/food';
+import type { Recipe } from '@/domain/recipe';
+
+import type { RecipeStore } from './RecipeStore';
+import { withSchema } from './schema';
+import type { SqlDatabase } from './SqlDatabase';
+
+type Row = {
+  recipe_id: number;
+  recipe: string;
+  grams: number;
+  id: number;
+  name: string;
+  protein: number;
+  carbohydrate: number;
+  fat: number;
+  fibre: number | null;
+  alcohol: number | null;
+  barcode: string | null;
+};
+
+export class SqliteRecipeStore implements RecipeStore {
+  constructor(private readonly db: SqlDatabase) {}
+
+  async keep(name: string, foodId: number, grams: number): Promise<number> {
+    const db = await withSchema(this.db);
+    // The Recipe and its first Ingredient are kept together or not at all.
+    let id = 0;
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync('INSERT INTO recipes (name) VALUES (?)', [name]);
+      const [kept] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+      id = kept!.id;
+      await tx.runAsync(
+        'INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)',
+        [id, foodId, grams],
+      );
+    });
+    return id;
+  }
+
+  async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.runAsync(
+      `INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)
+       ON CONFLICT (recipe_id, food_id) DO UPDATE SET grams = excluded.grams`,
+      [recipeId, foodId, grams],
+    );
+  }
+
+  async list(): Promise<Recipe[]> {
+    const db = await withSchema(this.db);
+    const rows = await db.getAllAsync<Row>(
+      `SELECT r.id AS recipe_id, r.name AS recipe, i.grams, f.id, f.name, f.protein, f.carbohydrate,
+              f.fat, f.fibre, f.alcohol, f.barcode
+         FROM recipes r
+         JOIN recipe_ingredients i ON i.recipe_id = r.id
+         JOIN foods f ON f.id = i.food_id
+        ORDER BY r.id, i.id`,
+      [],
+    );
+    const recipes: Recipe[] = [];
+    for (const row of rows) {
+      let recipe = recipes.find(({ id }) => id === row.recipe_id);
+      if (!recipe) {
+        recipe = { id: row.recipe_id, name: row.recipe, ingredients: [] };
+        recipes.push(recipe);
+      }
+      const food: Food = {
+        id: row.id,
+        name: row.name,
+        macros: {
+          protein: row.protein,
+          carbohydrate: row.carbohydrate,
+          fat: row.fat,
+          fibre: row.fibre ?? undefined,
+          alcohol: row.alcohol ?? undefined,
+        },
+        barcode: row.barcode ?? undefined,
+      };
+      recipe.ingredients.push({ food, grams: row.grams });
+    }
+    return recipes;
+  }
+}
