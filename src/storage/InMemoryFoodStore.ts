@@ -3,7 +3,6 @@ import { inTagOrder, mergeTarget, sameTagName, tagName, type Tag } from '@/domai
 
 import type { FoodStore } from './FoodStore';
 import { held } from './held';
-import type { InMemoryEntryStore } from './InMemoryEntryStore';
 import type { CountedTag } from './TagStore';
 
 /** For tests: a `FoodStore` that forgets, and can be made to fail or wait as a phone's storage would. */
@@ -13,7 +12,6 @@ export class InMemoryFoodStore implements FoodStore {
   private writable: Promise<void> = Promise.resolve();
   private readable: Promise<void> = Promise.resolve();
   private foods: Food[] = [];
-  private entries?: InMemoryEntryStore;
   private lastId = 0;
   private tags: Tag[] = [];
   private lastTagId = 0;
@@ -59,17 +57,11 @@ export class InMemoryFoodStore implements FoodStore {
     return added;
   }
 
-  /** Its foods are logged in `entries`, and one that is stays. */
-  loggedIn(entries: InMemoryEntryStore): void {
-    this.entries = entries;
-  }
-
-  async delete(id: number): Promise<'deleted' | 'logged'> {
+  async delete(id: number): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
     // Retired, as SqliteFoodStore retires it: no read here offers it again, and entries keep its name.
     this.foods = this.foods.filter((food) => food.id !== id);
-    return 'deleted';
   }
 
   async list(): Promise<Food[]> {

@@ -51,11 +51,9 @@ export class SqliteFoodStore implements FoodStore {
     });
   }
 
-  async delete(id: number): Promise<'deleted' | 'logged'> {
+  async delete(id: number): Promise<void> {
     const db = await withSchema(this.db);
-    // Retired, never erased: its Entries keep its name (ADR 0018).
     await db.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
-    return 'deleted';
   }
 
   async findByBarcode(barcode: string): Promise<Food | undefined> {

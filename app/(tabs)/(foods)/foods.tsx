@@ -27,11 +27,7 @@ export default function Foods() {
       title: 'Delete this food?',
       message: `${shownName(name)} will be removed from your catalog.`,
     }),
-    remove: async ({ id, name }) => {
-      if ((await store.delete(id)) === 'logged') {
-        return `${FAILED}. ${shownName(name)} has logged Entries and can’t be deleted.`;
-      }
-    },
+    remove: ({ id }) => store.delete(id),
     failed: FAILED,
     onDeleted: readAgain,
   });
