@@ -17,7 +17,11 @@ _Avoid_: target user, real user
 ### Food
 
 **Food**:
-A reusable definition of something edible: a name and its **Macros** per 100 g.
+A reusable definition of something edible: a name and its **Macros** per 100 g. Deleting one always succeeds, and makes it **Retired**.
+
+**Retired**:
+A **Food** the user deleted. It leaves Foods, Log and the **Lookup**, and stays behind them with its name, Macros and barcode, so past **Entries** keep its name and **Recipes** keep it as an **Ingredient**. Every delete retires, whether or not the Food was used (the user's decision of 7 December 2026, epic 6's grilling; epic 1 and the reference refuse the delete of a Food that was logged or is an Ingredient).
+_Avoid_: archived, hidden, soft-deleted
 _Avoid_: product, item, ingredient (a role a Food plays in a recipe)
 
 **Macros**:
@@ -33,7 +37,7 @@ A Food's energy in kcal, always derived from its Macros and never entered: 4 per
 _Avoid_: energy, kJ
 
 **Lookup**:
-Asking for a scanned barcode's product: first the **Foods**, then Open Food Facts ([`0015`](./docs/adr/0015-the-phone-asks-open-food-facts-directly-foods-first-and-nothing-cached.md)). It ends one of four ways: **already a Food** (a Food carries the barcode, and nothing is added), **found** (Open Food Facts knows the product, and its figures fill in Add food for review, each to the nearest tenth (of a gram, of a percent for alcohol): a figure it states to fifteen digits reads 36.7; the stated figures decide folded-in fibre, and the rounding comes after), **not known** (Open Food Facts answered and knows nothing usable), or **no answer** (offline, timed out, refused or unreadable, so whether the product is known is not known). *Not known* and *no answer* are never told as one: the first is an answer, the second the lack of one, and each says so on Add food. An outage on the barcode Add food was last filled from leaves that fill, since nothing contradicts it; any other end replaces it. A barcode is on at most one Food.
+Asking for a scanned barcode's product: first the **Foods**, then Open Food Facts ([`0015`](./docs/adr/0015-the-phone-asks-open-food-facts-directly-foods-first-and-nothing-cached.md)). It ends one of four ways: **already a Food** (a Food carries the barcode, and nothing is added), **found** (Open Food Facts knows the product, and its figures fill in Add food for review, each to the nearest tenth (of a gram, of a percent for alcohol): a figure it states to fifteen digits reads 36.7; the stated figures decide folded-in fibre, and the rounding comes after), **not known** (Open Food Facts answered and knows nothing usable), or **no answer** (offline, timed out, refused or unreadable, so whether the product is known is not known). *Not known* and *no answer* are never told as one: the first is an answer, the second the lack of one, and each says so on Add food. An outage on the barcode Add food was last filled from leaves that fill, since nothing contradicts it; any other end replaces it. A barcode is on at most one Food that is not **Retired**; the Lookup skips a Retired one, so its product is found again as a new Food.
 _Avoid_: search, query, miss
 
 **Folded-in fibre**:
@@ -52,7 +56,7 @@ A name the user gives a group of **Foods**, such as *Breakfast*, to narrow Log t
 _Avoid_: label, category
 
 **Recipe**:
-A dish the user makes from **Foods**: a name, its **Ingredients**, and its **Cooked weight**. It is saved as soon as it has a name and one Ingredient, since the Ingredients go in while cooking and the dish may be weighed hours or days later; until its Cooked weight is in, it is **Not weighed yet** (the user's decision of 7 December 2026, epic 6's grilling).
+A dish the user makes from **Foods**: a name, its **Ingredients**, and its **Cooked weight**. It is saved as soon as it has a name and one Ingredient, since the Ingredients go in while cooking and the dish may be weighed hours or days later; until its Cooked weight is in, it is **Not weighed yet** (the user's decision of 7 December 2026, epic 6's grilling). A weighed Recipe is a **Food**: its **Macros** per 100 g, all five, are its Ingredients' summed and spread over its Cooked weight, so it is logged in grams like any Food (the user's decision of 7 December 2026; the reference keeps only its calories and protein).
 _Avoid_: meal, dish
 
 **Ingredient**:
