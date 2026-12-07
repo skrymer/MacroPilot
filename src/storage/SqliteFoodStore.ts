@@ -51,21 +51,36 @@ export class SqliteFoodStore implements FoodStore {
     });
   }
 
-  async update(id: number, food: NewFood): Promise<void> {
+  async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
     const { name, macros } = newFood(food);
     const db = await withSchema(this.db);
-    await db.runAsync(
-      'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
-      [
-        name,
-        macros.protein,
-        macros.carbohydrate,
-        macros.fat,
-        macros.fibre ?? null,
-        macros.alcohol ?? null,
-        id,
-      ],
-    );
+    // The food, its new Tags and its links are rewritten together or not at all.
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync(
+        'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
+        [
+          name,
+          macros.protein,
+          macros.carbohydrate,
+          macros.fat,
+          macros.fibre ?? null,
+          macros.alcohol ?? null,
+          id,
+        ],
+      );
+      if (!tagNames) return;
+      await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
+      for (const tag of tagNames.map(tagName)) {
+        await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
+          tag,
+          foldedTagName(tag),
+        ]);
+        await tx.runAsync(
+          'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
+          [id, foldedTagName(tag)],
+        );
+      }
+    });
   }
 
   async delete(id: number): Promise<void> {

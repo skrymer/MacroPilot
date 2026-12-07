@@ -536,4 +536,71 @@ describe('SqliteFoodStore', () => {
       },
     ]);
   });
+
+  it('replaces a food’s Tags with the names given, making a new one and taking a Tag in another case for that Tag', async () => {
+    // Given Skyr tagged Breakfast and Snack
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast', 'Snack']);
+
+    // When it is updated with breakfast in another case and a new Tag, and Snack left out
+    await store.update(1, { name: 'Skyr', macros }, ['breakfast', 'Protein']);
+
+    // Then it carries Breakfast as it was first spelt, which is the Tag it was, and the new Protein; Snack is left off
+    const [skyr] = await store.list();
+    expect(skyr?.tags.map(({ name }) => name)).toEqual(['Breakfast', 'Protein']);
+    expect(skyr?.tags[0]?.id).toBe(1);
+  });
+
+  it('keeps one of two updates made at once to a food, never the Tags of both', async () => {
+    // Given Skyr tagged Breakfast
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+    await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+
+    // When it is updated at once to Lunch and to Snack
+    await Promise.all([
+      store.update(1, { name: 'Skyr', macros }, ['Lunch']),
+      store.update(1, { name: 'Skyr', macros }, ['Snack']),
+    ]);
+
+    // Then it carries the Tags of the second alone, which ran after the first
+    const [skyr] = await store.list();
+    expect(skyr?.tags.map(({ name }) => name)).toEqual(['Snack']);
+  });
+
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'food_tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps a food as it was when %s refuses a change in its update, rejecting with the fault',
+    async (_table, refusal) => {
+      // Given Skyr tagged Breakfast, and a table that refuses a change
+      const db = new BetterSqliteDatabase();
+      const store = new SqliteFoodStore(db);
+      const macros = { protein: 11, carbohydrate: 4, fat: 0.2 };
+      await store.add({ name: 'Skyr', macros }, ['Breakfast']);
+      await db.execAsync(refusal);
+
+      // When it is updated with a new name and a new Tag
+      const updating = store.update(1, { name: 'Skyr natural', macros }, ['Protein']);
+
+      // Then it fails with that fault, and Skyr keeps its name and its Tag, with no Tag made
+      await expect(updating).rejects.toThrow('refused');
+      await db.execAsync('DROP TRIGGER refuse');
+      const [skyr] = await store.list();
+      expect([skyr?.name, skyr?.tags.map(({ name }) => name)]).toEqual(['Skyr', ['Breakfast']]);
+      expect(await db.getAllAsync('SELECT name FROM tags', [])).toEqual([{ name: 'Breakfast' }]);
+    },
+  );
 });
