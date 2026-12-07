@@ -51,6 +51,17 @@ export class SqliteEntryStore implements EntryStore {
     );
   }
 
+  async update(id: number, entry: Entry): Promise<void> {
+    const db = await withSchema(this.db);
+    const { calories, protein } = entry;
+    // Its day and its food stay: a wrong day is a delete and a new Entry (CONTEXT.md, *Entry*).
+    const [grams, label] = isEstimated(entry) ? [null, entry.label] : [entry.grams, null];
+    await db.runAsync(
+      'UPDATE entries SET grams = ?, label = ?, calories = ?, protein = ? WHERE id = ?',
+      [grams, label, calories, protein ?? null, id],
+    );
+  }
+
   async delete(id: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.runAsync('DELETE FROM entries WHERE id = ?', [id]);
