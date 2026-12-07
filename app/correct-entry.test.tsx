@@ -616,6 +616,18 @@ describe('Correct entry', () => {
     );
   });
 
+  it('names the food of a Weighed Entry as the page’s first line, above its weight', async () => {
+    // Given 180 g of rolled OATS logged on the 24th
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+
+    // When Correct entry opens on it
+    await openCorrectEntry(entries, 1);
+
+    // Then the page has a heading naming the food, as it is shown everywhere
+    expect(await screen.findByRole('header', { name: 'Rolled oats' })).toBeOnTheScreen();
+  });
+
   it('opens the other entry’s grams, not the first entry’s, when a link puts another entry on the page', async () => {
     // Given 180 g and 50 g of oats logged on the 24th, and Correct entry open on the first
     const entries = new InMemoryEntryStore([OATS]);

@@ -12,11 +12,13 @@ import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
+import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useOverLine } from '@/components/useOverLine';
 import { useCorrectEntry } from '@/components/useCorrectEntry';
 import { useFirstFault } from '@/components/useFirstFault';
 import { dateOf, logDayOf } from '@/domain/day';
+import { shownName } from '@/domain/shownName';
 import {
   correctedGrams,
   estimatedEntry,
@@ -29,7 +31,7 @@ import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReading } from '@/storage/useReading';
 
 /** The form of a Weighed Entry, given the entry. */
-function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
+function GramsForm({ entry }: { entry: WeighedEntry & { id: number; name: string } }) {
   const form = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
@@ -57,6 +59,10 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
       action="Save changes"
       onAction={save}
     >
+      {/* The bar holds one line, so it says what the form does, and the page names the food whole. */}
+      <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
+        {shownName(entry.name)}
+      </Text>
       <FormField control={control} name="grams" label="Weight (g)" keyboardType="decimal-pad" />
     </FormPage>
   );
