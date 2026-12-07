@@ -94,6 +94,31 @@ describe('Correct entry', () => {
     );
   });
 
+  it('opens nothing for an entry of an earlier day, which is deleted and logged again', async () => {
+    // Given an estimate of yesterday, the 23rd, with Correct entry opened on it
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'pub lunch', calories: 850 }, '2026-11-23'));
+
+    // When Correct entry opens on it
+    await openCorrectEntry(entries, 1);
+
+    // Then there is no form to correct it
+    await waitFor(() => expect(screen.queryByLabelText('Calories')).not.toBeOnTheScreen());
+    expect(screen.queryByLabelText('Label')).not.toBeOnTheScreen();
+  });
+
+  it('opens an entry of tomorrow, the 25th, as one of today', async () => {
+    // Given 100 g of oats logged for tomorrow, the 25th
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 100, '2026-11-25'));
+
+    // When Correct entry opens on it
+    await openCorrectEntry(entries, 1);
+
+    // Then its weight is filled
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('100');
+  });
+
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
     // Given 180 g of oats logged on the 24th (529.2 kcal and 23.4 g protein), and Correct entry open on it
     const entries = new InMemoryEntryStore([OATS]);
