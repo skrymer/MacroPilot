@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -26,7 +26,7 @@ const skyrAndOats = async () => {
 /** Opens Edit food on the Food `id`, over `foods`. */
 const openEditFood = (foods: InMemoryFoodStore, id: number) =>
   renderRouter(
-    { index: () => null, 'edit-food': EditFood },
+    { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
     {
       initialUrl: `/edit-food?id=${id}`,
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -142,7 +142,7 @@ describe('Edit food', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'edit-food': EditFood },
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
       {
         initialUrl: '/',
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -171,7 +171,7 @@ describe('Edit food', () => {
     const foods = await skyrAndOats();
     const ask = new ScriptedAsk();
     await renderRouter(
-      { index: () => null, 'edit-food': EditFood },
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
       {
         initialUrl: '/',
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -198,7 +198,7 @@ describe('Edit food', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'edit-food': EditFood },
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
       {
         initialUrl: '/',
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -268,7 +268,7 @@ describe('Edit food', () => {
     await entries.add(weighedEntry(oats as NonNullable<typeof oats>, 80, '2026-11-24'));
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'edit-food': EditFood },
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
       {
         initialUrl: '/edit-food?id=2',
         wrapper: ({ children }: { children: ReactNode }) => (

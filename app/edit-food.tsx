@@ -70,6 +70,7 @@ function EditForm({ food }: { food: Food }) {
   const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
+  const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) => store.update(food.id, foodOf(said), said.chosen),
@@ -79,6 +80,7 @@ function EditForm({ food }: { food: Food }) {
       letGo();
       router.back();
     },
+    onRefused: show,
   });
   return (
     <FormPage
@@ -98,18 +100,20 @@ function EditForm({ food }: { food: Food }) {
       }
       action="Save changes"
       onAction={save}
+      scroll={scroll}
     >
       {food.barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${food.barcode}`}</Text>
       ) : null}
       {FIELDS.map(([name, label]) => (
-        <FormField
-          key={name}
-          control={control}
-          name={name}
-          label={label}
-          keyboardType={name === 'name' ? undefined : 'decimal-pad'}
-        />
+        <View key={name} onLayout={onLayoutOf(name)}>
+          <FormField
+            control={control}
+            name={name}
+            label={label}
+            keyboardType={name === 'name' ? undefined : 'decimal-pad'}
+          />
+        </View>
       ))}
       <TagsField
         offered={offered}
