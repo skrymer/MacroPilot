@@ -166,6 +166,62 @@ describe('Edit food', () => {
     expect(screen.getByLabelText('Name')).toHaveDisplayValue('Porridge oats');
   });
 
+  it('leaves an unchanged form without asking', async () => {
+    // Given Edit food open over the first page, with nothing changed
+    const foods = await skyrAndOats();
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      { index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/edit-food?id=2'));
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
+
+    // When the form is left
+    await act(async () => router.back());
+
+    // Then nothing was asked, and the form is gone
+    expect(ask.question).toBeUndefined();
+    expect(screen.queryByLabelText('Name')).not.toBeOnTheScreen();
+  });
+
+  it('leaves a saved form without asking, and the Food is saved', async () => {
+    // Given Edit food open over the first page with the name changed
+    const foods = await skyrAndOats();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/edit-food?id=2'));
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Porridge oats');
+
+    // When Save changes is pressed
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then the form is gone without a question, and the new name is kept
+    await waitFor(() => expect(screen.queryByLabelText('Name')).not.toBeOnTheScreen());
+    expect(ask.question).toBeUndefined();
+    expect((await foods.list()).map(({ name: kept }) => kept)).toContain('Porridge oats');
+  });
+
   it('shows no barcode line for a Food that carries none', async () => {
     // Given Oats, which carries no barcode
     const foods = await skyrAndOats();
