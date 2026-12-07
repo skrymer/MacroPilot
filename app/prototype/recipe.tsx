@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { CardSlice } from '@/components/CardSlice';
 import { FieldFrame } from '@/components/FieldFrame';
 import { FoodRow } from '@/components/FoodRow';
-import { useFormPresentation } from '@/components/FormHeader';
+import { FormHeader, useFormPresentation } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
 import { Hairline } from '@/components/Hairline';
 import { Input } from '@/components/Input';
@@ -293,14 +293,15 @@ export default function RecipePrototype() {
   if (state === 'foods') {
     return (
       <>
-        <Stack.Screen options={{ headerShown: false }} />
+        {/* One presentation in every state: changing it remounts the page and loses the state. */}
+        <Stack.Screen options={presentation} />
+        <FormHeader title="Foods" onCancel={leave} />
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           className="flex-1 bg-ground"
           contentContainerClassName="gap-grid-2 px-page py-grid-2"
         >
           {bar}
-          <Text className="font-language-bold text-title text-ink">Foods</Text>
           <View className="flex-row gap-grid-1">
             <View className="flex-1">
               <Button label="Add food" onPress={() => undefined} />
