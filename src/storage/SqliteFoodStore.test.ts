@@ -1,4 +1,4 @@
-import { estimatedEntry, weighedEntry } from '@/domain/entry';
+import { weighedEntry } from '@/domain/entry';
 
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteEntryStore } from './SqliteEntryStore';
