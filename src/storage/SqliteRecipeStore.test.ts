@@ -30,4 +30,31 @@ describe('SqliteRecipeStore', () => {
       { food: { ...skyr, tags: undefined }, grams: 200 },
     ]);
   });
+
+  it.each([
+    [
+      'recipes',
+      "CREATE TRIGGER refuse BEFORE INSERT ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'recipe_ingredients',
+      "CREATE TRIGGER refuse BEFORE INSERT ON recipe_ingredients BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps nothing, and rejects with the refusal, when a write to %s is refused',
+    async (_table, refusal) => {
+      // Given Oats, and a database that refuses a write to the table
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+      await db.execAsync(refusal);
+
+      // When a Recipe is kept with 100 g of oats
+      const keeping = recipes.keep('Chilli', oats.id, 100);
+
+      // Then it rejects with the refusal, and no Recipe and no Ingredient was kept
+      await expect(keeping).rejects.toThrow('refused');
+      expect(await db.getAllAsync('SELECT id FROM recipes', [])).toEqual([]);
+      expect(await db.getAllAsync('SELECT id FROM recipe_ingredients', [])).toEqual([]);
+    },
+  );
 });
