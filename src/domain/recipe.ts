@@ -1,3 +1,4 @@
+import { isPortion } from './entry';
 import { caloriesPer100g, type Food } from './food';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
@@ -5,6 +6,12 @@ export type Ingredient = { food: Food; grams: number };
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };
+
+/** Grams, as a Weighed Entry's, are more than 0. */
+export function ingredient(food: Food, grams: number): Ingredient {
+  if (!isPortion(grams)) throw new Error('grams must be more than 0');
+  return { food, grams };
+}
 
 /** A Food already in the Recipe stays one line, where it was, at the grams last given. */
 export function withIngredient(
