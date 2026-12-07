@@ -1,4 +1,4 @@
-import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -496,5 +496,77 @@ describe('Correct entry', () => {
       expect(saved?.calories).toBeCloseTo(441, 6);
       expect(saved?.protein).toBeCloseTo(19.5, 6);
     });
+  });
+
+  it('opens an Estimated Entry that states a protein at that protein', async () => {
+    // Given an estimate of 300 kcal that states 12 g of protein
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300, protein: 12 }, '2026-11-24'));
+
+    // When Correct entry opens on it
+    await openCorrectEntry(entries, 1);
+
+    // Then its protein field holds 12
+    expect(await screen.findByLabelText('Protein (optional)')).toHaveDisplayValue('12');
+  });
+
+  it('is left by Cancel, without asking, when nothing was changed', async () => {
+    // Given Correct entry open over the first page on 180 g of oats, nothing changed
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/correct-entry?id=1'));
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('180');
+
+    // When Cancel is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then the form is gone, and nothing asked
+    await waitFor(() => expect(screen.queryByLabelText('Weight (g)')).not.toBeOnTheScreen());
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('says an estimate’s label is missing beside the field once it is left, before any save', async () => {
+    // Given Correct entry open on an estimate labelled pub lunch
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'pub lunch', calories: 850 }, '2026-11-24'));
+    const user = userEvent.setup();
+    await openCorrectEntry(entries, 1);
+    const label = await screen.findByLabelText('Label');
+
+    // When the label is emptied and the field is left
+    await user.clear(label);
+    fireEvent(label, 'blur');
+
+    // Then the field says so, and nothing was pressed to save
+    expect(await screen.findByText('Enter a label for this entry')).toBeOnTheScreen();
+  });
+
+  it('says a weight is missing beside the field once it is left, before any save', async () => {
+    // Given Correct entry open on 180 g of oats
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    const user = userEvent.setup();
+    await openCorrectEntry(entries, 1);
+    const grams = await screen.findByLabelText('Weight (g)');
+
+    // When the weight is emptied and the field is left
+    await user.clear(grams);
+    fireEvent(grams, 'blur');
+
+    // Then the field says so, and nothing was pressed to save
+    expect(await screen.findByText('Enter the weight in grams')).toBeOnTheScreen();
   });
 });
