@@ -51,6 +51,21 @@ _Avoid_: unknown, missing, empty, N/A
 A name the user gives a group of **Foods**, such as *Breakfast*, to narrow Log to them. A Food carries any number; a Tag may carry none. Its name is trimmed and 1 to 30 characters, kept as typed, and two names that differ only in case are one Tag, the first spelling kept; accents are not folded, so *Café* and *Cafe* are two. Renaming a Tag to another's name merges them: the other's spelling stays, and it carries the Foods of both. Deleting a Tag takes it off its Foods and deletes none of them. A Tag new on the Add food form is saved with the Food, so a cancelled form leaves none behind (the user's decision of 2 December 2026; the reference saves it as it is typed). In epic 4 a Food's Tags are given when it is added; changing them waits for editing a Food (epic 6).
 _Avoid_: label, category
 
+**Recipe**:
+A dish the user makes from **Foods**: a name, its **Ingredients**, and its **Cooked weight**. It is saved as soon as it has a name and one Ingredient, since the Ingredients go in while cooking and the dish may be weighed hours or days later; until its Cooked weight is in, it is **Not weighed yet** (the user's decision of 7 December 2026, epic 6's grilling).
+_Avoid_: meal, dish
+
+**Ingredient**:
+A **Food** in a **Recipe**, and the grams of it put in, weighed as it went in.
+
+**Cooked weight**:
+What a **Recipe**'s finished dish weighs, in grams, without its pot.
+_Avoid_: yield, total weight
+
+**Not weighed yet**:
+A **Recipe** with no **Cooked weight**. It has no figures per 100 g, so it is listed on Foods with the way to weigh it, and is not offered in Log.
+_Avoid_: draft, unfinished
+
 ### Log
 
 **Entry**:

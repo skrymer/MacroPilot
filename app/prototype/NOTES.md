@@ -1,0 +1,15 @@
+# PROTOTYPE — how a Recipe is built, weighed and filed (throwaway)
+
+**Question:** whether a Recipe is made in three short steps (Ingredients with its name, Weigh it, Finish with the preview and tags) or on one decluttered screen; how a recipe Not weighed yet sits on Foods; and how each step reads at size. Not in question: that a Recipe is saved once it has a name and one Ingredient, and waits Not weighed yet until its Cooked weight is in (CONTEXT.md, the user's decision of 7 December 2026).
+
+**Run:** design page › **Recipe prototype**, or `macropilot://prototype/recipe?variant=A` (`A` | `B`).
+
+**Variants:** **A — steps.** Ingredients (name, the list, Add ingredient, the raw total; "Kept as you go") → Weigh it (the Cooked weight typed, with *Nothing cooked off* offering the raw total) → Finish (the per-100 g preview, the counts, Tags) → Save recipe. **B — one screen.** The same pieces on one page, in that order, as the reference has them less its stepper, its 0 kcal preview and its Food/Recipe switch.
+
+**The floating bar:** the variant; *Empty* / *Filled* (the recipe with no ingredients, or the chilli's five); and the state: *Foods* (the list with a recipe Not weighed yet and its *Weigh it*, a weighed recipe and a food), and for A each step plus *Grams* (an ingredient's weight, picked from Log's own list), for B the one screen.
+
+**Settled while grilling:** Recipe, Ingredient, Cooked weight and Not weighed yet (CONTEXT.md). Figures per 100 g follow ADR 0002's rule that they are derived; the preview shows nothing, never 0 kcal, until there is an Ingredient and a weight (DESIGN.md, *Figures*). Fibre here is summed where any Ingredient states it, as the reference does: not yet decided.
+
+**Verdict (<date>):**
+
+**Teardown:** `app/prototype/recipe.tsx`, this section (and this file and `app/prototype/` once empty, with `exempt.sh off`), and the *Recipe prototype* link in `app/design.tsx`.

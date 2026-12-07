@@ -750,6 +750,14 @@ export default function Design() {
         <Link href="/scanner" className="font-language-bold text-body text-ink underline">
           Open the scanner page
         </Link>
+        {__DEV__ ? (
+          <Link
+            href="/prototype/recipe"
+            className="font-language-bold text-body text-ink underline"
+          >
+            Recipe prototype
+          </Link>
+        ) : null}
       </Section>
 
       <Section
