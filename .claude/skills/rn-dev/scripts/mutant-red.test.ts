@@ -125,6 +125,94 @@ describe('mutant-red.sh', () => {
   });
 });
 
+describe('mutant-red.sh, a new test red before it enters the file', () => {
+  it('refuses a test already in the file that HEAD’s file lacks, and runs nothing', () => {
+    // Given a git checkout whose test file gained the named test since HEAD (#363: five went in before their red)
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'], { cwd: root });
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 's'], {
+      cwd: root,
+    });
+    writeFileSync(path.join(root, 'src/a.test.ts'), "it('x', () => {});\nit('new', () => {});\n");
+    const { env, calls } = jestStandIn(root, 'exit 0');
+
+    // When the script is asked for that test's red
+    const { status, stderr } = runWith(env, root, [...MUTANT.slice(0, 4), 'new']);
+
+    // Then it refuses, saying to pass the test as a snippet, and runs no Jest
+    expect(status).toBe(1);
+    expect(stderr).toContain('--snippet');
+    expect(calls()).toHaveLength(0);
+  });
+
+  it('runs the new test from --snippet, appended to its throwaway copy of the file', () => {
+    // Given a new test kept in a snippet file, out of the test file, and a jest that reads the copy it runs
+    const root = checkout();
+    writeFileSync(path.join(root, 'new.snippet.ts'), "it('new', () => {});\n");
+    const { env } = jestStandIn(root, `cat "${root}/src/zzmutant.test.ts" >>"${root}/seen.txt"`);
+
+    // When the script is asked for that test's red with --snippet
+    runWith(env, root, [...MUTANT.slice(0, 4), 'new', '--snippet', 'new.snippet.ts']);
+
+    // Then the copy it ran holds the file's tests and the snippet after them, and the file is untouched
+    const seen = readFileSync(path.join(root, 'seen.txt'), 'utf8');
+    expect(seen).toContain("it('x', () => {});\nit('new', () => {});");
+    expect(readFileSync(path.join(root, 'src/a.test.ts'), 'utf8')).toBe("it('x', () => {});\n");
+  });
+
+  it('runs a test HEAD’s file already holds, as a mutation gap’s committed test', () => {
+    // Given a git checkout whose named test was committed
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'], { cwd: root });
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 's'], {
+      cwd: root,
+    });
+    const { env, calls } = jestStandIn(root, 'exit 0');
+
+    // When the script is asked for its red
+    const { status } = runWith(env, root, MUTANT);
+
+    // Then the control, the whole file and the mutant run
+    expect(status).toBe(0);
+    expect(calls()).toHaveLength(3);
+  });
+});
+
+describe('mutant-red.sh, the red a refactor window reads', () => {
+  it('records a mutant that fails its test, as its source and the text mutated, in the git dir', () => {
+    // Given a git checkout whose test passes its controls and fails against the mutant (the third run)
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    const { env } = jestStandIn(
+      root,
+      `[ "$(wc -l <"${root}/calls.log")" -ge 3 ] && exit 1 || exit 0`,
+    );
+
+    // When the script runs the mutant
+    runWith(env, root, MUTANT);
+
+    // Then the red is recorded where refactor.mjs close looks for it
+    expect(readFileSync(path.join(root, '.git/refactor-window-reds'), 'utf8')).toBe(
+      "src/a.ts\t=== 'left'\n",
+    );
+  });
+
+  it('records nothing when the test passes against the mutant too', () => {
+    // Given a git checkout whose test passes its controls and the mutant alike
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    const { env } = jestStandIn(root, 'exit 0');
+
+    // When the script runs the mutant
+    runWith(env, root, MUTANT);
+
+    // Then no red is recorded: no test noticed the mutant
+    expect(existsSync(path.join(root, '.git/refactor-window-reds'))).toBe(false);
+  });
+});
+
 /** A mutant of `src/a.ts` that is found exactly once. */
 const MUTANT = ['src/a.ts', "=== 'left'", "=== 'right'", 'src/a.test.ts', 'x'];
 

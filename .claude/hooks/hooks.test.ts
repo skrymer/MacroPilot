@@ -1454,9 +1454,9 @@ describe('gate-pipe-guard.sh', () => {
     expect(status).toBe(0);
   });
 
-  /** A post-mortem branch whose ledger gains `row`. */
-  const branchWithRow = (row: string) => {
-    const root = branchWith('post-mortem-9', []);
+  /** A post-mortem branch whose ledger gains `row`, with `files` changed on it too. */
+  const branchWithRow = (row: string, files: string[] = []) => {
+    const root = branchWith('post-mortem-9', files);
     const ledger = '.claude/skills/post-mortem/LEDGER.md';
     mkdirSync(path.dirname(path.join(root, ledger)), { recursive: true });
     writeFileSync(path.join(root, ledger), `${row}\n`);
@@ -1488,21 +1488,49 @@ describe('gate-pipe-guard.sh', () => {
 
   it.each([
     [
-      'a test',
-      '| 2026-12-06 | #9 | A lesson | Broken again (#326) | A red first | `tests/x.test.ts` |',
+      'a script the branch does not change',
+      '| 2026-12-07 | #9 | A lesson | Came up again | A `mutant-red.sh` option, none yet | none |',
     ],
     [
-      'a hook',
-      '| 2026-12-06 | #9 | A lesson | Second sighting | A refusal | `.claude/hooks/gate-pipe-guard.sh` |',
+      'the user without their answer',
+      '| 2026-12-07 | #9 | A lesson | Broken again | Put to the user: it loosens a gate | none yet |',
     ],
-    [
-      'the user',
-      '| 2026-12-06 | #9 | A lesson | Broken again | Put to the user: it loosens a gate | none |',
-    ],
-    ['no recurrence', '| 2026-12-06 | #9 | A lesson | It cost a run | A sentence | `SKILL.md` |'],
-  ])('lets through a post-mortem row that names %s', (_, row) => {
-    // Given a post-mortem ledger row that names its mechanism, goes to the user, or records no recurrence
+  ])('refuses a recurring row that names %s, as epic 5’s open rows did', (_, row) => {
+    // Given a post-mortem whose recurring row mentions a mechanism its branch leaves alone, or an ask with no answer
     const root = branchWithRow(row);
+
+    // When its pull request is about to be opened
+    const { status, stderr } = gateIn(root, 'gh pr create --title x --body-file b.md');
+
+    // Then it is refused: a mention is not a mechanism, and an ask is not answered until the user answers it
+    expect(status).toBe(2);
+    expect(stderr).toContain('came up again');
+  });
+
+  it.each([
+    [
+      'a test the branch changes',
+      '| 2026-12-06 | #9 | A lesson | Broken again (#326) | A red first | `tests/x.test.ts` |',
+      ['tests/x.test.ts'],
+    ],
+    [
+      'a hook the branch changes',
+      '| 2026-12-06 | #9 | A lesson | Second sighting | A refusal | `.claude/hooks/gate-pipe-guard.sh` |',
+      ['.claude/hooks/gate-pipe-guard.sh'],
+    ],
+    [
+      'the user, and their answer',
+      '| 2026-12-06 | #9 | A lesson | Broken again | Put to the user, who said no: it loosens a gate | none |',
+      [],
+    ],
+    [
+      'no recurrence',
+      '| 2026-12-06 | #9 | A lesson | It cost a run | A sentence | `SKILL.md` |',
+      [],
+    ],
+  ])('lets through a post-mortem row that names %s', (_, row, files) => {
+    // Given a post-mortem ledger row whose mechanism the branch changes, that carries the user's answer, or records no recurrence
+    const root = branchWithRow(row, files);
 
     // When its pull request is about to be opened
     const { status } = gateIn(root, 'gh pr create --title x --body-file b.md');

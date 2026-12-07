@@ -46,3 +46,17 @@ The app ships on iOS and Android. The development machine runs Linux: it has no 
 - An agent merges to `main` without the user, so CI and the gates are what stands between a change and the epic.
 - Stryker at `concurrency: 8` takes about 16 GB and the emulator about 4. With the emulator up, Stryker runs at `--concurrency 4`.
 - The emulator draws Android. A pass there says nothing about iOS.
+
+## Amended: the user's script is what only iOS can show (7 December 2026)
+
+**The user's script is now what only an iPhone can show, and no longer the epic's happy paths.** On epic 5's test the user said: *No need to test parts that are already verified in the emulator. Focus on what cant be produced without ios*, and agreed it holds for every epic. The happy paths are the Maestro flows' and the agent's epic walk on the emulator, and walking them again by hand on iOS spent the user's ten minutes on what had already passed.
+
+The script now holds, from a fresh install of the epic's build:
+
+- **What iOS draws or asks for itself**: its permission prompts and their words, a page's presentation (a sheet, a full-screen page), the system's header and its glass, *Open Settings* and the way back.
+- **What only real hardware does**: the camera on a real label, the torch, the haptic, the keyboard's own input.
+- **The epic's new screens in dark and at the largest text**, as before.
+
+**Each step names any setting of the phone it depends on**, so that a fault in the phone is not taken for one in the app (on epic 5 the haptic was not felt until *System Haptics* was turned on). Metro is running for a development build before the script is handed over.
+
+The edge cases stay out, as before. The rejected alternative above, a script **built from the *Needs a phone* lists**, keeps its reasons where they still hold: no real midnight, no night asleep, no logic the emulator proved. What it rejected about aiming the user at what only an iPhone can show is what the user has now chosen, and the ordinary use of the app on iOS is walked by the user in using it. The script is still walked with the user one check at a time in the conversation, after it is posted on the epic (the user's word, 7 December 2026).

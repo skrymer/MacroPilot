@@ -261,9 +261,11 @@ const STILL_TO_COME = /\bat verify\b|\bto be (?:taken|measured|written)\b/i;
 /**
  * A line that cites a CONTEXT.md sentence is a rule the domain owns, so it names a test under
  * src/domain (ADR 0001, 0002): on #327 and #363 such a rule got its first green in app/ and was moved
- * into the domain by simplify, after the cost was paid.
+ * into the domain by simplify, after the cost was paid. A cited term is the sign, *CONTEXT.md (Lookup)*:
+ * a bare mention matched too, and on #380 a line saying CONTEXT.md names no rule was reworded to dodge
+ * the pattern (narrowed on the user's word, epic 5's post-mortem).
  */
-const DOMAIN_RULE = /CONTEXT\.md/;
+const DOMAIN_RULE = /CONTEXT\.md\s*\(/;
 const DOMAIN_TEST = /src\/domain\/[\w./-]*\.test\.tsx?/;
 
 /**
@@ -301,6 +303,35 @@ function criteriaMapped(file) {
   if (bare.length > 0) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
+  const lines = readFileSync(criteria, 'utf8').split('\n');
+  if (awaitsAPort() && !lines.some((line) => PENDING.test(line))) {
+    throw new Stop(
+      `this change awaits a port's call in a screen: add to ${criteria} a "- Pending:" line naming the screen test that holds the fake while it is pending (what shows, what a press does), or "- Pending: none owed, <why>"`,
+    );
+  }
+}
+
+/**
+ * A screen or component that awaits a port's call, or aborts one, has a state while it is pending: on
+ * #323, #325 and #327 what showed or what a press did then was missed, and code review found it.
+ */
+const AWAITS_A_PORT = /\bawait\s+[a-z]\w*\.\w+\(|\bnew AbortController\(/;
+const PENDING = /^\s*[-*]\s*Pending:.*(?:\.test\.tsx\b|none owed)/i;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line that awaits a port. */
+function awaitsAPort() {
+  return git([
+    'diff',
+    '-U0',
+    branchPoint(),
+    treeNow(),
+    '--',
+    ':/app',
+    ':/src/components',
+    ':(top,exclude,glob)**/*.test.*',
+  ])
+    .split('\n')
+    .some((line) => line.startsWith('+') && !line.startsWith('+++') && AWAITS_A_PORT.test(line));
 }
 
 function gate(issue, name, { photos, evidence: report }) {
@@ -315,6 +346,7 @@ function gate(issue, name, { photos, evidence: report }) {
     }
     if (name === 'code-review') unbacked(file);
     if (name === 'simplify') criteriaMapped(file);
+    reReadOverProse(issue, name, file);
   }
   if (photos) {
     const stale = stalePhotos(photos);
@@ -325,7 +357,25 @@ function gate(issue, name, { photos, evidence: report }) {
   mkdirSync(dirOf(issue), { recursive: true });
   const gates = loadGates(issue);
   gates[name] = codeOf(name);
+  gates.mutable = { ...gates.mutable, [name]: codeNow(MUTABLE) };
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
+/** A report's section saying the gate was read again by hand, not run. */
+const RE_READ = /^#+\s.*\bre-?read\b/im;
+
+/**
+ * A gate is read again by hand only over a delta of prose (feature-sign-off; the user's word on #363,
+ * *do not add an exemption*): a re-read over code or a test since its last run is refused, and the
+ * gate is run again in full.
+ */
+function reReadOverProse(issue, name, file) {
+  const ranOn = loadGates(issue).mutable?.[name];
+  if (ranOn && RE_READ.test(readFileSync(file, 'utf8')) && ranOn !== codeNow(MUTABLE)) {
+    throw new Stop(
+      `${file} says ${name} was re-read by hand, but code or a test changed since it ran: run ${name} again in full`,
+    );
+  }
 }
 
 /** Every gate on the code as it stands: a fix made after one sends it round again. */

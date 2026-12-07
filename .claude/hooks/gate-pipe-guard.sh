@@ -85,10 +85,24 @@ if grep -Eq 'gh[[:space:]]+pr[[:space:]]+create' <<<"$code"; then
   fi
   # A lesson seen again goes to a test, script or hook now (post-mortem, *On an epic*), or to the user when it
   # loosens a gate. Five epic-5 rows said "broken again" and deferred it, so a new row that does is refused.
-  deferred="$(git -C "$here" diff origin/main...HEAD -- .claude/skills/post-mortem/LEDGER.md 2>/dev/null |
+  # A row passes when this branch changes a test, script or hook it names, or when it carries the user's
+  # answer: epic 5's rows 83, 84 and 89 mentioned a script, built none, and sat at "none yet" to its end.
+  changed="$(git -C "$here" diff --name-only origin/main...HEAD 2>/dev/null)"
+  deferred=""
+  while IFS= read -r row; do
+    [[ -n "$row" ]] || continue
+    if grep -iq 'put to the user' <<<"$row" && grep -iqE 'who said|the user said|answered' <<<"$row"; then
+      continue
+    fi
+    built=""
+    while IFS= read -r named; do
+      [[ -n "$named" ]] && grep -qE "(^|/)${named//./\\.}\$" <<<"$changed" && built=1
+    done < <(grep -oE '[A-Za-z0-9_./-]+\.(test\.tsx?|mjs|sh|ts|js)\b' <<<"$row")
+    [[ -n "$built" ]] || deferred+="$row"$'\n'
+  done < <(git -C "$here" diff origin/main...HEAD -- .claude/skills/post-mortem/LEDGER.md 2>/dev/null |
     grep -E '^\+\|' |
-    grep -iE 'broken again|second sighting|third sighting|recurred|came up again' |
-    grep -ivE '\.test\.|\.mjs|\.sh\b|put to the user' || true)"
+    grep -iE 'broken again|second sighting|third sighting|recurred|came up again' || true)
+  deferred="${deferred%$'\n'}"
   if [[ "$branch" == post-mortem-* && -n "$deferred" ]]; then
     {
       echo "A ledger row says a lesson came up again but names no test, hook or script, and does not put it to the user:"

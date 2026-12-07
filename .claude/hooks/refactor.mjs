@@ -9,7 +9,11 @@
 //                                                         files are snapshotted
 //   node .claude/hooks/refactor.mjs close                 the same tests, `tsc --noEmit -p .` and
 //                                                         ESLint on the changed files; any failure
-//                                                         restores the snapshot
+//                                                         restores the snapshot. Green, it still
+//                                                         refuses, the window left open, while a
+//                                                         condition the window put in has no red
+//                                                         mutant-red.sh recorded against its file
+//   node .claude/hooks/refactor.mjs close --roll-back     restores the snapshot and closes
 //   node .claude/hooks/refactor.mjs status
 //
 // While a window is open, probity.sh lets a write to that checkout through unjudged, except a write
@@ -56,6 +60,8 @@ const gitPath = (name) =>
   git(root, 'rev-parse', '--path-format=absolute', '--git-path', name).trim();
 const STATE = gitPath('refactor-window');
 const RESTORED = gitPath('refactor-window-restored');
+/** Where mutant-red.sh records each red, as `<source>\t<the text it mutated>`; a window's open clears it. */
+const REDS = gitPath('refactor-window-reds');
 
 /** Every guarded file's blob, by path; `write` also stores each blob in git's object store. */
 const hashes = (write) => {
@@ -132,6 +138,7 @@ const open = (tests) => {
   const snapshot = gitPath('refactor-window-snapshot');
   writeFileSync(snapshot, [...hashes(true)].map(([p, blob]) => `${p}\t${blob}\n`).join(''));
   rmSync(RESTORED, { force: true });
+  rmSync(REDS, { force: true });
   writeFileSync(STATE, JSON.stringify({ root, tests, openedAt: now(), snapshot }, null, 2));
   console.log(
     `Refactor window open in ${root} for ${LIFETIME / 60} minutes: probity lets production writes through unjudged, tests excepted.\nClose it with: node .claude/hooks/refactor.mjs close (it reruns ${tests.join(' ')}, tsc and ESLint, and rolls back if any fails).`,
@@ -167,49 +174,31 @@ const conditionsPutIn = (file, diff) =>
   diff
     .split('\n')
     .filter((line) => line.startsWith('+') && DECIDES.test(line))
-    .map((line) => line.slice(1).trim())
-    .map(
-      (line) =>
-        `  ${file}: ${line}\n    .claude/skills/rn-dev/scripts/mutant-red.sh ${file} "<the condition>" "<it made true or false>" <a test> "<its name>"`,
-    );
+    .map((line) => ({ file, line: line.slice(1).trim() }));
 
-const close = () => {
-  const state = readState();
-  if (!state) refuse(`No refactor window is open in ${root}.`);
-  const before = new Map(
-    readFileSync(state.snapshot, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => line.split('\t')),
+/** The reds mutant-red.sh recorded since the window opened, each its source and the text it mutated. */
+const reds = () =>
+  existsSync(REDS)
+    ? readFileSync(REDS, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const [file, from] = line.split('\t');
+          return { file, from };
+        })
+    : [];
+
+/** A condition is shown pinned by a red recorded against its file, of text the line holds. */
+const unpinned = (conditions, recorded) =>
+  conditions.filter(
+    ({ file, line }) => !recorded.some((red) => red.file === file && line.includes(red.from)),
   );
-  const changed = changes(before, hashes(false));
-  const linted = changed.filter((p) => existsSync(path.join(root, p)));
-  const failed = [
-    jest(state.tests) ? undefined : `the tests (${state.tests.join(' ')})`,
-    run('tsc', ['--noEmit', '-p', '.']) ? undefined : 'the type check',
-    linted.length === 0 || run('eslint', linted) ? undefined : `ESLint on ${linted.join(' ')}`,
-  ].filter(Boolean);
-  const end = () => {
-    rmSync(STATE, { force: true });
-    rmSync(state.snapshot, { force: true });
-  };
-  if (failed.length === 0) {
-    end();
-    console.log(
-      `Refactor window closed in ${root}. Changed in it:\n${changed.map((p) => `  ${p}`).join('\n') || '  nothing'}`,
-    );
-    // Green says nothing of a line the tests do not pin (on #326 a window closed green over a
-    // rewrite that offered a fibre the rule did not): the diff is printed to be read.
-    const diffs = changed.map((p) => [p, windowDiff(p, before.get(p))]);
-    for (const [, diff] of diffs) console.log(diff);
-    const conditions = diffs.flatMap(([p, diff]) => conditionsPutIn(p, diff));
-    if (conditions.length > 0) {
-      console.log(
-        `Conditions the window put in: for each, show a test notices it (rn-dev, *Test strategy*), or delete it:\n${conditions.join('\n')}`,
-      );
-    }
-    return;
-  }
+
+const toRun = ({ file, line }) =>
+  `  ${file}: ${line}\n    .claude/skills/rn-dev/scripts/mutant-red.sh ${file} "<the condition>" "<it made true or false>" <a test> "<its name>"`;
+
+/** Puts each changed file back as the snapshot has it, and records it so the Bash guard leaves it. */
+const restore = (changed, before) => {
   for (const p of changed) {
     const file = path.join(root, p);
     const blob = before.get(p);
@@ -221,6 +210,61 @@ const close = () => {
     }
   }
   writeFileSync(RESTORED, changed.map((p) => `${p}\t${before.get(p) ?? ''}\n`).join(''));
+};
+
+const close = (args) => {
+  const state = readState();
+  if (!state) refuse(`No refactor window is open in ${root}.`);
+  const before = new Map(
+    readFileSync(state.snapshot, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split('\t')),
+  );
+  const changed = changes(before, hashes(false));
+  // The way out of a window a condition holds open: the refactor goes, the window with it.
+  if (args.includes('--roll-back')) {
+    restore(changed, before);
+    rmSync(STATE, { force: true });
+    rmSync(state.snapshot, { force: true });
+    console.log(
+      `Rolled back to the window's start, and the window is closed:\n${changed.map((p) => `  ${p}`).join('\n') || '  nothing'}`,
+    );
+    return;
+  }
+  const linted = changed.filter((p) => existsSync(path.join(root, p)));
+  const failed = [
+    jest(state.tests) ? undefined : `the tests (${state.tests.join(' ')})`,
+    run('tsc', ['--noEmit', '-p', '.']) ? undefined : 'the type check',
+    linted.length === 0 || run('eslint', linted) ? undefined : `ESLint on ${linted.join(' ')}`,
+  ].filter(Boolean);
+  const end = () => {
+    rmSync(STATE, { force: true });
+    rmSync(state.snapshot, { force: true });
+  };
+  if (failed.length === 0) {
+    // Green says nothing of a line the tests do not pin (on #326 a window closed green over a
+    // rewrite that offered a fibre the rule did not): the diff is printed to be read.
+    const diffs = changed.map((p) => [p, windowDiff(p, before.get(p))]);
+    for (const [, diff] of diffs) console.log(diff);
+    // A condition the window put in stays open until a test is shown to notice it: on six of epic 5's
+    // issues one rode in unpinned, and Stryker or code review found it later.
+    const open = unpinned(
+      diffs.flatMap(([p, diff]) => conditionsPutIn(p, diff)),
+      reds(),
+    );
+    if (open.length > 0) {
+      refuse(
+        `Conditions the window put in: for each, show a test notices it with mutant-red.sh (rn-dev, *Test strategy*), which records the red, or delete it, then close again. The window stays open; close --roll-back undoes the refactor instead:\n${open.map(toRun).join('\n')}`,
+      );
+    }
+    end();
+    console.log(
+      `Refactor window closed in ${root}. Changed in it:\n${changed.map((p) => `  ${p}`).join('\n') || '  nothing'}`,
+    );
+    return;
+  }
+  restore(changed, before);
   end();
   refuse(
     `Failed: ${failed.join(', ')}. The source was rolled back to the window's start, and the window is closed:\n${changed.map((p) => `  ${p}`).join('\n')}`,
@@ -243,6 +287,6 @@ const status = () => {
 
 const [command, ...args] = process.argv.slice(2);
 if (command === 'open') open(args);
-else if (command === 'close') close();
+else if (command === 'close') close(args);
 else if (command === 'status') status();
 else refuse('Usage: node .claude/hooks/refactor.mjs open <test path>... | close | status');
