@@ -53,6 +53,29 @@ export function formOfFood({ name, macros }: Food): z.input<typeof foodForm> {
   };
 }
 
+/**
+ * The food an edited form said: a figure left as its field showed it (the stored one to a tenth) is
+ * the stored figure, so that saving a new name does not round the Macros past the tenth.
+ */
+export function foodAsEdited(said: z.output<typeof foodForm>, stored: Food): NewFood {
+  const asked = foodOf(said);
+  const keep = (was: number | undefined, now: number | undefined) =>
+    was !== undefined && now === toATenth(was) ? was : now;
+  const { protein, carbohydrate, fat, fibre, alcohol } = stored.macros;
+  const abv = alcohol === undefined ? undefined : abvOf(alcohol);
+  const alcoholKept = said.abv !== undefined && said.abv === abv && abv !== undefined;
+  return {
+    name: asked.name,
+    macros: {
+      protein: keep(protein, asked.macros.protein)!,
+      carbohydrate: keep(carbohydrate, asked.macros.carbohydrate)!,
+      fat: keep(fat, asked.macros.fat)!,
+      fibre: keep(fibre, asked.macros.fibre),
+      alcohol: alcoholKept ? alcohol : asked.macros.alcohol,
+    },
+  };
+}
+
 /** The food a form said. Its figures are named one by one, so that no percent is kept as grams. */
 export function foodOf(said: z.output<typeof foodForm>): NewFood {
   const { name, protein, carbohydrate, fat, fibre, abv } = said;

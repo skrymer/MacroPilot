@@ -299,6 +299,28 @@ describe('Edit food', () => {
     );
   });
 
+  it('keeps the figures it was not asked to change as they are stored, past the tenth the field shows', async () => {
+    // Given a Food stored at 1.45 g protein, 3.04 g carbohydrate and 0.25 g fat, which its fields show as 1.4, 3 and 0.3
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Cake', macros: { protein: 1.45, carbohydrate: 3.04, fat: 0.25 } });
+    const user = userEvent.setup();
+    await openEditFood(foods, 1);
+    const name = await screen.findByLabelText('Name');
+
+    // When only the name is changed and Save changes is pressed
+    await user.clear(name);
+    await user.type(name, 'Sponge cake');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then the Macros are as they were stored
+    await waitFor(async () =>
+      expect((await foods.list())[0]).toMatchObject({
+        name: 'Sponge cake',
+        macros: { protein: 1.45, carbohydrate: 3.04, fat: 0.25 },
+      }),
+    );
+  });
+
   it('says a save failed and keeps what was typed, saving nothing', async () => {
     // Given Edit food open on Skyr, in a database that cannot be written
     const foods = await skyrAndOats();

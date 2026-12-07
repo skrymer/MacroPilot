@@ -1,4 +1,4 @@
-import { foodForm, foodOf, formOf, formOfFood } from './foodForm';
+import { foodAsEdited, foodForm, foodOf, formOf, formOfFood } from './foodForm';
 
 /** What each field is told, by its name. */
 const faults = (typed: Record<string, string>) =>
@@ -167,6 +167,35 @@ describe('formOf', () => {
     // Then the field holds 1.4 and 0.1, as the note's 1.4 g and 0.1 g read (toFixed(1) of the stored floats)
     expect(form.carbohydrate).toBe('1.4');
     expect(form.fibre).toBe('0.1');
+  });
+});
+
+describe('foodAsEdited', () => {
+  it('keeps a stored figure the form shows to a tenth and was left as shown, and takes a figure that was changed', () => {
+    // Given a Food stored at 1.45 g protein, 3.04 carbohydrate, 0.25 fat, no fibre and 3.945 g alcohol (5 %), shown as 1.4, 3, 0.3, blank and 5
+    const stored = {
+      id: 1,
+      name: 'Cake',
+      macros: { protein: 1.45, carbohydrate: 3.04, fat: 0.25, alcohol: 3.945 },
+    };
+
+    // When the form says the name changed, the protein left as shown, the carbohydrate changed to 4, the fat as shown, and the alcohol as shown
+    const food = foodAsEdited(
+      { name: 'Sponge', protein: 1.4, carbohydrate: 4, fat: 0.3, fibre: undefined, abv: 5 },
+      stored,
+    );
+
+    // Then the name and the carbohydrate are the new ones, and the other figures are as stored
+    expect(food).toEqual({
+      name: 'Sponge',
+      macros: {
+        protein: 1.45,
+        carbohydrate: 4,
+        fat: 0.25,
+        fibre: undefined,
+        alcohol: 3.945,
+      },
+    });
   });
 });
 

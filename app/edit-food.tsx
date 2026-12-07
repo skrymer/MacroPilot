@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { z } from 'zod';
 
 import { grams } from '@/components/figures';
-import { foodForm, foodOf, formOfFood } from '@/components/foodForm';
+import { foodAsEdited, foodForm, formOfFood } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
@@ -73,7 +73,7 @@ function EditForm({ food }: { food: Food }) {
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
-    write: (said) => store.update(food.id, foodOf(said), said.chosen),
+    write: (said) => store.update(food.id, foodAsEdited(said, food), said.chosen),
     failed: 'Could not save food. What you typed is still here.',
     // Saved: what was typed is kept, so nothing asks.
     leave: () => {
