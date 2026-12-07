@@ -1,12 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
+import { View } from 'react-native';
 
 import { grams } from '@/components/figures';
 import { foodForm, foodOf, formOfFood } from '@/components/foodForm';
+import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { Text } from '@/components/Text';
+import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { useFoodStore } from '@/storage/FoodStoreContext';
@@ -25,7 +28,12 @@ const FIELDS = [
 function EditForm({ food }: { food: Food }) {
   const router = useRouter();
   const store = useFoodStore();
-  const { control, handleSubmit, setError } = useForm({
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitted },
+  } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(foodForm),
     defaultValues: formOfFood(food),
@@ -40,6 +48,7 @@ function EditForm({ food }: { food: Food }) {
     <FormPage
       title="Edit food"
       onCancel={() => router.back()}
+      fault={formFault({ errors, isSubmitted })}
       action="Save changes"
       onAction={save}
     >

@@ -107,6 +107,28 @@ describe('Edit food', () => {
     );
   });
 
+  it('says a save failed and keeps what was typed, saving nothing', async () => {
+    // Given Edit food open on Skyr, in a database that cannot be written
+    const foods = await skyrAndOats();
+    foods.unwritable = true;
+    const user = userEvent.setup();
+    await openEditFood(foods, 1);
+    const name = await screen.findByLabelText('Name');
+
+    // When a new name is typed and Save changes is pressed
+    await user.clear(name);
+    await user.type(name, 'Skyr natural');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then it says so, the new name is still typed, and Skyr is as it was
+    expect(
+      await screen.findByText('Could not save food. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Skyr natural');
+    foods.unwritable = false;
+    expect((await foods.list()).find(({ id }) => id === 1)?.name).toBe('Skyr');
+  });
+
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
     // Given Edit food open on Oats
     const foods = await skyrAndOats();
