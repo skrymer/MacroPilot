@@ -16,6 +16,8 @@ import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
+import { RecipeStoreProvider } from '@/storage/RecipeStoreContext';
 import { InMemoryReviewingStore } from '@/storage/InMemoryReviewingStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryTagStore } from '@/storage/InMemoryTagStore';
@@ -75,6 +77,8 @@ export function TestProviders({
   const [nobodyKnows] = useState(() => new ScriptedProductLookup());
   // Over the foods' Tags, as the phone's two stores are tables of one database.
   const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
+  // Over the foods its Ingredients are of, as the phone's two stores are tables of one database.
+  const recipeStore = useMemo(() => new InMemoryRecipeStore(foods ?? noFoods), [foods, noFoods]);
   // An Entry takes its Food's name now: the phone's two stores are tables of one database.
   (entries ?? noEntries).namesFrom(() => (foods ?? noFoods).kept());
   const tables = {
@@ -103,7 +107,9 @@ export function TestProviders({
                               <LoggedProvider>
                                 {/* The root's, as `app/_layout.tsx` gives it: a swipe is seen only under it. */}
                                 <GestureHandlerRootView style={{ flex: 1 }}>
-                                  {children}
+                                  <RecipeStoreProvider store={recipeStore}>
+                                    {children}
+                                  </RecipeStoreProvider>
                                 </GestureHandlerRootView>
                               </LoggedProvider>
                             </ProductLookupProvider>

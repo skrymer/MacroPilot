@@ -8,6 +8,7 @@ import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import AddIngredient from './add-ingredient';
 import AddRecipe from './add-recipe';
+import IngredientGrams from './ingredient-grams';
 
 /** Oats and Skyr kept as foods. */
 const oatsAndSkyr = async () => {
@@ -25,6 +26,7 @@ const openAddRecipe = (foods: InMemoryFoodStore) =>
       index: () => null,
       'add-recipe': AddRecipe,
       'add-ingredient': AddIngredient,
+      'ingredient-grams': IngredientGrams,
     },
     {
       initialUrl: '/add-recipe',
@@ -48,5 +50,41 @@ describe('Add recipe', () => {
     expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Add Oats, /)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Add Skyr, /)).toBeOnTheScreen();
+  });
+
+  it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
+    // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+
+    // When 100 g of oats is added
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then New recipe lists the oats at 100 g and 330 kcal, the raw total, and that it is kept
+    expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 100\sg · 330\skcal$/)).toBeOnTheScreen();
+    expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
+  });
+
+  it('asks the chosen food’s grams, and says what they add', async () => {
+    // Given the list of foods open from New recipe, over Oats (330 kcal per 100 g) and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // When the oats are pressed and 100 g is typed
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // Then the page names the oats, says they add 330 kcal, and offers Add to recipe
+    expect(screen.getByRole('header', { name: 'Oats' })).toBeOnTheScreen();
+    expect(screen.getByText(/^Adds 330\skcal$/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add to recipe' })).toBeOnTheScreen();
   });
 });
