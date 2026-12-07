@@ -9,6 +9,7 @@ import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
+import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { dateOf } from '@/domain/day';
 import {
@@ -31,12 +32,14 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitted },
+    formState: { errors, isSubmitted, isDirty, isSubmitting },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: String(entry.grams) },
   });
+  // What is being saved is not there to be discarded.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const save = useSave({
     form: { handleSubmit, setError },
     write: async ({ grams }) => {
@@ -44,7 +47,11 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number } }) {
       corrected();
     },
     failed: 'Could not save entry. What you typed is still here.',
-    leave: () => router.back(),
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      router.back();
+    },
   });
   return (
     <FormPage
@@ -68,7 +75,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitted },
+    formState: { errors, isSubmitted, isDirty, isSubmitting },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(estimateForm),
@@ -78,6 +85,8 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
       protein: entry.protein === undefined ? '' : String(entry.protein),
     },
   });
+  // What is being saved is not there to be discarded.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const save = useSave({
     form: { handleSubmit, setError },
     write: async (estimate) => {
@@ -85,7 +94,11 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
       corrected();
     },
     failed: 'Could not save entry. What you typed is still here.',
-    leave: () => router.back(),
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      router.back();
+    },
   });
   return (
     <FormPage

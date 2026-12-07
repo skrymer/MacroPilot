@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry, weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
@@ -295,6 +296,66 @@ describe('Correct entry', () => {
       await screen.findByText('Could not save entry. What you typed is still here.'),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Calories')).toHaveDisplayValue('250');
+  });
+
+  it('asks Discard changes? before a changed form is left, and keeps it as it was when kept', async () => {
+    // Given Correct entry open over the first page on 180 g of oats, the weight changed to 150
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/correct-entry?id=1'));
+    const grams = await screen.findByLabelText('Weight (g)');
+    await user.clear(grams);
+    await user.type(grams, '150');
+
+    // When the form is left, and the user keeps it
+    await act(async () => router.back());
+    expect(ask.question).toEqual({ title: 'Discard changes?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with 150
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
+  });
+
+  it('asks Discard changes? before a changed estimate is left', async () => {
+    // Given Correct entry open over the first page on a snack, its label changed
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'snack', calories: 300 }, '2026-11-24'));
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'correct-entry': CorrectEntry },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/correct-entry?id=1'));
+    const label = await screen.findByLabelText('Label');
+    await user.clear(label);
+    await user.type(label, 'Cake');
+
+    // When the form is left
+    await act(async () => router.back());
+
+    // Then it asks
+    expect(ask.question).toEqual({ title: 'Discard changes?', loses: 'Discard' });
   });
 
   it('saves 150 g of a 180 g entry as 150/180 of the calories and protein it was logged with', async () => {
