@@ -1,7 +1,9 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
@@ -41,6 +43,34 @@ describe('Rename tag', () => {
 
     // Then its field holds Dinner
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Dinner');
+  });
+
+  it('asks Discard changes? before a changed name is left, and keeps it when kept', async () => {
+    // Given Rename tag open over the first page on Dinner, its name changed
+    const foods = await breakfastAndDinner();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'rename-tag': RenameTag },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push(`/rename-tag?id=${foods.tagNamed('Dinner').id}`));
+    await user.type(await screen.findByLabelText('Name'), ' time');
+
+    // When the user cancels, and then keeps the form
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard changes?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Dinner time');
   });
 
   it('says it could not load the Tags, with Retry, and opens the form on Retry', async () => {
