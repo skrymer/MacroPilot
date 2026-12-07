@@ -385,11 +385,14 @@ export default function RecipePrototype() {
           title="New recipe"
           onCancel={leave}
           line={
-            <Text className="text-center font-language text-label text-ink-mid">
-              Kept as you go. Weigh it now, or later from Foods.
-            </Text>
+            <>
+              <Text className="text-center font-language text-label text-ink-mid">
+                Kept as you go. Weigh it when it’s cooked.
+              </Text>
+              <Button label="Weigh it later" secondary onPress={() => setState('foods')} />
+            </>
           }
-          action="Weigh it"
+          action="Weigh it now"
           onAction={() => setState('weigh')}
         >
           {bar}
