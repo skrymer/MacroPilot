@@ -32,13 +32,15 @@ export function withIngredient(
     : [...ingredients, added];
 }
 
+/** Unrounded: the grams of the Food at its calories per 100 g. */
+export function ingredientCalories({ food, grams }: Ingredient): number {
+  return (caloriesPer100g(food.macros) * grams) / 100;
+}
+
 /** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */
 export function rawTotal(ingredients: readonly Ingredient[]): RawTotal {
   return {
     grams: ingredients.reduce((sum, { grams }) => sum + grams, 0),
-    calories: ingredients.reduce(
-      (sum, { food, grams }) => sum + (caloriesPer100g(food.macros) * grams) / 100,
-      0,
-    ),
+    calories: ingredients.reduce((sum, line) => sum + ingredientCalories(line), 0),
   };
 }

@@ -1,4 +1,4 @@
-import { ingredient, isKept, rawTotal, withIngredient } from './recipe';
+import { ingredient, ingredientCalories, isKept, rawTotal, withIngredient } from './recipe';
 
 const OATS = { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } };
 const SKYR = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
@@ -55,6 +55,19 @@ describe('withIngredient', () => {
       ['Oats', 150],
       ['Skyr', 200],
     ]);
+  });
+});
+
+describe('ingredientCalories', () => {
+  it('is the grams of the food at its calories per 100 g, unrounded', () => {
+    // Given 123.4 g of skyr (61.8 kcal per 100 g)
+    const line = { food: SKYR, grams: 123.4 };
+
+    // When its calories are worked out
+    const calories = ingredientCalories(line);
+
+    // Then they are 61.8 × 1.234 kcal
+    expect(calories).toBeCloseTo(76.2612, 10);
   });
 });
 
