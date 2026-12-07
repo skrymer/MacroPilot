@@ -76,11 +76,14 @@ const OATS: Food = {
 };
 
 type Variant = 'A' | 'B';
-type State = 'foods' | 'ingredients' | 'grams' | 'weigh' | 'finish' | 'one';
+type State = 'foods' | 'page' | 'ingredients' | 'grams' | 'weigh' | 'finish' | 'one';
+/** Why the steps are open: a new Recipe, the same one cooked again, or one corrected. */
+type Mode = 'new' | 'again' | 'edit';
 
 const STATES: Record<Variant, readonly [State, string][]> = {
   A: [
     ['foods', 'Foods'],
+    ['page', 'Recipe page'],
     ['ingredients', '1 Ingredients'],
     ['grams', 'Grams'],
     ['weigh', '2 Weigh'],
@@ -280,6 +283,8 @@ export default function RecipePrototype() {
   const [empty, setEmpty] = useState(false);
   const [name, setName] = useState('Chilli con carne');
   const [cooked, setCooked] = useState(String(COOKED));
+  const [weighed, setWeighed] = useState(false);
+  const [mode, setMode] = useState<Mode>('new');
   const [gramsTyped, setGramsTyped] = useState('400');
   const [lines, setLines] = useState<readonly Line[]>(CHILLI);
   /** The Ingredient whose grams are being changed; none while one is being added. */
@@ -306,7 +311,10 @@ export default function RecipePrototype() {
         setVariant(v);
         setState('foods');
       }}
-      onState={setState}
+      onState={(s) => {
+        if (s === 'page') setWeighed(true);
+        setState(s);
+      }}
       onEmpty={(e) => {
         setEmpty(e);
         setLines(e ? [] : CHILLI);
@@ -315,7 +323,15 @@ export default function RecipePrototype() {
       }}
     />
   );
-  const start = () => setState(variant === 'A' ? 'ingredients' : 'one');
+  const start = () => {
+    setMode('new');
+    setState(variant === 'A' ? 'ingredients' : 'one');
+  };
+  const saved = () => {
+    setWeighed(true);
+    setState('foods');
+  };
+  const chilliPer100g = per100gWords(recipeMacros(lines, Number.parseFloat(cooked) || COOKED));
 
   if (state === 'foods') {
     return (
@@ -339,17 +355,27 @@ export default function RecipePrototype() {
           </View>
           <View>
             <CardSlice first last={false}>
-              <View className="gap-grid-1 px-grid-2 py-3">
-                <Text className="font-language text-body text-ink">Chilli con carne</Text>
-                <Text className="font-language text-label text-ink-mid">
-                  {`Recipe · ${lines.length} ingredients · Not weighed yet`}
-                </Text>
-                <Button
-                  label="Weigh it"
-                  secondary
-                  onPress={() => setState(variant === 'A' ? 'weigh' : 'one')}
+              {weighed ? (
+                <Row
+                  name="Chilli con carne"
+                  detail={`Recipe · ${lines.length} ingredients · makes ${grams(Number.parseFloat(cooked) || COOKED)}`}
+                  figure={chilliPer100g.figure}
+                  spoken={`Chilli con carne, a recipe, ${chilliPer100g.spoken}`}
+                  onPress={() => setState('page')}
                 />
-              </View>
+              ) : (
+                <View className="gap-grid-1 px-grid-2 py-3">
+                  <Text className="font-language text-body text-ink">Chilli con carne</Text>
+                  <Text className="font-language text-label text-ink-mid">
+                    {`Recipe · ${lines.length} ingredients · Not weighed yet`}
+                  </Text>
+                  <Button
+                    label="Weigh it"
+                    secondary
+                    onPress={() => setState(variant === 'A' ? 'weigh' : 'one')}
+                  />
+                </View>
+              )}
             </CardSlice>
             <Hairline />
             <CardSlice first={false} last={false}>
@@ -364,6 +390,55 @@ export default function RecipePrototype() {
             </CardSlice>
           </View>
         </ScrollView>
+      </>
+    );
+  }
+
+  if (state === 'page') {
+    return (
+      <>
+        <Stack.Screen options={presentation} />
+        <FormPage
+          title="Chilli con carne"
+          onCancel={() => setState('foods')}
+          line={
+            <Button
+              label="Edit"
+              secondary
+              onPress={() => {
+                setMode('edit');
+                setState('ingredients');
+              }}
+            />
+          }
+          action="Cook again"
+          onAction={() => {
+            setMode('again');
+            setWeighed(false);
+            setCooked('');
+            setState('ingredients');
+          }}
+        >
+          {bar}
+          <Preview lines={lines} cooked={cooked || String(COOKED)} />
+          <Text className="font-language-bold text-body text-ink">Ingredients</Text>
+          <View className="overflow-hidden rounded-card bg-surface-lift">
+            {lines.map((line, i) => (
+              <View key={line.name}>
+                {i > 0 ? <Hairline /> : null}
+                <Row
+                  name={line.name}
+                  detail={grams(line.grams)}
+                  figure={kcal(kcalOf(line))}
+                  spoken={`${line.name}, ${spokenGrams(line.grams)}`}
+                />
+              </View>
+            ))}
+          </View>
+          <Text className="font-language text-label text-ink-mid">
+            {`${grams(rawTotal(lines))} raw · makes ${grams(Number.parseFloat(cooked) || COOKED)}`}
+          </Text>
+        </FormPage>
       </>
     );
   }
@@ -433,18 +508,24 @@ export default function RecipePrototype() {
       <>
         <Stack.Screen options={presentation} />
         <FormPage
-          title="New recipe"
-          onCancel={leave}
+          title={{ new: 'New recipe', again: 'Cook again', edit: 'Edit recipe' }[mode]}
+          onCancel={mode === 'new' ? leave : () => setState('foods')}
           line={
-            <>
+            mode === 'edit' ? (
               <Text className="text-center font-language text-label text-ink-mid">
-                Kept as you go. Weigh it when it’s cooked.
+                {`Keeps its cooked weight, ${grams(Number.parseFloat(cooked) || COOKED)}.`}
               </Text>
-              <Button label="Weigh it later" secondary onPress={() => setState('foods')} />
-            </>
+            ) : (
+              <>
+                <Text className="text-center font-language text-label text-ink-mid">
+                  Kept as you go. Weigh it when it’s cooked.
+                </Text>
+                <Button label="Weigh it later" secondary onPress={() => setState('foods')} />
+              </>
+            )
           }
-          action="Weigh it now"
-          onAction={() => setState('weigh')}
+          action={mode === 'edit' ? 'Save changes' : 'Weigh it now'}
+          onAction={mode === 'edit' ? saved : () => setState('weigh')}
         >
           {bar}
           <NameField name={name} onName={setName} />
@@ -481,6 +562,11 @@ export default function RecipePrototype() {
           {bar}
           <RawTotal lines={lines} />
           <CookedField cooked={cooked} onCooked={setCooked} lines={lines} />
+          {mode === 'again' ? (
+            <Text className="font-language text-label text-ink-mid">
+              {`Last time ${grams(COOKED)}`}
+            </Text>
+          ) : null}
         </FormPage>
       </>
     );
@@ -494,7 +580,7 @@ export default function RecipePrototype() {
           title={name || 'New recipe'}
           onCancel={leave}
           action="Save recipe"
-          onAction={leave}
+          onAction={saved}
         >
           {bar}
           <Preview lines={lines} cooked={cooked} />
