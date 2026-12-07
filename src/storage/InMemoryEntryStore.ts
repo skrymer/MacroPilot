@@ -36,6 +36,13 @@ export class InMemoryEntryStore implements EntryStore {
     this.entries = this.entries.filter((entry) => entry.id !== id);
   }
 
+  private foodsNow?: () => readonly Food[];
+
+  /** Its weighed entries take their food's name as it stands in `foods` now, as the table's join gives it. */
+  namesFrom(foods: () => readonly Food[]): void {
+    this.foodsNow = foods;
+  }
+
   private nameOf(entry: Entry): string {
     if (isEstimated(entry)) return entry.label;
     const food = this.foods.find(({ id }) => id === entry.foodId);
@@ -77,7 +84,14 @@ export class InMemoryEntryStore implements EntryStore {
 
   async listOn(day: string): Promise<LoggedEntry[]> {
     const { unreadable, readable } = this;
-    const read = this.entries.filter((entry) => entry.day === day);
+    const read = this.entries
+      .filter((entry) => entry.day === day)
+      .map((entry) => ({
+        ...entry,
+        name: isEstimated(entry)
+          ? entry.label
+          : (this.foodsNow?.().find(({ id }) => id === entry.foodId)?.name ?? entry.name),
+      }));
     this.readable = Promise.resolve();
     await readable;
     if (unreadable) throw new Error('The day cannot be read');

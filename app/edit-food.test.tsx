@@ -3,6 +3,8 @@ import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { weighedEntry } from '@/domain/entry';
+import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import EditFood from './edit-food';
@@ -104,6 +106,46 @@ describe('Edit food', () => {
         barcode: '5711953068881',
         tags: [],
       }),
+    );
+  });
+
+  it('shows a new name on an Entry of the Food, and keeps the figures it was logged with', async () => {
+    // Given 80 g of Oats logged on an earlier day, and Edit food open on Oats
+    const foods = await skyrAndOats();
+    const kept = await foods.list();
+    const entries = new InMemoryEntryStore(kept);
+    const oats = kept.find(({ name }) => name === 'Oats');
+    await entries.add(weighedEntry(oats as NonNullable<typeof oats>, 80, '2026-11-24'));
+    const user = userEvent.setup();
+    await renderRouter(
+      { index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/edit-food?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const name = await screen.findByLabelText('Name');
+
+    // When the name and the protein are changed and Save changes is pressed
+    await user.clear(name);
+    await user.type(name, 'Porridge oats');
+    const protein = screen.getByLabelText(/^Protein per 100\sg$/);
+    await user.clear(protein);
+    await user.type(protein, '20');
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then the earlier day's Entry reads the new name, with the protein it was logged with (10.56 g of 80 g, at 13.2 per 100 g)
+    await waitFor(async () =>
+      expect(
+        (await entries.listOn('2026-11-24')).map(({ name: shown, protein: eaten }) => [
+          shown,
+          eaten,
+        ]),
+      ).toEqual([['Porridge oats', 10.56]]),
     );
   });
 

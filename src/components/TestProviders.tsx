@@ -75,6 +75,8 @@ export function TestProviders({
   const [nobodyKnows] = useState(() => new ScriptedProductLookup());
   // Over the foods' Tags, as the phone's two stores are tables of one database.
   const tagStore = useMemo(() => new InMemoryTagStore(foods ?? noFoods), [foods, noFoods]);
+  // An Entry takes its Food's name now: the phone's two stores are tables of one database.
+  (entries ?? noEntries).namesFrom(() => (foods ?? noFoods).kept());
   const tables = {
     profile: profile ?? noProfile,
     weighIns: weighIns ?? noWeighIns,

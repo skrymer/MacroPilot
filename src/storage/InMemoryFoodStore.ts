@@ -57,6 +57,11 @@ export class InMemoryFoodStore implements FoodStore {
     return added;
   }
 
+  /** The Foods as they stand, Retired ones gone: for the entry fake, which reads its names from them. */
+  kept(): readonly Food[] {
+    return this.foods;
+  }
+
   async update(id: number, food: NewFood): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
