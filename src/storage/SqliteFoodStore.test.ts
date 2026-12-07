@@ -392,6 +392,40 @@ describe('SqliteFoodStore', () => {
     expect(found).toBeUndefined();
   });
 
+  it('keeps a food listed when its retiring is refused, rejecting with the fault', async () => {
+    // Given Skyr kept, and the foods table refusing a change
+    const db = new BetterSqliteDatabase();
+    const store = new SqliteFoodStore(db);
+    await store.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When it is deleted
+    const deleting = store.delete(1);
+
+    // Then the delete fails with that fault, and Skyr is still listed
+    await expect(deleting).rejects.toThrow('refused');
+    expect((await store.list()).map(({ name }) => name)).toEqual(['Skyr']);
+  });
+
+  it('finds no Retired Food by its barcode', async () => {
+    // Given Skyr kept with its barcode, then deleted
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    await store.add({
+      name: 'Skyr',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2 },
+      barcode: '5711953068881',
+    });
+    await store.delete(1);
+
+    // When its barcode is looked for
+    const found = await store.findByBarcode('5711953068881');
+
+    // Then no food is found, so the Lookup asks Open Food Facts
+    expect(found).toBeUndefined();
+  });
+
   it('adds a food with a Retired Food’s barcode, and finds the new one by it', async () => {
     // Given Skyr kept with its barcode, then deleted
     const store = new SqliteFoodStore(new BetterSqliteDatabase());
