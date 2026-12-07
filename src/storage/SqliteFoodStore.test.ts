@@ -89,7 +89,7 @@ describe('SqliteFoodStore', () => {
     // When the last is deleted
     await store.delete(3);
 
-    // Then it alone is gone, and a food added after has an id of its own
+    // Then it alone is left out of the list, and a food added after has an id of its own
     const reopened = new SqliteFoodStore(db);
     await reopened.add({ name: 'oats', macros });
     expect((await reopened.list()).map(({ id }) => id)).toEqual([1, 2, 4]);
@@ -453,6 +453,27 @@ describe('SqliteFoodStore', () => {
     expect(entries).toEqual([
       expect.objectContaining({ name: 'Skyr', grams: 150, calories: 99.3 }),
     ]);
+  });
+
+  it('keeps a database made before as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before, with no barcode index and two foods that share a barcode
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When the foods are read, and the barcode's index cannot be made
+    const reading = new SqliteFoodStore(db).list();
+
+    // Then the read fails with that fault, and the foods table has no column added
+    await expect(reading).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(foods)', []);
+    expect(columns.map(({ name }) => name)).not.toContain('retired');
   });
 
   it('reads a new database from two calls made at once, as a page opening makes them', async () => {
