@@ -2,7 +2,12 @@
 # A test's red against a mutant of the code it covers, without editing the source (rn-dev, *Test
 # strategy*: a test of a guarantee the code already keeps shows its red first).
 #
-#   mutant-red.sh <source> <from> <to> <test file> <test name>
+#   mutant-red.sh <source> <from> <to> <test file> <test name> [--snippet <file>]
+#
+# A new test is passed as a snippet, kept out of <test file> until its red: the snippet is appended to
+# the throwaway copy alone, and a test named here that <test file> holds and HEAD's does not is refused.
+# A test already committed (a mutation gap's) is named with no snippet. A red is recorded for
+# refactor.mjs close in the git dir.
 #
 # Copies <source> to tests/zz-mutant-<name>, with <from> replaced by <to> (literal text, found exactly
 # once) and its relative imports made absolute, so the copy resolves its modules from inside the repo,
@@ -11,12 +16,12 @@
 # prints the run: the red is that test failing, read for the right reason. The control runs first,
 # the same test against the copy left as it is, then the whole file, and a control that fails stops the run. Both copies are removed on
 # exit, however it ends. The throwaway test mocks the unit, which ADR 0001 refuses in a committed test:
-# it is never committed. Run it from the repo's root, with the new test already in <test file>, or as
-# the copy of it the probity refusal asks for.
+# it is never committed. Run it from the repo's root.
 set -euo pipefail
 
-[ $# -eq 5 ] || { echo 'usage: mutant-red.sh <source> <from> <to> <test file> <test name>' >&2; exit 2; }
-source="$1" from="$2" to="$3" test="$4" name="$5"
+usage='usage: mutant-red.sh <source> <from> <to> <test file> <test name> [--snippet <file>]'
+[ $# -eq 5 ] || { [ $# -eq 7 ] && [ "$6" = --snippet ]; } || { echo "$usage" >&2; exit 2; }
+source="$1" from="$2" to="$3" test="$4" name="$5" snippet="${7:-}"
 root="$PWD"
 base="$(basename "$source")"
 mutant="tests/zz-mutant-$base"
@@ -25,6 +30,14 @@ scratch="$(dirname "$test")/zzmutant.$(basename "$test" | sed 's/^[^.]*\.//')"
 count="$(FROM="$from" node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(s.split(process.env.FROM).length-1)' "$source")"
 if [ "$count" != 1 ]; then
   echo "mutant-red.sh: <from> found $count times in $source; it has to be found exactly once." >&2
+  exit 1
+fi
+
+# A new test shows its red before it enters the file (rn-dev, *Test strategy*): one named here that the
+# file holds and HEAD's does not went in first, as five did on #363.
+if git rev-parse --verify -q HEAD >/dev/null 2>&1 && grep -qF -- "$name" "$test" &&
+  ! git show "HEAD:./$test" 2>/dev/null | grep -qF -- "$name"; then
+  echo "mutant-red.sh: '$name' is in $test but not in HEAD's: take it out of the file and pass it with --snippet <file>, so its red comes before it goes in." >&2
   exit 1
 fi
 
@@ -40,6 +53,8 @@ fs.writeFileSync(process.argv[2], s.replace(/(from |require\()(["\x27])(\.\.?\/)
 {
   echo "jest.mock('$root/${source%.*}', () => jest.requireActual('$root/$mutant'));"
   cat "$test"
+  # The new test, appended to the throwaway copy only: it enters the real file after its red.
+  [ -z "$snippet" ] || cat "$snippet"
 } >"$root/$scratch"
 # Jest takes the path as a pattern, and a route group's parentheses are a pattern's.
 pattern="$(sed 's/[][()+.*?^$|]/\\&/g' <<<"$scratch")"
