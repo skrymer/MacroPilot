@@ -70,6 +70,18 @@ describe('Edit food', () => {
     expect(screen.queryByLabelText(/barcode/i)).not.toBeOnTheScreen();
   });
 
+  it('shows no barcode line for a Food that carries none', async () => {
+    // Given Oats, which carries no barcode
+    const foods = await skyrAndOats();
+
+    // When Edit food opens on Oats
+    await openEditFood(foods, 2);
+
+    // Then no barcode is shown
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
+    expect(screen.queryByText(/^Barcode/)).not.toBeOnTheScreen();
+  });
+
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
     // Given Edit food open on Oats
     const foods = await skyrAndOats();
