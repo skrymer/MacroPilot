@@ -3,7 +3,7 @@ import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
-import type { SqlDatabase } from './SqlDatabase';
+import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
 type Row = {
   id: number;
@@ -15,6 +15,20 @@ type Row = {
   alcohol: number | null;
   barcode: string | null;
 };
+
+/** Makes each named Tag that is not one yet, and links the food to each: a name in any case is that Tag. */
+async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
+  for (const tag of names) {
+    await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
+      tag,
+      foldedTagName(tag),
+    ]);
+    await tx.runAsync(
+      'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
+      [foodId, foldedTagName(tag)],
+    );
+  }
+}
 
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
@@ -38,16 +52,32 @@ export class SqliteFoodStore implements FoodStore {
         ],
       );
       const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-      for (const tag of names) {
-        await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
-          tag,
-          foldedTagName(tag),
-        ]);
-        await tx.runAsync(
-          'INSERT OR IGNORE INTO food_tags (food_id, tag_id) SELECT ?, id FROM tags WHERE folded = ?',
-          [added!.id, foldedTagName(tag)],
-        );
-      }
+      await linkTags(tx, added!.id, names);
+    });
+  }
+
+  async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
+    const { name, macros } = newFood(food);
+    const db = await withSchema(this.db);
+    // The food, its new Tags and its links are rewritten together or not at all.
+    await db.withTransactionAsync(async (tx) => {
+      const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
+      if (kept.length === 0) throw new Error('The food is not kept');
+      await tx.runAsync(
+        'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
+        [
+          name,
+          macros.protein,
+          macros.carbohydrate,
+          macros.fat,
+          macros.fibre ?? null,
+          macros.alcohol ?? null,
+          id,
+        ],
+      );
+      if (!tagNames) return;
+      await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
+      await linkTags(tx, id, tagNames.map(tagName));
     });
   }
 

@@ -14,6 +14,7 @@ export class InMemoryEntryStore implements EntryStore {
   private readable: Promise<void> = Promise.resolve();
   private entries: LoggedEntry[] = [];
   private lastId = 0;
+  private foodsNow?: () => readonly Food[];
 
   constructor(private readonly foods: readonly Food[] = []) {}
 
@@ -52,11 +53,18 @@ export class InMemoryEntryStore implements EntryStore {
     this.entries = this.entries.filter((entry) => entry.id !== id);
   }
 
-  private nameOf(entry: Entry): string {
+  /** Its weighed entries take their food's name as it stands in `foods` now, as the table's join gives it. */
+  namesFrom(foods: () => readonly Food[]): void {
+    this.foodsNow = foods;
+  }
+
+  /** An estimate's label, or its food's name now; a food gone from the list leaves the name it was given. */
+  private nameOf(entry: Entry, given?: string): string {
     if (isEstimated(entry)) return entry.label;
-    const food = this.foods.find(({ id }) => id === entry.foodId);
-    if (food === undefined) throw new Error('A weighed entry is of a food that is kept');
-    return food.name;
+    const food = (this.foodsNow?.() ?? this.foods).find(({ id }) => id === entry.foodId);
+    if (food !== undefined) return food.name;
+    if (given === undefined) throw new Error('A weighed entry is of a food that is kept');
+    return given;
   }
 
   /** The next read waits until what this gives back is called, and then says what it would have. */
@@ -93,7 +101,9 @@ export class InMemoryEntryStore implements EntryStore {
 
   async listOn(day: string): Promise<LoggedEntry[]> {
     const { unreadable, readable } = this;
-    const read = this.entries.filter((entry) => entry.day === day);
+    const read = this.entries
+      .filter((entry) => entry.day === day)
+      .map((entry) => ({ ...entry, name: this.nameOf(entry, entry.name) }));
     this.readable = Promise.resolve();
     await readable;
     if (unreadable) throw new Error('The day cannot be read');

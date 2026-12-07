@@ -33,6 +33,24 @@ export const mergeTarget = <T extends Tag>(
 export const knownTag = (offered: readonly string[], typed: string): string | undefined =>
   offered.find((kept) => sameTagName(kept, typed));
 
+/**
+ * A name typed as a New tag, added to a form's Tags: one the offered Tags have in any case is that
+ * Tag, spelt as kept, and any other is a New tag; either way it is chosen once, never twice.
+ */
+export function tagAdded(
+  offered: readonly string[],
+  chosen: readonly string[],
+  added: readonly string[],
+  typed: string,
+): { chosen: string[]; added: string[] } {
+  const kept = knownTag(offered, typed);
+  const name = kept ?? typed;
+  return {
+    added: kept ? [...added] : [...added, typed],
+    chosen: chosen.includes(name) ? [...chosen] : [...chosen, name],
+  };
+}
+
 /** The longest a Tag's name is, in characters. */
 export const TAG_NAME_MAX = 30;
 

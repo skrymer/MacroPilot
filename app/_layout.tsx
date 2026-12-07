@@ -126,6 +126,7 @@ export default function RootLayout() {
                                 rising over the last (the user's word, 26 November 2026). */}
                                         <Stack.Screen name="add-food" options={form} />
                                         <Stack.Screen name="correct-entry" options={form} />
+                                        <Stack.Screen name="edit-food" options={form} />
                                         <Stack.Screen name="log-food" options={form} />
                                         <Stack.Screen name="log-estimate" options={form} />
                                         <Stack.Screen name="details" options={form} />
