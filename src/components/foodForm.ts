@@ -23,6 +23,23 @@ export const foodForm = z.object({
   ),
 });
 
+/** A food form's fields from the top, each with its label: Add food and Edit food draw these. */
+export const FOOD_FIELDS = [
+  ['name', 'Name'],
+  ['protein', `Protein per ${grams(100)}`],
+  ['carbohydrate', `Carbohydrate per ${grams(100)}`],
+  ['fat', `Fat per ${grams(100)}`],
+  ['fibre', `Fibre per ${grams(100)}, optional`],
+  ['abv', 'Alcohol % volume, optional'],
+] as const;
+
+/** The food form with its Tags: the chosen, the New tags and the New tag's text are the form's. */
+export const taggedFoodForm = foodForm.extend({
+  chosen: z.array(z.string()),
+  newTags: z.array(z.string()),
+  newTag: z.string(),
+});
+
 /**
  * A figure as a field shows it, to the nearest tenth (of a gram, of a percent for alcohol), rounded
  * as the filled note rounds the same figures: blank where none is stated, never 0.

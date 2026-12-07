@@ -2,10 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
-import { z } from 'zod';
 
-import { grams } from '@/components/figures';
-import { foodAsEdited, foodForm, formOfFood } from '@/components/foodForm';
+import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
@@ -16,26 +14,10 @@ import { useFirstFault } from '@/components/useFirstFault';
 import { toggled } from '@/components/toggled';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
-import { knownTag } from '@/domain/tag';
+import { tagAdded } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
 import { useTags } from '@/storage/useTags';
-
-const FIELDS = [
-  ['name', 'Name'],
-  ['protein', `Protein per ${grams(100)}`],
-  ['carbohydrate', `Carbohydrate per ${grams(100)}`],
-  ['fat', `Fat per ${grams(100)}`],
-  ['fibre', `Fibre per ${grams(100)}, optional`],
-  ['abv', 'Alcohol % volume, optional'],
-] as const;
-
-// The chosen Tags are the form's, so leaving after changing only them asks too.
-const editFoodForm = foodForm.extend({
-  chosen: z.array(z.string()),
-  newTags: z.array(z.string()),
-  newTag: z.string(),
-});
 
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
@@ -49,7 +31,7 @@ function EditForm({ food }: { food: Food }) {
     formState: { errors, isSubmitted, isDirty, isSubmitting, dirtyFields },
   } = useForm({
     mode: 'onTouched',
-    resolver: zodResolver(editFoodForm),
+    resolver: zodResolver(taggedFoodForm),
     defaultValues: {
       ...formOfFood(food),
       chosen: (food.tags ?? []).map(({ name }) => name),
@@ -70,7 +52,7 @@ function EditForm({ food }: { food: Food }) {
   const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
-  const { scroll, onLayoutOf, show } = useFirstFault(FIELDS.map(([name]) => name));
+  const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },
     write: (said) => store.update(food.id, foodAsEdited(said, food), said.chosen),
@@ -88,11 +70,8 @@ function EditForm({ food }: { food: Food }) {
       onCancel={() => router.back()}
       fault={formFault({ errors, isSubmitted })}
       line={
-        dirtyFields.protein ||
-        dirtyFields.carbohydrate ||
-        dirtyFields.fat ||
-        dirtyFields.fibre ||
-        dirtyFields.abv ? (
+        // Every field but the name is a Macro.
+        FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]) ? (
           <Text className="font-language text-label text-ink-mid">
             Food you’ve already logged keeps the figures it was logged with.
           </Text>
@@ -105,7 +84,7 @@ function EditForm({ food }: { food: Food }) {
       {food.barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${food.barcode}`}</Text>
       ) : null}
-      {FIELDS.map(([name, label]) => (
+      {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
             control={control}
@@ -121,11 +100,9 @@ function EditForm({ food }: { food: Food }) {
         typed={newTag}
         onType={typeNewTag}
         onAdd={(typed) => {
-          const kept = knownTag(offered, typed);
-          if (!kept) setAdded([...added, typed]);
-          const name = kept ?? typed;
-          // Keeps the form's Tags free of repeats; a toggle and the store would both bear one.
-          if (!chosen.includes(name)) choose([...chosen, name]);
+          const next = tagAdded(offered, chosen, added, typed);
+          setAdded(next.added);
+          choose(next.chosen);
         }}
         onToggle={(name) => choose(toggled(chosen, name))}
       />
