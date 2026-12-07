@@ -113,6 +113,19 @@ describe('SqliteRecipeStore', () => {
     expect(await db.getAllAsync('SELECT id FROM recipe_ingredients', [])).toEqual([]);
   });
 
+  it.each(['', '   '])('refuses the name %j, keeping no Recipe', async (name) => {
+    // Given Oats
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When a Recipe with that name is kept with 100 g of oats
+    const keeping = recipes.keep(name, oats.id, 100);
+
+    // Then it is refused, and nothing was kept
+    await expect(keeping).rejects.toThrow('A recipe needs a name');
+    expect(await db.getAllAsync('SELECT id FROM recipes', [])).toEqual([]);
+  });
+
   it('refuses to add a Retired Food, leaving the Recipe as it was', async () => {
     // Given a Recipe of 100 g of oats, and Skyr then deleted so Retired
     const { db, oats, skyr } = await withOatsAndSkyr();

@@ -1,4 +1,4 @@
-import { inNameOrder, type Food } from '@/domain/food';
+import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import type { Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
@@ -23,6 +23,8 @@ export class SqliteRecipeStore implements RecipeStore {
   constructor(private readonly db: SqlDatabase) {}
 
   async keep(name: string, foodId: number, grams: number): Promise<number> {
+    // A Recipe is kept with a name and one Ingredient (CONTEXT.md, *Recipe*).
+    if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const db = await withSchema(this.db);
     // The Recipe and its first Ingredient are kept together or not at all.
     let id = 0;
