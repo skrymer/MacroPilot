@@ -64,4 +64,4 @@ A lesson the user gave is already decided: write it down.
 
 ## On an epic
 
-Run it once the user has tested. Its evidence is the epic's post-mortem pull requests and the user's findings. Two questions: **which lesson came up more than once** (it goes to a test, script or hook now), and **which gate let through what the user found**.
+Run it once the user has tested. Its evidence is the epic's post-mortem pull requests and the user's findings. Two questions: **which lesson came up more than once** (it goes to a test, script or hook now), and **which gate let through what the user found**. Then every ledger row of the epic still at *none yet* is put to the user, one question at a time, before the epic's post-mortem merges; a row that came up again passes `gate-pipe-guard.sh` only when the branch changes what it names or the row carries the user's answer (*who said …*), since epic 5's three open rows sat unasked to its end.

@@ -1488,6 +1488,27 @@ describe('gate-pipe-guard.sh', () => {
 
   it.each([
     [
+      'a script the branch does not change',
+      '| 2026-12-07 | #9 | A lesson | Came up again | A `mutant-red.sh` option, none yet | none |',
+    ],
+    [
+      'the user without their answer',
+      '| 2026-12-07 | #9 | A lesson | Broken again | Put to the user: it loosens a gate | none yet |',
+    ],
+  ])('refuses a recurring row that names %s, as epic 5’s open rows did', (_, row) => {
+    // Given a post-mortem whose recurring row mentions a mechanism its branch leaves alone, or an ask with no answer
+    const root = branchWithRow(row);
+
+    // When its pull request is about to be opened
+    const { status, stderr } = gateIn(root, 'gh pr create --title x --body-file b.md');
+
+    // Then it is refused: a mention is not a mechanism, and an ask is not answered until the user answers it
+    expect(status).toBe(2);
+    expect(stderr).toContain('came up again');
+  });
+
+  it.each([
+    [
       'a test the branch changes',
       '| 2026-12-06 | #9 | A lesson | Broken again (#326) | A red first | `tests/x.test.ts` |',
       ['tests/x.test.ts'],
