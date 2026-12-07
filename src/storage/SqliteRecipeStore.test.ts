@@ -63,6 +63,56 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it.each([0, -5, Number.NaN])(
+    'refuses %s g as the first Ingredient, keeping no Recipe',
+    async (grams) => {
+      // Given Oats
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+
+      // When a Recipe is kept with that many grams of them
+      const keeping = recipes.keep('Chilli', oats.id, grams);
+
+      // Then it is refused, and nothing was kept
+      await expect(keeping).rejects.toThrow();
+      expect(await db.getAllAsync('SELECT id FROM recipes', [])).toEqual([]);
+    },
+  );
+
+  it('keeps two Recipes kept at once each with its own first Ingredient, listed in order of name', async () => {
+    // Given Oats and Skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When a Recipe of oats and a Recipe of skyr are kept at once
+    await Promise.all([recipes.keep('Porridge', oats.id, 80), recipes.keep('Bowl', skyr.id, 150)]);
+
+    // Then there are two, in order of name, each holding only its own Food
+    const listed = await recipes.list();
+    expect(
+      listed.map(({ name, ingredients }) => [
+        name,
+        ingredients.map(({ food, grams }) => [food.name, grams]),
+      ]),
+    ).toEqual([
+      ['Bowl', [['Skyr', 150]]],
+      ['Porridge', [['Oats', 80]]],
+    ]);
+  });
+
+  it('refuses to add an Ingredient to a Recipe that is not there', async () => {
+    // Given Oats and no Recipe
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When 100 g of oats is added to a Recipe that does not exist
+    const adding = recipes.addIngredient(99, oats.id, 100);
+
+    // Then it is refused, and no Ingredient was kept
+    await expect(adding).rejects.toThrow();
+    expect(await db.getAllAsync('SELECT id FROM recipe_ingredients', [])).toEqual([]);
+  });
+
   it('refuses to add a Retired Food, leaving the Recipe as it was', async () => {
     // Given a Recipe of 100 g of oats, and Skyr then deleted so Retired
     const { db, oats, skyr } = await withOatsAndSkyr();

@@ -1,4 +1,4 @@
-import type { Food } from '@/domain/food';
+import { inNameOrder, type Food } from '@/domain/food';
 import type { Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
@@ -94,6 +94,6 @@ export class SqliteRecipeStore implements RecipeStore {
       };
       recipe.ingredients.push({ food, grams: row.grams });
     }
-    return recipes;
+    return inNameOrder(recipes);
   }
 }
