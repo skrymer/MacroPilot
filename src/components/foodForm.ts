@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { alcoholPer100g, isAbv, MAX_ABV } from '@/domain/abv';
-import { isFoodName, type NewFood } from '@/domain/food';
+import { abvOf, alcoholPer100g, isAbv, MAX_ABV } from '@/domain/abv';
+import { isFoodName, type Food, type NewFood } from '@/domain/food';
 import type { ProductOffered } from '@/domain/product';
 
 import { grams, toATenth } from './figures';
@@ -38,6 +38,18 @@ export function formOf(product: ProductOffered): z.input<typeof foodForm> {
     fat: fieldText(product.fat),
     fibre: fieldText(product.fibre),
     abv: fieldText(product.abv),
+  };
+}
+
+/** A kept Food as the form would have it typed: each Macro to a tenth, blank where not stated. */
+export function formOfFood({ name, macros }: Food): z.input<typeof foodForm> {
+  return {
+    name,
+    protein: fieldText(macros.protein),
+    carbohydrate: fieldText(macros.carbohydrate),
+    fat: fieldText(macros.fat),
+    fibre: fieldText(macros.fibre),
+    abv: fieldText(macros.alcohol === undefined ? undefined : abvOf(macros.alcohol)),
   };
 }
 

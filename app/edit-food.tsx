@@ -2,11 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 
-import { foodForm } from '@/components/foodForm';
+import { grams } from '@/components/figures';
+import { foodForm, formOfFood } from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import type { Food } from '@/domain/food';
 import { useFoods } from '@/storage/useFoods';
+
+const FIELDS = [
+  ['name', 'Name'],
+  ['protein', `Protein per ${grams(100)}`],
+  ['carbohydrate', `Carbohydrate per ${grams(100)}`],
+  ['fat', `Fat per ${grams(100)}`],
+  ['fibre', `Fibre per ${grams(100)}, optional`],
+  ['abv', 'Alcohol % volume, optional'],
+] as const;
 
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
@@ -14,7 +24,7 @@ function EditForm({ food }: { food: Food }) {
   const { control } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(foodForm),
-    defaultValues: { name: food.name, protein: '', carbohydrate: '', fat: '', fibre: '', abv: '' },
+    defaultValues: formOfFood(food),
   });
   return (
     <FormPage
@@ -23,7 +33,15 @@ function EditForm({ food }: { food: Food }) {
       action="Save changes"
       onAction={() => {}}
     >
-      <FormField control={control} name="name" label="Name" />
+      {FIELDS.map(([name, label]) => (
+        <FormField
+          key={name}
+          control={control}
+          name={name}
+          label={label}
+          keyboardType={name === 'name' ? undefined : 'decimal-pad'}
+        />
+      ))}
     </FormPage>
   );
 }

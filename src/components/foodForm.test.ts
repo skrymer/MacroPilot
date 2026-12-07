@@ -1,4 +1,4 @@
-import { foodForm, foodOf, formOf } from './foodForm';
+import { foodForm, foodOf, formOf, formOfFood } from './foodForm';
 
 /** What each field is told, by its name. */
 const faults = (typed: Record<string, string>) =>
@@ -167,5 +167,39 @@ describe('formOf', () => {
     // Then the field holds 1.4 and 0.1, as the note's 1.4 g and 0.1 g read (toFixed(1) of the stored floats)
     expect(form.carbohydrate).toBe('1.4');
     expect(form.fibre).toBe('0.1');
+  });
+});
+
+describe('formOfFood', () => {
+  it('gives a kept Food as typed: each figure to a tenth, a stated 0 as 0, alcohol as the percent it was typed as, and a figure not stated blank', () => {
+    // Given a beer that states a fibre of 0 and 3.945 g of alcohol (5 % by volume), and oats that state neither
+    const beer = {
+      id: 1,
+      name: 'Beer',
+      macros: { protein: 1.45, carbohydrate: 3.04, fat: 0, fibre: 0, alcohol: 3.945 },
+    };
+    const oats = { id: 2, name: 'Oats', macros: { protein: 13.2, carbohydrate: 56.1, fat: 6.5 } };
+
+    // When each is given as the form would have it typed
+    const typedBeer = formOfFood(beer);
+    const typedOats = formOfFood(oats);
+
+    // Then the beer reads 1.4 (1.45 is 1.4, as every note says it), 3, 0, 0 and 5, and the oats leave fibre and alcohol blank
+    expect(typedBeer).toEqual({
+      name: 'Beer',
+      protein: '1.4',
+      carbohydrate: '3',
+      fat: '0',
+      fibre: '0',
+      abv: '5',
+    });
+    expect(typedOats).toEqual({
+      name: 'Oats',
+      protein: '13.2',
+      carbohydrate: '56.1',
+      fat: '6.5',
+      fibre: '',
+      abv: '',
+    });
   });
 });

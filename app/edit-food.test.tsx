@@ -43,6 +43,21 @@ describe('Edit food', () => {
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
   });
 
+  it('opens with the Macros to a tenth, and a fibre or alcohol not stated blank, never 0', async () => {
+    // Given Oats, which states no fibre or alcohol
+    const foods = await skyrAndOats();
+
+    // When Edit food opens on Oats
+    await openEditFood(foods, 2);
+
+    // Then each Macro is as Add food fills them, and fibre and alcohol are blank
+    expect(await screen.findByLabelText(/^Protein per 100\sg$/)).toHaveDisplayValue('13.2');
+    expect(screen.getByLabelText(/^Carbohydrate per 100\sg$/)).toHaveDisplayValue('56.1');
+    expect(screen.getByLabelText(/^Fat per 100\sg$/)).toHaveDisplayValue('6.5');
+    expect(screen.getByLabelText(/^Fibre per 100\sg, optional$/)).toHaveDisplayValue('');
+    expect(screen.getByLabelText('Alcohol % volume, optional')).toHaveDisplayValue('');
+  });
+
   it('says a blanked name’s fault as the field is left, as Add food does', async () => {
     // Given Edit food open on Oats
     const foods = await skyrAndOats();
