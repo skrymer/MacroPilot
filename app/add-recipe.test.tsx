@@ -38,10 +38,11 @@ const openAddRecipe = (foods: InMemoryFoodStore) =>
 
 describe('Add recipe', () => {
   it('offers Log’s own list of foods from Add ingredient', async () => {
-    // Given New recipe open, over Oats and Skyr
+    // Given New recipe open and named Chilli, over Oats and Skyr
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
 
     // When Add ingredient is pressed
     await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
@@ -71,11 +72,26 @@ describe('Add recipe', () => {
     expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
   });
 
-  it('asks the chosen food’s grams, and says what they add', async () => {
-    // Given the list of foods open from New recipe, over Oats (330 kcal per 100 g) and Skyr
+  it('says a recipe needs a name, and opens no list of foods, when Add ingredient is pressed without one', async () => {
+    // Given New recipe open with no name typed
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
+
+    // When Add ingredient is pressed
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // Then it says the recipe needs a name, and the list of foods did not open
+    expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
+
+  it('asks the chosen food’s grams, and says what they add', async () => {
+    // Given the list of foods open from New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
     await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
 
     // When the oats are pressed and 100 g is typed

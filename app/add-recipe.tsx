@@ -1,3 +1,4 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -8,6 +9,7 @@ import { grams, kcal, spokenGrams, spokenKcal } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { Hairline } from '@/components/Hairline';
+import { recipeForm } from '@/components/recipeForm';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { rawTotal } from '@/domain/recipe';
@@ -20,7 +22,11 @@ export default function AddRecipe() {
   const router = useRouter();
   // Once the Recipe has a name and an Ingredient it is kept, and this page is of it.
   const { recipe } = useLocalSearchParams<{ recipe?: string }>();
-  const { control } = useForm({ mode: 'onTouched', defaultValues: { name: '' } });
+  const { control, trigger } = useForm({
+    mode: 'onTouched',
+    resolver: zodResolver(recipeForm),
+    defaultValues: { name: '' },
+  });
   const name = useWatch({ control, name: 'name' });
   const store = useRecipeStore();
   const list = useCallback(() => store.list(), [store]);
@@ -70,7 +76,12 @@ export default function AddRecipe() {
       <Button
         label="Add ingredient"
         secondary
-        onPress={() => router.navigate({ pathname: '/add-ingredient', params: { name, recipe } })}
+        onPress={async () => {
+          // A Recipe is kept with a name and one Ingredient, so the name is asked for first.
+          if (await trigger('name')) {
+            router.navigate({ pathname: '/add-ingredient', params: { name, recipe } });
+          }
+        }}
       />
       {lines.length > 0 ? (
         <Text className="font-language text-label text-ink-mid">
