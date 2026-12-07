@@ -1,0 +1,29 @@
+import { caloriesPer100g, type Food } from './food';
+
+/** A Food in a Recipe and the grams of it put in, weighed as it went in. */
+export type Ingredient = { food: Food; grams: number };
+
+/** What a Recipe's Ingredients weigh and give raw. */
+export type RawTotal = { grams: number; calories: number };
+
+/** A Food already in the Recipe stays one line, where it was, at the grams last given. */
+export function withIngredient(
+  ingredients: readonly Ingredient[],
+  added: Ingredient,
+): Ingredient[] {
+  const held = ingredients.some(({ food }) => food.id === added.food.id);
+  return held
+    ? ingredients.map((line) => (line.food.id === added.food.id ? added : line))
+    : [...ingredients, added];
+}
+
+/** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */
+export function rawTotal(ingredients: readonly Ingredient[]): RawTotal {
+  return {
+    grams: ingredients.reduce((sum, { grams }) => sum + grams, 0),
+    calories: ingredients.reduce(
+      (sum, { food, grams }) => sum + (caloriesPer100g(food.macros) * grams) / 100,
+      0,
+    ),
+  };
+}

@@ -1,0 +1,38 @@
+import { rawTotal, withIngredient } from './recipe';
+
+const OATS = { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } };
+const SKYR = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
+
+describe('withIngredient', () => {
+  it('puts a food already in the recipe in once, at the grams last given, where it was', () => {
+    // Given oats at 100 g, then skyr at 200 g
+    const first = withIngredient([], { food: OATS, grams: 100 });
+    const both = withIngredient(first, { food: SKYR, grams: 200 });
+
+    // When the oats are added again, at 150 g
+    const again = withIngredient(both, { food: OATS, grams: 150 });
+
+    // Then there are two lines, the oats first, at 150 g
+    expect(again.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 150],
+      ['Skyr', 200],
+    ]);
+  });
+});
+
+describe('rawTotal', () => {
+  it('adds the grams and the calories of each ingredient at the grams it went in', () => {
+    // Given 100 g of oats (330 kcal per 100 g) and 200 g of skyr (61.8 kcal per 100 g)
+    const ingredients = [
+      { food: OATS, grams: 100 },
+      { food: SKYR, grams: 200 },
+    ];
+
+    // When the raw total is worked out
+    const total = rawTotal(ingredients);
+
+    // Then it is 300 g and 330 + 123.6 kcal
+    expect(total.grams).toBe(300);
+    expect(total.calories).toBeCloseTo(453.6, 10);
+  });
+});
