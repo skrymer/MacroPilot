@@ -44,11 +44,22 @@ export class SqliteRecipeStore implements RecipeStore {
 
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
     const db = await withSchema(this.db);
-    await db.runAsync(
-      `INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)
-       ON CONFLICT (recipe_id, food_id) DO UPDATE SET grams = excluded.grams`,
-      [recipeId, foodId, grams],
-    );
+    // The Food is checked where it is put in, so one deleted meanwhile is not.
+    await db.withTransactionAsync(async (tx) => {
+      const offered = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [
+        foodId,
+      ]);
+      if (offered.length === 0) throw new Error('The food is not kept');
+      // A Food already in the Recipe keeps its place and takes the grams last given.
+      await tx.runAsync(
+        'UPDATE recipe_ingredients SET grams = ? WHERE recipe_id = ? AND food_id = ?',
+        [grams, recipeId, foodId],
+      );
+      await tx.runAsync(
+        'INSERT OR IGNORE INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)',
+        [recipeId, foodId, grams],
+      );
+    });
   }
 
   async list(): Promise<Recipe[]> {
