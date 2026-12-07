@@ -1,0 +1,61 @@
+# A food is opened by a press on its row on Foods, its name and a Macro are changed and saved, and the
+# food and the entry logged of it show the new name; the entry keeps the figures it was logged with
+# (ADR 0018's neighbour, PRD #387). Jest cannot press a row on a device's list or show the system's
+# page presentation (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# Logged on Log, the entry is on Today.
+- openLink: 'macropilot://log'
+- tapOn: 'Log Oats, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Oats.*'
+    timeout: 10000
+
+# Pressed on Foods, the food opens as a form with its figures filled.
+- openLink: 'macropilot://foods'
+- tapOn: 'Oats, .*'
+- extendedWaitUntil:
+    visible: 'Edit food'
+    timeout: 10000
+- assertVisible: 'Save changes'
+
+# A name and a Macro changed: the note about logged food shows, and Save changes keeps both.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Name'
+      - eraseText
+      - inputText: 'Porridge oats'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '20'
+- assertVisible: 'Food you.ve already logged keeps the figures it was logged with.'
+- tapOn: 'Save changes'
+- extendedWaitUntil:
+    visible: 'Porridge oats, .*'
+    timeout: 10000
+
+# The entry of it reads the new name, with the figures it was logged with.
+- openLink: 'macropilot://'
+- extendedWaitUntil:
+    visible: 'Porridge oats, 100 grams, [0-9]+ calories, 13 grams of protein'
+    timeout: 10000
