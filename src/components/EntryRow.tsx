@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import type { ComponentRef, Ref } from 'react';
 import type { View } from 'react-native';
 
@@ -22,6 +23,7 @@ export function EntryRow({
   entry: LoggedEntry;
   deletion: ReturnType<typeof useEntryDelete>;
 }) {
+  const router = useRouter();
   const name = shownName(entry.name);
   return (
     <DeletableRow
@@ -29,7 +31,12 @@ export function EntryRow({
       onDelete={() => void deletion.begin(entry)}
       fault={deletion.faultOn(entry.id)}
     >
-      <Row name={name} {...entryWords(name, entry)} onDelete={() => void deletion.begin(entry)} />
+      <Row
+        name={name}
+        {...entryWords(name, entry)}
+        onPress={() => router.navigate({ pathname: '/correct-entry', params: { id: entry.id } })}
+        onDelete={() => void deletion.begin(entry)}
+      />
     </DeletableRow>
   );
 }
