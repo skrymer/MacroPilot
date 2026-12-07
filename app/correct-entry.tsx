@@ -136,5 +136,10 @@ export default function CorrectEntry() {
   }
   const entry = Array.isArray(found) ? found.find((kept) => String(kept.id) === id) : undefined;
   if (!entry) return null;
-  return isEstimated(entry) ? <EstimateForm entry={entry} /> : <GramsForm entry={entry} />;
+  // A link can put another entry on this page, and what was typed is not of it.
+  return isEstimated(entry) ? (
+    <EstimateForm key={entry.id} entry={entry} />
+  ) : (
+    <GramsForm key={entry.id} entry={entry} />
+  );
 }

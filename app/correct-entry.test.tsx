@@ -615,4 +615,19 @@ describe('Correct entry', () => {
       expect(screen.queryByText('Couldn’t load your entries')).not.toBeOnTheScreen(),
     );
   });
+
+  it('opens the other entry’s grams, not the first entry’s, when a link puts another entry on the page', async () => {
+    // Given 180 g and 50 g of oats logged on the 24th, and Correct entry open on the first
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    await entries.add(weighedEntry(OATS, 50, '2026-11-24'));
+    await openCorrectEntry(entries, 1);
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('180');
+
+    // When the page is pointed at the second
+    await act(async () => router.setParams({ id: '2' }));
+
+    // Then the form holds the second entry's 50, which is what a save would correct
+    await waitFor(() => expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('50'));
+  });
 });
