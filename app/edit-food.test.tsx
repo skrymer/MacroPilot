@@ -238,6 +238,25 @@ describe('Edit food', () => {
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Oats');
   });
 
+  it('offers the Tags the foods carry and no other chip', async () => {
+    // Given Skyr tagged Breakfast, and Oats tagged Dinner
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } }, [
+      'Breakfast',
+    ]);
+    await foods.add({ name: 'Oats', macros: { protein: 13.2, carbohydrate: 56.1, fat: 6.5 } }, [
+      'Dinner',
+    ]);
+
+    // When Edit food opens on Skyr
+    await openEditFood(foods, 1);
+
+    // Then there are two chips, Breakfast and Dinner
+    await screen.findByRole('checkbox', { name: 'Breakfast' });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByRole('checkbox', { name: 'Dinner' })).toBeOnTheScreen();
+  });
+
   it('shows no barcode line for a Food that carries none', async () => {
     // Given Oats, which carries no barcode
     const foods = await skyrAndOats();

@@ -79,8 +79,9 @@ export function foodAsEdited(said: z.output<typeof foodForm>, stored: Food): New
   const keep = (was: number | undefined, now: number | undefined) =>
     was !== undefined && now === toATenth(was) ? was : now;
   const { protein, carbohydrate, fat, fibre, alcohol } = stored.macros;
-  const abv = alcohol === undefined ? undefined : abvOf(alcohol);
-  const alcoholKept = said.abv !== undefined && said.abv === abv && abv !== undefined;
+  // The percent the field showed, to a tenth, as `formOfFood` fills it.
+  const shownAbv = alcohol === undefined ? undefined : toATenth(abvOf(alcohol));
+  const alcoholKept = said.abv !== undefined && said.abv === shownAbv;
   return {
     name: asked.name,
     macros: {

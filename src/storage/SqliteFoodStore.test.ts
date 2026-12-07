@@ -622,4 +622,24 @@ describe('SqliteFoodStore', () => {
       expect(await db.getAllAsync('SELECT name FROM tags', [])).toEqual([{ name: 'Breakfast' }]);
     },
   );
+
+  it('rewrites a food’s fibre and alcohol when they are stated, a 0 included, and clears them when they are not', async () => {
+    // Given Skyr with no fibre or alcohol, and then updated with a fibre of 2 and 0 alcohol
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    await store.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    await store.update(1, {
+      name: 'Skyr',
+      macros: { protein: 11, carbohydrate: 4, fat: 0.2, fibre: 2, alcohol: 0 },
+    });
+    const stated = (await store.list())[0]?.macros;
+
+    // When it is updated again with neither stated
+    await store.update(1, { name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const cleared = (await store.list())[0]?.macros;
+
+    // Then the first had fibre 2 and a known 0 alcohol, and the second has neither
+    expect(stated).toMatchObject({ fibre: 2, alcohol: 0 });
+    expect(cleared?.fibre).toBeUndefined();
+    expect(cleared?.alcohol).toBeUndefined();
+  });
 });
