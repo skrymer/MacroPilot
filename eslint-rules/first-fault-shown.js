@@ -12,7 +12,7 @@ module.exports = {
     schema: [],
     messages: {
       hidden:
-        'A form of several fields can hide its fault: call useFirstFault, and pass formFault(errors) to the page.',
+        'A form of several fields can hide its fault: call useFirstFault, and pass formFault(errors) to the page. Only the device shows the scroll: its red is a flow’s assertVisible of the fault at font scale 2 (rn-dev, Test strategy).',
     },
   },
 
