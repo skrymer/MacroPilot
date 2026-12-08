@@ -9,6 +9,7 @@ import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { kcal } from '@/components/figures';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
+import { useRecipeParams } from '@/components/useRecipeParams';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { ingredient, ingredientCalories } from '@/domain/recipe';
@@ -26,8 +27,7 @@ export default function IngredientGrams() {
 
 function GramsForm({ food }: { food: Food }) {
   const router = useRouter();
-  // The Recipe it is for: its name as typed, and its id once it is kept.
-  const { name, recipe } = useLocalSearchParams<{ name?: string; recipe?: string }>();
+  const { name, recipe } = useRecipeParams();
   const store = useRecipeStore();
   const form = useGramsForm();
   const {
