@@ -100,6 +100,19 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('lists a Recipe Not weighed yet with no Cooked weight and no Food', async () => {
+    // Given Oats, and Porridge kept with 80 g of it
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.keep('Porridge', oats.id, 80);
+
+    // When the Recipes are listed
+    const [porridge] = await recipes.list();
+
+    // Then it has neither, as a Recipe Not weighed yet has
+    expect([porridge!.cookedGrams, porridge!.foodId]).toEqual([undefined, undefined]);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();
