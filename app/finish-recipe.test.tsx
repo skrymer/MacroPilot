@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react-native';
+import { screen, userEvent } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { Text } from '@/components/Text';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
@@ -60,5 +61,34 @@ describe('Finish recipe', () => {
     // Then it says per 100 g: 132 kcal and 5 g protein
     expect(await screen.findByText('Per 100 g')).toBeOnTheScreen();
     expect(screen.getByText('132 kcal · 5 g protein')).toBeOnTheScreen();
+  });
+
+  it('weighs the Recipe and goes back to Foods when Save recipe is pressed', async () => {
+    // Given step 3 open on Chilli at 250 g cooked
+    const { foods, recipes } = await chilli();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'finish-recipe': FinishRecipe,
+        foods: () => <Text>The foods</Text>,
+      },
+      {
+        initialUrl: '/finish-recipe?recipe=1&cooked=250',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Save recipe is pressed
+    await user.press(await screen.findByRole('button', { name: 'Save recipe' }));
+
+    // Then Foods is showing, Chilli is a Food, and the Recipe is weighed at 250 g
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect((await foods.list()).map(({ name }) => name)).toContain('Chilli');
+    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
   });
 });
