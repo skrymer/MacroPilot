@@ -55,19 +55,36 @@ export class InMemoryRecipeStore implements RecipeStore {
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
+    const had = recipe.ingredients.find(({ food }) => food.id === foodId)?.grams;
     recipe.ingredients = withIngredient(recipe.ingredients, this.ingredientOf(foodId, grams));
+    // As the table's store judges it: the grams it had again change nothing.
+    if (had !== grams) this.unweigh(recipeId);
+  }
+
+  /** A weighed Recipe whose grams change is Not weighed yet, as the table's store makes it (#394). */
+  private unweigh(recipeId: number) {
+    const at = this.recipes.findIndex(({ id }) => id === recipeId);
+    const recipe = this.recipes[at]!;
+    if (!isWeighed(recipe)) return;
+    const { id, name, ingredients, foodId, cookedGrams } = recipe;
+    this.recipes[at] = { id, name, ingredients, foodId, lastCookedGrams: cookedGrams };
   }
 
   async removeIngredient(recipeId: number, foodId: number): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     recipe.ingredients = recipe.ingredients.filter(({ food }) => food.id !== foodId);
+    this.unweigh(recipeId);
   }
 
   async rename(recipeId: number, name: string): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
-    this.recipes.find(({ id }) => id === recipeId)!.name = name;
+    const recipe = this.recipes.find(({ id }) => id === recipeId)!;
+    recipe.name = name;
+    // Weighed, its Food is renamed with it, as the table's store renames it (#394).
+    const food = this.foods.kept().find(({ id }) => id === recipe.foodId);
+    if (food) await this.foods.update(food.id, { name, macros: food.macros });
   }
 
   async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
@@ -75,9 +92,11 @@ export class InMemoryRecipeStore implements RecipeStore {
     const recipe = this.recipes[at];
     // As the table's store refuses them.
     if (!recipe) throw new Error('The recipe is not there');
-    if (isWeighed(recipe)) throw new Error('The recipe is weighed already');
     const macros = weighedMacros(recipe.ingredients, cookedGrams);
-    const foodId = await this.foods.add({ name: recipe.name, macros }, tagNames);
+    const food = { name: recipe.name, macros };
+    // Weighed again, its one Food is rewritten, as the table's store rewrites it (#394).
+    const foodId = recipe.foodId ?? (await this.foods.add(food, tagNames));
+    if (recipe.foodId !== undefined) await this.foods.update(foodId, food, tagNames);
     const { id, name, ingredients } = recipe;
     this.recipes[at] = { id, name, ingredients, cookedGrams, foodId };
   }
