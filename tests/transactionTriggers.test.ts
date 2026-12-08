@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { untriggeredTables } from './transactionTriggers';
+import { untriggeredTables, untriggeredWrites } from './transactionTriggers';
 
 /**
  * rn-dev, *Transactions*: every statement of a transaction is made to fail with a trigger, and the
@@ -125,6 +125,48 @@ describe('untriggeredTables', () => {
 
     // Then nothing is named
     expect(found).toEqual([]);
+  });
+});
+
+describe('untriggeredWrites', () => {
+  it('names a write its test refuses only by another event on the same table', () => {
+    // Given transactions that INSERT and UPDATE goals and INSERT reviews, and a test refusing UPDATE goals and INSERT reviews
+    const dir = storage({
+      'SqliteGoalStore.ts': GOALS,
+      'SqliteReviewStore.ts': REVIEWS,
+      'SqliteReviewingStore.ts': REVIEWING,
+      'SqliteReviewingStore.test.ts': `${refuse('UPDATE', 'goals')}\n${refuse('INSERT', 'reviews')}`,
+    });
+
+    // When the transactions' writes are read (#394)
+    const found = untriggeredWrites(dir);
+
+    // Then the INSERT on goals is named, though goals is refused for its UPDATE
+    expect(found).toEqual(['SqliteReviewingStore: INSERT goals']);
+  });
+});
+
+/**
+ * Writes made in a transaction whose store's test refuses that table by no trigger on that event:
+ * the two tables' gaps below, and goals' INSERT, refused only for its UPDATE when this was written
+ * (#394's post-mortem). This list only shrinks.
+ */
+const KNOWN_WRITE_GAPS = [
+  'SqliteReviewingStore: INSERT goals',
+  'SqliteReviewingStore: INSERT profile',
+  'SqliteReviewingStore: INSERT weigh_ins',
+];
+
+describe('src/storage, by event', () => {
+  it("makes each write a transaction makes refuse by its own event in the store's test", () => {
+    // Given the stores' transactions and their tests
+    const found = untriggeredWrites(path.join(__dirname, '../src/storage'));
+
+    // When the writes never refused by their event are read
+    const fresh = found.filter((gap) => !KNOWN_WRITE_GAPS.includes(gap));
+
+    // Then there are none beyond the known gaps (on #394's test before check-adrs' fix: DELETE recipe_ingredients and DELETE food_tags)
+    expect(fresh).toEqual([]);
   });
 });
 
