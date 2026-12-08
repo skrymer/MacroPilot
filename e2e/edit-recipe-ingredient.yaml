@@ -61,8 +61,8 @@ appId: com.skrymer.macropilot
 - retry:
     maxRetries: 2
     commands:
-      # A filled field is named by its value, not its label *Weight (g)* (ADR 0011): what it holds or,
-      # on a retry, what the step typed.
+      # A filled field is named by its value, not its contentDescription *Weight (g)* (ADR 0011, the
+      # exception); both what it holds and what is typed, so a retry after a typed value still finds it.
       - tapOn: '100|150'
       - eraseText
       - inputText: '150'
