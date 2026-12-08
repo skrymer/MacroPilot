@@ -54,7 +54,8 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
         <Button
           label={`Same as last time: ${grams(last)}`}
           secondary
-          onPress={() => setValue('grams', String(last), { shouldDirty: true })}
+          // The whole figure it says, as Nothing cooked off fills (#392).
+          onPress={() => setValue('grams', String(whole(last)), { shouldDirty: true })}
         />
       )}
     </FormPage>

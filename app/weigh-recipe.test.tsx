@@ -150,6 +150,20 @@ describe('Weigh it', () => {
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('250');
   });
 
+  it('fills by Same as last time the whole figure it says, never a fraction it did not show', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250.5 g, and step 2 open on it
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250.5, []);
+    const user = userEvent.setup();
+    await openWeighRecipe(foods, recipes, 1);
+
+    // When Same as last time: 251 g is pressed (DESIGN.md, Weigh it, #394)
+    await user.press(await screen.findByRole('button', { name: 'Same as last time: 251 g' }));
+
+    // Then the Cooked weight reads 251
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('251');
+  });
+
   it('says to weigh the finished dish without its pot', async () => {
     // Given Chilli kept with 100 g of oats
     const { foods, recipes } = await chilli();
