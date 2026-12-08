@@ -47,6 +47,22 @@ describe('forms/keyed-by-route', () => {
     // Then the rule reports it: a link putting another record on the page would keep what was typed
     expect(reported).toContain('forms/keyed-by-route');
   });
+
+  it.each([
+    [
+      'a form keyed by its record',
+      `const { id } = useLocalSearchParams();\nconst page = <EditForm key={food.id} food={food} />;`,
+    ],
+    ['a form on a page that reads no route', `const page = <RenameForm tag={tag} tags={tags} />;`],
+  ])('accepts %s', (_, source) => {
+    // Given a page whose form cannot keep another record's typing
+
+    // When it is linted
+    const reported = lint(source, 'app/x.tsx');
+
+    // Then the rule is silent
+    expect(reported).not.toContain('forms/keyed-by-route');
+  });
 });
 
 describe('forms/no-coerced-number', () => {
