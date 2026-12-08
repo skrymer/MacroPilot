@@ -1,4 +1,7 @@
+import { weighedEntry } from '@/domain/entry';
+
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
+import { SqliteEntryStore } from './SqliteEntryStore';
 import { SqliteFoodStore } from './SqliteFoodStore';
 import { SqliteRecipeStore } from './SqliteRecipeStore';
 
@@ -212,6 +215,26 @@ describe('SqliteRecipeStore', () => {
       ['Dinner'],
       undefined,
     ]);
+  });
+
+  it('leaves an Entry logged before weighing again at its figures, and gives one logged after the new ones', async () => {
+    // Given Oats, Chilli of 100 g of it weighed at 250 g, and 100 g of Chilli logged (132 kcal)
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    const entries = new SqliteEntryStore(db);
+    const day = '2026-12-09';
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    const chilli = async () => (await foods.list()).find(({ name }) => name === 'Chilli')!;
+    await entries.add(weighedEntry(await chilli(), 100, day));
+
+    // When it is weighed again at 200 g, and 100 g of it logged after (#394)
+    await recipes.weigh(1, 200, []);
+    await entries.add(weighedEntry(await chilli(), 100, day));
+
+    // Then the first Entry is still 132 kcal, and the second 165 kcal, the oats' 330 over 200 g
+    const logged = await entries.listOn(day);
+    expect(logged.map(({ calories }) => Math.round(calories))).toEqual([132, 165]);
   });
 
   it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
