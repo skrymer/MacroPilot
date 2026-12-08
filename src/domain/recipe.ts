@@ -12,6 +12,11 @@ export type Recipe = { id: number; name: string; ingredients: Ingredient[] } & (
   { cookedGrams?: undefined; foodId?: undefined } | { cookedGrams: number; foodId: number }
 );
 
+/** A Recipe once weighed: its Cooked weight in and the Food it is (CONTEXT.md, *Recipe*). */
+export const isWeighed = (
+  recipe: Recipe,
+): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.foodId !== undefined;
+
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };
 

@@ -3,6 +3,7 @@ import {
   ingredient,
   ingredientCalories,
   isKept,
+  isWeighed,
   rawTotal,
   weighedMacros,
   withIngredient,
@@ -148,6 +149,17 @@ describe('weighedMacros', () => {
 
     // Then fibre is Not stated where none states it, and a known 0 where one states 0
     expect(macros.fibre).toBe(fibre);
+  });
+
+  it('is weighed once it has a Cooked weight and its Food, and Not weighed yet before', () => {
+    // Given Chilli Not weighed yet, and Chilli weighed at 250 g cooked as Food 7
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const notYet = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...notYet, cookedGrams: 250, foodId: 7 };
+
+    // When each is judged
+    // Then only the second is weighed
+    expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
   });
 
   it('keeps a Recipe’s Calories its Ingredients’, spread over its Cooked weight', () => {
