@@ -113,6 +113,24 @@ describe('SqliteRecipeStore', () => {
     expect([porridge!.cookedGrams, porridge!.foodId]).toEqual([undefined, undefined]);
   });
 
+  it('refuses a weighed Recipe’s Food as an Ingredient of another Recipe', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g, so a Food
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    const [chilli] = await db.getAllAsync<{ id: number }>(
+      "SELECT id FROM foods WHERE name = 'Chilli'",
+      [],
+    );
+
+    // When a Recipe is kept with 200 g of Chilli
+    const keeping = recipes.keep('Chilli bowl', chilli!.id, 200);
+
+    // Then it is refused, as no Recipe holds another, and Chilli is the one Recipe
+    await expect(keeping).rejects.toThrow('A recipe is not an ingredient');
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+  });
+
   it('refuses to weigh a Recipe already weighed, keeping one Food of it', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
     const { db, oats } = await withOatsAndSkyr();
