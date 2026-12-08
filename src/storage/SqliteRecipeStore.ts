@@ -33,8 +33,10 @@ async function offeredFood(tx: SqlStatements, foodId: number): Promise<Food> {
   );
   if (!offered) throw new Error('The food is not kept');
   // A weighed Recipe is a Food, and never an Ingredient: no Recipe holds another (CONTEXT.md, *Ingredient*).
-  const recipes = await tx.getAllAsync('SELECT id FROM recipes WHERE food_id = ?', [foodId]);
-  if (recipes.length > 0) throw new Error('A recipe is not an ingredient');
+  const [recipe] = await tx.getAllAsync('SELECT 1 FROM recipes WHERE food_id = ? LIMIT 1', [
+    foodId,
+  ]);
+  if (recipe) throw new Error('A recipe is not an ingredient');
   return foodOfRow(offered);
 }
 
