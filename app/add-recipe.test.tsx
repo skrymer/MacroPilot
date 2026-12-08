@@ -1303,4 +1303,26 @@ describe('Edit recipe', () => {
     expect(screen.getByRole('button', { name: 'Weigh it again' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Weigh it later' })).not.toBeOnTheScreen();
   });
+
+  it('ends with Its grams changed, Weigh it later and Weigh it now once an Ingredient’s grams change', async () => {
+    // Given Edit open on Chilli weighed at 250 g with 100 g of oats
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+
+    // When the oats are saved at 120 g (#394)
+    await user.press(await screen.findByLabelText('Oats, 100 grams, 330 calories'));
+    const field = await screen.findByLabelText('Weight (g)');
+    await user.clear(field);
+    await user.type(field, '120');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then step 1 says its grams changed, and offers Weigh it later and Weigh it now, not Save changes
+    expect(
+      await screen.findByText('Its grams changed, so weigh the dish again.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it later' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it now' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeOnTheScreen();
+  });
 });

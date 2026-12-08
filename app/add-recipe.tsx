@@ -126,7 +126,9 @@ export default function AddRecipe() {
         ) : keptByRoute ? (
           <>
             <Text className="text-center font-language text-label text-ink-mid">
-              Kept as you go. Weigh it when it’s cooked.
+              {kept && weighedBefore(kept)
+                ? 'Its grams changed, so weigh the dish again.'
+                : 'Kept as you go. Weigh it when it’s cooked.'}
             </Text>
             <Button label="Weigh it later" secondary onPress={weighLater} />
           </>
