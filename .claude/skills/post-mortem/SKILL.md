@@ -28,6 +28,7 @@ Every run pays for lessons. Left in the conversation they die with it. This rout
    Memory index: <absolute path to MEMORY.md>
    Ledger: <absolute path to this skill's LEDGER.md>, so a lesson already there is named as broken again, not new
    Also: every place TDD was not kept, and what would make it hold (*TDD, every time*, below)
+   Also: where the run spent tokens it need not have, and how to spend fewer without lowering any gate's quality (*Tokens*, below)
    ```
 
    Never mine it in this conversation, and add no view of what went wrong. The miner has no Bash (its definition gives it Read, Grep and Glob), so the diff and the issue go to it as files: any command it ran in this checkout, read-only or not, let the Bash guard roll back the main session's edits as if that command wrote them (on #221 a read-only python; on #282 a `git grep`, which took a test edit).
@@ -51,6 +52,10 @@ Every post-mortem looks for ways to keep TDD better, whether or not anything wen
 - **A when with two actions**, a missing given/when/then, an absence-versus-zero guard with no zero case.
 
 The preferred fix is mechanical: a hook, a lint rule, a check in a script, a refusal. A sentence in a skill is the fallback, when no check can be written. "TDD held throughout" is a result, said with the evidence that shows it.
+
+## Tokens
+
+Every post-mortem also looks for how the next run can use fewer tokens without lowering the quality of any gate (the user's word, 9 December 2026): a gate re-run that a check made earlier would have spared, a file read whole where a part would do, output read that a script could have summed up, a refusal resent, a reviewer given more than its angle needs. Each saving is weighed against what it could let through; one that skips a gate, or narrows what a gate sees, is a loosening and goes to the user (*What it may change*).
 
 ## What it may change
 
