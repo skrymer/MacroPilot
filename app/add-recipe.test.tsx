@@ -494,6 +494,78 @@ describe('Add recipe', () => {
     expect(ask.question).toBeUndefined();
   });
 
+  it('leaves for Foods by Weigh it later, writing nothing, when the name is as kept', async () => {
+    // Given Chilli kept with 100 g of oats, its name as kept, and the recipes then unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes, ask);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    recipes.unwritable = true;
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then Foods is showing, since there was nothing to save
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
+  });
+
+  it('leaves for Foods without asking once Weigh it later has saved a changed name', async () => {
+    // Given Chilli kept with 100 g of oats, its name then changed to Beef chilli
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes, ask);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Name'), ' con carne');
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then Foods is showing, and nothing asked
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('says a changed name could not be kept, and opens no list, when Add ingredient meets recipes that cannot be written', async () => {
+    // Given Chilli kept with 100 g of oats, its name changed, and the recipes then unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Name'), ' con carne');
+    recipes.unwritable = true;
+
+    // When step 1 is left by Add ingredient
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+
+    // Then it says the name was not kept, and stays with what was typed
+    expect(
+      await screen.findByText('Could not keep the name. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Add Skyr, /)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Chilli con carne');
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
