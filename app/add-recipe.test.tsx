@@ -1091,6 +1091,36 @@ describe('Add recipe', () => {
     );
   });
 
+  it('says an Ingredient could not be removed, still in the recipe, when Remove from recipe fails', async () => {
+    // Given Chilli kept with 100 g of oats, the oats' grams opened, and the recipes unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+    recipes.unwritable = true;
+
+    // When Remove from recipe is pressed
+    await user.press(await screen.findByRole('button', { name: 'Remove from recipe' }));
+
+    // Then it says so, and the oats are still in Chilli
+    expect(
+      await screen.findByText('Could not remove the ingredient. It is still in the recipe.'),
+    ).toBeOnTheScreen();
+    expect((await recipes.list())[0]!.ingredients).toHaveLength(1);
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();
