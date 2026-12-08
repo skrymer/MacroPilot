@@ -842,6 +842,38 @@ describe('Add recipe', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeOnTheScreen();
   });
 
+  it('changes an Ingredient’s line and the Raw total when its new grams are saved', async () => {
+    // Given Chilli kept with 100 g of oats, its page open
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+    const weight = await screen.findByLabelText('Weight (g)');
+    await user.clear(weight);
+    await user.type(weight, '150');
+
+    // When Save is pressed
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then the oats' line is 150 g, 495 kcal, and so is the Raw total
+    expect(
+      await screen.findByRole('button', { name: 'Oats, 150 grams, 495 calories' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 150.g · 495.kcal$/)).toBeOnTheScreen();
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();
