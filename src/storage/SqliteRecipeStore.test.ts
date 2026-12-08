@@ -412,6 +412,29 @@ describe('SqliteRecipeStore', () => {
     await expect(reading).resolves.toEqual([[], []]);
   });
 
+  it('keeps a database made before weighing as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before weighing, with no barcode index and two foods that share a barcode
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When the Recipes are read, and the barcode's index cannot be made
+    const reading = new SqliteRecipeStore(db).list();
+
+    // Then the read fails with that fault, and the recipes table has no column added
+    await expect(reading).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(recipes)', []);
+    expect(columns.map(({ name }) => name)).toEqual(['id', 'name']);
+  });
+
   it('keeps its Food, lists no Recipe, and keeps one made of that Food, on a database made before Recipes', async () => {
     // Given a phone's database as it was made before Recipes, holding Skyr
     const db = new BetterSqliteDatabase();
