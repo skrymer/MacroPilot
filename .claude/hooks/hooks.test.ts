@@ -1271,6 +1271,50 @@ describe('gate-pipe-guard.sh', () => {
   });
 
   it.each([
+    [
+      'a python heredoc opening source for writing',
+      "python3 - <<'EOF'\np='app/add-food.tsx'\nopen(p,'w').write('x')\nEOF",
+    ],
+    [
+      'a node script writing a lint rule',
+      "node -e \"require('fs').writeFileSync('eslint-rules/x.js', 'x')\"",
+    ],
+    [
+      'a python heredoc writing a test through pathlib',
+      "python3 - <<'EOF'\nfrom pathlib import Path\nPath('src/a.test.ts').write_text('x')\nEOF",
+    ],
+  ])('refuses %s, a write the Bash guard rolls back (#389)', (_, command) => {
+    // Given a script handed to python or node that writes a file probity guards
+    // (#389: a python heredoc wrote app/ and eslint-rules/ three times, each rolled back)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused before it runs, told to use Edit or Write
+    expect(status).toBe(2);
+    expect(stderr).toContain('Edit or Write');
+  });
+
+  it.each([
+    [
+      'a python heredoc reading source and writing a scratch file',
+      "python3 - <<'EOF'\ns=open('app/add-food.tsx').read()\nopen('/tmp/out.txt','w').write(s)\nEOF",
+    ],
+    [
+      'a node script reading a lint rule',
+      "node -e \"console.log(require('fs').readFileSync('eslint-rules/x.js','utf8'))\"",
+    ],
+  ])('lets %s through, since it writes nothing probity guards', (_, command) => {
+    // Given a script handed to python or node that only reads a guarded file
+
+    // When it is about to run
+    const { status } = gate(command);
+
+    // Then it goes ahead
+    expect(status).toBe(0);
+  });
+
+  it.each([
     ['a sed on a doc', "sed -i 's/a/b/' docs/x.md"],
     ['a read with sed -n', 'sed -n 1,5p src/a.ts'],
     ['a log redirect', 'npx jest src/a.test.ts > /tmp/j.log 2>&1; echo $?'],

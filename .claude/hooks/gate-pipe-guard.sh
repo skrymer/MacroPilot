@@ -54,6 +54,26 @@ if grep -Eq "(sed|perl)[^;&|]*[[:space:]]-[a-zA-Z]*i[a-zA-Z]*[[:space:]][^;&|]*$
   exit 2
 fi
 
+# 10. A script handed to python or node that writes such a file is refused too (#389: a python heredoc wrote
+#     app/ and eslint-rules/ three times, each rolled back). Its body is the one place 9 does not read: a
+#     write whose target is a guarded path, given or held in a name set to one (open(p, 'w'),
+#     writeFileSync, appendFileSync, write_text). A script reading source and writing elsewhere goes.
+if [[ "$command" =~ (python3?|node)[[:space:]] ]] &&
+  perl -0ne '
+    my $g = q{(?:\./)?(?:src|app|eslint-rules)/};
+    my %v; $v{$1} = 1 while /(\w+)\s*=\s*(?:Path\()?\s*["\x27]$g/g;
+    my $t = join("|", (map { quotemeta } keys %v), "[\"\x27]$g", "Path\\(\\s*[\"\x27]$g");
+    exit 0 if /open\(\s*(?:$t)[^,)]*,\s*["\x27][wa]/;
+    exit 0 if /(?:writeFileSync|appendFileSync)\(\s*(?:$t)/;
+    exit 0 if /(?:$t)[^\n]*?\.write_text\(/;
+    exit 1' <<<"$command"; then
+  {
+    echo "This script writes a file under src/, app/ or eslint-rules/ through Bash, which probity never sees, and"
+    echo "the Bash guard would roll it back after the run. Change it with Edit or Write, so probity can judge it."
+  } >&2
+  exit 2
+fi
+
 [[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
 
 filter='\|&?[[:space:]]*(tail|head|grep)\b'
