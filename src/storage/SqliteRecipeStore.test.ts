@@ -171,6 +171,20 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('keeps a weighed Recipe weighed when an Ingredient is given the grams it had', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When the oats are saved at 100 g again (Edit ingredient's Save with nothing changed, #394)
+    await recipes.addIngredient(id, oats.id, 100);
+
+    // Then it still makes 250 g
+    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+  });
+
   it('makes a weighed Recipe Not weighed yet when an Ingredient is removed, keeping its last Cooked weight', async () => {
     // Given Oats and Skyr, and Chilli of 100 g of oats and 200 g of skyr weighed at 250 g cooked
     const { db, oats, skyr } = await withOatsAndSkyr();

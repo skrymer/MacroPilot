@@ -90,6 +90,10 @@ export class SqliteRecipeStore implements RecipeStore {
     await db.withTransactionAsync(async (tx) => {
       // Judged as the first Ingredient is, by the domain.
       const added = ingredient(await offeredFood(tx, foodId), grams);
+      const [had] = await tx.getAllAsync<{ grams: number }>(
+        'SELECT grams FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?',
+        [recipeId, added.food.id],
+      );
       // A Food already in the Recipe keeps its place and takes the grams last given.
       await tx.runAsync(
         'UPDATE recipe_ingredients SET grams = ? WHERE recipe_id = ? AND food_id = ?',
@@ -99,7 +103,8 @@ export class SqliteRecipeStore implements RecipeStore {
         'INSERT OR IGNORE INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)',
         [recipeId, added.food.id, added.grams],
       );
-      await unweigh(tx, recipeId);
+      // The grams it had again change nothing the Recipe's Food was worked out from.
+      if (had?.grams !== added.grams) await unweigh(tx, recipeId);
     });
   }
 
