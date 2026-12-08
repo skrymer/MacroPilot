@@ -31,6 +31,20 @@ describe('InMemoryRecipeStore', () => {
     expect(await recipes.list()).toEqual([]);
   });
 
+  it('refuses to weigh a Recipe that is not there, as the table’s store does', async () => {
+    // Given Oats and no Recipe
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+
+    // When a Recipe that does not exist is weighed at 250 g
+    const weighing = recipes.weigh(99, 250, []);
+
+    // Then it is refused as not there, and Oats is the one Food
+    await expect(weighing).rejects.toThrow('The recipe is not there');
+    expect(await foods.list()).toHaveLength(1);
+  });
+
   it('refuses to weigh a Recipe already weighed, as the table’s store does', async () => {
     // Given Oats, and Chilli of 100 g of them weighed at 250 g
     const foods = new InMemoryFoodStore();
