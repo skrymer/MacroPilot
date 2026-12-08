@@ -1,5 +1,7 @@
 import { ingredientCount, recipeWords } from './recipeWords';
 
+const NBSP = String.fromCharCode(0xa0);
+
 describe('ingredientCount', () => {
   it.each([
     [0, '0 ingredients'],
@@ -26,6 +28,18 @@ describe('recipeWords', () => {
     expect(words).toEqual({
       detail: 'Recipe · 5 ingredients · Not weighed yet',
       spoken: 'Chilli, Recipe, 5 ingredients, Not weighed yet',
+    });
+  });
+
+  it('says a weighed Recipe by what it makes, as its line and as it is read out', () => {
+    // Given Chilli of five Ingredients, weighed at 1,520 g cooked
+    // When its words are made
+    const words = recipeWords('Chilli', 5, 1520);
+
+    // Then both say what it makes in place of Not weighed yet
+    expect(words).toEqual({
+      detail: `Recipe · 5 ingredients · makes 1,520${NBSP}g`,
+      spoken: 'Chilli, Recipe, 5 ingredients, makes 1520 grams',
     });
   });
 });
