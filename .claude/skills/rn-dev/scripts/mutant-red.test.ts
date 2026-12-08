@@ -111,6 +111,39 @@ describe('mutant-red.sh', () => {
     expect(calls()).toHaveLength(2);
   });
 
+  it('refuses a control whose name matched no test, never calling it passed (#391, #392)', () => {
+    // Given a run that matches no test by the name given, as Jest says it and exits 0
+    const root = checkout();
+    const { env, calls } = jestStandIn(root, 'echo "Tests:       6 skipped, 6 total"; exit 0');
+
+    // When the script is asked for a mutant
+    const { status, stdout, stderr } = runWith(env, root, MUTANT);
+
+    // Then it says no test matched the name, fails, never says the control passed, and runs nothing more
+    expect(status).toBe(1);
+    expect(stdout + stderr).toContain('no test matched the name');
+    expect(stdout).not.toContain('control passes');
+    expect(calls()).toHaveLength(1);
+  });
+
+  it('hands Jest a name holding ? and ( as itself, not as a pattern', () => {
+    // Given a test named with a ? and parentheses, and a Jest that logs what it is given
+    const root = checkout();
+    const { env, calls } = jestStandIn(root, 'exit 0');
+
+    // When the script is asked for a mutant of it
+    runWith(env, root, [
+      'src/a.ts',
+      "=== 'left'",
+      "=== 'right'",
+      'src/a.test.ts',
+      'asks Discard? (x)',
+    ]);
+
+    // Then the name reaches -t with each of them escaped
+    expect(calls()[0]).toContain('-t asks Discard\\? \\(x\\)');
+  });
+
   it("says the control passed, and heads the mutant's run as the mutant's", () => {
     // Given a checkout whose test passes against the unmutated source
     const root = checkout();
