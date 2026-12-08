@@ -1,4 +1,12 @@
-import { ingredient, ingredientCalories, isKept, rawTotal, withIngredient } from './recipe';
+import type { Food } from './food';
+import {
+  ingredient,
+  ingredientCalories,
+  isKept,
+  rawTotal,
+  weighedMacros,
+  withIngredient,
+} from './recipe';
 
 const OATS = { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } };
 const SKYR = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
@@ -85,5 +93,40 @@ describe('rawTotal', () => {
     // Then it is 300 g and 330 + 123.6 kcal
     expect(total.grams).toBe(300);
     expect(total.calories).toBeCloseTo(453.6, 10);
+  });
+});
+
+describe('weighedMacros', () => {
+  /** The recipe prototype's chilli, each Food's Macros per 100 g. */
+  const food = (id: number, name: string, macros: Food['macros']): Food => ({ id, name, macros });
+  const CHILLI = [
+    { food: food(1, 'Beef mince 5%', { protein: 21.4, carbohydrate: 0, fat: 5 }), grams: 500 },
+    {
+      food: food(2, 'Kidney beans', { protein: 7.6, carbohydrate: 12.7, fat: 0.6, fibre: 6.4 }),
+      grams: 400,
+    },
+    {
+      food: food(3, 'Chopped tomatoes', { protein: 1.1, carbohydrate: 3.5, fat: 0.2, fibre: 1 }),
+      grams: 800,
+    },
+    {
+      food: food(4, 'Brown onion', { protein: 1.1, carbohydrate: 7.6, fat: 0.1, fibre: 1.7 }),
+      grams: 150,
+    },
+    { food: food(5, 'Olive oil', { protein: 0, carbohydrate: 0, fat: 100 }), grams: 15 },
+  ];
+
+  it('spreads the chilli’s Macros over its Cooked weight, its fibre summed from the three that state it', () => {
+    // Given the chilli's five Ingredients, cooked to 1,520 g
+
+    // When its Macros per 100 g are worked out
+    const macros = weighedMacros(CHILLI, 1520);
+
+    // Then each is the Ingredients' grams of it over 15.2 hundred grams, worked by hand, and no alcohol is stated
+    expect(macros.protein).toBeCloseTo((107 + 30.4 + 8.8 + 1.65) / 15.2, 10);
+    expect(macros.carbohydrate).toBeCloseTo((50.8 + 28 + 11.4) / 15.2, 10);
+    expect(macros.fat).toBeCloseTo((25 + 2.4 + 1.6 + 0.15 + 15) / 15.2, 10);
+    expect(macros.fibre).toBeCloseTo((25.6 + 8 + 2.55) / 15.2, 10);
+    expect(macros.alcohol).toBeUndefined();
   });
 });

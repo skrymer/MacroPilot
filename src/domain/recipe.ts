@@ -1,5 +1,5 @@
 import { isPortion } from './entry';
-import { caloriesPer100g, isFoodName, type Food } from './food';
+import { caloriesPer100g, isFoodName, type Food, type Macros } from './food';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
@@ -30,6 +30,30 @@ export function withIngredient(
   return held
     ? ingredients.map((line) => (line.food.id === added.food.id ? added : line))
     : [...ingredients, added];
+}
+
+/**
+ * Unrounded: a weighed Recipe's Macros per 100 g, its Ingredients' grams of each spread over its
+ * Cooked weight. Fibre and alcohol are what the Ingredients state, summed, and Not stated only where
+ * none states any, so its Calories are always its Ingredients' (CONTEXT.md, *Recipe*).
+ */
+export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: number): Macros {
+  const spread = (of: (macros: Macros) => number | undefined) => {
+    const stated = ingredients.filter(({ food }) => of(food.macros) !== undefined);
+    if (stated.length === 0) return undefined;
+    const grams = stated.reduce(
+      (sum, { food, grams: put }) => sum + (of(food.macros)! * put) / 100,
+      0,
+    );
+    return (grams * 100) / cookedGrams;
+  };
+  return {
+    protein: spread(({ protein }) => protein)!,
+    carbohydrate: spread(({ carbohydrate }) => carbohydrate)!,
+    fat: spread(({ fat }) => fat)!,
+    fibre: spread(({ fibre }) => fibre),
+    alcohol: spread(({ alcohol }) => alcohol),
+  };
 }
 
 /** Unrounded: the grams of the Food at its calories per 100 g. */
