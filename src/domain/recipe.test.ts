@@ -186,6 +186,25 @@ describe('weighedMacros', () => {
     ]);
   });
 
+  it('gives no Recipe when the Macros are the ones the Food has, however they were typed', () => {
+    // Given Chilli of 100 g of oats weighed at 250 g
+    const recipes = [
+      {
+        id: 1,
+        name: 'Chilli',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 250,
+        foodId: 9,
+      },
+    ];
+
+    // When the oats are "corrected" to the Macros they have (13 typed as 13.0, #395)
+    const moves = recipeMoves(recipes, oats(), { protein: 13, carbohydrate: 56, fat: 6 });
+
+    // Then nothing moves
+    expect(moves).toEqual([]);
+  });
+
   it.each([
     ['none states it', undefined, undefined],
     ['the one Ingredient states 0', 0, 0],

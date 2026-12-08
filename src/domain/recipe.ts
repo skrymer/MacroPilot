@@ -130,6 +130,10 @@ export function ingredientCalories({ food, grams }: Ingredient): number {
 }
 
 /** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */
+/** Each Macro the same in both, a Not stated one included. */
+const sameMacros = (a: Macros, b: Macros) =>
+  (['protein', 'carbohydrate', 'fat', 'fibre', 'alcohol'] as const).every((m) => a[m] === b[m]);
+
 /** A Recipe a Food's correction works out again: its kcal per 100 g before and after, once weighed. */
 export type RecipeMove = { id: number; name: string; before?: number; after?: number };
 
@@ -139,6 +143,8 @@ export type RecipeMove = { id: number; name: string; before?: number; after?: nu
  * each Not weighed yet, which has no figures till it is weighed.
  */
 export function recipeMoves(recipes: readonly Recipe[], food: Food, macros: Macros): RecipeMove[] {
+  // Macros as the Food has them move nothing, however they were typed.
+  if (sameMacros(macros, food.macros)) return [];
   const holding = recipes.filter(({ ingredients }) =>
     ingredients.some((line) => line.food.id === food.id),
   );
