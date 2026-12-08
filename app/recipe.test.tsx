@@ -104,6 +104,22 @@ describe('A weighed Recipe’s page', () => {
     expect(screen).toHavePathname('/');
   });
 
+  it('says it could not load the recipe, with Retry, and shows it on Retry', async () => {
+    // Given Chilli weighed at 250 g, and the recipes unreadable
+    const { foods, recipes } = await weighedChilli();
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await openRecipe(foods, recipes, 1);
+
+    // When it says so, and Retry is pressed once they can be read
+    await screen.findByText('Couldn’t load your recipe');
+    recipes.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the page is Chilli's, with Edit
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeOnTheScreen();
+  });
+
   it('closes by its X to the page under it', async () => {
     // Given Chilli weighed at 250 g, its page open over Foods
     const { foods, recipes } = await weighedChilli();

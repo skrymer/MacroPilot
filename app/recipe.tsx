@@ -7,6 +7,7 @@ import { NameHeading } from '@/components/NameHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { madeWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
+import { UnreadablePage } from '@/components/UnreadablePage';
 import { isWeighed, rawTotal } from '@/domain/recipe';
 import { useKeptRecipe } from '@/storage/useRecipes';
 
@@ -14,7 +15,18 @@ import { useKeptRecipe } from '@/storage/useRecipes';
 export default function RecipePage() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { kept } = useKeptRecipe(id);
+  const { kept, recipes, readAgain } = useKeptRecipe(id);
+  // The words its steps say for the same fault, with the page's bar and its X.
+  if (recipes === 'unreadable') {
+    return (
+      <UnreadablePage
+        title="Recipe"
+        words="Couldn’t load your recipe"
+        onCancel={() => router.back()}
+        onRetry={() => void readAgain()}
+      />
+    );
+  }
   // Only a weighed Recipe has figures per 100 g and a weight it makes.
   if (!kept || !isWeighed(kept)) return null;
   return (
