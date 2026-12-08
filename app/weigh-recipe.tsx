@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 
+import { Button } from '@/components/Button';
+import { grams } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
@@ -13,11 +15,12 @@ import { useRecipes } from '@/storage/useRecipes';
 
 function WeighForm({ recipe }: { recipe: Recipe }) {
   const router = useRouter();
-  const { control } = useForm({
+  const { control, setValue } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: '' },
   });
+  const raw = rawTotal(recipe.ingredients);
   return (
     <FormPage
       title="Weigh it"
@@ -37,6 +40,12 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
         name="grams"
         label="Cooked weight (g)"
         keyboardType="decimal-pad"
+      />
+      {/* Filled only when asked: nothing is filled unasked (#392). */}
+      <Button
+        label={`Nothing cooked off: ${grams(raw.grams)}`}
+        secondary
+        onPress={() => setValue('grams', String(raw.grams), { shouldDirty: true })}
       />
     </FormPage>
   );

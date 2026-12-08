@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { screen, userEvent } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -44,5 +44,18 @@ describe('Weigh it', () => {
     expect(await screen.findByText('Chilli')).toBeOnTheScreen();
     expect(screen.getByText('Raw total 100 g · 330 kcal')).toBeOnTheScreen();
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
+  });
+
+  it('fills the raw total as the Cooked weight when Nothing cooked off is pressed', async () => {
+    // Given step 2 open on Chilli, of 100 g raw
+    const { foods, recipes } = await chilli();
+    const user = userEvent.setup();
+    await openWeighRecipe(foods, recipes, 1);
+
+    // When Nothing cooked off is pressed
+    await user.press(await screen.findByRole('button', { name: 'Nothing cooked off: 100 g' }));
+
+    // Then the Cooked weight is 100
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
   });
 });
