@@ -129,4 +129,48 @@ describe('weighedMacros', () => {
     expect(macros.fibre).toBeCloseTo((25.6 + 8 + 2.55) / 15.2, 10);
     expect(macros.alcohol).toBeUndefined();
   });
+
+  const oats = (fibre?: number): Food => ({
+    id: 1,
+    name: 'Oats',
+    macros: { protein: 13, carbohydrate: 56, fat: 6, ...(fibre === undefined ? {} : { fibre }) },
+  });
+
+  it.each([
+    ['none states it', undefined, undefined],
+    ['the one Ingredient states 0', 0, 0],
+  ])('gives fibre as stated when %s', (_, stated, fibre) => {
+    // Given 100 g of oats whose fibre is as stated, cooked to 200 g
+    const ingredients = [{ food: oats(stated), grams: 100 }];
+
+    // When its Macros per 100 g are worked out
+    const macros = weighedMacros(ingredients, 200);
+
+    // Then fibre is Not stated where none states it, and a known 0 where one states 0
+    expect(macros.fibre).toBe(fibre);
+  });
+
+  it('keeps a Recipe’s Calories its Ingredients’, spread over its Cooked weight', () => {
+    // Given beer bread: 400 g of flour and 330 g of beer (4.8% alcohol, fibre on the flour), cooked to 600 g
+    const flour: Food = {
+      id: 1,
+      name: 'Flour',
+      macros: { protein: 10, carbohydrate: 72, fat: 1.5, fibre: 3 },
+    };
+    const beer: Food = {
+      id: 2,
+      name: 'Beer',
+      macros: { protein: 0.5, carbohydrate: 3.6, fat: 0, alcohol: 3.8 },
+    };
+    const ingredients = [
+      { food: flour, grams: 400 },
+      { food: beer, grams: 330 },
+    ];
+
+    // When its Macros per 100 g are worked out and its 600 g given their Calories
+    const calories = (caloriesPer100g(weighedMacros(ingredients, 600)) * 600) / 100;
+
+    // Then they are the Ingredients' Calories at the grams they went in
+    expect(calories).toBeCloseTo(rawTotal(ingredients).calories, 10);
+  });
 });
