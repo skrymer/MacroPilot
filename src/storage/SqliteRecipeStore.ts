@@ -84,9 +84,12 @@ export class SqliteRecipeStore implements RecipeStore {
       const rows = await tx.getAllAsync<Row>(`${INGREDIENTS} WHERE r.id = ? ORDER BY i.id`, [
         recipeId,
       ]);
+      // A Recipe is kept with an Ingredient, so one with no rows is not there.
+      const [first] = rows;
+      if (!first) throw new Error('The recipe is not there');
       const ingredients = rows.map((row) => ({ food: foodOfRow(row), grams: row.grams }));
       const macros = weighedMacros(ingredients, cookedGrams);
-      const foodId = await insertFood(tx, { name: rows[0]!.recipe, macros }, tagNames);
+      const foodId = await insertFood(tx, { name: first.recipe, macros }, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
         foodId,

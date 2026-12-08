@@ -113,6 +113,19 @@ describe('SqliteRecipeStore', () => {
     expect([porridge!.cookedGrams, porridge!.foodId]).toEqual([undefined, undefined]);
   });
 
+  it('refuses to weigh a Recipe that is not there, saying so, and keeps no Food', async () => {
+    // Given Oats and no Recipe
+    const { db } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When a Recipe that does not exist is weighed at 250 g
+    const weighing = recipes.weigh(99, 250, []);
+
+    // Then it is refused as not there, and only Oats and Skyr are Foods
+    await expect(weighing).rejects.toThrow('The recipe is not there');
+    expect(await db.getAllAsync('SELECT id FROM foods', [])).toHaveLength(2);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();
