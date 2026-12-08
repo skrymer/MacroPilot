@@ -868,6 +868,36 @@ describe('Add recipe', () => {
     expect(screen.getByText(/^Comes to 330.kcal$/)).toBeOnTheScreen();
   });
 
+  it('refuses grams of 0 on an Ingredient’s edit, as on its add, and keeps its grams', async () => {
+    // Given Chilli kept with 100 g of oats, the oats' grams opened
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+    const weight = await screen.findByLabelText('Weight (g)');
+    await user.clear(weight);
+    await user.type(weight, '0');
+
+    // When Save is pressed
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then it says grams must be more than 0, and the oats stay at 100 g
+    expect(await screen.findByText('Grams must be greater than 0')).toBeOnTheScreen();
+    expect((await recipes.list())[0]!.ingredients[0]!.grams).toBe(100);
+  });
+
   it('changes an Ingredient’s line and the Raw total when its new grams are saved', async () => {
     // Given Chilli kept with 100 g of oats, its page open
     const foods = await oatsAndSkyr();
