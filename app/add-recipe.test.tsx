@@ -406,6 +406,38 @@ describe('Add recipe', () => {
     expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']);
   });
 
+  it('keeps a changed name and opens step 2 when Weigh it now is pressed', async () => {
+    // Given Chilli kept with 100 g of oats, its page open, its name changed to Beef chilli
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'add-recipe': AddRecipe,
+        'weigh-recipe': () => <Text>Weigh it</Text>,
+      },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
+
+    // When Weigh it now is pressed
+    await user.press(screen.getByRole('button', { name: 'Weigh it now' }));
+
+    // Then step 2 is open, and the kept Recipe is Beef chilli
+    expect(await screen.findByText('Weigh it')).toBeOnTheScreen();
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Beef chilli']);
+  });
+
   it('keeps a kept recipe’s changed name by Weigh it later even when the recipes could not be read', async () => {
     // Given Chilli kept, its page open with the recipes unreadable, and Beef chilli typed
     const foods = await oatsAndSkyr();

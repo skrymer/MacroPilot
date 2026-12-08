@@ -55,18 +55,26 @@ export default function AddRecipe() {
   const saveName = async ({ name: said }: { name: string }) => {
     if (keptByRoute && said !== kept?.name) await store.rename(Number(recipe), said);
   };
-  // A Recipe is kept with a name and one Ingredient, so the name is asked for first. Not `useSave`,
-  // whose save that worked is its last: this page stays under the list, to be pressed again.
-  const addIngredient = form.handleSubmit(async (said) => {
-    try {
-      await saveName(said);
-    } catch {
-      form.setError('root', { message: NOT_KEPT });
-      return;
-    }
-    // Not `push`, which opens a second sheet over the first when it is pressed twice.
-    router.navigate({ pathname: '/add-ingredient', params: { name: said.name, recipe } });
-  });
+  // Step 1 left for a page over it: the name saved first. Not `useSave`, whose save that worked is its
+  // last: this page stays under the next, to be pressed again.
+  const leaveFor = (next: (said: { name: string }) => void) =>
+    form.handleSubmit(async (said) => {
+      try {
+        await saveName(said);
+      } catch {
+        form.setError('root', { message: NOT_KEPT });
+        return;
+      }
+      next(said);
+    });
+  // A Recipe is kept with a name and one Ingredient, so the name is asked for first.
+  // Not `push`, which opens a second sheet over the first when it is pressed twice.
+  const addIngredient = leaveFor(({ name: said }) =>
+    router.navigate({ pathname: '/add-ingredient', params: { name: said, recipe } }),
+  );
+  const weighNow = leaveFor(() =>
+    router.navigate({ pathname: '/weigh-recipe', params: { recipe } }),
+  );
   const weighLater = useSave({
     form,
     write: saveName,
@@ -95,7 +103,7 @@ export default function AddRecipe() {
         ) : undefined
       }
       action="Weigh it now"
-      onAction={() => undefined}
+      onAction={weighNow}
     >
       <FormField control={control} name="name" label="Recipe name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>
