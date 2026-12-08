@@ -1,17 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
-import { grams, kcal } from '@/components/figures';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
-import { Row } from '@/components/Row';
-import { ShowAll } from '@/components/ShowAll';
+import { RecipeMoves } from '@/components/RecipeMoves';
 import { tagFieldsOf } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
@@ -21,7 +18,6 @@ import { useSave } from '@/components/useSave';
 // jscpd:ignore-start: two pages of Foods import alike; nothing to share.
 import type { Food } from '@/domain/food';
 import { recipeMoves } from '@/domain/recipe';
-import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
 import { useRecipes } from '@/storage/useRecipes';
@@ -52,7 +48,6 @@ function EditForm({ food }: { food: Food }) {
     macroMoved && typed.success && Array.isArray(recipes)
       ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
       : [];
-  const [allMoves, setAllMoves] = useState(false);
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
@@ -100,30 +95,7 @@ function EditForm({ food }: { food: Food }) {
         </View>
       ))}
       {/* jscpd:ignore-end */}
-      {moves.length > 0 ? (
-        <View className="overflow-hidden rounded-card bg-surface-lift">
-          <Text className="px-grid-2 pt-grid-2 font-language-bold text-body text-ink">
-            {`Also updates ${moves.length} ${moves.length === 1 ? 'recipe' : 'recipes'}`}
-          </Text>
-          {/* The three that move most, and the rest on Show all, as the Weekly reviews card has it. */}
-          {(allMoves ? moves : moves.slice(0, 3)).map((move) => (
-            <Row
-              key={move.id}
-              name={shownName(move.name)}
-              detail={move.before === undefined ? '' : `was ${kcal(move.before)} per ${grams(100)}`}
-              figure={move.after === undefined ? '' : kcal(move.after)}
-              spoken={shownName(move.name)}
-            />
-          ))}
-          {moves.length > 3 ? (
-            <ShowAll
-              label={allMoves ? 'Show less' : `Show all ${moves.length}`}
-              opens={allMoves ? 'up' : 'down'}
-              onPress={() => setAllMoves(!allMoves)}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      <RecipeMoves moves={moves} />
       <FormTags control={control} />
     </FormPage>
   );
