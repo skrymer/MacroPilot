@@ -92,24 +92,17 @@ export default function Foods() {
           ) : null}
           {/* A Recipe is listed whatever Foods are left, its Ingredients kept though Retired, as the
               first rows of the foods' one card. */}
-          {/* Slices stacked in a plain view stand on the card's surface, or a pixel of ground shows
-              between two at fractional heights (DESIGN.md, Lists and rows). */}
-          <View
-            className={`bg-surface ${recipeRows.length > 0 ? 'rounded-t-card' : ''} ${listed.length === 0 ? 'rounded-b-card' : ''}`}
-          >
+          {/* One slice under every Recipe row, on the card's surface, or a pixel of ground shows
+              between two at fractional heights (DESIGN.md, Lists and rows); with none it is empty. */}
+          <CardSlice first last={listed.length === 0}>
             {recipeRows.map((recipe, i) => (
               <View key={recipe.id}>
                 {i > 0 ? <Hairline /> : null}
-                <CardSlice
-                  first={i === 0}
-                  last={i === recipeRows.length - 1 && listed.length === 0}
-                >
-                  <RecipeRow recipe={recipe} onWeigh={() => undefined} />
-                </CardSlice>
+                <RecipeRow recipe={recipe} onWeigh={() => undefined} />
               </View>
             ))}
             {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}
-          </View>
+          </CardSlice>
         </View>
       }
       ListEmptyComponent={<FoodsNotice foods={foods} readAgain={readAgain} />}
