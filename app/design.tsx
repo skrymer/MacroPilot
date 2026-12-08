@@ -39,7 +39,7 @@ import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
-import { grams, kcal } from '@/components/figures';
+import { rawTotalWords } from '@/components/recipeWords';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
 import type { Review } from '@/domain/review';
@@ -624,7 +624,7 @@ export default function Design() {
           <FoodRow food={TAGGED_SAMPLE} />
         </View>
         <Text className="mb-3 font-language text-label text-ink-mid">
-          {`Raw total ${grams(rawTotal(RECIPE_SAMPLE.ingredients).grams)} · ${kcal(rawTotal(RECIPE_SAMPLE.ingredients).calories)}`}
+          {rawTotalWords(rawTotal(RECIPE_SAMPLE.ingredients))}
         </Text>
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <ListHeading title="Tags" icon={HEADING_ICON.tags} />

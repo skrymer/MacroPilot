@@ -10,6 +10,7 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { Hairline } from '@/components/Hairline';
 import { recipeForm } from '@/components/recipeForm';
+import { rawTotalWords } from '@/components/recipeWords';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
@@ -119,9 +120,7 @@ export default function AddRecipe() {
         }}
       />
       {lines.length > 0 ? (
-        <Text className="font-language text-label text-ink-mid">
-          {`Raw total ${grams(total.grams)} · ${kcal(total.calories)}`}
-        </Text>
+        <Text className="font-language text-label text-ink-mid">{rawTotalWords(total)}</Text>
       ) : null}
     </FormPage>
   );
