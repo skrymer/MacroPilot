@@ -468,7 +468,40 @@ describe('Edit food', () => {
   });
 });
 
+/** Opens Edit food on Oats over `recipes`. */
+const openOnOats = (foods: InMemoryFoodStore, recipes: InMemoryRecipeStore) =>
+  renderRouter(
+    { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+    {
+      initialUrl: '/edit-food?id=2',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods} recipes={recipes}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
 describe('Edit food, a Food in a Recipe', () => {
+  it('lists a Recipe Not weighed yet that holds the Food, with no figures', async () => {
+    // Given Oats, and Porridge of 80 g of them, Not weighed yet
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Porridge', 2, 80);
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the oats' protein is corrected to 26.4 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then it counts Porridge, and shows no figure for it
+    expect(await screen.findByText('Also updates 1 recipe')).toBeOnTheScreen();
+    expect(screen.getByText('Porridge')).toBeOnTheScreen();
+    expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
+  });
+
   it('says once a Macro moves that it also updates the one Recipe holding it, its kcal before and after', async () => {
     // Given Skyr and Oats (335.7 kcal per 100 g), and Chilli of 100 g of oats weighed at 250 g (134 kcal per 100 g)
     const foods = await skyrAndOats();
