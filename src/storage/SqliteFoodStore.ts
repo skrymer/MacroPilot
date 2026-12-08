@@ -3,7 +3,7 @@ import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
-import type { SqlDatabase, SqlStatements } from './SqlDatabase';
+import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 
 /** A row of `foods`, as it is read. */
 export type Row = {
@@ -88,13 +88,8 @@ export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
   async add(food: NewFood, tagNames: readonly string[] = []): Promise<number> {
-    const db = await withSchema(this.db);
-    let id = 0;
     // The food, its new Tags and its links are kept together or not at all.
-    await db.withTransactionAsync(async (tx) => {
-      id = await insertFood(tx, food, tagNames);
-    });
-    return id;
+    return inTransaction(await withSchema(this.db), (tx) => insertFood(tx, food, tagNames));
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {

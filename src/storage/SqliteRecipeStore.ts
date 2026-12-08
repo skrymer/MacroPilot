@@ -3,7 +3,7 @@ import { ingredient, isKept, weighedMacros, type Recipe } from '@/domain/recipe'
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
-import type { SqlDatabase, SqlStatements } from './SqlDatabase';
+import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, insertFood, type Row as FoodRow } from './SqliteFoodStore';
 
 /** An Ingredient's row joined to its Recipe and its Food. */
@@ -39,22 +39,19 @@ export class SqliteRecipeStore implements RecipeStore {
   constructor(private readonly db: SqlDatabase) {}
 
   async keep(name: string, foodId: number, grams: number): Promise<number> {
-    const db = await withSchema(this.db);
     // The Recipe and its first Ingredient are kept together or not at all.
-    let id = 0;
-    await db.withTransactionAsync(async (tx) => {
+    return inTransaction(await withSchema(this.db), async (tx) => {
       const first = ingredient(await offeredFood(tx, foodId), grams);
       // A Recipe is kept with a name and one Ingredient, as the domain judges it.
       if (!isKept(name, [first])) throw new Error('A recipe needs a name');
       await tx.runAsync('INSERT INTO recipes (name) VALUES (?)', [name]);
       const [kept] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-      id = kept!.id;
       await tx.runAsync(
         'INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)',
-        [id, first.food.id, first.grams],
+        [kept!.id, first.food.id, first.grams],
       );
+      return kept!.id;
     });
-    return id;
   }
 
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {

@@ -19,3 +19,15 @@ export interface SqlDatabase extends SqlStatements {
    */
   withTransactionAsync(task: (tx: SqlStatements) => Promise<void>): Promise<void>;
 }
+
+/** `withTransactionAsync`, giving back what `task` gives once all of it is kept. */
+export async function inTransaction<T>(
+  db: SqlDatabase,
+  task: (tx: SqlStatements) => Promise<T>,
+): Promise<T> {
+  let given: T;
+  await db.withTransactionAsync(async (tx) => {
+    given = await task(tx);
+  });
+  return given!;
+}
