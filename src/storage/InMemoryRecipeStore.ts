@@ -6,6 +6,7 @@ import type { RecipeStore } from './RecipeStore';
 /** For tests: a `RecipeStore` that forgets, over the Foods its Ingredients are of. */
 export class InMemoryRecipeStore implements RecipeStore {
   unwritable = false;
+  unreadable = false;
   private recipes: { id: number; name: string; ingredients: Ingredient[] }[] = [];
   private lastId = 0;
 
@@ -36,6 +37,7 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
 
   async list(): Promise<Recipe[]> {
+    if (this.unreadable) throw new Error('The recipes cannot be read');
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
     return this.recipes.map(({ id, name, ingredients }) => ({

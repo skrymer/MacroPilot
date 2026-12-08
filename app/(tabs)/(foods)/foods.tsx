@@ -9,6 +9,7 @@ import { FoodRow } from '@/components/FoodRow';
 import { FoodsNotice } from '@/components/FoodsNotice';
 import { TagPills } from '@/components/TagPills';
 import { RecipeRow } from '@/components/RecipeRow';
+import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
@@ -25,7 +26,7 @@ export default function Foods() {
   const { foods, readAgain } = useFoods();
   const listed = Array.isArray(foods) ? foods : [];
   // A Recipe is kept as it goes, and is Not weighed yet until its Cooked weight is in.
-  const { recipes } = useRecipes();
+  const { recipes, readAgain: readRecipesAgain } = useRecipes();
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
@@ -83,6 +84,14 @@ export default function Foods() {
                 <RecipeRow key={recipe.id} recipe={recipe} onWeigh={() => undefined} />
               ))
             : null}
+          {recipes === 'unreadable' ? (
+            <View className="mt-grid-2">
+              <Unreadable
+                words="Couldn’t load your recipes"
+                onRetry={() => void readRecipesAgain()}
+              />
+            </View>
+          ) : null}
         </View>
       }
       ListEmptyComponent={<FoodsNotice foods={foods} readAgain={readAgain} />}
