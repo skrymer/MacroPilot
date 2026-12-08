@@ -18,7 +18,7 @@ import { useSave } from '@/components/useSave';
 import { ingredientCalories, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
-import { useRecipes } from '@/storage/useRecipes';
+import { useKeptRecipe } from '@/storage/useRecipes';
 
 const NOT_KEPT = 'Could not keep the name. What you typed is still here.';
 
@@ -39,8 +39,7 @@ export default function AddRecipe() {
     formState: { isDirty, errors, isSubmitting },
   } = form;
   const name = useWatch({ control, name: 'name' });
-  const { recipes, readAgain } = useRecipes();
-  const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
+  const { recipes, readAgain, kept } = useKeptRecipe(recipe);
   const store = useRecipeStore();
   // A kept Recipe loses only a name typed and not yet saved (one unread counts as typed); one with a
   // name and no Ingredient loses itself.

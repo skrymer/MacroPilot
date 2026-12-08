@@ -3,11 +3,9 @@ import { useController, type Control, type FieldValues } from 'react-hook-form';
 import { tagAdded } from '@/domain/tag';
 import { useTags } from '@/storage/useTags';
 
+import type { TagFields } from './tagFields';
 import { TagsField } from './TagsField';
 import { toggled } from './toggled';
-
-/** A form's Tags: the chosen, the New tags kept with it, and the New tag's text (CONTEXT.md, Tag). */
-type TagFields = { chosen: string[]; newTags: string[]; newTag: string };
 
 /**
  * The Tags field of a form that holds `TagFields`: every Tag offered, one no food carries included,

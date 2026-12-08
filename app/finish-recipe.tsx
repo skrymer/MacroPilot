@@ -1,19 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 
-import { grams } from '@/components/figures';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
 import { gramsForm } from '@/components/gramsForm';
 import { RecipeHeading } from '@/components/RecipeHeading';
 import { RecipePreview } from '@/components/RecipePreview';
-import { ingredientCount } from '@/components/recipeWords';
+import { recipeCounts } from '@/components/recipeWords';
+import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
-import { useRecipes } from '@/storage/useRecipes';
+import { useKeptRecipe } from '@/storage/useRecipes';
 
 function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
   const router = useRouter();
@@ -21,7 +21,7 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
   // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
   const form = useForm({
     mode: 'onTouched',
-    defaultValues: { chosen: [] as string[], newTags: [] as string[], newTag: '' },
+    defaultValues: NO_TAGS,
   });
   const {
     control,
@@ -50,7 +50,7 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
       <RecipeHeading name={recipe.name} />
       <RecipePreview ingredients={recipe.ingredients} cookedGrams={cooked} />
       <Text className="font-language text-label text-ink-mid">
-        {`${ingredientCount(recipe.ingredients.length)} · ${grams(rawTotal(recipe.ingredients).grams)} raw · makes ${grams(cooked)}`}
+        {recipeCounts(recipe.ingredients.length, rawTotal(recipe.ingredients).grams, cooked)}
       </Text>
       <FormTags control={control} />
     </FormPage>
@@ -60,8 +60,7 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
 /** Finish recipe, step 3 of a Recipe: its figures per 100 g, its counts and its Tags. */
 export default function FinishRecipe() {
   const { recipe, cooked } = useLocalSearchParams<{ recipe: string; cooked: string }>();
-  const { recipes } = useRecipes();
-  const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
+  const { kept } = useKeptRecipe(recipe);
   // A link can give any Cooked weight, so it is taken as step 2 takes one typed.
   const weight = gramsForm.safeParse({ grams: cooked });
   // A link can put another Recipe on this page, and what was chosen is not of it.

@@ -8,20 +8,16 @@ import { useGramsForm } from '@/components/gramsForm';
 import { RecipeHeading } from '@/components/RecipeHeading';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
-import { useDiscard } from '@/components/useDiscard';
+import { useFormDiscard } from '@/components/useDiscard';
 import { rawTotal, type Recipe } from '@/domain/recipe';
-import { useRecipes } from '@/storage/useRecipes';
+import { useKeptRecipe } from '@/storage/useRecipes';
 
 function WeighForm({ recipe }: { recipe: Recipe }) {
   const router = useRouter();
-  const {
-    control,
-    setValue,
-    handleSubmit,
-    formState: { isDirty },
-  } = useGramsForm();
+  const form = useGramsForm();
+  const { control, setValue, handleSubmit } = form;
   // A weight typed and not handed on asks before it goes, as every form does.
-  const letGo = useDiscard(isDirty, 'Discard changes?');
+  const letGo = useFormDiscard(form, 'Discard changes?');
   const raw = rawTotal(recipe.ingredients);
   return (
     <FormPage
@@ -36,9 +32,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
       })}
     >
       <RecipeHeading name={recipe.name} />
-      <Text className="font-language text-label text-ink-mid">
-        {rawTotalWords(rawTotal(recipe.ingredients))}
-      </Text>
+      <Text className="font-language text-label text-ink-mid">{rawTotalWords(raw)}</Text>
       <FormField
         control={control}
         name="grams"
@@ -61,8 +55,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
 /** Weigh it, step 2 of a Recipe: its Cooked weight (CONTEXT.md, *Recipe*, *Cooked weight*). */
 export default function WeighRecipe() {
   const { recipe } = useLocalSearchParams<{ recipe: string }>();
-  const { recipes } = useRecipes();
-  const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
+  const { kept } = useKeptRecipe(recipe);
   // A link can put another Recipe on this page, and what was typed is not of it.
   return kept ? <WeighForm key={kept.id} recipe={kept} /> : null;
 }

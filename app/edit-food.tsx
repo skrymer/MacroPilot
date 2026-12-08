@@ -8,6 +8,7 @@ import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
+import { NO_TAGS } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
@@ -31,9 +32,8 @@ function EditForm({ food }: { food: Food }) {
     resolver: zodResolver(taggedFoodForm),
     defaultValues: {
       ...formOfFood(food),
+      ...NO_TAGS,
       chosen: (food.tags ?? []).map(({ name }) => name),
-      newTags: [],
-      newTag: '',
     },
   });
   // What is being saved is not there to be discarded.

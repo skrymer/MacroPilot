@@ -16,6 +16,7 @@ import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/Look
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { FormTags } from '@/components/FormTags';
+import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useSave } from '@/components/useSave';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
@@ -36,9 +37,7 @@ const BLANK: z.input<typeof addFoodForm> = {
   fat: '',
   fibre: '',
   abv: '',
-  chosen: [],
-  newTags: [],
-  newTag: '',
+  ...NO_TAGS,
   barcode: '',
 };
 
