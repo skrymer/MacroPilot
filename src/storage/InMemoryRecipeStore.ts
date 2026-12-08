@@ -26,6 +26,9 @@ export class InMemoryRecipeStore implements RecipeStore {
     const food = this.foods.kept().find(({ id }) => id === foodId);
     // A Retired Food, or one not there, is refused, as the table's store refuses it.
     if (!food) throw new Error('The food is not kept');
+    if (this.recipes.some(({ foodId: of }) => of === foodId)) {
+      throw new Error('A recipe is not an ingredient');
+    }
     return ingredient(food, grams);
   }
 

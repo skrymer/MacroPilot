@@ -31,6 +31,21 @@ describe('InMemoryRecipeStore', () => {
     expect(await recipes.list()).toEqual([]);
   });
 
+  it('refuses a weighed Recipe’s Food as an Ingredient, as the table’s store does', async () => {
+    // Given Oats, and Chilli of 100 g of them weighed at 250 g, so Food 2
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+
+    // When a Recipe is kept with 200 g of Chilli
+    const keeping = recipes.keep('Chilli bowl', 2, 200);
+
+    // Then it is refused, and Chilli is the one Recipe
+    await expect(keeping).rejects.toThrow('A recipe is not an ingredient');
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+  });
+
   it('refuses to weigh a Recipe that is not there, as the table’s store does', async () => {
     // Given Oats and no Recipe
     const foods = new InMemoryFoodStore();
