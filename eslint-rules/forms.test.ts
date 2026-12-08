@@ -36,6 +36,35 @@ describe('forms/no-watch', () => {
   });
 });
 
+describe('forms/keyed-by-route', () => {
+  it('reports a form for a record read from the route, drawn with no key (#389)', () => {
+    // Given a page that reads its record's id from the route and draws its form unkeyed, as Rename tag did
+    const source = `const { id } = useLocalSearchParams();\nconst tag = tags.find((t) => String(t.id) === id);\nconst page = <RenameForm tag={tag} tags={tags} />;`;
+
+    // When it is linted
+    const reported = lint(source, 'app/rename-tag.tsx');
+
+    // Then the rule reports it: a link putting another record on the page would keep what was typed
+    expect(reported).toContain('forms/keyed-by-route');
+  });
+
+  it.each([
+    [
+      'a form keyed by its record',
+      `const { id } = useLocalSearchParams();\nconst page = <EditForm key={food.id} food={food} />;`,
+    ],
+    ['a form on a page that reads no route', `const page = <RenameForm tag={tag} tags={tags} />;`],
+  ])('accepts %s', (_, source) => {
+    // Given a page whose form cannot keep another record's typing
+
+    // When it is linted
+    const reported = lint(source, 'app/x.tsx');
+
+    // Then the rule is silent
+    expect(reported).not.toContain('forms/keyed-by-route');
+  });
+});
+
 describe('forms/no-coerced-number', () => {
   it.each([
     ['z.coerce.number()', `const s = z.coerce.number();`],

@@ -19,6 +19,7 @@ const noBarePressable = require('./eslint-rules/no-bare-pressable');
 const tokensOnly = require('./eslint-rules/tokens-only');
 const firstFaultShown = require('./eslint-rules/first-fault-shown');
 const onTouched = require('./eslint-rules/on-touched');
+const keyedByRoute = require('./eslint-rules/keyed-by-route');
 const formPage = require('./eslint-rules/form-page');
 
 /**
@@ -146,6 +147,7 @@ const formsPlugin = {
   rules: {
     'first-fault-shown': firstFaultShown,
     'form-page': formPage,
+    'keyed-by-route': keyedByRoute,
     'no-coerced-number': noCoercedNumber,
     'no-watch': noWatch,
     'on-touched': onTouched,

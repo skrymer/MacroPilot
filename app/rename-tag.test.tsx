@@ -45,6 +45,19 @@ describe('Rename tag', () => {
     expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Dinner');
   });
 
+  it('opens the other Tag’s name, not the first’s, when a link puts another Tag on the page', async () => {
+    // Given Rename tag open on Breakfast
+    const foods = await breakfastAndDinner();
+    await openRenameTag(foods, foods.tagNamed('Breakfast').id);
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Breakfast');
+
+    // When the page is pointed at Dinner
+    await act(async () => router.setParams({ id: String(foods.tagNamed('Dinner').id) }));
+
+    // Then the form is Dinner's
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveDisplayValue('Dinner'));
+  });
+
   it('asks Discard changes? before a changed name is left, and keeps it when kept', async () => {
     // Given Rename tag open over the first page on Dinner, its name changed
     const foods = await breakfastAndDinner();
