@@ -64,6 +64,19 @@ describe('Finish recipe', () => {
     expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
   });
 
+  it('draws nothing to save for a Recipe weighed already', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250 g
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250, []);
+
+    // When step 3 opens on it at 300 g
+    await openFinishRecipe(foods, recipes, 1, 300);
+    await act(async () => recipes.list());
+
+    // Then there is no Save recipe to weigh it again
+    expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
+  });
+
   it('says what 100 g of the dish holds at its Cooked weight', async () => {
     // Given Chilli of 100 g of oats
     const { foods, recipes } = await chilli();

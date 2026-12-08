@@ -11,7 +11,7 @@ import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
-import { rawTotal, type Recipe } from '@/domain/recipe';
+import { isWeighed, rawTotal, type Recipe } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useKeptRecipe } from '@/storage/useRecipes';
 
@@ -64,7 +64,8 @@ export default function FinishRecipe() {
   // A link can give any Cooked weight, so it is taken as step 2 takes one typed.
   const weight = gramsForm.safeParse({ grams: cooked });
   // A link can put another Recipe on this page, and what was chosen is not of it.
-  return kept && weight.success ? (
+  // One weighed already is its Food, and is not weighed again.
+  return kept && !isWeighed(kept) && weight.success ? (
     <FinishForm key={kept.id} recipe={kept} cooked={weight.data.grams} />
   ) : null;
 }
