@@ -72,6 +72,10 @@ booted || stop "$serial did not finish booting within 3 minutes"
 adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
 adb -s "$serial" shell wm dismiss-keyguard
 
+# A driving session this checkout left open owns the device, and a flow run after it is refused at its
+# first launch (#421: 3 of 3). Closing it is harmless when there is none.
+(cd "$root" && npx agent-device close >/dev/null 2>&1) || true
+
 adb -s "$serial" shell pm path "$app" >/dev/null 2>&1 ||
   stop "$app is not installed on $serial; build and install it (rn-dev, Commands)"
 
