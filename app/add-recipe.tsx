@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -41,10 +41,18 @@ export default function AddRecipe() {
   const store = useRecipeStore();
   // The name last written, not the one last read: a reading is not taken again after a rename.
   const written = useRef<string>(undefined);
+  const [renameFault, setRenameFault] = useState<string>();
   useEffect(() => {
     if (!kept || !isFoodName(name) || name === (written.current ?? kept.name)) return;
     written.current = name;
-    void store.rename(kept.id, name);
+    store.rename(kept.id, name).then(
+      () => setRenameFault(undefined),
+      () => {
+        // Not written, so the next keystroke tries again.
+        written.current = undefined;
+        setRenameFault('Could not keep the name. What you typed is still here.');
+      },
+    );
   }, [kept, name, store]);
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
   // Kept is what the route says, not what a reading found: one that could not be read is kept still.
@@ -55,6 +63,7 @@ export default function AddRecipe() {
     <FormPage
       title="New recipe"
       onCancel={() => router.back()}
+      fault={renameFault}
       line={
         kept ? (
           <>

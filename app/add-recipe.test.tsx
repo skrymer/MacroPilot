@@ -362,6 +362,30 @@ describe('Add recipe', () => {
     expect(screen.queryByText('Couldn’t load your recipe')).not.toBeOnTheScreen();
   });
 
+  it('says a changed name could not be kept, when the recipes cannot be written', async () => {
+    // Given Chilli kept with 100 g of oats, and the recipes then unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    recipes.unwritable = true;
+
+    // When its name is changed
+    await user.type(screen.getByLabelText('Name'), ' con carne');
+
+    // Then it says the name was not kept, and the field keeps what was typed
+    expect(
+      await screen.findByText('Could not keep the name. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Chilli con carne');
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
