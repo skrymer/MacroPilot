@@ -3,6 +3,7 @@ import {
   ingredient,
   ingredientCalories,
   isKept,
+  isWeighable,
   isWeighed,
   rawTotal,
   weighedFoodIds,
@@ -161,6 +162,22 @@ describe('weighedMacros', () => {
     // When each is judged
     // Then only the second is weighed
     expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
+  });
+
+  it('is weighable while Not weighed yet with an Ingredient, and not once weighed or with none left', () => {
+    // Given Chilli Not weighed yet with oats, Chilli emptied of its Ingredients, and Chilli weighed
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const notYet = { id: 1, name: 'Chilli', ingredients };
+    const emptied = { id: 1, name: 'Chilli', ingredients: [] };
+    const weighed = { ...notYet, cookedGrams: 250, foodId: 7 };
+
+    // When each is judged
+    // Then only the first can be weighed
+    expect([isWeighable(notYet), isWeighable(emptied), isWeighable(weighed)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('gives the Foods weighed Recipes are, and none for one Not weighed yet', () => {
