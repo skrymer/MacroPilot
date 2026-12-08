@@ -125,6 +125,24 @@ describe('Finish recipe', () => {
     expect((await recipes.list())[0]!.cookedGrams).toBe(250);
   });
 
+  it('says the recipe could not be saved, kept as it was, and stays open', async () => {
+    // Given step 3 open on Chilli at 250 g cooked, and the foods cannot be written
+    const { foods, recipes } = await chilli();
+    foods.unwritable = true;
+    const user = userEvent.setup();
+    await openFinishRecipe(foods, recipes, 1, 250);
+
+    // When Save recipe is pressed
+    await user.press(await screen.findByRole('button', { name: 'Save recipe' }));
+
+    // Then it says so, the page still open, and the Recipe is Not weighed yet
+    expect(
+      await screen.findByText('Could not save the recipe. It is kept as it was.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save recipe' })).toBeOnTheScreen();
+    expect((await recipes.list())[0]!.cookedGrams).toBeUndefined();
+  });
+
   it('keeps the Tags chosen on step 3 with the Recipe’s Food', async () => {
     // Given Dinner, a Tag on skyr, and step 3 open on Chilli at 250 g cooked
     const { foods, recipes } = await chilli();
