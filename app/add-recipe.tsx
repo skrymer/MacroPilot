@@ -20,6 +20,8 @@ import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
 
+const NOT_KEPT = 'Could not keep the name. What you typed is still here.';
+
 /** Add recipe, step 1 of a Recipe: its name and its Ingredients (CONTEXT.md, *Recipe*). */
 export default function AddRecipe() {
   const router = useRouter();
@@ -53,7 +55,6 @@ export default function AddRecipe() {
   const saveName = async ({ name: said }: { name: string }) => {
     if (keptByRoute && said !== kept?.name) await store.rename(Number(recipe), said);
   };
-  const NOT_KEPT = 'Could not keep the name. What you typed is still here.';
   // A Recipe is kept with a name and one Ingredient, so the name is asked for first. Not `useSave`,
   // whose save that worked is its last: this page stays under the list, to be pressed again.
   const addIngredient = form.handleSubmit(async (said) => {
