@@ -148,6 +148,67 @@ describe('SqliteRecipeStore', () => {
     expect([listed!.cookedGrams, listed!.foodId]).toEqual([250, chilli.id]);
   });
 
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'food_tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'recipes',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps no Food and leaves the Recipe unweighed, rejecting with the refusal, when a write to %s is refused; and weighs after',
+    async (_table, refusal) => {
+      // Given Chilli of 100 g of oats, and a database that refuses a write to the table
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+      const id = await recipes.keep('Chilli', oats.id, 100);
+      await db.execAsync(refusal);
+
+      // When it is weighed at 250 g, tagged Dinner
+      const weighing = recipes.weigh(id, 250, ['Dinner']);
+
+      // Then it rejects with the refusal, no Food named Chilli is kept and the Recipe is unweighed;
+      // once allowed, it weighs
+      await expect(weighing).rejects.toThrow('refused');
+      const names = async () => (await new SqliteFoodStore(db).list()).map(({ name }) => name);
+      expect(await names()).not.toContain('Chilli');
+      expect((await recipes.list())[0]!.foodId).toBeUndefined();
+      await db.execAsync('DROP TRIGGER refuse;');
+      await recipes.weigh(id, 250, ['Dinner']);
+      expect(await names()).toContain('Chilli');
+    },
+  );
+
+  it('links each of two Recipes weighed at once to its own Food', async () => {
+    // Given Porridge of oats and Bowl of skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const porridge = await recipes.keep('Porridge', oats.id, 100);
+    const bowl = await recipes.keep('Bowl', skyr.id, 150);
+
+    // When both are weighed at once
+    await Promise.all([recipes.weigh(porridge, 200, []), recipes.weigh(bowl, 150, [])]);
+
+    // Then each Recipe links the Food of its own name
+    const foods = await new SqliteFoodStore(db).list();
+    const named = (id: number | undefined) => foods.find((food) => food.id === id)?.name;
+    const listed = await recipes.list();
+    expect(listed.map(({ name, foodId }) => [name, named(foodId)])).toEqual([
+      ['Bowl', 'Bowl'],
+      ['Porridge', 'Porridge'],
+    ]);
+  });
+
   it('renames a kept Recipe, and refuses a blank name, keeping the one it had', async () => {
     // Given Chilli kept with 100 g of oats
     const { db, oats } = await withOatsAndSkyr();
