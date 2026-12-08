@@ -78,7 +78,8 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (isWeighed(recipe)) throw new Error('The recipe is weighed already');
     const macros = weighedMacros(recipe.ingredients, cookedGrams);
     const foodId = await this.foods.add({ name: recipe.name, macros }, tagNames);
-    this.recipes[at] = { ...recipe, cookedGrams, foodId };
+    const { id, name, ingredients } = recipe;
+    this.recipes[at] = { id, name, ingredients, cookedGrams, foodId };
   }
 
   async list(): Promise<Recipe[]> {

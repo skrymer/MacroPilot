@@ -6,24 +6,30 @@ export type Ingredient = { food: Food; grams: number };
 
 /**
  * A kept Recipe: its name and its Ingredients, in the order they went in; once weighed, its Cooked
- * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has neither.
+ * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has no Cooked weight: never
+ * weighed, or weighed and its grams changed since, when it keeps its Food and its last Cooked weight (#394).
  */
 export type Recipe = { id: number; name: string; ingredients: Ingredient[] } & (
-  { cookedGrams?: undefined; foodId?: undefined } | { cookedGrams: number; foodId: number }
+  | { cookedGrams?: undefined; foodId?: undefined; lastCookedGrams?: undefined }
+  | { cookedGrams?: undefined; foodId: number; lastCookedGrams: number }
+  | { cookedGrams: number; foodId: number; lastCookedGrams?: undefined }
 );
 
 /** A Recipe once weighed: its Cooked weight in and the Food it is (CONTEXT.md, *Recipe*). */
 export const isWeighed = (
   recipe: Recipe,
-): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.foodId !== undefined;
+): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.cookedGrams !== undefined;
 
 /** A Recipe that can be weighed now: Not weighed yet, with an Ingredient to spread (#393). */
 export const isWeighable = (recipe: Recipe): boolean =>
   !isWeighed(recipe) && recipe.ingredients.length > 0;
 
-/** The Foods weighed Recipes are, which no Recipe holds as an Ingredient (CONTEXT.md, *Ingredient*). */
+/**
+ * The Foods Recipes are once weighed, their grams changed since or not, which no Recipe holds as an
+ * Ingredient (CONTEXT.md, *Ingredient*).
+ */
 export const weighedFoodIds = (recipes: readonly Recipe[]): ReadonlySet<number> =>
-  new Set(recipes.filter(isWeighed).map(({ foodId }) => foodId));
+  new Set(recipes.flatMap(({ foodId }) => (foodId === undefined ? [] : [foodId])));
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };

@@ -164,6 +164,16 @@ describe('weighedMacros', () => {
     expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
   });
 
+  it('is Not weighed yet again once its grams change after weighing, keeping its Food and its last Cooked weight', () => {
+    // Given Chilli weighed at 250 g as Food 7, whose grams then changed (#394)
+    const ingredients = [{ food: oats(undefined), grams: 120 }];
+    const changed = { id: 1, name: 'Chilli', ingredients, foodId: 7, lastCookedGrams: 250 };
+
+    // When it is judged
+    // Then it is Not weighed yet, and can be weighed again
+    expect([isWeighed(changed), isWeighable(changed)]).toEqual([false, true]);
+  });
+
   it('is weighable while Not weighed yet with an Ingredient, and not once weighed or with none left', () => {
     // Given Chilli Not weighed yet with oats, Chilli emptied of its Ingredients, and Chilli weighed
     const ingredients = [{ food: oats(undefined), grams: 100 }];
@@ -194,6 +204,18 @@ describe('weighedMacros', () => {
 
     // Then they are 7 and 9
     expect([...foods]).toEqual([7, 9]);
+  });
+
+  it('gives the Food of a Recipe whose grams changed since it was weighed, which is still no Ingredient', () => {
+    // Given Chilli weighed as Food 7 and its grams changed since (#394)
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const recipes = [{ id: 1, name: 'Chilli', ingredients, foodId: 7, lastCookedGrams: 250 }];
+
+    // When the Foods they are are gathered
+    const foods = weighedFoodIds(recipes);
+
+    // Then Food 7 is among them
+    expect([...foods]).toEqual([7]);
   });
 
   it('keeps a Recipe’s Calories its Ingredients’, spread over its Cooked weight', () => {
