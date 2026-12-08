@@ -15,6 +15,14 @@ export class InMemoryFoodStore implements FoodStore {
   private lastId = 0;
   private tags: Tag[] = [];
   private lastTagId = 0;
+  /** The Foods of Recipes Not weighed yet, which no read offers, as SqliteFoodStore's leaves them out (#394). */
+  private withheld = new Set<number>();
+
+  /** For the recipe fake: the Food of a Recipe is offered, or not, as its Recipe is weighed, or not. */
+  offer(id: number, offered: boolean) {
+    if (offered) this.withheld.delete(id);
+    else this.withheld.add(id);
+  }
 
   // jscpd:ignore-start: every fake holds its writes and reads so, from before Recipes; the copy counts
   // as this branch's only because `add` below changed beside it (#392).
@@ -87,7 +95,7 @@ export class InMemoryFoodStore implements FoodStore {
 
   async list(): Promise<Food[]> {
     const { unreadable, readable } = this;
-    const read = inNameOrder(this.foods);
+    const read = inNameOrder(this.foods.filter(({ id }) => !this.withheld.has(id)));
     this.readable = Promise.resolve();
     await readable;
     if (unreadable) throw new Error('The foods cannot be read');

@@ -148,7 +148,14 @@ export class SqliteFoodStore implements FoodStore {
 
   async list(): Promise<Food[]> {
     const db = await withSchema(this.db);
-    const rows = await db.getAllAsync<Row>('SELECT * FROM foods WHERE retired = 0 ORDER BY id', []);
+    // A Recipe's Food is not offered while the Recipe is Not weighed yet: its figures are the old
+    // grams' (#394).
+    const rows = await db.getAllAsync<Row>(
+      `SELECT * FROM foods WHERE retired = 0 AND id NOT IN
+         (SELECT food_id FROM recipes WHERE food_id IS NOT NULL AND cooked_grams IS NULL)
+       ORDER BY id`,
+      [],
+    );
     const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
       `SELECT food_tags.food_id, tags.id, tags.name FROM food_tags
        JOIN tags ON tags.id = food_tags.tag_id

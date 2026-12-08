@@ -171,6 +171,27 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('leaves the Food of a Recipe Not weighed yet out of the Foods offered, until it is weighed again', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    const names = async () => (await foods.list()).map(({ name }) => name);
+
+    // When 200 g of skyr goes in, and then it is weighed again at 300 g (#394)
+    await recipes.addIngredient(id, skyr.id, 200);
+    const changed = await names();
+    await recipes.weigh(id, 300, []);
+
+    // Then Chilli was not offered while its figures were the old grams', and is once weighed again
+    expect([changed, await names()]).toEqual([
+      ['Oats', 'Skyr'],
+      ['Chilli', 'Oats', 'Skyr'],
+    ]);
+  });
+
   it('keeps a weighed Recipe weighed when an Ingredient is given the grams it had', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
     const { db, oats } = await withOatsAndSkyr();

@@ -68,6 +68,7 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (!isWeighed(recipe)) return;
     const { id, name, ingredients, foodId, cookedGrams } = recipe;
     this.recipes[at] = { id, name, ingredients, foodId, lastCookedGrams: cookedGrams };
+    this.foods.offer(foodId, false);
   }
 
   async removeIngredient(recipeId: number, foodId: number): Promise<void> {
@@ -97,6 +98,7 @@ export class InMemoryRecipeStore implements RecipeStore {
     // Weighed again, its one Food is rewritten, as the table's store rewrites it (#394).
     const foodId = recipe.foodId ?? (await this.foods.add(food, tagNames));
     if (recipe.foodId !== undefined) await this.foods.update(foodId, food, tagNames);
+    this.foods.offer(foodId, true);
     const { id, name, ingredients } = recipe;
     this.recipes[at] = { id, name, ingredients, cookedGrams, foodId };
   }

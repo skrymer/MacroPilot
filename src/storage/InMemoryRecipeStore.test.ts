@@ -139,6 +139,24 @@ describe('InMemoryRecipeStore', () => {
     expect([chilli!.cookedGrams, chilli!.lastCookedGrams]).toEqual([undefined, 250]);
   });
 
+  it('leaves the Food of a Recipe Not weighed yet out of the Foods offered until weighed again, as the table’s store does', async () => {
+    // Given Oats, and Chilli of 100 g of them weighed at 250 g
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.weigh(id, 250, []);
+    const names = async () => (await foods.list()).map(({ name }) => name);
+
+    // When the oats go to 120 g, and then it is weighed again at 300 g (#394)
+    await recipes.addIngredient(id, 1, 120);
+    const changed = await names();
+    await recipes.weigh(id, 300, []);
+
+    // Then Chilli was not offered meanwhile, and is once weighed again
+    expect([changed, await names()]).toEqual([['Oats'], ['Chilli', 'Oats']]);
+  });
+
   it('renames a weighed Recipe’s Food with it, as the table’s store does', async () => {
     // Given Oats, and Chilli of 100 g of them weighed at 250 g, so Food 2
     const foods = new InMemoryFoodStore();
