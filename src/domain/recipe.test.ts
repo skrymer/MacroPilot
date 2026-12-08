@@ -5,6 +5,7 @@ import {
   isKept,
   isWeighed,
   rawTotal,
+  weighedFoodIds,
   weighedMacros,
   withIngredient,
 } from './recipe';
@@ -160,6 +161,22 @@ describe('weighedMacros', () => {
     // When each is judged
     // Then only the second is weighed
     expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
+  });
+
+  it('gives the Foods weighed Recipes are, and none for one Not weighed yet', () => {
+    // Given Chilli weighed as Food 7, Soup weighed as Food 9, and Porridge Not weighed yet
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const recipes = [
+      { id: 1, name: 'Chilli', ingredients, cookedGrams: 250, foodId: 7 },
+      { id: 2, name: 'Porridge', ingredients },
+      { id: 3, name: 'Soup', ingredients, cookedGrams: 400, foodId: 9 },
+    ];
+
+    // When the Foods they are are gathered
+    const foods = weighedFoodIds(recipes);
+
+    // Then they are 7 and 9
+    expect([...foods]).toEqual([7, 9]);
   });
 
   it('keeps a Recipe’s Calories its Ingredients’, spread over its Cooked weight', () => {

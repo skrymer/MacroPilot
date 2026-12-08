@@ -17,6 +17,10 @@ export const isWeighed = (
   recipe: Recipe,
 ): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.foodId !== undefined;
 
+/** The Foods weighed Recipes are, which no Recipe holds as an Ingredient (CONTEXT.md, *Ingredient*). */
+export const weighedFoodIds = (recipes: readonly Recipe[]): ReadonlySet<number> =>
+  new Set(recipes.filter(isWeighed).map(({ foodId }) => foodId));
+
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };
 
