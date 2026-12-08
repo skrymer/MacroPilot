@@ -1138,6 +1138,34 @@ describe('Add recipe', () => {
     expect(screen.getByText(/^Adds 330.kcal$/)).toBeOnTheScreen();
   });
 
+  it('keeps a name typed before a kept Recipe is read, not taking the kept one over it', async () => {
+    // Given Chilli kept with 100 g of oats, and the next read of the Recipes held
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const release = recipes.holdNextRead();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.type(await screen.findByLabelText('Recipe name'), 'Beef chilli');
+
+    // When the Recipe is read
+    await act(async () => release());
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // Then the name typed stays
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Beef chilli');
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();

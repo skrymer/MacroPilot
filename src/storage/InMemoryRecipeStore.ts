@@ -10,6 +10,7 @@ import {
   type Recipe,
 } from '@/domain/recipe';
 
+import { held } from './held';
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
 
@@ -19,6 +20,16 @@ export class InMemoryRecipeStore implements RecipeStore {
   unreadable = false;
   private recipes: Recipe[] = [];
   private lastId = 0;
+  private readable: Promise<void> = Promise.resolve();
+
+  // jscpd:ignore-start: every fake holds its reads so, and a test double shares no base with another.
+  /** The next read waits until what this gives back is called, and then says what it would have. */
+  holdNextRead(): () => void {
+    const { until, release } = held();
+    this.readable = until;
+    return release;
+  }
+  // jscpd:ignore-end
 
   constructor(private readonly foods: InMemoryFoodStore) {}
 
@@ -71,6 +82,9 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
 
   async list(): Promise<Recipe[]> {
+    const { readable } = this;
+    this.readable = Promise.resolve();
+    await readable;
     if (this.unreadable) throw new Error('The recipes cannot be read');
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
