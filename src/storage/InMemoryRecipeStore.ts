@@ -1,4 +1,4 @@
-import { isFoodName } from '@/domain/food';
+import { inNameOrder, isFoodName } from '@/domain/food';
 import { ingredient, isKept, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
 
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
@@ -47,13 +47,15 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (this.unreadable) throw new Error('The recipes cannot be read');
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
-    return this.recipes.map(({ id, name, ingredients }) => ({
-      id,
-      name,
-      ingredients: ingredients.map(({ food, grams }) => ({
-        food: foods.find(({ id: kept }) => kept === food.id) ?? food,
-        grams,
+    return inNameOrder(
+      this.recipes.map(({ id, name, ingredients }) => ({
+        id,
+        name,
+        ingredients: ingredients.map(({ food, grams }) => ({
+          food: foods.find(({ id: kept }) => kept === food.id) ?? food,
+          grams,
+        })),
       })),
-    }));
+    );
   }
 }
