@@ -609,6 +609,25 @@ describe('SqliteRecipeStore', () => {
     },
   );
 
+  it('changes the grams of a Retired Ingredient already in the Recipe, which is no adding of it', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr, and Skyr then deleted so Retired
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await new SqliteFoodStore(db).delete(skyr.id);
+
+    // When the skyr is saved at 150 g (Edit ingredient's Save, ADR 0018, #394)
+    await recipes.addIngredient(id, skyr.id, 150);
+
+    // Then the skyr is at 150 g
+    const [listed] = await recipes.list();
+    expect(listed!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 100],
+      ['Skyr', 150],
+    ]);
+  });
+
   it('keeps one line at the grams given last, when one Food is added twice at once', async () => {
     // Given a Recipe of 100 g of oats, and Skyr
     const { db, oats, skyr } = await withOatsAndSkyr();

@@ -157,6 +157,27 @@ describe('InMemoryRecipeStore', () => {
     expect([changed, await names()]).toEqual([['Oats'], ['Chilli', 'Oats']]);
   });
 
+  it('changes the grams of a Retired Ingredient already in the Recipe, as the table’s store does', async () => {
+    // Given Oats and Skyr, Chilli of 100 g of oats and 200 g of skyr, and Skyr then deleted so Retired
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.addIngredient(id, 2, 200);
+    await foods.delete(2);
+
+    // When the skyr is saved at 150 g (ADR 0018, #394)
+    await recipes.addIngredient(id, 2, 150);
+
+    // Then the skyr is at 150 g
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 100],
+      ['Skyr', 150],
+    ]);
+  });
+
   it('renames a weighed Recipe’s Food with it, as the table’s store does', async () => {
     // Given Oats, and Chilli of 100 g of them weighed at 250 g, so Food 2
     const foods = new InMemoryFoodStore();

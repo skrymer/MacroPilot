@@ -55,6 +55,12 @@ async function offeredFood(tx: SqlStatements, foodId: number): Promise<Food> {
   return foodOfRow(offered);
 }
 
+/** The Food of an Ingredient already in a Recipe, Retired or not. */
+async function heldFood(tx: SqlStatements, foodId: number): Promise<Food> {
+  const [held] = await tx.getAllAsync<FoodRow>('SELECT * FROM foods WHERE id = ?', [foodId]);
+  return foodOfRow(held!);
+}
+
 /**
  * A weighed Recipe whose grams change is Not weighed yet until weighed again: its Food's figures are
  * the old grams' (#394). It keeps its Food and its last Cooked weight.
@@ -89,11 +95,15 @@ export class SqliteRecipeStore implements RecipeStore {
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      // Judged as the first Ingredient is, by the domain.
-      const added = ingredient(await offeredFood(tx, foodId), grams);
       const [had] = await tx.getAllAsync<{ grams: number }>(
         'SELECT grams FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?',
-        [recipeId, added.food.id],
+        [recipeId, foodId],
+      );
+      // Judged as the first Ingredient is, by the domain. A Food already in the Recipe takes its new
+      // grams though it is Retired since: that is no adding of it (ADR 0018, #394).
+      const added = ingredient(
+        had ? await heldFood(tx, foodId) : await offeredFood(tx, foodId),
+        grams,
       );
       // A Food already in the Recipe keeps its place and takes the grams last given.
       await tx.runAsync(

@@ -55,8 +55,11 @@ export class InMemoryRecipeStore implements RecipeStore {
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
-    const had = recipe.ingredients.find(({ food }) => food.id === foodId)?.grams;
-    recipe.ingredients = withIngredient(recipe.ingredients, this.ingredientOf(foodId, grams));
+    const line = recipe.ingredients.find(({ food }) => food.id === foodId);
+    const had = line?.grams;
+    // A Food already in it takes its new grams though Retired since, as the table's store takes them.
+    const added = line ? ingredient(line.food, grams) : this.ingredientOf(foodId, grams);
+    recipe.ingredients = withIngredient(recipe.ingredients, added);
     // As the table's store judges it: the grams it had again change nothing.
     if (had !== grams) this.unweigh(recipeId);
   }
