@@ -70,7 +70,8 @@ export default function AddRecipe() {
     >
       <FormField control={control} name="name" label="Name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>
-      {recipes === 'unreadable' ? (
+      {/* Only a Recipe kept has anything to load. */}
+      {recipe !== undefined && recipes === 'unreadable' ? (
         <Unreadable words="Couldn’t load your recipe" onRetry={() => void readAgain()} />
       ) : lines.length === 0 ? (
         <Text className="font-language text-label text-ink-mid">

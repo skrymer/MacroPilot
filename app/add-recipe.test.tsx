@@ -348,6 +348,20 @@ describe('Add recipe', () => {
     expect(ask.question).toBeUndefined();
   });
 
+  it('says to add each food, not that it could not load, for a recipe not kept yet when the recipes cannot be read', async () => {
+    // Given Oats and Skyr, and the recipes unreadable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    recipes.unreadable = true;
+
+    // When New recipe opens
+    await openAddRecipe(foods, recipes);
+
+    // Then it asks for the first Ingredient, as nothing is kept to load
+    expect(await screen.findByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t load your recipe')).not.toBeOnTheScreen();
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
