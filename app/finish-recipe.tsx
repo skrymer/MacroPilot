@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { grams } from '@/components/figures';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
+import { gramsForm } from '@/components/gramsForm';
 import { RecipeHeading } from '@/components/RecipeHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { ingredientCount } from '@/components/recipeWords';
@@ -61,6 +62,10 @@ export default function FinishRecipe() {
   const { recipe, cooked } = useLocalSearchParams<{ recipe: string; cooked: string }>();
   const { recipes } = useRecipes();
   const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
+  // A link can give any Cooked weight, so it is taken as step 2 takes one typed.
+  const weight = gramsForm.safeParse({ grams: cooked });
   // A link can put another Recipe on this page, and what was chosen is not of it.
-  return kept ? <FinishForm key={kept.id} recipe={kept} cooked={Number(cooked)} /> : null;
+  return kept && weight.success ? (
+    <FinishForm key={kept.id} recipe={kept} cooked={weight.data.grams} />
+  ) : null;
 }

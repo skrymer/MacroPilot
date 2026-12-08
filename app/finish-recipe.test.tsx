@@ -52,6 +52,18 @@ describe('Finish recipe', () => {
     expect(screen.getByText('1 ingredient · 100 g raw · makes 250 g')).toBeOnTheScreen();
   });
 
+  it('shows no page for a Cooked weight of 0 from a link', async () => {
+    // Given Chilli of 100 g of oats
+    const { foods, recipes } = await chilli();
+
+    // When step 3 is opened by a link with a Cooked weight of 0
+    await openFinishRecipe(foods, recipes, 1, 0);
+    await act(async () => recipes.list());
+
+    // Then it draws no step 3 to save, and nothing breaks
+    expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
+  });
+
   it('says what 100 g of the dish holds at its Cooked weight', async () => {
     // Given Chilli of 100 g of oats
     const { foods, recipes } = await chilli();
