@@ -136,6 +136,20 @@ describe('Weigh it', () => {
     expect(await screen.findByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
   });
 
+  it('fills the last Cooked weight by Same as last time, and only when it is pressed', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250 g, and step 2 open on it
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250, []);
+    const user = userEvent.setup();
+    await openWeighRecipe(foods, recipes, 1);
+
+    // When Same as last time is pressed (#394)
+    await user.press(await screen.findByRole('button', { name: 'Same as last time: 250 g' }));
+
+    // Then the Cooked weight reads 250
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('250');
+  });
+
   it('says to weigh the finished dish without its pot', async () => {
     // Given Chilli kept with 100 g of oats
     const { foods, recipes } = await chilli();
