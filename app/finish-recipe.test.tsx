@@ -64,6 +64,22 @@ describe('Finish recipe', () => {
     expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
   });
 
+  it('says the recipes could not be read, with Retry, and reads them when asked', async () => {
+    // Given Chilli kept, and the recipes cannot be read
+    const { foods, recipes } = await chilli();
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await openFinishRecipe(foods, recipes, 1, 250);
+
+    // When it says so and Retry is pressed once they can be read
+    await screen.findByText('Couldn’t load your recipes');
+    recipes.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then step 3 is Chilli's
+    expect(await screen.findByRole('button', { name: 'Save recipe' })).toBeOnTheScreen();
+  });
+
   it('draws nothing to save for a Recipe weighed already', async () => {
     // Given Chilli of 100 g of oats, weighed at 250 g
     const { foods, recipes } = await chilli();

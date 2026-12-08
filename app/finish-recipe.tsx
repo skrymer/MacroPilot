@@ -9,6 +9,7 @@ import { RecipePreview } from '@/components/RecipePreview';
 import { recipeCounts } from '@/components/recipeWords';
 import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
+import { UnreadablePage } from '@/components/UnreadablePage';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { isWeighed, rawTotal, type Recipe } from '@/domain/recipe';
@@ -60,7 +61,18 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
 /** Finish recipe, step 3 of a Recipe: its figures per 100 g, its counts and its Tags. */
 export default function FinishRecipe() {
   const { recipe, cooked } = useLocalSearchParams<{ recipe: string; cooked: string }>();
-  const { kept } = useKeptRecipe(recipe);
+  const router = useRouter();
+  const { kept, recipes, readAgain } = useKeptRecipe(recipe);
+  if (recipes === 'unreadable') {
+    return (
+      <UnreadablePage
+        title="Finish recipe"
+        words="Couldn’t load your recipes"
+        onCancel={() => router.back()}
+        onRetry={() => void readAgain()}
+      />
+    );
+  }
   // A link can give any Cooked weight, so it is taken as step 2 takes one typed.
   const weight = gramsForm.safeParse({ grams: cooked });
   // A link can put another Recipe on this page, and what was chosen is not of it.
