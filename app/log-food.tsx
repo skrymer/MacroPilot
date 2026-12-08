@@ -1,7 +1,6 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,7 +9,7 @@ import { FoodsNotice } from '@/components/FoodsNotice';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
-import { gramsForm } from '@/components/gramsForm';
+import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
@@ -28,11 +27,7 @@ function GramsForm({ food }: { food: Food }) {
     handleSubmit,
     setError,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(gramsForm),
-    defaultValues: { grams: '' },
-  });
+  } = useGramsForm();
   // Every form asks before what was typed is thrown away (DESIGN.md, *Asking and telling*).
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this entry?');

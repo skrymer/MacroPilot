@@ -1,11 +1,10 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { gramsForm } from '@/components/gramsForm';
+import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { kcal } from '@/components/figures';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
@@ -30,11 +29,7 @@ function GramsForm({ food }: { food: Food }) {
   // The Recipe it is for: its name as typed, and its id once it is kept.
   const { name, recipe } = useLocalSearchParams<{ name?: string; recipe?: string }>();
   const store = useRecipeStore();
-  const form = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(gramsForm),
-    defaultValues: { grams: '' },
-  });
+  const form = useGramsForm();
   const {
     control,
     formState: { errors, isDirty, isSubmitting },

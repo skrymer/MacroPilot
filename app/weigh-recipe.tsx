@@ -1,12 +1,10 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/Button';
 import { grams } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { gramsForm } from '@/components/gramsForm';
+import { useGramsForm } from '@/components/gramsForm';
 import { RecipeHeading } from '@/components/RecipeHeading';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
@@ -21,11 +19,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
     setValue,
     handleSubmit,
     formState: { isDirty },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(gramsForm),
-    defaultValues: { grams: '' },
-  });
+  } = useGramsForm();
   // A weight typed and not handed on asks before it goes, as every form does.
   const letGo = useDiscard(isDirty, 'Discard changes?');
   const raw = rawTotal(recipe.ingredients);
