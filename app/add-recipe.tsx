@@ -47,7 +47,8 @@ export default function AddRecipe() {
     void store.rename(kept.id, name);
   }, [kept, name, store]);
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
-  useDiscard(isDirty && !kept, 'Discard this recipe?');
+  // Kept is what the route says, not what a reading found: one that could not be read is kept still.
+  useDiscard(isDirty && recipe === undefined, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
   const total = rawTotal(lines);
   return (

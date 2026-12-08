@@ -313,6 +313,41 @@ describe('Add recipe', () => {
     );
   });
 
+  it('does not offer a kept recipe for discard when the recipes cannot be read', async () => {
+    // Given Chilli kept with 100 g of oats, its page open over the first, a name typed, the recipes unreadable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe?recipe=1'));
+    await screen.findByText('Couldn’t load your recipe');
+    await user.type(screen.getByLabelText('Name'), 'Beef chilli');
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it leaves without asking, since the Recipe is kept
+    expect(await screen.findByText('The first page')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
