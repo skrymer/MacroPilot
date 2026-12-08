@@ -465,6 +465,44 @@ describe('charters.mjs gates', () => {
     expect(unbacked.output).toContain('The torch is filled in accent when on');
   });
 
+  it('refuses a criteria.md line backed by nothing though it is not bulleted (#389)', () => {
+    // Given criteria.md whose unbacked line is written as plain text, under a heading
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '# #8 criteria\n\nThe torch is filled in accent when on: looked at\n',
+    );
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the line, and not the heading
+    expect(status).toBe(1);
+    expect(output).toContain('The torch is filled in accent when on');
+    expect(output).not.toContain('# #8 criteria');
+  });
+
+  it('takes a criteria.md line that says it is not built and names its filed issue as backed (the user, 8 December 2026)', () => {
+    // Given criteria.md whose one line is a criterion left to a filed issue
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- Weigh it opens step 2: not built, filed #392\n',
+    );
+
+    // When simplify is recorded on it
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded
+    expect(status).toBe(0);
+  });
+
   it('records simplify when every line of criteria.md names its test or measurement', () => {
     // Given simplify's report, and criteria.md mapping each line to a test or an evidence file
     const { root } = repo();
