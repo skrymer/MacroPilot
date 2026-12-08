@@ -874,6 +874,34 @@ describe('Add recipe', () => {
     expect(screen.getByText(/^Raw total 150.g · 495.kcal$/)).toBeOnTheScreen();
   });
 
+  it('takes an Ingredient off the Recipe by Remove from recipe on its grams', async () => {
+    // Given Chilli kept with 100 g of oats and 200 g of skyr, its page open, the oats' grams opened
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.addIngredient(await recipes.keep('Chilli', 1, 100), 2, 200);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+
+    // When Remove from recipe is pressed
+    await user.press(await screen.findByRole('button', { name: 'Remove from recipe' }));
+
+    // Then step 1 holds the skyr alone
+    expect(await screen.findByRole('button', { name: /^Skyr, 200 grams/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Oats, / })).not.toBeOnTheScreen();
+    expect((await recipes.list())[0]!.ingredients.map(({ food }) => food.name)).toEqual(['Skyr']);
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();

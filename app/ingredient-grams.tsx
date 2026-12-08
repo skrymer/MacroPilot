@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 
+import { Button } from '@/components/Button';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { NameHeading } from '@/components/NameHeading';
@@ -42,6 +43,11 @@ function GramsForm({ food }: { food: Food }) {
   const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
   const kept = useRef(recipe ? Number(recipe) : undefined);
+  // Saved or removed: nothing typed is lost, so nothing asks.
+  const backToRecipe = () => {
+    letGo();
+    router.dismissTo({ pathname: '/add-recipe', params: { recipe: kept.current } });
+  };
   const save = useSave({
     form,
     write: async ({ grams }) => {
@@ -52,17 +58,30 @@ function GramsForm({ food }: { food: Food }) {
       }
     },
     failed: 'Could not add the ingredient. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      router.dismissTo({ pathname: '/add-recipe', params: { recipe: kept.current } });
-    },
+    leave: backToRecipe,
   });
+  // Taken off the Recipe at once, as one is put in (ADR 0010, amended), and back to step 1 (#393).
+  const remove = async () => {
+    try {
+      await store.removeIngredient(kept.current!, food.id);
+    } catch {
+      form.setError('root', {
+        message: 'Could not remove the ingredient. It is still in the recipe.',
+      });
+      return;
+    }
+    backToRecipe();
+  };
   return (
     <FormPage
       title="Add ingredient"
       onCancel={() => router.back()}
       fault={errors.root?.message}
+      line={
+        editing ? (
+          <Button label="Remove from recipe" secondary onPress={() => void remove()} />
+        ) : undefined
+      }
       action={editing ? 'Save' : 'Add to recipe'}
       onAction={save}
     >
