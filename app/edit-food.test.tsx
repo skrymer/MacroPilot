@@ -497,4 +497,38 @@ describe('Edit food, a Food in a Recipe', () => {
     expect(screen.getByText('was 134 kcal per 100 g')).toBeOnTheScreen();
     expect(screen.getByText('155 kcal')).toBeOnTheScreen();
   });
+
+  it('shows the three of 12 Recipes that move most, and the rest by Show all 12', async () => {
+    // Given Oats, and 12 Recipes of 100 g of oats, Pot 1 weighed at 100 g, Pot 2 at 200 g, … Pot 12 at 1200 g
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    for (let n = 1; n <= 12; n++) {
+      await recipes.weigh(await recipes.keep(`Pot ${n}`, 2, 100), n * 100, []);
+    }
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/edit-food?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // When the list shows, and then Show all 12 is pressed (#395)
+    await screen.findByText('Also updates 12 recipes');
+    const before = ['Pot 1', 'Pot 2', 'Pot 3', 'Pot 4'].map((name) => !!screen.queryByText(name));
+    await user.press(screen.getByRole('button', { name: 'Show all 12' }));
+
+    // Then the three that move most showed, Pots 1, 2 and 3, not Pot 4, and then all 12 show, with Show less
+    expect(before).toEqual([true, true, true, false]);
+    expect(screen.getAllByText(/^Pot \d+$/)).toHaveLength(12);
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
+  });
 });

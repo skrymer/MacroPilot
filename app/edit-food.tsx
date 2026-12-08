@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -10,18 +11,21 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
 import { Row } from '@/components/Row';
+import { ShowAll } from '@/components/ShowAll';
 import { tagFieldsOf } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
+// jscpd:ignore-start: two pages of Foods import alike; nothing to share.
 import type { Food } from '@/domain/food';
 import { recipeMoves } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
 import { useRecipes } from '@/storage/useRecipes';
+// jscpd:ignore-end
 
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
@@ -48,6 +52,7 @@ function EditForm({ food }: { food: Food }) {
     macroMoved && typed.success && Array.isArray(recipes)
       ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
       : [];
+  const [allMoves, setAllMoves] = useState(false);
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
@@ -100,7 +105,8 @@ function EditForm({ food }: { food: Food }) {
           <Text className="px-grid-2 pt-grid-2 font-language-bold text-body text-ink">
             {`Also updates ${moves.length} ${moves.length === 1 ? 'recipe' : 'recipes'}`}
           </Text>
-          {moves.map((move) => (
+          {/* The three that move most, and the rest on Show all, as the Weekly reviews card has it. */}
+          {(allMoves ? moves : moves.slice(0, 3)).map((move) => (
             <Row
               key={move.id}
               name={shownName(move.name)}
@@ -109,6 +115,13 @@ function EditForm({ food }: { food: Food }) {
               spoken={shownName(move.name)}
             />
           ))}
+          {moves.length > 3 ? (
+            <ShowAll
+              label={allMoves ? 'Show less' : `Show all ${moves.length}`}
+              opens={allMoves ? 'up' : 'down'}
+              onPress={() => setAllMoves(!allMoves)}
+            />
+          ) : null}
         </View>
       ) : null}
       <FormTags control={control} />
