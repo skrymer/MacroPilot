@@ -177,6 +177,21 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('keeps a Recipe whose last Ingredient is removed, listed with its name and no Ingredient', async () => {
+    // Given Oats, and Chilli of 100 g of it
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+
+    // When its one Ingredient is removed
+    await recipes.removeIngredient(id, oats.id);
+
+    // Then Chilli is still a Recipe, with no Ingredient
+    expect((await recipes.list()).map(({ name, ingredients }) => [name, ingredients])).toEqual([
+      ['Chilli', []],
+    ]);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();

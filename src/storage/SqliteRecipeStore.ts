@@ -15,12 +15,15 @@ type Row = FoodRow & {
   food_id: number | null;
 };
 
-/** Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too. */
+/**
+ * Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too; a Recipe with no
+ * Ingredient left is one row with no Food (#393).
+ */
 const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked_grams, r.food_id, i.grams,
        f.id, f.name, f.protein, f.carbohydrate, f.fat, f.fibre, f.alcohol, f.barcode
   FROM recipes r
-  JOIN recipe_ingredients i ON i.recipe_id = r.id
-  JOIN foods f ON f.id = i.food_id`;
+  LEFT JOIN recipe_ingredients i ON i.recipe_id = r.id
+  LEFT JOIN foods f ON f.id = i.food_id`;
 
 /**
  * The Food, when it is offered: a Retired Food is not written to, and one deleted meanwhile is
@@ -125,7 +128,7 @@ export class SqliteRecipeStore implements RecipeStore {
         (row.food_id === null
           ? kept
           : { ...kept, cookedGrams: row.cooked_grams!, foodId: row.food_id });
-      recipe.ingredients.push({ food: foodOfRow(row), grams: row.grams });
+      if (row.id !== null) recipe.ingredients.push({ food: foodOfRow(row), grams: row.grams });
       byRecipe.set(row.recipe_id, recipe);
     }
     return inNameOrder([...byRecipe.values()]);
