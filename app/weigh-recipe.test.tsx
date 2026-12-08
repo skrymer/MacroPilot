@@ -94,6 +94,36 @@ describe('Weigh it', () => {
     expect(await screen.findByLabelText('Cooked weight (g)')).toBeOnTheScreen();
   });
 
+  it('goes back by Cancel from a recipe that could not be read', async () => {
+    // Given step 2 opened over the first page, and the recipes cannot be read
+    const { foods, recipes } = await chilli();
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'weigh-recipe': WeighRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/weigh-recipe?recipe=1'));
+    await screen.findByText('Couldn’t load your recipe');
+
+    // When Cancel is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then the first page is back
+    expect(await screen.findByText('The first page')).toBeOnTheScreen();
+  });
+
   it('draws no weight to take for a Recipe weighed already', async () => {
     // Given Chilli of 100 g of oats, weighed at 250 g
     const { foods, recipes } = await chilli();
