@@ -70,6 +70,8 @@ function EditForm({ food }: { food: Food }) {
       {food.barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${food.barcode}`}</Text>
       ) : null}
+      {/* jscpd:ignore-start: Add food's fields too; forms/form-page and forms/first-fault-shown keep
+          a page's fields where its FormPage and useFirstFault are, so neither page hands them out. */}
       {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
@@ -80,6 +82,7 @@ function EditForm({ food }: { food: Food }) {
           />
         </View>
       ))}
+      {/* jscpd:ignore-end */}
       <FormTags control={control} />
     </FormPage>
   );
