@@ -91,6 +91,29 @@ const unretried = (list: unknown[], at: string, nested = false, retried = false)
     return erased || TYPES_INTO_FOCUS.has(where) ? [] : [where];
   });
 
+/**
+ * Each tap in a retry that names a filled field by its value (digits alone, or an alternation of them)
+ * and does not match what the retry types: after an attempt that typed, the field holds the typed
+ * value, and a tap on the old one finds nothing (ADR 0011, the exception; #393's flow tapped '100'
+ * before typing 150).
+ */
+const staleValue = (list: unknown[], at: string, nested = false): string[] =>
+  list.flatMap((step, i) => {
+    const where = nested ? `${at}, command ${i + 1}` : `${at}: step ${i + 1}`;
+    const inner = commandsOf(step);
+    if (!inner) return [];
+    if (command(step) !== 'retry') return staleValue(inner, where, true);
+    const typed = inner.find((c) => command(c) === 'inputText') as
+      { inputText: string } | undefined;
+    return inner.flatMap((c, j) => {
+      const target = command(c) === 'tapOn' ? (c as { tapOn: unknown }).tapOn : undefined;
+      const value = typeof target === 'string' && /^[\d.,|]+$/.test(target);
+      const finds =
+        typed !== undefined && new RegExp(`^(${target})$`).test(String(typed.inputText));
+      return value && !finds ? [`${where}, command ${j + 1}`] : [];
+    });
+  });
+
 describe('the rule', () => {
   it('counts a tap written as a map by its text, so a Log … button that opens a page is no field', () => {
     // Given typing after a tap, written as a map, on the button that opens the weight form
@@ -151,6 +174,25 @@ describe('the retry rule', () => {
   });
 });
 
+describe('the value rule', () => {
+  it('names a retried tap on a filled field by a value the step’s typing does not match', () => {
+    // Given a retry tapping 100 then typing 150, one tapping 100|150, and one tapping by label
+    const retry = (tapOn: string) => ({
+      retry: {
+        maxRetries: 2,
+        commands: [{ tapOn }, { eraseText: 50 }, { inputText: '150' }],
+      },
+    });
+    const list = [retry('100'), retry('100|150'), retry('Weight \\(g\\)')];
+
+    // When the taps are checked
+    const stale = staleValue(list, 'a flow');
+
+    // Then only the bare 100, which a retry after a typed 150 cannot find, is named
+    expect(stale).toEqual(['a flow: step 1, command 1']);
+  });
+});
+
 /** Every `inputText` in a list of steps, nested ones included. */
 const typings = (list: unknown[]): number =>
   list.reduce<number>(
@@ -192,5 +234,16 @@ describe('the flows', () => {
 
     // Then each is in a retry, after an erase
     expect(loose).toEqual([]);
+  });
+
+  it('tap a filled field by what it holds or what is typed, so a retry after a typed value finds it', () => {
+    // Given every flow and shared step
+    const files = flows();
+
+    // When each retried tap on a value is read
+    const stale = files.flatMap((file) => staleValue(steps(file), file));
+
+    // Then each matches what its retry types
+    expect(stale).toEqual([]);
   });
 });

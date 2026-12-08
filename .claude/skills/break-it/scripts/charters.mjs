@@ -322,7 +322,23 @@ function criteriaMapped(file) {
       `this change awaits a port's call in a screen: add to ${criteria} a "- Pending:" line naming the screen test that holds the fake while it is pending (what shows, what a press does), or "- Pending: none owed, <why>"`,
     );
   }
+  if (asksToDiscard() && !lines.some((line) => DISCARD.test(line))) {
+    throw new Stop(
+      `this change asks before a form is left: add to ${criteria} a "- Discard:" line naming the screen test that holds, from each way into the page, the question it asks while changed and that it asks none once saved (DESIGN.md, *Asking and telling*)`,
+    );
+  }
 }
+
+/**
+ * A page that asks before it is left asks from each way in: on #393 Edit ingredient, opened by a row's
+ * press, asked Add ingredient's *Discard this ingredient?*, and code review found it after the DESIGN.md
+ * sentence #392 wrote had not held it.
+ */
+const ASKS_TO_DISCARD = /\buse(?:Form)?Discard\(/;
+const DISCARD = /^\s*[-*]\s*Discard:.*\.test\.tsx\b/i;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line that asks to discard. */
+const asksToDiscard = () => addsToScreens(ASKS_TO_DISCARD);
 
 /**
  * A screen or component that awaits a port's call, or aborts one, has a state while it is pending: on
@@ -332,7 +348,10 @@ const AWAITS_A_PORT = /\bawait\s+[a-z]\w*\.\w+\(|\bnew AbortController\(/;
 const PENDING = /^\s*[-*]\s*Pending:.*(?:\.test\.tsx\b|none owed)/i;
 
 /** Whether the change adds, in app/ or src/components/ and outside their tests, a line that awaits a port. */
-function awaitsAPort() {
+const awaitsAPort = () => addsToScreens(AWAITS_A_PORT);
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line matching `pattern`. */
+function addsToScreens(pattern) {
   return git([
     'diff',
     '-U0',
@@ -344,7 +363,7 @@ function awaitsAPort() {
     ':(top,exclude,glob)**/*.test.*',
   ])
     .split('\n')
-    .some((line) => line.startsWith('+') && !line.startsWith('+++') && AWAITS_A_PORT.test(line));
+    .some((line) => line.startsWith('+') && !line.startsWith('+++') && pattern.test(line));
 }
 
 /**
