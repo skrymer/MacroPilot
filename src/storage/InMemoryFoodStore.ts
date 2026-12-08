@@ -100,12 +100,14 @@ export class InMemoryFoodStore implements FoodStore {
     this.corrected(id);
   }
 
+  // jscpd:ignore-start: every fake's delete waits on its writes and drops one row; nothing to share.
   async delete(id: number): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The foods cannot be written');
     // Retired, as SqliteFoodStore retires it: no read here offers it again, and entries keep its name.
     this.foods = this.foods.filter((food) => food.id !== id);
   }
+  // jscpd:ignore-end
 
   async list(): Promise<Food[]> {
     const { unreadable, readable } = this;

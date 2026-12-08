@@ -6,6 +6,7 @@ import {
   isWeighable,
   isWeighed,
   rawTotal,
+  recipeMoves,
   canWeigh,
   ingredientFood,
   lastCookedWeight,
@@ -142,6 +143,47 @@ describe('weighedMacros', () => {
     id: 1,
     name: 'Oats',
     macros: { protein: 13, carbohydrate: 56, fat: 6, ...(fibre === undefined ? {} : { fibre }) },
+  });
+
+  it('gives the Recipes a correction moves, most first, then those Not weighed yet without figures, and none not holding it', () => {
+    // Given oats (330 kcal per 100 g), and Big pot of 100 g of them weighed at 1000 g, Chilli of 100 g at 250 g, Bowl of skyr alone, and Porridge of oats Not weighed yet
+    const skyr: Food = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0 } };
+    const recipes = [
+      {
+        id: 1,
+        name: 'Big pot',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 1000,
+        foodId: 9,
+      },
+      {
+        id: 2,
+        name: 'Bowl',
+        ingredients: [{ food: skyr, grams: 100 }],
+        cookedGrams: 100,
+        foodId: 10,
+      },
+      {
+        id: 3,
+        name: 'Chilli',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 250,
+        foodId: 11,
+      },
+      { id: 4, name: 'Porridge', ingredients: [{ food: oats(), grams: 80 }] },
+    ];
+
+    // When the oats' protein is corrected to 26 g, so 382 kcal per 100 g (#395)
+    const moves = recipeMoves(recipes, oats(), { protein: 26, carbohydrate: 56, fat: 6 });
+
+    // Then Chilli moves 132 → 152.8, Big pot 33 → 38.2, and Porridge is listed with no figures; Bowl is not
+    expect(
+      moves.map(({ name, before, after }) => [name, before?.toFixed(1), after?.toFixed(1)]),
+    ).toEqual([
+      ['Chilli', '132.0', '152.8'],
+      ['Big pot', '33.0', '38.2'],
+      ['Porridge', undefined, undefined],
+    ]);
   });
 
   it.each([
