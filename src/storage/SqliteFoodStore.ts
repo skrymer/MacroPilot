@@ -1,4 +1,5 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
+import { weighedMacros } from '@/domain/recipe';
 import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
@@ -112,6 +113,32 @@ export async function rewriteFood(
   await linkTags(tx, id, tagNames.map(tagName));
 }
 
+/**
+ * Works out again each weighed Recipe that holds the food, from its Ingredients as they now stand and its
+ * Cooked weight (CONTEXT.md, *Recipe*; #395). One Not weighed yet has no figures to work out.
+ */
+async function reworkRecipes(tx: SqlStatements, foodId: number) {
+  const holding = await tx.getAllAsync<{ id: number; cooked_grams: number; food_id: number }>(
+    `SELECT r.id, r.cooked_grams, r.food_id FROM recipes r
+      WHERE r.cooked_grams IS NOT NULL
+        AND EXISTS (SELECT 1 FROM recipe_ingredients i WHERE i.recipe_id = r.id AND i.food_id = ?)`,
+    [foodId],
+  );
+  for (const recipe of holding) {
+    const lines = await tx.getAllAsync<Row & { grams: number }>(
+      `SELECT f.*, i.grams FROM recipe_ingredients i JOIN foods f ON f.id = i.food_id
+        WHERE i.recipe_id = ? ORDER BY i.id`,
+      [recipe.id],
+    );
+    const ingredients = lines.map((line) => ({ food: foodOfRow(line), grams: line.grams }));
+    const [made] = await tx.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
+      recipe.food_id,
+    ]);
+    const macros = weighedMacros(ingredients, recipe.cooked_grams);
+    await rewriteFood(tx, recipe.food_id, newFood({ name: made!.name, macros }));
+  }
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -126,11 +153,12 @@ export class SqliteFoodStore implements FoodStore {
     // Judged before the database is touched.
     const judged = newFood(food);
     const db = await withSchema(this.db);
-    // The food, its new Tags and its links are rewritten together or not at all.
+    // The food, its new Tags and its links, and the Recipes it is in, are rewritten together or not at all.
     await db.withTransactionAsync(async (tx) => {
       const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
       if (kept.length === 0) throw new Error('The food is not kept');
       await rewriteFood(tx, id, judged, tagNames);
+      await reworkRecipes(tx, id);
     });
   }
 

@@ -258,6 +258,23 @@ describe('SqliteRecipeStore', () => {
     expect(food!.protein).toBeCloseTo((13 + 22) / 2.5, 10);
   });
 
+  it('works a weighed Recipe out again when a Food it holds is corrected, and leaves one not holding it', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g (5.2 g protein per 100 g), and Bowl of 100 g of skyr weighed at 100 g
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    await recipes.weigh(await recipes.keep('Bowl', skyr.id, 100), 100, []);
+
+    // When the oats' protein is corrected from 13 g to 26 g (#395)
+    await foods.update(oats.id, { name: 'Oats', macros: { ...oats.macros, protein: 26 } });
+
+    // Then Chilli holds 26 g over 2.5 hundred grams, 10.4 g, and Bowl still skyr's 11 g
+    const protein = async (name: string) =>
+      (await foods.list()).find((food) => food.name === name)!.macros.protein;
+    expect([await protein('Chilli'), await protein('Bowl')]).toEqual([10.4, 11]);
+  });
+
   it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
     const { db, oats } = await withOatsAndSkyr();
