@@ -148,6 +148,102 @@ describe('Add recipe', () => {
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('100');
   });
 
+  it('puts a second Ingredient in the same Recipe, and the raw total holds both', async () => {
+    // Given Chilli with 100 g of oats added (330 kcal) over Oats and Skyr (61.8 kcal per 100 g)
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // When 200 g of skyr is added
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Skyr, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then the one Recipe lists both, 300 g and 330 + 123.6 kcal raw
+    expect(await screen.findByLabelText('Skyr, 200 grams, 124 calories')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 300\sg · 454\skcal$/)).toBeOnTheScreen();
+  });
+
+  it('is left by Cancel, page by page, without asking where nothing was typed', async () => {
+    // Given the grams page open on oats, over the list and New recipe, nothing typed on it
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+        'add-ingredient': AddIngredient,
+        'ingredient-grams': IngredientGrams,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe'));
+    await act(async () => router.push('/add-ingredient'));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await screen.findByLabelText('Weight (g)');
+
+    // When Cancel is pressed on the grams page, the list and New recipe in turn
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByLabelText('Filter foods');
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByText('Add each food as it goes in, weighed raw.');
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then the first page is showing, and nothing asked
+    expect(await screen.findByText('The first page')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('says nothing of what an Ingredient adds before its grams, and says they are missing as the field is left', async () => {
+    // Given the grams page open on oats, from New recipe named Chilli
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    const grams = await screen.findByLabelText('Weight (g)');
+
+    // When the field is left with nothing in it
+    expect(screen.queryByText(/^Adds/)).not.toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(grams, 'blur');
+    });
+
+    // Then it says the weight is missing, and still nothing of what it adds
+    expect(await screen.findByText('Enter the weight in grams')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Adds/)).not.toBeOnTheScreen();
+  });
+
+  it('shows no raw total before the first Ingredient', async () => {
+    // Given Oats and Skyr
+    const foods = await oatsAndSkyr();
+
+    // When New recipe opens
+    await openAddRecipe(foods);
+
+    // Then it says to add each food, and shows no total of nothing
+    expect(await screen.findByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Raw total/)).not.toBeOnTheScreen();
+  });
+
   it('leaves a kept recipe for Foods when Weigh it later is pressed', async () => {
     // Given Chilli with 100 g of oats added, and so kept
     const foods = await oatsAndSkyr();
