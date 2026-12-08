@@ -16,4 +16,18 @@ describe('InMemoryRecipeStore', () => {
     await expect(keeping).rejects.toThrow('The food is not kept');
     expect(await recipes.list()).toEqual([]);
   });
+
+  it.each(['', '   '])('refuses the name %j, as the table’s store does', async (name) => {
+    // Given Oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+
+    // When a Recipe with that name is kept with 100 g of oats
+    const keeping = recipes.keep(name, 1, 100);
+
+    // Then it is refused, and no Recipe is listed
+    await expect(keeping).rejects.toThrow('A recipe needs a name');
+    expect(await recipes.list()).toEqual([]);
+  });
 });

@@ -1,4 +1,4 @@
-import { ingredient, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
+import { ingredient, isKept, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
 
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
@@ -21,8 +21,11 @@ export class InMemoryRecipeStore implements RecipeStore {
 
   async keep(name: string, foodId: number, grams: number): Promise<number> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
+    const first = this.ingredientOf(foodId, grams);
+    // A Recipe is kept with a name and one Ingredient, as the domain judges it.
+    if (!isKept(name, [first])) throw new Error('A recipe needs a name');
     const id = ++this.lastId;
-    this.recipes.push({ id, name, ingredients: [this.ingredientOf(foodId, grams)] });
+    this.recipes.push({ id, name, ingredients: [first] });
     return id;
   }
 
