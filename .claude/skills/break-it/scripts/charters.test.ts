@@ -677,6 +677,30 @@ describe('charters.mjs gates', () => {
     expect(withMigration.status).toBe(0);
   });
 
+  it('refuses simplify on a change that adds a discard question with no Discard: line naming a screen test, and records one that has it', () => {
+    // Given a change to app/ that asks before a form is left (DESIGN.md: its tests hold both ends from each way in; on #393 Edit ingredient asked Discard this ingredient? and code review found it), and criteria.md without a Discard: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(path.join(root, 'app/edit.tsx'), "useFormDiscard(form, 'Discard changes?');\n");
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(path.join(gates, 'criteria.md'), '- It saves: app/edit.test.tsx\n');
+
+    // When simplify is recorded on it, then again after a Discard: line names the screen test
+    const without = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- It saves: app/edit.test.tsx\n- Discard: asks Discard changes? from a row press, Discard this ingredient? from Add ingredient: app/edit.test.tsx\n',
+    );
+    const withDiscard = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused, naming Discard:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Discard:');
+    expect(withDiscard.status).toBe(0);
+  });
+
   it('refuses simplify on a change that awaits a port with no Pending: line naming a screen test, and records one that has it', () => {
     // Given a change to app/ that awaits a port's call (#323, #325, #327: what shows while it is pending was missed), and criteria.md without a Pending: line
     const { root } = repo();
