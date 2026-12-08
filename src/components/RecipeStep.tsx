@@ -7,9 +7,10 @@ import { useKeptRecipe } from '@/storage/useRecipes';
 import { UnreadablePage } from './UnreadablePage';
 
 /**
- * A step of weighing the Recipe a route names: its page once read and with an Ingredient, weighed
- * already or not (#394); when the Recipes cannot be read, the step's bar and *Couldn’t load your
- * recipe* with Retry, as step 1 says it; otherwise nothing, as one with no Ingredient has none to weigh.
+ * A page of the Recipe a route names, its weighing steps' and its own page's (#394): the page once read
+ * and with an Ingredient, weighed already or not; when the Recipes cannot be read, the page's bar and
+ * *Couldn’t load your recipe* with Retry, as step 1 says it; otherwise nothing, as one with no
+ * Ingredient has none to weigh or show.
  */
 export function RecipeStep({
   id,

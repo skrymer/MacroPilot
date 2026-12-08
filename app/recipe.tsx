@@ -19,9 +19,7 @@ function WeighedRecipe({ recipe }: { recipe: Recipe & { cookedGrams: number } })
       action="Edit"
       // In its place: once its grams change it is Not weighed yet, and this page has nothing to show, so
       // Edit's way back is to Foods (#394).
-      onAction={() =>
-        router.replace({ pathname: '/add-recipe', params: { recipe: String(recipe.id) } })
-      }
+      onAction={() => router.replace({ pathname: '/add-recipe', params: { recipe: recipe.id } })}
     >
       <NameHeading name={recipe.name} />
       <RecipePreview ingredients={recipe.ingredients} cookedGrams={recipe.cookedGrams} />
