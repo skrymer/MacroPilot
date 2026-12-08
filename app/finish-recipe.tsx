@@ -8,7 +8,7 @@ import { RecipeHeading } from '@/components/RecipeHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { ingredientCount } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
-import { useDiscard } from '@/components/useDiscard';
+import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -24,10 +24,10 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
   });
   const {
     control,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors },
   } = form;
-  // Tags chosen and not saved ask before they go; what is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
+  // Tags chosen and not saved ask before they go.
+  const letGo = useFormDiscard(form, 'Discard changes?');
   const save = useSave({
     form,
     write: ({ chosen }) => store.weigh(recipe.id, cooked, chosen),

@@ -7,7 +7,7 @@ import { FormPage } from '@/components/FormPage';
 import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { kcal } from '@/components/figures';
 import { Text } from '@/components/Text';
-import { useDiscard } from '@/components/useDiscard';
+import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { ingredient, ingredientCalories } from '@/domain/recipe';
@@ -32,10 +32,10 @@ function GramsForm({ food }: { food: Food }) {
   const form = useGramsForm();
   const {
     control,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors },
   } = form;
-  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this ingredient?');
+  // Every form asks before what was typed is thrown away.
+  const letGo = useFormDiscard(form, 'Discard this ingredient?');
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
