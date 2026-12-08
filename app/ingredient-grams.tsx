@@ -57,7 +57,7 @@ function GramsForm({ food }: { food: Food }) {
         await store.addIngredient(kept.current, food.id, grams);
       }
     },
-    failed: 'Could not add the ingredient. What you typed is still here.',
+    failed: `Could not ${editing ? 'save' : 'add'} the ingredient. What you typed is still here.`,
     leave: backToRecipe,
   });
   // Taken off the Recipe at once, as one is put in (ADR 0010, amended), and back to step 1 (#393).

@@ -898,6 +898,39 @@ describe('Add recipe', () => {
     expect((await recipes.list())[0]!.ingredients[0]!.grams).toBe(100);
   });
 
+  it('says an Ingredient’s new grams could not be saved, what was typed kept, when the save fails', async () => {
+    // Given Chilli kept with 100 g of oats, the oats' grams opened and 150 typed, and the recipes unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+    const weight = await screen.findByLabelText('Weight (g)');
+    await user.clear(weight);
+    await user.type(weight, '150');
+    recipes.unwritable = true;
+
+    // When Save is pressed
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then it says the grams could not be saved, and 150 is still in the field
+    expect(
+      await screen.findByText('Could not save the ingredient. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
+  });
+
   it('changes an Ingredient’s line and the Raw total when its new grams are saved', async () => {
     // Given Chilli kept with 100 g of oats, its page open
     const foods = await oatsAndSkyr();
