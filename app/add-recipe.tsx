@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -25,10 +25,14 @@ export default function AddRecipe() {
   const router = useRouter();
   // Once the Recipe has a name and an Ingredient it is kept, and this page is of it.
   const { recipe } = useLocalSearchParams<{ recipe?: string }>();
+  // Kept is what the route says, not what a reading found: one that could not be read is kept still.
+  const keptByRoute = recipe !== undefined;
   const {
     control,
     trigger,
-    formState: { isDirty },
+    setError,
+    clearErrors,
+    formState: { isDirty, errors },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(recipeForm),
@@ -41,29 +45,28 @@ export default function AddRecipe() {
   const store = useRecipeStore();
   // The name last written, not the one last read: a reading is not taken again after a rename.
   const written = useRef<string>(undefined);
-  const [renameFault, setRenameFault] = useState<string>();
   useEffect(() => {
     if (!kept || !isFoodName(name) || name === (written.current ?? kept.name)) return;
     written.current = name;
+    // The page's fault, where every form keeps it.
     store.rename(kept.id, name).then(
-      () => setRenameFault(undefined),
+      () => clearErrors('root'),
       () => {
         // Not written, so the next keystroke tries again.
         written.current = undefined;
-        setRenameFault('Could not keep the name. What you typed is still here.');
+        setError('root', { message: 'Could not keep the name. What you typed is still here.' });
       },
     );
-  }, [kept, name, store]);
+  }, [kept, name, store, setError, clearErrors]);
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
-  // Kept is what the route says, not what a reading found: one that could not be read is kept still.
-  useDiscard(isDirty && recipe === undefined, 'Discard this recipe?');
+  useDiscard(isDirty && !keptByRoute, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
   const total = rawTotal(lines);
   return (
     <FormPage
       title="New recipe"
       onCancel={() => router.back()}
-      fault={renameFault}
+      fault={errors.root?.message}
       line={
         kept ? (
           <>
@@ -80,7 +83,7 @@ export default function AddRecipe() {
       <FormField control={control} name="name" label="Name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>
       {/* Only a Recipe kept has anything to load. */}
-      {recipe !== undefined && recipes === 'unreadable' ? (
+      {keptByRoute && recipes === 'unreadable' ? (
         <Unreadable words="Couldn’t load your recipe" onRetry={() => void readAgain()} />
       ) : lines.length === 0 ? (
         <Text className="font-language text-label text-ink-mid">
