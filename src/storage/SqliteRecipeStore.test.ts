@@ -237,6 +237,27 @@ describe('SqliteRecipeStore', () => {
     expect(logged.map(({ calories }) => Math.round(calories))).toEqual([132, 165]);
   });
 
+  it('lists the Retired Ingredient and counts it when weighed (ADR 0018)', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr, and Skyr then deleted so Retired
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await new SqliteFoodStore(db).delete(skyr.id);
+
+    // When it is weighed at 250 g (#394)
+    await recipes.weigh(id, 250, []);
+
+    // Then it still lists the skyr, and its Food holds both foods' protein over 2.5 hundred grams
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food }) => food.name)).toEqual(['Oats', 'Skyr']);
+    const [food] = await db.getAllAsync<{ protein: number }>(
+      'SELECT protein FROM foods WHERE id = ?',
+      [chilli!.foodId!],
+    );
+    expect(food!.protein).toBeCloseTo((13 + 22) / 2.5, 10);
+  });
+
   it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
     const { db, oats } = await withOatsAndSkyr();
