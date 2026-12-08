@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -15,7 +14,7 @@ import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useDiscard } from '@/components/useDiscard';
-import { isFoodName } from '@/domain/food';
+import { useSave } from '@/components/useSave';
 import { ingredientCalories, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -28,37 +27,30 @@ export default function AddRecipe() {
   const { recipe } = useLocalSearchParams<{ recipe?: string }>();
   // Kept is what the route says, not what a reading found: one that could not be read is kept still.
   const keptByRoute = recipe !== undefined;
-  const {
-    control,
-    trigger,
-    setError,
-    clearErrors,
-    formState: { isDirty, errors },
-  } = useForm({
+  const form = useForm({
     mode: 'onTouched',
     resolver: zodResolver(recipeForm),
     defaultValues: { name: '' },
   });
+  const {
+    control,
+    trigger,
+    formState: { isDirty, errors },
+  } = form;
   const name = useWatch({ control, name: 'name' });
   const { recipes, readAgain } = useRecipes();
   const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
-  // Kept as it goes: a name changed once the Recipe is kept is kept too, as soon as it is a name.
   const store = useRecipeStore();
-  // The name last written, not the one last read: a reading is not taken again after a rename.
-  const written = useRef<string>(undefined);
-  useEffect(() => {
-    if (!kept || !isFoodName(name) || name === (written.current ?? kept.name)) return;
-    written.current = name;
-    // The page's fault, where every form keeps it.
-    store.rename(kept.id, name).then(
-      () => clearErrors('root'),
-      () => {
-        // Not written, so the next keystroke tries again.
-        written.current = undefined;
-        setError('root', { message: 'Could not keep the name. What you typed is still here.' });
-      },
-    );
-  }, [kept, name, store, setError, clearErrors]);
+  // A name changed once the Recipe is kept is saved as step 1 is left, not as it is typed (the user's
+  // word, 8 December 2026, #391).
+  const weighLater = useSave({
+    form,
+    write: async ({ name: said }) => {
+      if (kept && said !== kept.name) await store.rename(kept.id, said);
+    },
+    failed: 'Could not keep the name. What you typed is still here.',
+    leave: () => router.dismissTo('/foods'),
+  });
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
   useDiscard(isDirty && !keptByRoute, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
@@ -74,7 +66,7 @@ export default function AddRecipe() {
             <Text className="text-center font-language text-label text-ink-mid">
               Kept as you go. Weigh it when it’s cooked.
             </Text>
-            <Button label="Weigh it later" secondary onPress={() => router.dismissTo('/foods')} />
+            <Button label="Weigh it later" secondary onPress={weighLater} />
           </>
         ) : undefined
       }

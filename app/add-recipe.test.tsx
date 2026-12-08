@@ -261,8 +261,8 @@ describe('Add recipe', () => {
     expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
   });
 
-  it('keeps a name changed after the recipe is kept', async () => {
-    // Given Chilli kept with 100 g of oats
+  it('keeps a name changed after the recipe is kept when step 1 is left, not as it is typed', async () => {
+    // Given Chilli kept with 100 g of oats, its name then changed to Beef chilli
     const foods = await oatsAndSkyr();
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
@@ -273,43 +273,18 @@ describe('Add recipe', () => {
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-
-    // When its name is changed to Beef chilli
     const name = screen.getByLabelText('Name');
     await user.clear(name);
     await user.type(name, 'Beef chilli');
+    const typed = (await recipes.list()).map(({ name: kept }) => kept);
 
-    // Then the kept Recipe is named Beef chilli
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then it was still Chilli while typed, and is Beef chilli once left
+    expect(typed).toEqual(['Chilli']);
     await waitFor(async () =>
       expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']),
-    );
-  });
-
-  it('keeps a name typed back to the one the recipe was kept with', async () => {
-    // Given Chilli kept with 100 g of oats, its name then cut to Chill
-    const foods = await oatsAndSkyr();
-    const recipes = new InMemoryRecipeStore(foods);
-    const user = userEvent.setup();
-    await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
-    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
-    await user.press(await screen.findByLabelText(/^Add Oats, /));
-    await user.type(await screen.findByLabelText('Weight (g)'), '100');
-    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
-    await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    const name = screen.getByLabelText('Name');
-    await user.clear(name);
-    await user.type(name, 'Chill');
-    await waitFor(async () =>
-      expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Chill']),
-    );
-
-    // When the i is typed back
-    await user.type(name, 'i');
-
-    // Then the kept Recipe is Chilli again
-    await waitFor(async () =>
-      expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Chilli']),
     );
   });
 
@@ -362,8 +337,8 @@ describe('Add recipe', () => {
     expect(screen.queryByText('Couldn’t load your recipe')).not.toBeOnTheScreen();
   });
 
-  it('says a changed name could not be kept, when the recipes cannot be written', async () => {
-    // Given Chilli kept with 100 g of oats, and the recipes then unwritable
+  it('says a changed name could not be kept, and stays, when Weigh it later meets recipes that cannot be written', async () => {
+    // Given Chilli kept with 100 g of oats, its name changed, and the recipes then unwritable
     const foods = await oatsAndSkyr();
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
@@ -374,12 +349,13 @@ describe('Add recipe', () => {
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Name'), ' con carne');
     recipes.unwritable = true;
 
-    // When its name is changed
-    await user.type(screen.getByLabelText('Name'), ' con carne');
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
 
-    // Then it says the name was not kept, and the field keeps what was typed
+    // Then it says the name was not kept, the page stays, and the field keeps what was typed
     expect(
       await screen.findByText('Could not keep the name. What you typed is still here.'),
     ).toBeOnTheScreen();
@@ -404,33 +380,6 @@ describe('Add recipe', () => {
 
     // Then it is still Chilli, and no fault is said
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
-    expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
-  });
-
-  it('takes the fault away once a changed name is kept after all', async () => {
-    // Given Chilli kept with 100 g of oats, and a rename that failed while the recipes were unwritable
-    const foods = await oatsAndSkyr();
-    const recipes = new InMemoryRecipeStore(foods);
-    const user = userEvent.setup();
-    await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
-    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
-    await user.press(await screen.findByLabelText(/^Add Oats, /));
-    await user.type(await screen.findByLabelText('Weight (g)'), '100');
-    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
-    await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    recipes.unwritable = true;
-    await user.type(screen.getByLabelText('Name'), ' con');
-    await screen.findByText('Could not keep the name. What you typed is still here.');
-
-    // When the recipes can be written again and another letter is typed
-    recipes.unwritable = false;
-    await user.type(screen.getByLabelText('Name'), 's');
-
-    // Then the name is kept and the fault is gone
-    await waitFor(async () =>
-      expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli cons']),
-    );
     expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
   });
 
