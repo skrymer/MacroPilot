@@ -35,12 +35,19 @@ export default function AddRecipe() {
   const {
     control,
     trigger,
-    formState: { isDirty, errors },
+    formState: { isDirty, errors, isSubmitting },
   } = form;
   const name = useWatch({ control, name: 'name' });
   const { recipes, readAgain } = useRecipes();
   const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
   const store = useRecipeStore();
+  // A kept Recipe loses only a name typed and not yet saved (one unread counts as typed); one with a
+  // name and no Ingredient loses itself.
+  const changed = keptByRoute ? isDirty && name !== kept?.name : isDirty;
+  const letGo = useDiscard(
+    changed && !isSubmitting,
+    keptByRoute ? 'Discard changes?' : 'Discard this recipe?',
+  );
   // A name changed once the Recipe is kept is saved as step 1 is left, not as it is typed (the user's
   // word, 8 December 2026, #391).
   const weighLater = useSave({
@@ -49,10 +56,12 @@ export default function AddRecipe() {
       if (kept && said !== kept.name) await store.rename(kept.id, said);
     },
     failed: 'Could not keep the name. What you typed is still here.',
-    leave: () => router.dismissTo('/foods'),
+    // Saved: nothing typed is lost, so nothing asks.
+    leave: () => {
+      letGo();
+      router.dismissTo('/foods');
+    },
   });
-  // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
-  useDiscard(isDirty && !keptByRoute, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
   const total = rawTotal(lines);
   return (

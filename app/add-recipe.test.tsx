@@ -288,7 +288,7 @@ describe('Add recipe', () => {
     );
   });
 
-  it('does not offer a kept recipe for discard when the recipes cannot be read', async () => {
+  it('asks Discard changes?, not to discard the recipe, before a kept recipe’s typed name is left', async () => {
     // Given Chilli kept with 100 g of oats, its page open over the first, a name typed, the recipes unreadable
     const foods = await oatsAndSkyr();
     const recipes = new InMemoryRecipeStore(foods);
@@ -318,9 +318,8 @@ describe('Add recipe', () => {
     // When it is left by Cancel
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
 
-    // Then it leaves without asking, since the Recipe is kept
-    expect(await screen.findByText('The first page')).toBeOnTheScreen();
-    expect(ask.question).toBeUndefined();
+    // Then it asks whether to lose the typed name, not the Recipe, which is kept
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
   });
 
   it('says to add each food, not that it could not load, for a recipe not kept yet when the recipes cannot be read', async () => {
