@@ -14,11 +14,14 @@ export function useLogEntry<Typed extends FieldValues, Said>({
   form,
   day,
   entryOn,
+  letGo,
   onRefused,
 }: {
   form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError'>;
   day: LogDay;
   entryOn: (said: Said, day: string) => Logged;
+  /** What `useDiscard` gives back: the entry is kept, so leaving asks nothing. */
+  letGo?: () => void;
   onRefused?: (faults: FieldErrors<Typed>) => void;
 }) {
   const router = useRouter();
@@ -34,7 +37,11 @@ export function useLogEntry<Typed extends FieldValues, Said>({
       setLogged(logged);
     },
     failed: 'Could not save entry. What you typed is still here.',
-    leave,
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo?.();
+      leave();
+    },
     onRefused,
   });
   return { log, leave };

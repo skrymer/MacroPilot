@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { UnreadablePage } from '@/components/UnreadablePage';
+import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { weightForm } from '@/components/weightForm';
 import { newWeighIn, weighInOn } from '@/domain/weighIn';
@@ -21,12 +22,14 @@ function WeightForm({ today, kg }: { today: string; kg?: number }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(weightForm),
     defaultValues: { kg: kg === undefined ? '' : String(kg) },
   });
+  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this weight?');
   const leave = () => router.dismissTo('/');
   const save = useSave({
     form: { handleSubmit, setError },
@@ -34,7 +37,11 @@ function WeightForm({ today, kg }: { today: string; kg?: number }) {
       await reviewing.saveWeighIn(newWeighIn({ day: today, kg: said.kg }, today));
     },
     failed: 'Could not save weight. What you typed is still here.',
-    leave,
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      leave();
+    },
   });
   return (
     <FormPage

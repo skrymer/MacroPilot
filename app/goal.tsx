@@ -12,6 +12,7 @@ import { FormPage } from '@/components/FormPage';
 import { goalForm } from '@/components/goalForm';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
+import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
 import { type Goal, newGoal } from '@/domain/goal';
@@ -47,7 +48,7 @@ function GoalForm({
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitted },
+    formState: { errors, isSubmitted, isDirty, isSubmitting },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(goalForm({ trendKg, maintenanceKcal })),
@@ -56,6 +57,8 @@ function GoalForm({
       ? { targetKg: String(set.targetKg), rateKgPerWeek: String(set.rateKgPerWeek) }
       : { targetKg: '', rateKgPerWeek: '' },
   });
+  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this goal?');
   const leave = () => router.dismissTo('/profile');
   const { scroll, onLayoutOf, show } = useFirstFault(FIELDS);
   const save = useSave({
@@ -67,7 +70,11 @@ function GoalForm({
       await reviewing.saveGoal(newGoal(said, { trendKg, maintenanceKcal }, today));
     },
     failed: 'Could not set goal. What you typed is still here.',
-    leave,
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      leave();
+    },
     onRefused: show,
   });
   return (

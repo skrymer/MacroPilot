@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
@@ -26,6 +27,7 @@ const openApp = (
   clock = onTheDay(),
   profile?: InMemoryProfileStore,
   reviews?: InMemoryReviewStore,
+  ask?: ScriptedAsk,
 ) =>
   renderRouter(
     {
@@ -37,7 +39,13 @@ const openApp = (
     {
       initialUrl,
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders weighIns={weighIns} clock={clock} profile={profile} reviews={reviews}>
+        <TestProviders
+          weighIns={weighIns}
+          clock={clock}
+          profile={profile}
+          reviews={reviews}
+          ask={ask}
+        >
           {children}
         </TestProviders>
       ),
@@ -269,6 +277,23 @@ describe('Log weight', () => {
     await waitFor(async () =>
       expect(await weighIns.list()).toEqual([{ day: '2026-11-27', kg: 81.9 }]),
     );
+  });
+
+  it('asks Discard this weight? before a weight typed is left, and keeps it when kept', async () => {
+    // Given the form over Today with a weight typed
+    const ask = new ScriptedAsk();
+    await openApp('/', new InMemoryWeighInStore(), onTheDay(), undefined, undefined, ask);
+    await act(() => router.navigate('/log-weight'));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Weight (kg)'), '82');
+
+    // When the user cancels, and then keeps the form
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this weight?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Weight (kg)')).toHaveDisplayValue('82');
   });
 
   it('leaves by its X when the weigh-ins could not be read', async () => {
