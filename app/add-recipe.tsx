@@ -34,7 +34,6 @@ export default function AddRecipe() {
   });
   const {
     control,
-    trigger,
     formState: { isDirty, errors, isSubmitting },
   } = form;
   const name = useWatch({ control, name: 'name' });
@@ -50,12 +49,26 @@ export default function AddRecipe() {
   );
   // A name changed once the Recipe is kept is saved as step 1 is left, not as it is typed (the user's
   // word, 8 December 2026, #391).
+  const saveName = async ({ name: said }: { name: string }) => {
+    if (kept && said !== kept.name) await store.rename(kept.id, said);
+  };
+  const NOT_KEPT = 'Could not keep the name. What you typed is still here.';
+  // A Recipe is kept with a name and one Ingredient, so the name is asked for first. Not `useSave`,
+  // whose save that worked is its last: this page stays under the list, to be pressed again.
+  const addIngredient = form.handleSubmit(async (said) => {
+    try {
+      await saveName(said);
+    } catch {
+      form.setError('root', { message: NOT_KEPT });
+      return;
+    }
+    // Not `push`, which opens a second sheet over the first when it is pressed twice.
+    router.navigate({ pathname: '/add-ingredient', params: { name: said.name, recipe } });
+  });
   const weighLater = useSave({
     form,
-    write: async ({ name: said }) => {
-      if (kept && said !== kept.name) await store.rename(kept.id, said);
-    },
-    failed: 'Could not keep the name. What you typed is still here.',
+    write: saveName,
+    failed: NOT_KEPT,
     // Saved: nothing typed is lost, so nothing asks.
     leave: () => {
       letGo();
@@ -109,17 +122,7 @@ export default function AddRecipe() {
           })}
         </View>
       )}
-      {/* Not `push`, which opens a second sheet over the first when it is pressed twice. */}
-      <Button
-        label="Add ingredient"
-        secondary
-        onPress={async () => {
-          // A Recipe is kept with a name and one Ingredient, so the name is asked for first.
-          if (await trigger('name')) {
-            router.navigate({ pathname: '/add-ingredient', params: { name, recipe } });
-          }
-        }}
-      />
+      <Button label="Add ingredient" secondary onPress={addIngredient} />
       {lines.length > 0 ? (
         <Text className="font-language text-label text-ink-mid">{rawTotalWords(total)}</Text>
       ) : null}
