@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 
-import { isWeighed, type Recipe } from '@/domain/recipe';
+import { isWeighable, type Recipe } from '@/domain/recipe';
 import { useKeptRecipe } from '@/storage/useRecipes';
 
 import { UnreadablePage } from './UnreadablePage';
@@ -33,5 +33,5 @@ export function RecipeStep({
       />
     );
   }
-  return kept && !isWeighed(kept) ? children(kept) : null;
+  return kept && isWeighable(kept) ? children(kept) : null;
 }

@@ -15,6 +15,8 @@ export interface RecipeStore {
    * grams last given. A Recipe that is not there rejects, as does a Retired Food.
    */
   addIngredient(recipeId: number, foodId: number, grams: number): Promise<void>;
+  /** Takes the Food's Ingredient out of a Recipe; the others keep their places (#393). */
+  removeIngredient(recipeId: number, foodId: number): Promise<void>;
   /** Renames a kept Recipe when step 1 is left; a blank name rejects and the one it had stays. */
   rename(recipeId: number, name: string): Promise<void>;
   /**

@@ -116,6 +116,41 @@ describe('Foods', () => {
     expect(screen.queryByRole('button', { name: 'Weigh it' })).not.toBeOnTheScreen();
   });
 
+  it('opens step 1, not a blank step 2, by Weigh it on a Recipe with no Ingredient left', async () => {
+    // Given Foods open on Oats, and Chilli kept with 100 g of it, then the oats removed
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.removeIngredient(await recipes.keep('Chilli', 1, 100), 1);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+        'add-recipe': AddRecipe,
+        'weigh-recipe': WeighRecipe,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When its Weigh it is pressed
+    await user.press(await screen.findByRole('button', { name: 'Weigh it' }));
+
+    // Then step 1 is open on Chilli, where an Ingredient can be added
+    expect(await screen.findByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Cooked weight (g)')).not.toBeOnTheScreen();
+  });
+
   it('opens step 2 on the Recipe when its Weigh it is pressed', async () => {
     // Given Foods open on Oats, and a kept Recipe Chilli of it
     const foods = new InMemoryFoodStore();

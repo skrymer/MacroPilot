@@ -80,6 +80,19 @@ describe('Finish recipe', () => {
     expect(await screen.findByRole('button', { name: 'Save recipe' })).toBeOnTheScreen();
   });
 
+  it('draws nothing to save for a Recipe with no Ingredient left, never figures of 0 g', async () => {
+    // Given Chilli of 100 g of oats, then the oats removed
+    const { foods, recipes } = await chilli();
+    await recipes.removeIngredient(1, 1);
+
+    // When step 3 opens on it at 250 g, by a link
+    await openFinishRecipe(foods, recipes, 1, 250);
+    await act(async () => recipes.list());
+
+    // Then there is nothing to save, and no figures
+    expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
+  });
+
   it('draws nothing to save for a Recipe weighed already', async () => {
     // Given Chilli of 100 g of oats, weighed at 250 g
     const { foods, recipes } = await chilli();

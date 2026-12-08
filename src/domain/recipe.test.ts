@@ -3,6 +3,7 @@ import {
   ingredient,
   ingredientCalories,
   isKept,
+  isWeighable,
   isWeighed,
   rawTotal,
   weighedFoodIds,
@@ -163,6 +164,22 @@ describe('weighedMacros', () => {
     expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
   });
 
+  it('is weighable while Not weighed yet with an Ingredient, and not once weighed or with none left', () => {
+    // Given Chilli Not weighed yet with oats, Chilli emptied of its Ingredients, and Chilli weighed
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const notYet = { id: 1, name: 'Chilli', ingredients };
+    const emptied = { id: 1, name: 'Chilli', ingredients: [] };
+    const weighed = { ...notYet, cookedGrams: 250, foodId: 7 };
+
+    // When each is judged
+    // Then only the first can be weighed
+    expect([isWeighable(notYet), isWeighable(emptied), isWeighable(weighed)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
   it('gives the Foods weighed Recipes are, and none for one Not weighed yet', () => {
     // Given Chilli weighed as Food 7, Soup weighed as Food 9, and Porridge Not weighed yet
     const ingredients = [{ food: oats(undefined), grams: 100 }];
@@ -201,6 +218,16 @@ describe('weighedMacros', () => {
 
     // Then they are the Ingredients' Calories at the grams they went in
     expect(calories).toBeCloseTo(rawTotal(ingredients).calories, 10);
+  });
+
+  it('refuses to weigh a Recipe with no Ingredient, which has nothing to give', () => {
+    // Given a Recipe whose last Ingredient was removed (#393)
+
+    // When it is weighed at 250 g
+    const weighing = () => weighedMacros([], 250);
+
+    // Then it is refused, never figures of 0 g
+    expect(weighing).toThrow('an Ingredient');
   });
 
   it.each([0, -0, -250, Number.NaN, Number.POSITIVE_INFINITY])(

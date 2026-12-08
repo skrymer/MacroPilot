@@ -14,7 +14,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
-import { isWeighed } from '@/domain/recipe';
+import { isWeighable, isWeighed } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
@@ -113,8 +113,12 @@ export default function Foods() {
                 {i > 0 ? <Hairline /> : null}
                 <RecipeRow
                   recipe={recipe}
+                  // One with no Ingredient left has nothing to weigh: it opens step 1, to add one (#393).
                   onWeigh={() =>
-                    router.navigate({ pathname: '/weigh-recipe', params: { recipe: recipe.id } })
+                    router.navigate({
+                      pathname: isWeighable(recipe) ? '/weigh-recipe' : '/add-recipe',
+                      params: { recipe: recipe.id },
+                    })
                   }
                 />
               </Fragment>

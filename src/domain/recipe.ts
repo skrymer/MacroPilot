@@ -17,6 +17,10 @@ export const isWeighed = (
   recipe: Recipe,
 ): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.foodId !== undefined;
 
+/** A Recipe that can be weighed now: Not weighed yet, with an Ingredient to spread (#393). */
+export const isWeighable = (recipe: Recipe): boolean =>
+  !isWeighed(recipe) && recipe.ingredients.length > 0;
+
 /** The Foods weighed Recipes are, which no Recipe holds as an Ingredient (CONTEXT.md, *Ingredient*). */
 export const weighedFoodIds = (recipes: readonly Recipe[]): ReadonlySet<number> =>
   new Set(recipes.filter(isWeighed).map(({ foodId }) => foodId));
@@ -54,6 +58,8 @@ export function withIngredient(
 export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: number): Macros {
   // A Cooked weight, as an Ingredient's grams, is more than 0 (CONTEXT.md, *Ingredient*).
   if (!isPortion(cookedGrams)) throw new Error('a Cooked weight must be more than 0');
+  // A Recipe left with no Ingredient has nothing to spread: never figures of 0 g (#393).
+  if (ingredients.length === 0) throw new Error('a Recipe is weighed with an Ingredient');
   // The grams of a figure the Ingredients hold, spread over the Cooked weight as per 100 g.
   const over = (held: readonly number[]) =>
     (held.reduce((sum, grams) => sum + grams, 0) * 100) / cookedGrams;

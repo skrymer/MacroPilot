@@ -13,6 +13,9 @@ export const gramsForm = z.object({
     .refine(isPortion, 'Grams must be greater than 0'),
 });
 
-/** A form of one weight in grams, judged once left and then as typed (DESIGN.md, *Forms*). */
-export const useGramsForm = () =>
-  useForm({ mode: 'onTouched', resolver: zodResolver(gramsForm), defaultValues: { grams: '' } });
+/**
+ * A form of one weight in grams, judged once left and then as typed (DESIGN.md, *Forms*), opening on
+ * `grams` as its field shows them, an Ingredient's to be changed, or empty.
+ */
+export const useGramsForm = (grams = '') =>
+  useForm({ mode: 'onTouched', resolver: zodResolver(gramsForm), defaultValues: { grams } });

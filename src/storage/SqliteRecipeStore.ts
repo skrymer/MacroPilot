@@ -1,26 +1,38 @@
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
-import { ingredient, isKept, weighedMacros, type Recipe } from '@/domain/recipe';
+import { ingredient, isKept, weighedMacros, type Ingredient, type Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, insertFood, type Row as FoodRow } from './SqliteFoodStore';
 
-/** An Ingredient's row joined to its Recipe and its Food. */
-type Row = FoodRow & {
+/**
+ * A Recipe's row joined to an Ingredient and its Food; a Recipe with no Ingredient left has one row
+ * whose Ingredient's columns are null (#393).
+ */
+type Row = { [Column in keyof FoodRow]: FoodRow[Column] | null } & {
   recipe_id: number;
   recipe: string;
-  grams: number;
+  grams: number | null;
   cooked_grams: number | null;
   food_id: number | null;
 };
 
-/** Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too. */
+/** The row's Ingredient, or none on the row of a Recipe with no Ingredient left. */
+const ingredientOfRow = (row: Row): Ingredient | undefined =>
+  row.id === null || row.grams === null
+    ? undefined
+    : { food: foodOfRow(row as FoodRow), grams: row.grams };
+
+/**
+ * Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too; a Recipe with no
+ * Ingredient left is one row with no Food (#393).
+ */
 const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked_grams, r.food_id, i.grams,
        f.id, f.name, f.protein, f.carbohydrate, f.fat, f.fibre, f.alcohol, f.barcode
   FROM recipes r
-  JOIN recipe_ingredients i ON i.recipe_id = r.id
-  JOIN foods f ON f.id = i.food_id`;
+  LEFT JOIN recipe_ingredients i ON i.recipe_id = r.id
+  LEFT JOIN foods f ON f.id = i.food_id`;
 
 /**
  * The Food, when it is offered: a Retired Food is not written to, and one deleted meanwhile is
@@ -76,6 +88,14 @@ export class SqliteRecipeStore implements RecipeStore {
     });
   }
 
+  async removeIngredient(recipeId: number, foodId: number): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.runAsync('DELETE FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?', [
+      recipeId,
+      foodId,
+    ]);
+  }
+
   async rename(recipeId: number, name: string): Promise<void> {
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const db = await withSchema(this.db);
@@ -89,12 +109,13 @@ export class SqliteRecipeStore implements RecipeStore {
       const rows = await tx.getAllAsync<Row>(`${INGREDIENTS} WHERE r.id = ? ORDER BY i.id`, [
         recipeId,
       ]);
-      // A Recipe is kept with an Ingredient, so one with no rows is not there.
+      // Every Recipe kept has a row, an emptied one too, so one with no rows is not there.
       const [first] = rows;
       if (!first) throw new Error('The recipe is not there');
       // Weighed once, a Recipe is its Food: a second weighing would keep a second Food of it.
       if (first.food_id !== null) throw new Error('The recipe is weighed already');
-      const ingredients = rows.map((row) => ({ food: foodOfRow(row), grams: row.grams }));
+      // One with no Ingredient left gives none, and weighedMacros refuses it.
+      const ingredients = rows.flatMap((row) => ingredientOfRow(row) ?? []);
       const macros = weighedMacros(ingredients, cookedGrams);
       const foodId = await insertFood(tx, { name: first.recipe, macros }, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
@@ -117,7 +138,8 @@ export class SqliteRecipeStore implements RecipeStore {
         (row.food_id === null
           ? kept
           : { ...kept, cookedGrams: row.cooked_grams!, foodId: row.food_id });
-      recipe.ingredients.push({ food: foodOfRow(row), grams: row.grams });
+      const line = ingredientOfRow(row);
+      if (line) recipe.ingredients.push(line);
       byRecipe.set(row.recipe_id, recipe);
     }
     return inNameOrder([...byRecipe.values()]);

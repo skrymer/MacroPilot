@@ -160,6 +160,66 @@ describe('SqliteRecipeStore', () => {
     expect(await db.getAllAsync('SELECT id FROM foods', [])).toHaveLength(2);
   });
 
+  it('removes an Ingredient from a Recipe, keeping the others where they were', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats and 200 g of skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // When the oats are removed
+    await recipes.removeIngredient(id, oats.id);
+
+    // Then Chilli holds the skyr alone
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Skyr', 200],
+    ]);
+  });
+
+  it('keeps a Recipe whose last Ingredient is removed, listed with its name and no Ingredient', async () => {
+    // Given Oats, and Chilli of 100 g of it
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+
+    // When its one Ingredient is removed
+    await recipes.removeIngredient(id, oats.id);
+
+    // Then Chilli is still a Recipe, with no Ingredient
+    expect((await recipes.list()).map(({ name, ingredients }) => [name, ingredients])).toEqual([
+      ['Chilli', []],
+    ]);
+  });
+
+  it('gives an emptied Recipe no Ingredient at all, not an empty one', async () => {
+    // Given Oats, and Chilli of 100 g of it, its one Ingredient removed
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.removeIngredient(await recipes.keep('Chilli', oats.id, 100), oats.id);
+
+    // When the Recipes are listed
+    const [chilli] = await recipes.list();
+
+    // Then Chilli holds no Ingredient, not even an empty one
+    expect(chilli!.ingredients).toHaveLength(0);
+  });
+
+  it('refuses to weigh a Recipe with no Ingredient left, keeping no Food of it', async () => {
+    // Given Oats and Skyr, and Chilli whose one Ingredient, 100 g of oats, was removed
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.removeIngredient(id, oats.id);
+
+    // When it is weighed at 250 g
+    const weighing = recipes.weigh(id, 250, []);
+
+    // Then it is refused, and only Oats and Skyr are Foods
+    await expect(weighing).rejects.toThrow('an Ingredient');
+    expect(await db.getAllAsync('SELECT id FROM foods', [])).toHaveLength(2);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();
