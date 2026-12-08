@@ -60,7 +60,7 @@ A dish the user makes from **Foods**: a name, its **Ingredients**, and its **Coo
 _Avoid_: meal, dish
 
 **Ingredient**:
-A **Food** in a **Recipe**, and the grams of it put in, weighed as it went in. It is never a Recipe, so no Recipe holds another or itself (the reference's rule, the user's word of 7 December 2026), and never a **Retired** Food when it is added. Its grams, like a **Weighed Entry**'s and a Cooked weight, are more than 0.
+A **Food** in a **Recipe**, and the grams of it put in, weighed as it went in. It is never a Recipe, so no Recipe holds another or itself (the reference's rule, the user's word of 7 December 2026), and never a **Retired** Food when it is added. Its grams, like a **Weighed Entry**'s and a Cooked weight, are more than 0. A Food added to a Recipe again is the same Ingredient, one line where it first went in, at the grams last given (the user's word, 8 December 2026; the reference keeps a second line).
 
 **Cooked weight**:
 What a **Recipe**'s finished dish weighs, in grams, without its pot.
