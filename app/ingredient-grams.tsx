@@ -74,7 +74,7 @@ function GramsForm({ food }: { food: Food }) {
   };
   return (
     <FormPage
-      title="Add ingredient"
+      title={editing ? 'Edit ingredient' : 'Add ingredient'}
       onCancel={() => router.back()}
       fault={errors.root?.message}
       line={
@@ -94,7 +94,9 @@ function GramsForm({ food }: { food: Food }) {
         autoFocus
       />
       {adds === undefined ? null : (
-        <Text className="font-language text-label text-ink-mid">{`Adds ${kcal(adds)}`}</Text>
+        <Text className="font-language text-label text-ink-mid">
+          {`${editing ? 'Comes to' : 'Adds'} ${kcal(adds)}`}
+        </Text>
       )}
     </FormPage>
   );
