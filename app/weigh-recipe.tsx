@@ -8,6 +8,7 @@ import { useGramsForm } from '@/components/gramsForm';
 import { NameHeading } from '@/components/NameHeading';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
+import { UnreadablePage } from '@/components/UnreadablePage';
 import { useFormDiscard } from '@/components/useDiscard';
 import { isWeighed, rawTotal, type Recipe } from '@/domain/recipe';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -55,7 +56,18 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
 /** Weigh it, step 2 of a Recipe: its Cooked weight (CONTEXT.md, *Recipe*, *Cooked weight*). */
 export default function WeighRecipe() {
   const { recipe } = useLocalSearchParams<{ recipe: string }>();
-  const { kept } = useKeptRecipe(recipe);
+  const router = useRouter();
+  const { kept, recipes, readAgain } = useKeptRecipe(recipe);
+  if (recipes === 'unreadable') {
+    return (
+      <UnreadablePage
+        title="Weigh it"
+        words="Couldn’t load your recipes"
+        onCancel={() => router.back()}
+        onRetry={() => void readAgain()}
+      />
+    );
+  }
   // A link can put another Recipe on this page, and what was typed is not of it.
   // One weighed already is its Food, and is not weighed again.
   return kept && !isWeighed(kept) ? <WeighForm key={kept.id} recipe={kept} /> : null;
