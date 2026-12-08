@@ -23,7 +23,11 @@ const oatsAndSkyr = async () => {
 };
 
 /** Opens New recipe, over `foods`, and `recipes` where they are given. */
-const openAddRecipe = (foods: InMemoryFoodStore, recipes?: InMemoryRecipeStore) =>
+const openAddRecipe = (
+  foods: InMemoryFoodStore,
+  recipes?: InMemoryRecipeStore,
+  ask?: ScriptedAsk,
+) =>
   renderRouter(
     {
       _layout: () => <Stack />,
@@ -38,7 +42,7 @@ const openAddRecipe = (foods: InMemoryFoodStore, recipes?: InMemoryRecipeStore) 
     {
       initialUrl: '/add-recipe',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods} recipes={recipes}>
+        <TestProviders foods={foods} recipes={recipes} ask={ask}>
           {children}
         </TestProviders>
       ),
@@ -121,6 +125,26 @@ describe('Add recipe', () => {
     expect(
       await screen.findByText('Could not add the ingredient. What you typed is still here.'),
     ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it('asks Discard this ingredient? before grams typed are left, and keeps them when kept', async () => {
+    // Given the grams page open on oats, named Chilli, with 100 typed
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, undefined, ask);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // When the user cancels, and then keeps the page
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this ingredient?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the grams are still there
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('100');
   });
 
