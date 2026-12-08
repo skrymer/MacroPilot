@@ -9,6 +9,9 @@ export const rawTotalWords = (total: RawTotal) =>
 /** What a swipe and *Remove from recipe* both say when an Ingredient could not be taken off (#393). */
 export const REMOVE_FAILED = 'Could not remove the ingredient. It is still in the recipe.';
 
+/** How many Recipes, in words: Edit food's count of those a correction moves (#395). */
+export const recipeCount = (count: number) => `${count} ${count === 1 ? 'recipe' : 'recipes'}`;
+
 /** How many Ingredients a Recipe has, in words. */
 export const ingredientCount = (count: number) =>
   `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;

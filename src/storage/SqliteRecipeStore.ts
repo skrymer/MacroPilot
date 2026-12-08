@@ -1,46 +1,12 @@
-import { inNameOrder, isFoodName, newFood, type Food } from '@/domain/food';
-import { ingredient, isKept, weighedMacros, type Ingredient, type Recipe } from '@/domain/recipe';
+import { inNameOrder, isFoodName, type Food } from '@/domain/food';
+import { ingredient, isKept, type Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
-import {
-  foodOfRow,
-  insertFood,
-  readTags,
-  rewriteFood,
-  type Row as FoodRow,
-} from './SqliteFoodStore';
-
-/**
- * A Recipe's row joined to an Ingredient and its Food; a Recipe with no Ingredient left has one row
- * whose Ingredient's columns are null (#393).
- */
-type Row = { [Column in keyof FoodRow]: FoodRow[Column] | null } & {
-  recipe_id: number;
-  recipe: string;
-  grams: number | null;
-  cooked_grams: number | null;
-  food_id: number | null;
-  last_cooked_grams: number | null;
-};
-
-/** The row's Ingredient, or none on the row of a Recipe with no Ingredient left. */
-const ingredientOfRow = (row: Row): Ingredient | undefined =>
-  row.id === null || row.grams === null
-    ? undefined
-    : { food: foodOfRow(row as FoodRow), grams: row.grams };
-
-/**
- * Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too; a Recipe with no
- * Ingredient left is one row with no Food (#393).
- */
-const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked_grams, r.food_id,
-       r.last_cooked_grams, i.grams,
-       f.id, f.name, f.protein, f.carbohydrate, f.fat, f.fibre, f.alcohol, f.barcode
-  FROM recipes r
-  LEFT JOIN recipe_ingredients i ON i.recipe_id = r.id
-  LEFT JOIN foods f ON f.id = i.food_id`;
+import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
+import { insertFood, readTags, rewriteFood } from './SqliteFoodStore';
+import { INGREDIENTS, ingredientOfRow, weighedFood, type Row } from './SqliteRecipeRows';
 
 /**
  * The Food, when it is offered: a Retired Food is not written to, and one deleted meanwhile is
@@ -153,18 +119,10 @@ export class SqliteRecipeStore implements RecipeStore {
     const db = await withSchema(this.db);
     // The Food, its Tags, and the Recipe's weight and link are kept together or not at all.
     await db.withTransactionAsync(async (tx) => {
-      const rows = await tx.getAllAsync<Row>(`${INGREDIENTS} WHERE r.id = ? ORDER BY i.id`, [
-        recipeId,
-      ]);
-      // Every Recipe kept has a row, an emptied one too, so one with no rows is not there.
-      const [first] = rows;
-      if (!first) throw new Error('The recipe is not there');
-      // One with no Ingredient left gives none, and weighedMacros refuses it.
-      const ingredients = rows.flatMap((row) => ingredientOfRow(row) ?? []);
-      const macros = weighedMacros(ingredients, cookedGrams);
+      const made = await weighedFood(tx, recipeId, cookedGrams);
+      const { food } = made;
       // Weighed once, a Recipe is its Food: weighed again, that Food is rewritten, never a second kept (#394).
-      const food = newFood({ name: first.recipe, macros });
-      let foodId = first.food_id;
+      let { foodId } = made;
       if (foodId === null) foodId = await insertFood(tx, food, tagNames);
       else await rewriteFood(tx, foodId, food, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [

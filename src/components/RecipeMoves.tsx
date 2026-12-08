@@ -5,6 +5,7 @@ import type { RecipeMove } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 
 import { grams, kcal } from './figures';
+import { recipeCount } from './recipeWords';
 import { Row } from './Row';
 import { ShowAll } from './ShowAll';
 import { Text } from './Text';
@@ -20,7 +21,7 @@ export function RecipeMoves({ moves }: { moves: readonly RecipeMove[] }) {
   return (
     <View className="overflow-hidden rounded-card bg-surface-lift">
       <Text className="px-grid-2 pt-grid-2 font-language-bold text-body text-ink">
-        {`Also updates ${moves.length} ${moves.length === 1 ? 'recipe' : 'recipes'}`}
+        {`Also updates ${recipeCount(moves.length)}`}
       </Text>
       {(all ? moves : moves.slice(0, 3)).map((move) => (
         <Row

@@ -40,12 +40,15 @@ function EditForm({ food }: { food: Food }) {
       ...tagFieldsOf(food.tags),
     },
   });
-  // The Recipes holding it that the Macros typed would move, once a Macro moves (#395).
-  const typed = taggedFoodForm.safeParse(useWatch({ control }));
+  // Every field but the name is a Macro.
+  const macroTyped = FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]);
+  const watched = useWatch({ control });
   const { recipes } = useRecipes();
-  const macroMoved = FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]);
+  // The Recipes holding it that the Macros typed would move (#395); the domain judges whether they move.
+  // Read only once a Macro's field is typed in, so the name and the Tags cost nothing.
+  const typed = macroTyped ? taggedFoodForm.safeParse(watched) : undefined;
   const moves =
-    macroMoved && typed.success && Array.isArray(recipes)
+    typed?.success && Array.isArray(recipes)
       ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
       : [];
   // What is being saved is not there to be discarded.
@@ -68,8 +71,7 @@ function EditForm({ food }: { food: Food }) {
       onCancel={() => router.back()}
       fault={formFault({ errors, isSubmitted })}
       line={
-        // Every field but the name is a Macro.
-        FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]) ? (
+        macroTyped ? (
           <Text className="font-language text-label text-ink-mid">
             Food you’ve already logged keeps the figures it was logged with.
           </Text>

@@ -1,4 +1,4 @@
-import { inNameOrder, isFoodName } from '@/domain/food';
+import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import {
   ingredient,
   isKept,
@@ -13,6 +13,13 @@ import {
 import { held } from './held';
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
+
+/** Each Ingredient with its Food as it is now, as the tables join it; a Retired one as it was. */
+const current = (ingredients: readonly Ingredient[], kept: readonly Food[]): Ingredient[] =>
+  ingredients.map(({ food, grams }) => ({
+    food: kept.find(({ id }) => id === food.id) ?? food,
+    grams,
+  }));
 
 /** For tests: a `RecipeStore` that forgets, over the Foods its Ingredients are of. */
 export class InMemoryRecipeStore implements RecipeStore {
@@ -40,10 +47,7 @@ export class InMemoryRecipeStore implements RecipeStore {
     const kept = this.foods.kept();
     for (const recipe of this.recipes.filter(isWeighed)) {
       if (!recipe.ingredients.some(({ food }) => food.id === foodId)) continue;
-      const ingredients = recipe.ingredients.map(({ food, grams }) => ({
-        food: kept.find(({ id }) => id === food.id) ?? food,
-        grams,
-      }));
+      const ingredients = current(recipe.ingredients, kept);
       this.foods.rewrite(recipe.foodId, weighedMacros(ingredients, recipe.cookedGrams));
     }
   }
@@ -138,10 +142,7 @@ export class InMemoryRecipeStore implements RecipeStore {
         ...recipe,
         // The Tags of the Food it is, offered or not, as the table's store reads them (#394).
         tags: foods.find(({ id }) => id === recipe.foodId)?.tags,
-        ingredients: recipe.ingredients.map(({ food, grams }) => ({
-          food: foods.find(({ id: kept }) => kept === food.id) ?? food,
-          grams,
-        })),
+        ingredients: current(recipe.ingredients, foods),
       })),
     );
   }

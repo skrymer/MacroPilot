@@ -1,47 +1,13 @@
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
-import { weighedMacros } from '@/domain/recipe';
 import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
+import { foodOfRow, type Row } from './SqliteFoodRow';
+import { weighedFood } from './SqliteRecipeRows';
 
-/** A row of `foods`, as it is read. */
-export type Row = {
-  id: number;
-  name: string;
-  protein: number;
-  carbohydrate: number;
-  fat: number;
-  fibre: number | null;
-  alcohol: number | null;
-  barcode: string | null;
-};
-
-/** The Food a row is, a figure not stated left undefined; its Tags are the caller's to give. */
-export function foodOfRow({
-  id,
-  name,
-  protein,
-  carbohydrate,
-  fat,
-  fibre,
-  alcohol,
-  barcode,
-}: Row): Food {
-  return {
-    id,
-    name,
-    macros: {
-      protein,
-      carbohydrate,
-      fat,
-      fibre: fibre ?? undefined,
-      alcohol: alcohol ?? undefined,
-    },
-    barcode: barcode ?? undefined,
-  };
-}
+export { foodOfRow, type Row };
 
 /** Makes each named Tag that is not one yet, and links the food to each: a name in any case is that Tag. */
 export async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
@@ -125,17 +91,9 @@ async function reworkRecipes(tx: SqlStatements, foodId: number) {
     [foodId],
   );
   for (const recipe of holding) {
-    const lines = await tx.getAllAsync<Row & { grams: number }>(
-      `SELECT f.*, i.grams FROM recipe_ingredients i JOIN foods f ON f.id = i.food_id
-        WHERE i.recipe_id = ? ORDER BY i.id`,
-      [recipe.id],
-    );
-    const ingredients = lines.map((line) => ({ food: foodOfRow(line), grams: line.grams }));
-    const [made] = await tx.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
-      recipe.food_id,
-    ]);
-    const macros = weighedMacros(ingredients, recipe.cooked_grams);
-    await rewriteFood(tx, recipe.food_id, newFood({ name: made!.name, macros }));
+    // Worked out as weighing works it out, from the Recipe's rows as they now stand.
+    const { food } = await weighedFood(tx, recipe.id, recipe.cooked_grams);
+    await rewriteFood(tx, recipe.food_id, food);
   }
 }
 

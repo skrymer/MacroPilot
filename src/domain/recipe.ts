@@ -129,7 +129,6 @@ export function ingredientCalories({ food, grams }: Ingredient): number {
   return atGrams(caloriesPer100g(food.macros), grams);
 }
 
-/** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */
 /** Each Macro the same in both, a Not stated one included. */
 const sameMacros = (a: Macros, b: Macros) =>
   (['protein', 'carbohydrate', 'fat', 'fibre', 'alcohol'] as const).every((m) => a[m] === b[m]);
@@ -169,6 +168,7 @@ export function recipeMoves(recipes: readonly Recipe[], food: Food, macros: Macr
   ];
 }
 
+/** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */
 export function rawTotal(ingredients: readonly Ingredient[]): RawTotal {
   return {
     grams: ingredients.reduce((sum, { grams }) => sum + grams, 0),
