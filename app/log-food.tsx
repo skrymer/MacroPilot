@@ -13,6 +13,7 @@ import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
+import { useDiscard } from '@/components/useDiscard';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
 import type { LogDay } from '@/domain/day';
@@ -26,17 +27,21 @@ function GramsForm({ food }: { food: Food }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: '' },
   });
+  // Every form asks before what was typed is thrown away (DESIGN.md, *Asking and telling*).
+  // What is being saved is not there to be discarded.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this entry?');
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form: { handleSubmit, setError },
     day,
     entryOn: ({ grams }, day) => ({ name: food.name, entry: weighedEntry(food, grams, day) }),
+    letGo,
   });
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(

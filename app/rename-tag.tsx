@@ -8,6 +8,7 @@ import { UnreadablePage } from '@/components/UnreadablePage';
 import { tagForm } from '@/components/tagForm';
 import { mergeWarning } from '@/components/tagWords';
 import { Text } from '@/components/Text';
+import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { mergeTarget } from '@/domain/tag';
 import type { CountedTag } from '@/storage/TagStore';
@@ -22,19 +23,25 @@ function RenameForm({ tag, tags }: { tag: CountedTag; tags: CountedTag[] }) {
     control,
     handleSubmit,
     setError,
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(tagForm),
     defaultValues: { name: tag.name },
   });
   const into = mergeTarget(tags, tag.id, useWatch({ control, name: 'name' }));
+  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const leave = () => router.back();
   const save = useSave({
     form: { handleSubmit, setError },
     write: async ({ name }) => store.rename(tag.id, name),
     failed: 'Could not rename tag',
-    leave,
+    // Saved: what was typed is kept, so nothing asks.
+    leave: () => {
+      letGo();
+      leave();
+    },
   });
   return (
     <FormPage
