@@ -699,3 +699,81 @@ describe('rename on a weighed Recipe', () => {
     expect(await names()).toEqual(['Beef chilli', 'Beef chilli']);
   });
 });
+
+/** A phone's database as it was made before a Recipe could be weighed again, holding Oats and Chilli of 100 g of it weighed at 250 g. */
+async function madeBeforeWeighingAgain(extra = '') {
+  const db = new BetterSqliteDatabase();
+  await db.execAsync(`
+    CREATE TABLE foods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+      carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+      retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+    );
+    CREATE TABLE recipes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+      cooked_grams REAL CHECK (cooked_grams > 0), food_id INTEGER REFERENCES foods (id)
+    );
+    CREATE TABLE recipe_ingredients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+      food_id INTEGER NOT NULL REFERENCES foods (id),
+      grams REAL NOT NULL CHECK (grams > 0),
+      UNIQUE (recipe_id, food_id)
+    );
+    INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Oats', 13, 56, 6);
+    INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Chilli', 5.2, 22.4, 2.4);
+    INSERT INTO recipes (name, cooked_grams, food_id) VALUES ('Chilli', 250, 2);
+    INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (1, 1, 100);
+    ${extra}
+  `);
+  return db;
+}
+
+describe('a database made before weighing again', () => {
+  it('keeps its weighed Recipe weighed, and makes it Not weighed yet with its last Cooked weight when its grams change', async () => {
+    // Given a database made before weighing again, holding Chilli weighed at 250 g
+    const db = await madeBeforeWeighingAgain();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When the Recipes are listed, and then the oats go to 120 g
+    const [before] = await recipes.list();
+    await recipes.addIngredient(1, 1, 120);
+
+    // Then Chilli was weighed at 250 g, and is now Not weighed yet with 250 g its last
+    const [after] = await recipes.list();
+    expect([before!.cookedGrams, after!.cookedGrams, after!.lastCookedGrams]).toEqual([
+      250,
+      undefined,
+      250,
+    ]);
+  });
+
+  it('is read by two calls made at once, as a page opening makes them', async () => {
+    // Given a database made before weighing again
+    const db = await madeBeforeWeighingAgain();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When two reads are made at once
+    const reading = Promise.all([recipes.list(), recipes.list()]);
+
+    // Then both are read, each with Chilli
+    const read = await reading;
+    expect(read.map((list) => list.map(({ name }) => name))).toEqual([['Chilli'], ['Chilli']]);
+  });
+
+  it('stays as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before weighing again, with two foods that share a barcode and no index on it
+    const db = await madeBeforeWeighingAgain(`
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When the Recipes are read, and the barcode's index cannot be made
+    const reading = new SqliteRecipeStore(db).list();
+
+    // Then the read fails with that fault, and the recipes table has no column added
+    await expect(reading).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(recipes)', []);
+    expect(columns.map(({ name }) => name)).toEqual(['id', 'name', 'cooked_grams', 'food_id']);
+  });
+});
