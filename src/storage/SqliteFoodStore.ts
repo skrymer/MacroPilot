@@ -84,6 +84,26 @@ export async function insertFood(
   return added!.id;
 }
 
+/**
+ * Rewrites a kept food's name and Macros, judged as the domain judges them, inside the caller's
+ * transaction: Edit food's and a Recipe weighed again (#394).
+ */
+export async function rewriteFood(tx: SqlStatements, id: number, food: NewFood): Promise<void> {
+  const { name, macros } = newFood(food);
+  await tx.runAsync(
+    'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
+    [
+      name,
+      macros.protein,
+      macros.carbohydrate,
+      macros.fat,
+      macros.fibre ?? null,
+      macros.alcohol ?? null,
+      id,
+    ],
+  );
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -93,24 +113,14 @@ export class SqliteFoodStore implements FoodStore {
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
-    const { name, macros } = newFood(food);
+    // Judged before the database is touched, as it was before the rewrite was shared.
+    newFood(food);
     const db = await withSchema(this.db);
     // The food, its new Tags and its links are rewritten together or not at all.
     await db.withTransactionAsync(async (tx) => {
       const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
       if (kept.length === 0) throw new Error('The food is not kept');
-      await tx.runAsync(
-        'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
-        [
-          name,
-          macros.protein,
-          macros.carbohydrate,
-          macros.fat,
-          macros.fibre ?? null,
-          macros.alcohol ?? null,
-          id,
-        ],
-      );
+      await rewriteFood(tx, id, food);
       if (!tagNames) return;
       await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
       await linkTags(tx, id, tagNames.map(tagName));

@@ -1,10 +1,10 @@
-import { inNameOrder, isFoodName, newFood, type Food, type NewFood } from '@/domain/food';
+import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import { ingredient, isKept, weighedMacros, type Ingredient, type Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
-import { foodOfRow, insertFood, type Row as FoodRow } from './SqliteFoodStore';
+import { foodOfRow, insertFood, rewriteFood, type Row as FoodRow } from './SqliteFoodStore';
 
 /**
  * A Recipe's row joined to an Ingredient and its Food; a Recipe with no Ingredient left has one row
@@ -64,24 +64,6 @@ async function unweigh(tx: SqlStatements, recipeId: number) {
       WHERE id = ? AND cooked_grams IS NOT NULL`,
     [recipeId],
   );
-}
-
-/** Rewrites a weighed Recipe's Food at its new Macros, and gives back its id. */
-async function rewriteFood(tx: SqlStatements, foodId: number, food: NewFood): Promise<number> {
-  const { name, macros } = newFood(food);
-  await tx.runAsync(
-    'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
-    [
-      name,
-      macros.protein,
-      macros.carbohydrate,
-      macros.fat,
-      macros.fibre ?? null,
-      macros.alcohol ?? null,
-      foodId,
-    ],
-  );
-  return foodId;
 }
 
 export class SqliteRecipeStore implements RecipeStore {
@@ -153,10 +135,9 @@ export class SqliteRecipeStore implements RecipeStore {
       const ingredients = rows.flatMap((row) => ingredientOfRow(row) ?? []);
       const macros = weighedMacros(ingredients, cookedGrams);
       // Weighed once, a Recipe is its Food: weighed again, that Food is rewritten, never a second kept (#394).
-      const foodId =
-        first.food_id === null
-          ? await insertFood(tx, { name: first.recipe, macros }, tagNames)
-          : await rewriteFood(tx, first.food_id, { name: first.recipe, macros });
+      const food = { name: first.recipe, macros };
+      const foodId = first.food_id ?? (await insertFood(tx, food, tagNames));
+      if (first.food_id !== null) await rewriteFood(tx, foodId, food);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
         foodId,
