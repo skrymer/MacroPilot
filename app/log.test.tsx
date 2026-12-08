@@ -9,6 +9,7 @@ import { weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import FoodsStack from './(tabs)/(foods)/_layout';
 import Foods from './(tabs)/(foods)/foods';
@@ -847,6 +848,23 @@ describe('Log’s filter', () => {
     // Then that food alone is listed
     expect(await screen.findByRole('button', { name: /^Log Rolled oats/ })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Log Coffee/ })).not.toBeOnTheScreen();
+  });
+
+  it('finds a weighed Recipe by its filter, as it finds any Food', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
+    const foods = new InMemoryFoodStore();
+    await foods.add(OATS);
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+    const stores = { foods, recipes, entries: new InMemoryEntryStore(await foods.list()) };
+    await openLog(stores);
+    const user = userEvent.setup();
+
+    // When part of its name is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'chil');
+
+    // Then it is listed, to be logged in grams
+    expect(await screen.findByRole('button', { name: /^Log Chilli/ })).toBeOnTheScreen();
   });
 
   it('heads a filtered list Matching foods', async () => {
