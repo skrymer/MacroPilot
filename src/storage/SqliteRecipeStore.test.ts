@@ -237,4 +237,31 @@ describe('SqliteRecipeStore', () => {
       ['Skyr', 200],
     ]);
   });
+
+  it('keeps its Food, lists no Recipe, and keeps one made of that Food, on a database made before Recipes', async () => {
+    // Given a phone's database as it was made before Recipes, holding Skyr
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Skyr', 11, 4, 0.2);
+    `);
+    const recipes = new SqliteRecipeStore(db);
+
+    // When the Recipes are listed, and one is kept with 150 g of skyr
+    const before = await recipes.list();
+    await recipes.keep('Bowl', 1, 150);
+
+    // Then there were none, the Food is kept, and the Recipe holds it
+    expect(before).toEqual([]);
+    expect((await new SqliteFoodStore(db).list()).map(({ name }) => name)).toEqual(['Skyr']);
+    expect(
+      (await recipes.list()).map(({ name, ingredients }) => [
+        name,
+        ingredients.map(({ food, grams }) => [food.name, grams]),
+      ]),
+    ).toEqual([['Bowl', [['Skyr', 150]]]]);
+  });
 });
