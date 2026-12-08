@@ -26,7 +26,10 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
       title="Weigh it"
       onCancel={() => router.back()}
       action="Next"
-      onAction={handleSubmit(() => undefined)}
+      onAction={handleSubmit(({ grams: cooked }) =>
+        // Not `push`, which opens a second page over the first when it is pressed twice.
+        router.navigate({ pathname: '/finish-recipe', params: { recipe: recipe.id, cooked } }),
+      )}
     >
       {/* The bar says what the form does; the Recipe is named whole here (DESIGN.md, Forms). */}
       <Text accessibilityRole="header" className="font-language-bold text-title text-ink">

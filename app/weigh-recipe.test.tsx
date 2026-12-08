@@ -1,5 +1,5 @@
 import { screen, userEvent } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -58,6 +58,34 @@ describe('Weigh it', () => {
 
     // Then the Cooked weight is 100
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it('opens step 3 on the Recipe and its Cooked weight when Next is pressed', async () => {
+    // Given step 2 open on Chilli, 250 g typed, and a step 3 that says what it was handed
+    const { foods, recipes } = await chilli();
+    const user = userEvent.setup();
+    const Finish = () => {
+      const { recipe, cooked } = useLocalSearchParams<{ recipe: string; cooked: string }>();
+      return <Text>{`Finish ${recipe} at ${cooked}`}</Text>;
+    };
+    await renderRouter(
+      { _layout: () => <Stack />, 'weigh-recipe': WeighRecipe, 'finish-recipe': Finish },
+      {
+        initialUrl: '/weigh-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.type(await screen.findByLabelText('Cooked weight (g)'), '250');
+
+    // When Next is pressed
+    await user.press(screen.getByRole('button', { name: 'Next' }));
+
+    // Then step 3 is open on Chilli at 250 g
+    expect(await screen.findByText('Finish 1 at 250')).toBeOnTheScreen();
   });
 
   it.each([
