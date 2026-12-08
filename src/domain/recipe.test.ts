@@ -1,4 +1,14 @@
-import { ingredient, ingredientCalories, isKept, rawTotal, withIngredient } from './recipe';
+import { caloriesPer100g, type Food } from './food';
+import {
+  ingredient,
+  ingredientCalories,
+  isKept,
+  isWeighed,
+  rawTotal,
+  weighedFoodIds,
+  weighedMacros,
+  withIngredient,
+} from './recipe';
 
 const OATS = { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } };
 const SKYR = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
@@ -86,4 +96,123 @@ describe('rawTotal', () => {
     expect(total.grams).toBe(300);
     expect(total.calories).toBeCloseTo(453.6, 10);
   });
+});
+
+describe('weighedMacros', () => {
+  /** The recipe prototype's chilli, each Food's Macros per 100 g. */
+  const food = (id: number, name: string, macros: Food['macros']): Food => ({ id, name, macros });
+  const CHILLI = [
+    { food: food(1, 'Beef mince 5%', { protein: 21.4, carbohydrate: 0, fat: 5 }), grams: 500 },
+    {
+      food: food(2, 'Kidney beans', { protein: 7.6, carbohydrate: 12.7, fat: 0.6, fibre: 6.4 }),
+      grams: 400,
+    },
+    {
+      food: food(3, 'Chopped tomatoes', { protein: 1.1, carbohydrate: 3.5, fat: 0.2, fibre: 1 }),
+      grams: 800,
+    },
+    {
+      food: food(4, 'Brown onion', { protein: 1.1, carbohydrate: 7.6, fat: 0.1, fibre: 1.7 }),
+      grams: 150,
+    },
+    { food: food(5, 'Olive oil', { protein: 0, carbohydrate: 0, fat: 100 }), grams: 15 },
+  ];
+
+  it('spreads the chilli’s Macros over its Cooked weight, its fibre summed from the three that state it', () => {
+    // Given the chilli's five Ingredients, cooked to 1,520 g
+
+    // When its Macros per 100 g are worked out
+    const macros = weighedMacros(CHILLI, 1520);
+
+    // Then each is the Ingredients' grams of it over 15.2 hundred grams, worked by hand, and no alcohol is stated
+    expect(macros.protein).toBeCloseTo((107 + 30.4 + 8.8 + 1.65) / 15.2, 10);
+    expect(macros.carbohydrate).toBeCloseTo((50.8 + 28 + 11.4) / 15.2, 10);
+    expect(macros.fat).toBeCloseTo((25 + 2.4 + 1.6 + 0.15 + 15) / 15.2, 10);
+    expect(macros.fibre).toBeCloseTo((25.6 + 8 + 2.55) / 15.2, 10);
+    expect(macros.alcohol).toBeUndefined();
+  });
+
+  const oats = (fibre?: number): Food => ({
+    id: 1,
+    name: 'Oats',
+    macros: { protein: 13, carbohydrate: 56, fat: 6, ...(fibre === undefined ? {} : { fibre }) },
+  });
+
+  it.each([
+    ['none states it', undefined, undefined],
+    ['the one Ingredient states 0', 0, 0],
+  ])('gives fibre as stated when %s', (_, stated, fibre) => {
+    // Given 100 g of oats whose fibre is as stated, cooked to 200 g
+    const ingredients = [{ food: oats(stated), grams: 100 }];
+
+    // When its Macros per 100 g are worked out
+    const macros = weighedMacros(ingredients, 200);
+
+    // Then fibre is Not stated where none states it, and a known 0 where one states 0
+    expect(macros.fibre).toBe(fibre);
+  });
+
+  it('is weighed once it has a Cooked weight and its Food, and Not weighed yet before', () => {
+    // Given Chilli Not weighed yet, and Chilli weighed at 250 g cooked as Food 7
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const notYet = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...notYet, cookedGrams: 250, foodId: 7 };
+
+    // When each is judged
+    // Then only the second is weighed
+    expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
+  });
+
+  it('gives the Foods weighed Recipes are, and none for one Not weighed yet', () => {
+    // Given Chilli weighed as Food 7, Soup weighed as Food 9, and Porridge Not weighed yet
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const recipes = [
+      { id: 1, name: 'Chilli', ingredients, cookedGrams: 250, foodId: 7 },
+      { id: 2, name: 'Porridge', ingredients },
+      { id: 3, name: 'Soup', ingredients, cookedGrams: 400, foodId: 9 },
+    ];
+
+    // When the Foods they are are gathered
+    const foods = weighedFoodIds(recipes);
+
+    // Then they are 7 and 9
+    expect([...foods]).toEqual([7, 9]);
+  });
+
+  it('keeps a Recipe’s Calories its Ingredients’, spread over its Cooked weight', () => {
+    // Given beer bread: 400 g of flour and 330 g of beer (4.8% alcohol, fibre on the flour), cooked to 600 g
+    const flour: Food = {
+      id: 1,
+      name: 'Flour',
+      macros: { protein: 10, carbohydrate: 72, fat: 1.5, fibre: 3 },
+    };
+    const beer: Food = {
+      id: 2,
+      name: 'Beer',
+      macros: { protein: 0.5, carbohydrate: 3.6, fat: 0, alcohol: 3.8 },
+    };
+    const ingredients = [
+      { food: flour, grams: 400 },
+      { food: beer, grams: 330 },
+    ];
+
+    // When its Macros per 100 g are worked out and its 600 g given their Calories
+    const calories = (caloriesPer100g(weighedMacros(ingredients, 600)) * 600) / 100;
+
+    // Then they are the Ingredients' Calories at the grams they went in
+    expect(calories).toBeCloseTo(rawTotal(ingredients).calories, 10);
+  });
+
+  it.each([0, -0, -250, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses a Cooked weight of %s, which is not more than 0',
+    (cooked) => {
+      // Given the chilli's Ingredients
+
+      // When it is weighed at that
+      const weighing = () => weighedMacros(CHILLI, cooked);
+
+      // Then it is refused, as an Ingredient's grams are
+      expect(weighing).toThrow('more than 0');
+    },
+  );
 });

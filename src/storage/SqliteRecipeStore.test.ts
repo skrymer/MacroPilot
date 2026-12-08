@@ -100,6 +100,66 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('lists a Recipe Not weighed yet with no Cooked weight and no Food', async () => {
+    // Given Oats, and Porridge kept with 80 g of it
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.keep('Porridge', oats.id, 80);
+
+    // When the Recipes are listed
+    const [porridge] = await recipes.list();
+
+    // Then it has neither, as a Recipe Not weighed yet has
+    expect([porridge!.cookedGrams, porridge!.foodId]).toEqual([undefined, undefined]);
+  });
+
+  it('refuses a weighed Recipe’s Food as an Ingredient of another Recipe', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g, so a Food
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    const [chilli] = await db.getAllAsync<{ id: number }>(
+      "SELECT id FROM foods WHERE name = 'Chilli'",
+      [],
+    );
+
+    // When a Recipe is kept with 200 g of Chilli
+    const keeping = recipes.keep('Chilli bowl', chilli!.id, 200);
+
+    // Then it is refused, as no Recipe holds another, and Chilli is the one Recipe
+    await expect(keeping).rejects.toThrow('A recipe is not an ingredient');
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+  });
+
+  it('refuses to weigh a Recipe already weighed, keeping one Food of it', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When it is weighed again at 300 g
+    const again = recipes.weigh(id, 300, []);
+
+    // Then it is refused, there is one Chilli Food, and the Recipe still makes 250 g
+    await expect(again).rejects.toThrow('The recipe is weighed already');
+    expect(await db.getAllAsync("SELECT id FROM foods WHERE name = 'Chilli'", [])).toHaveLength(1);
+    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+  });
+
+  it('refuses to weigh a Recipe that is not there, saying so, and keeps no Food', async () => {
+    // Given Oats and no Recipe
+    const { db } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When a Recipe that does not exist is weighed at 250 g
+    const weighing = recipes.weigh(99, 250, []);
+
+    // Then it is refused as not there, and only Oats and Skyr are Foods
+    await expect(weighing).rejects.toThrow('The recipe is not there');
+    expect(await db.getAllAsync('SELECT id FROM foods', [])).toHaveLength(2);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();
@@ -124,6 +184,89 @@ describe('SqliteRecipeStore', () => {
     // Then it is refused, and nothing was kept
     await expect(keeping).rejects.toThrow('A recipe needs a name');
     expect(await db.getAllAsync('SELECT id FROM recipes', [])).toEqual([]);
+  });
+
+  it('weighs a Recipe: keeps a Food of its Macros per 100 g with its Tags, and lists it weighed', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // When it is weighed at 250 g cooked, tagged Dinner
+    await recipes.weigh(id, 250, ['Dinner']);
+
+    // Then a Food named Chilli holds its Ingredients' Macros over 2.5 hundred grams, tagged Dinner,
+    // and the Recipe lists its Cooked weight and that Food
+    const foods = await new SqliteFoodStore(db).list();
+    const chilli = foods.find(({ name }) => name === 'Chilli')!;
+    expect(chilli.macros.protein).toBeCloseTo((13 + 22) / 2.5, 10);
+    expect(chilli.macros.carbohydrate).toBeCloseTo((56 + 8) / 2.5, 10);
+    expect(chilli.macros.fat).toBeCloseTo((6 + 0.4) / 2.5, 10);
+    expect(chilli.tags?.map(({ name }) => name)).toEqual(['Dinner']);
+    const [listed] = await recipes.list();
+    expect([listed!.cookedGrams, listed!.foodId]).toEqual([250, chilli.id]);
+  });
+
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'food_tags',
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'recipes',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps no Food and leaves the Recipe unweighed, rejecting with the refusal, when a write to %s is refused; and weighs after',
+    async (_table, refusal) => {
+      // Given Chilli of 100 g of oats, and a database that refuses a write to the table
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+      const id = await recipes.keep('Chilli', oats.id, 100);
+      await db.execAsync(refusal);
+
+      // When it is weighed at 250 g, tagged Dinner
+      const weighing = recipes.weigh(id, 250, ['Dinner']);
+
+      // Then it rejects with the refusal, no Food named Chilli is kept and the Recipe is unweighed;
+      // once allowed, it weighs
+      await expect(weighing).rejects.toThrow('refused');
+      const names = async () => (await new SqliteFoodStore(db).list()).map(({ name }) => name);
+      expect(await names()).not.toContain('Chilli');
+      expect((await recipes.list())[0]!.foodId).toBeUndefined();
+      await db.execAsync('DROP TRIGGER refuse;');
+      await recipes.weigh(id, 250, ['Dinner']);
+      expect(await names()).toContain('Chilli');
+    },
+  );
+
+  it('links each of two Recipes weighed at once to its own Food', async () => {
+    // Given Porridge of oats and Bowl of skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const porridge = await recipes.keep('Porridge', oats.id, 100);
+    const bowl = await recipes.keep('Bowl', skyr.id, 150);
+
+    // When both are weighed at once
+    await Promise.all([recipes.weigh(porridge, 200, []), recipes.weigh(bowl, 150, [])]);
+
+    // Then each Recipe links the Food of its own name
+    const foods = await new SqliteFoodStore(db).list();
+    const named = (id: number | undefined) => foods.find((food) => food.id === id)?.name;
+    const listed = await recipes.list();
+    expect(listed.map(({ name, foodId }) => [name, named(foodId)])).toEqual([
+      ['Bowl', 'Bowl'],
+      ['Porridge', 'Porridge'],
+    ]);
   });
 
   it('renames a kept Recipe, and refuses a blank name, keeping the one it had', async () => {
@@ -236,6 +379,78 @@ describe('SqliteRecipeStore', () => {
       ['Oats', 100],
       ['Skyr', 200],
     ]);
+  });
+
+  it('keeps a Recipe of a database made before weighing, Not weighed yet, and weighs it', async () => {
+    // Given a phone's database as it was made before a Recipe could be weighed, holding Chilli of 100 g of oats
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+      CREATE TABLE recipe_ingredients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+        food_id INTEGER NOT NULL REFERENCES foods (id),
+        grams REAL NOT NULL CHECK (grams > 0),
+        UNIQUE (recipe_id, food_id)
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Oats', 13, 56, 6);
+      INSERT INTO recipes (name) VALUES ('Chilli');
+      INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (1, 1, 100);
+    `);
+    const recipes = new SqliteRecipeStore(db);
+
+    // When the Recipes are listed, and Chilli is weighed at 250 g
+    const before = await recipes.list();
+    await recipes.weigh(1, 250, []);
+
+    // Then Chilli was kept Not weighed yet, with its oats, and is now weighed at 250 g
+    expect(
+      before.map(({ name, cookedGrams, ingredients }) => [name, cookedGrams, ingredients.length]),
+    ).toEqual([['Chilli', undefined, 1]]);
+    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+  });
+
+  it('reads a database made before weighing from two calls made at once, as a page opening makes them', async () => {
+    // Given a database made before weighing, its recipes table without the weighing's columns
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(
+      'CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);',
+    );
+    const recipes = new SqliteRecipeStore(db);
+
+    // When two reads are made at once
+    const reading = Promise.all([recipes.list(), recipes.list()]);
+
+    // Then both are read, empty
+    await expect(reading).resolves.toEqual([[], []]);
+  });
+
+  it('keeps a database made before weighing as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before weighing, with no barcode index and two foods that share a barcode
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When the Recipes are read, and the barcode's index cannot be made
+    const reading = new SqliteRecipeStore(db).list();
+
+    // Then the read fails with that fault, and the recipes table has no column added
+    await expect(reading).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(recipes)', []);
+    expect(columns.map(({ name }) => name)).toEqual(['id', 'name']);
   });
 
   it('keeps its Food, lists no Recipe, and keeps one made of that Food, on a database made before Recipes', async () => {

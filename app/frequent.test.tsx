@@ -8,6 +8,7 @@ import { weighedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import Log from './log';
 import LogFood from './log-food';
@@ -60,6 +61,25 @@ describe('Frequent foods on Log', () => {
 
     // Then the oats are a tile
     expect(await screen.findByRole('button', { name: 'Log Rolled oats' })).toBeOnTheScreen();
+  });
+
+  it('offers a weighed Recipe logged in the last 30 days as a tile, as any Food', async () => {
+    // Given Oats, Chilli of 100 g of it weighed at 250 g cooked, and 300 g of Chilli logged today
+    const foods = new InMemoryFoodStore();
+    await foods.add(OATS);
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+    const kept = await foods.list();
+    const entries = new InMemoryEntryStore(kept);
+    const chilli = kept.find(({ name }) => name === 'Chilli')!;
+    await entries.add(weighedEntry(chilli, 300, '2026-11-24'));
+    const stores = { foods, recipes, entries };
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then Chilli is a tile of Frequent foods
+    expect(await screen.findByRole('button', { name: 'Log Chilli' })).toBeOnTheScreen();
   });
 
   it('shows a tile’s kcal and protein per 100 g', async () => {

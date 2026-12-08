@@ -13,6 +13,7 @@ import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 import TabsLayout from '../_layout';
 import FoodsStack from './_layout';
 import AddRecipe from '../../add-recipe';
+import WeighRecipe from '../../weigh-recipe';
 import Foods from './foods';
 
 /** Opens the app on Foods, over `foods`. */
@@ -78,6 +79,74 @@ describe('Foods', () => {
       await screen.findByLabelText('Chilli, Recipe, 2 ingredients, Not weighed yet'),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Weigh it' })).toBeOnTheScreen();
+  });
+
+  it('lists a weighed Recipe as its Food, saying what it makes, and no longer as Not weighed yet', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When Foods opens
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then Chilli's row says it is a Recipe of 1 ingredient that makes 250 g, at 132 kcal per 100 g,
+    // and there is no Weigh it
+    expect(await screen.findByText('Recipe · 1 ingredient · makes 250 g')).toBeOnTheScreen();
+    expect(screen.getByText('132 kcal')).toBeOnTheScreen();
+    expect(screen.queryByText(/Not weighed yet/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Weigh it' })).not.toBeOnTheScreen();
+  });
+
+  it('opens step 2 on the Recipe when its Weigh it is pressed', async () => {
+    // Given Foods open on Oats, and a kept Recipe Chilli of it
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+        'weigh-recipe': WeighRecipe,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When its Weigh it is pressed
+    await user.press(await screen.findByRole('button', { name: 'Weigh it' }));
+
+    // Then step 2 asks Chilli's Cooked weight
+    expect(await screen.findByLabelText('Cooked weight (g)')).toBeOnTheScreen();
   });
 
   it('still lists a Recipe Not weighed yet when no Food is left', async () => {

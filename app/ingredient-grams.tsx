@@ -1,18 +1,18 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { gramsForm } from '@/components/gramsForm';
+import { NameHeading } from '@/components/NameHeading';
+import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { kcal } from '@/components/figures';
 import { Text } from '@/components/Text';
-import { useDiscard } from '@/components/useDiscard';
+import { useFormDiscard } from '@/components/useDiscard';
+import { useRecipeParams } from '@/components/useRecipeParams';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { ingredient, ingredientCalories } from '@/domain/recipe';
-import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
 
@@ -27,20 +27,15 @@ export default function IngredientGrams() {
 
 function GramsForm({ food }: { food: Food }) {
   const router = useRouter();
-  // The Recipe it is for: its name as typed, and its id once it is kept.
-  const { name, recipe } = useLocalSearchParams<{ name?: string; recipe?: string }>();
+  const { name, recipe } = useRecipeParams();
   const store = useRecipeStore();
-  const form = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(gramsForm),
-    defaultValues: { grams: '' },
-  });
+  const form = useGramsForm();
   const {
     control,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors },
   } = form;
-  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this ingredient?');
+  // Every form asks before what was typed is thrown away.
+  const letGo = useFormDiscard(form, 'Discard this ingredient?');
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
@@ -69,9 +64,7 @@ function GramsForm({ food }: { food: Food }) {
       action="Add to recipe"
       onAction={save}
     >
-      <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
-        {shownName(food.name)}
-      </Text>
+      <NameHeading name={food.name} />
       <FormField
         control={control}
         name="grams"

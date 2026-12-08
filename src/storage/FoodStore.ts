@@ -3,7 +3,8 @@ import type { Food, NewFood } from '@/domain/food';
 /** The foods the user keeps. A call that fails rejects, and has changed nothing. */
 export interface FoodStore {
   /** With the names of its Tags: a new name is made a Tag, and one a Tag has in any case is that Tag. */
-  add(food: NewFood, tagNames?: readonly string[]): Promise<void>;
+  /** Gives back the kept food's id. */
+  add(food: NewFood, tagNames?: readonly string[]): Promise<number>;
   /**
    * Rewrites a kept Food's name and Macros, and with `tagNames` its Tags, as `add` makes them: its
    * barcode and id stay. One that is not there, or is Retired, rejects.

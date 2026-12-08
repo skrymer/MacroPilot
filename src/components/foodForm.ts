@@ -6,6 +6,7 @@ import type { ProductOffered } from '@/domain/product';
 
 import { grams, toATenth } from './figures';
 import { optionalAmount } from './figureText';
+import { tagFields } from './tagFields';
 
 const macro = (name: string) =>
   optionalAmount(name).pipe(z.number(`Enter ${name.toLowerCase()} per ${grams(100)}`));
@@ -34,11 +35,7 @@ export const FOOD_FIELDS = [
 ] as const;
 
 /** The food form with its Tags: the chosen, the New tags and the New tag's text are the form's. */
-export const taggedFoodForm = foodForm.extend({
-  chosen: z.array(z.string()),
-  newTags: z.array(z.string()),
-  newTag: z.string(),
-});
+export const taggedFoodForm = foodForm.extend(tagFields.shape);
 
 /**
  * A figure as a field shows it, to the nearest tenth (of a gram, of a percent for alcohol), rounded

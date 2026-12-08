@@ -1,5 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 import { useRef, useState } from 'react';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { useAsk } from './AskContext';
 
@@ -28,4 +29,12 @@ export function useDiscard(typed: boolean, title: string): () => void {
     setLetGo(true);
     stopHolding();
   };
+}
+
+/** `useDiscard` for a form: it asks once something is changed, and not while it is being saved. */
+export function useFormDiscard<Typed extends FieldValues, Said>(
+  { formState: { isDirty, isSubmitting } }: Pick<UseFormReturn<Typed, unknown, Said>, 'formState'>,
+  title: string,
+): () => void {
+  return useDiscard(isDirty && !isSubmitting, title);
 }

@@ -1,30 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useController, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { FormTags } from '@/components/FormTags';
+import { NO_TAGS } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
-import { TagsField } from '@/components/TagsField';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
-import { toggled } from '@/components/toggled';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
-import { tagAdded } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
-import { useTags } from '@/storage/useTags';
 
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
   const router = useRouter();
   const store = useFoodStore();
-  const { tags } = useTags();
   const {
     control,
     handleSubmit,
@@ -35,22 +32,10 @@ function EditForm({ food }: { food: Food }) {
     resolver: zodResolver(taggedFoodForm),
     defaultValues: {
       ...formOfFood(food),
+      ...NO_TAGS,
       chosen: (food.tags ?? []).map(({ name }) => name),
-      newTags: [],
-      newTag: '',
     },
   });
-  const {
-    field: { value: chosen, onChange: choose },
-  } = useController({ control, name: 'chosen' });
-  // A New tag is kept with the food, so it is offered from here until then.
-  const {
-    field: { value: added, onChange: setAdded },
-  } = useController({ control, name: 'newTags' });
-  const {
-    field: { value: newTag, onChange: typeNewTag },
-  } = useController({ control, name: 'newTag' });
-  const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
@@ -85,6 +70,8 @@ function EditForm({ food }: { food: Food }) {
       {food.barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${food.barcode}`}</Text>
       ) : null}
+      {/* jscpd:ignore-start: Add food's fields too; forms/form-page and forms/first-fault-shown keep
+          a page's fields where its FormPage and useFirstFault are, so neither page hands them out. */}
       {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
@@ -95,18 +82,8 @@ function EditForm({ food }: { food: Food }) {
           />
         </View>
       ))}
-      <TagsField
-        offered={offered}
-        chosen={chosen}
-        typed={newTag}
-        onType={typeNewTag}
-        onAdd={(typed) => {
-          const next = tagAdded(offered, chosen, added, typed);
-          setAdded(next.added);
-          choose(next.chosen);
-        }}
-        onToggle={(name) => choose(toggled(chosen, name))}
-      />
+      {/* jscpd:ignore-end */}
+      <FormTags control={control} />
     </FormPage>
   );
 }

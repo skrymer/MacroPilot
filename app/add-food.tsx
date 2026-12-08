@@ -15,18 +15,16 @@ import { FormPage } from '@/components/FormPage';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
+import { FormTags } from '@/components/FormTags';
+import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
-import { TagsField } from '@/components/TagsField';
 import { useSave } from '@/components/useSave';
-import { toggled } from '@/components/toggled';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
 import { filledAfter } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
-import { tagAdded } from '@/domain/tag';
 import { useFoodStore } from '@/storage/FoodStoreContext';
-import { useTags } from '@/storage/useTags';
 
 // The barcode scanned is the form's too, so a failed save keeps it.
 const addFoodForm = taggedFoodForm.extend({ barcode: z.string() });
@@ -39,9 +37,7 @@ const BLANK: z.input<typeof addFoodForm> = {
   fat: '',
   fibre: '',
   abv: '',
-  chosen: [],
-  newTags: [],
-  newTag: '',
+  ...NO_TAGS,
   barcode: '',
 };
 
@@ -49,8 +45,6 @@ export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
   const products = useProductLookup();
-  // Every Tag, one no food carries included (Manage tags keeps it).
-  const { tags } = useTags();
   const router = useRouter();
   const {
     control,
@@ -65,19 +59,8 @@ export default function AddFood() {
     defaultValues: BLANK,
   });
   const {
-    field: { value: newTag, onChange: typeNewTag },
-  } = useController({ control, name: 'newTag' });
-  const {
-    field: { value: chosen, onChange: choose },
-  } = useController({ control, name: 'chosen' });
-  // A New tag is kept with the food, so it is offered from here until then.
-  const {
-    field: { value: added, onChange: setAdded },
-  } = useController({ control, name: 'newTags' });
-  const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods.
@@ -188,18 +171,7 @@ export default function AddFood() {
       {filledFrom?.statedKcal === undefined ? null : (
         <StatedKcal calories={filledFrom.statedKcal} />
       )}
-      <TagsField
-        offered={offered}
-        chosen={chosen}
-        typed={newTag}
-        onType={typeNewTag}
-        onAdd={(typed) => {
-          const next = tagAdded(offered, chosen, added, typed);
-          setAdded(next.added);
-          choose(next.chosen);
-        }}
-        onToggle={(name) => choose(toggled(chosen, name))}
-      />
+      <FormTags control={control} />
     </FormPage>
   );
 }

@@ -1,11 +1,25 @@
 import { isPortion } from './entry';
-import { caloriesPer100g, isFoodName, type Food } from './food';
+import { atGrams, caloriesPer100g, isFoodName, type Food, type Macros } from './food';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
 
-/** A kept Recipe Not weighed yet: its name and its Ingredients, in the order they went in. */
-export type Recipe = { id: number; name: string; ingredients: Ingredient[] };
+/**
+ * A kept Recipe: its name and its Ingredients, in the order they went in; once weighed, its Cooked
+ * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has neither.
+ */
+export type Recipe = { id: number; name: string; ingredients: Ingredient[] } & (
+  { cookedGrams?: undefined; foodId?: undefined } | { cookedGrams: number; foodId: number }
+);
+
+/** A Recipe once weighed: its Cooked weight in and the Food it is (CONTEXT.md, *Recipe*). */
+export const isWeighed = (
+  recipe: Recipe,
+): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.foodId !== undefined;
+
+/** The Foods weighed Recipes are, which no Recipe holds as an Ingredient (CONTEXT.md, *Ingredient*). */
+export const weighedFoodIds = (recipes: readonly Recipe[]): ReadonlySet<number> =>
+  new Set(recipes.filter(isWeighed).map(({ foodId }) => foodId));
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };
@@ -32,9 +46,40 @@ export function withIngredient(
     : [...ingredients, added];
 }
 
+/**
+ * Unrounded: a weighed Recipe's Macros per 100 g, its Ingredients' grams of each spread over its
+ * Cooked weight. Fibre and alcohol are what the Ingredients state, summed, and Not stated only where
+ * none states any, so its Calories are always its Ingredients' (CONTEXT.md, *Recipe*).
+ */
+export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: number): Macros {
+  // A Cooked weight, as an Ingredient's grams, is more than 0 (CONTEXT.md, *Ingredient*).
+  if (!isPortion(cookedGrams)) throw new Error('a Cooked weight must be more than 0');
+  // The grams of a figure the Ingredients hold, spread over the Cooked weight as per 100 g.
+  const over = (held: readonly number[]) =>
+    (held.reduce((sum, grams) => sum + grams, 0) * 100) / cookedGrams;
+  // The three always stated: every Ingredient holds them.
+  const total = (of: (macros: Macros) => number) =>
+    over(ingredients.map(({ food, grams }) => atGrams(of(food.macros), grams)));
+  // Fibre and alcohol: what the Ingredients that state them hold, Not stated where none does.
+  const spread = (of: (macros: Macros) => number | undefined) => {
+    const held = ingredients.flatMap(({ food, grams }) => {
+      const per100g = of(food.macros);
+      return per100g === undefined ? [] : [atGrams(per100g, grams)];
+    });
+    return held.length === 0 ? undefined : over(held);
+  };
+  return {
+    protein: total(({ protein }) => protein),
+    carbohydrate: total(({ carbohydrate }) => carbohydrate),
+    fat: total(({ fat }) => fat),
+    fibre: spread(({ fibre }) => fibre),
+    alcohol: spread(({ alcohol }) => alcohol),
+  };
+}
+
 /** Unrounded: the grams of the Food at its calories per 100 g. */
 export function ingredientCalories({ food, grams }: Ingredient): number {
-  return (caloriesPer100g(food.macros) * grams) / 100;
+  return atGrams(caloriesPer100g(food.macros), grams);
 }
 
 /** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */

@@ -1,7 +1,6 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,7 +9,8 @@ import { FoodsNotice } from '@/components/FoodsNotice';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
-import { gramsForm } from '@/components/gramsForm';
+import { NameHeading } from '@/components/NameHeading';
+import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
@@ -19,7 +19,6 @@ import { useOverLine } from '@/components/useOverLine';
 import type { LogDay } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
-import { shownName } from '@/domain/shownName';
 import { useFoods } from '@/storage/useFoods';
 
 function GramsForm({ food }: { food: Food }) {
@@ -28,11 +27,7 @@ function GramsForm({ food }: { food: Food }) {
     handleSubmit,
     setError,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(gramsForm),
-    defaultValues: { grams: '' },
-  });
+  } = useGramsForm();
   // Every form asks before what was typed is thrown away (DESIGN.md, *Asking and telling*).
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this entry?');
@@ -58,9 +53,9 @@ function GramsForm({ food }: { food: Food }) {
       action={day === 'tomorrow' ? 'Log for tomorrow' : 'Log entry'}
       onAction={log}
     >
-      <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
-        {shownName(food.name)}
-      </Text>
+      {/* jscpd:ignore-start: Add ingredient's too; forms/form-page keeps a page's fields where its
+          FormPage is, so neither page hands them out. */}
+      <NameHeading name={food.name} />
       <FormField
         control={control}
         name="grams"
@@ -68,6 +63,7 @@ function GramsForm({ food }: { food: Food }) {
         keyboardType="decimal-pad"
         autoFocus
       />
+      {/* jscpd:ignore-end */}
       <DayChoice value={day} onChange={setDay} />
     </FormPage>
   );

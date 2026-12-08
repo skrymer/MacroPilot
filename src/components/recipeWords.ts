@@ -1,6 +1,6 @@
 import type { RawTotal } from '@/domain/recipe';
 
-import { grams, kcal } from './figures';
+import { grams, kcal, spokenGrams } from './figures';
 
 /** A Recipe's Raw total under its Ingredients, as New recipe and the design page say it. */
 export const rawTotalWords = (total: RawTotal) =>
@@ -10,11 +10,19 @@ export const rawTotalWords = (total: RawTotal) =>
 export const ingredientCount = (count: number) =>
   `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
 
-/** A Recipe Not weighed yet on Foods: its line under the name, and the same as a screen reader says it. */
-export function recipeWords(name: string, ingredients: number) {
+/** A weighed Recipe's counts, as Finish recipe says them: its Ingredients, raw grams and what it makes. */
+export const recipeCounts = (ingredients: number, rawGrams: number, cookedGrams: number) =>
+  `${ingredientCount(ingredients)} · ${grams(rawGrams)} raw · makes ${grams(cookedGrams)}`;
+
+/**
+ * A Recipe on Foods: its line under the name, and the same as a screen reader says it. Not weighed yet
+ * until it has a Cooked weight, and then what it makes.
+ */
+export function recipeWords(name: string, ingredients: number, cookedGrams?: number) {
   const count = ingredientCount(ingredients);
-  return {
-    detail: `Recipe · ${count} · Not weighed yet`,
-    spoken: `${name}, Recipe, ${count}, Not weighed yet`,
-  };
+  const [shown, said] =
+    cookedGrams === undefined
+      ? ['Not weighed yet', 'Not weighed yet']
+      : [`makes ${grams(cookedGrams)}`, `makes ${spokenGrams(cookedGrams)}`];
+  return { detail: `Recipe · ${count} · ${shown}`, spoken: `${name}, Recipe, ${count}, ${said}` };
 }

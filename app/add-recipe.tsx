@@ -18,7 +18,7 @@ import { useSave } from '@/components/useSave';
 import { ingredientCalories, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
-import { useRecipes } from '@/storage/useRecipes';
+import { useKeptRecipe } from '@/storage/useRecipes';
 
 const NOT_KEPT = 'Could not keep the name. What you typed is still here.';
 
@@ -39,8 +39,7 @@ export default function AddRecipe() {
     formState: { isDirty, errors, isSubmitting },
   } = form;
   const name = useWatch({ control, name: 'name' });
-  const { recipes, readAgain } = useRecipes();
-  const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
+  const { recipes, readAgain, kept } = useKeptRecipe(recipe);
   const store = useRecipeStore();
   // A kept Recipe loses only a name typed and not yet saved (one unread counts as typed); one with a
   // name and no Ingredient loses itself.
@@ -55,18 +54,30 @@ export default function AddRecipe() {
   const saveName = async ({ name: said }: { name: string }) => {
     if (keptByRoute && said !== kept?.name) await store.rename(Number(recipe), said);
   };
-  // A Recipe is kept with a name and one Ingredient, so the name is asked for first. Not `useSave`,
-  // whose save that worked is its last: this page stays under the list, to be pressed again.
-  const addIngredient = form.handleSubmit(async (said) => {
-    try {
-      await saveName(said);
-    } catch {
-      form.setError('root', { message: NOT_KEPT });
-      return;
-    }
-    // Not `push`, which opens a second sheet over the first when it is pressed twice.
-    router.navigate({ pathname: '/add-ingredient', params: { name: said.name, recipe } });
-  });
+  // Step 1 left for a page over it: the name saved first. Not `useSave`, whose save that worked is its
+  // last: this page stays under the next, to be pressed again.
+  const leaveFor = (next: (said: { name: string }) => void) =>
+    form.handleSubmit(async (said) => {
+      try {
+        await saveName(said);
+      } catch {
+        form.setError('root', { message: NOT_KEPT });
+        return;
+      }
+      // A kept Recipe's name is saved, so nothing on this page is lost: it asks nothing as a later step
+      // closes it. One not kept yet still holds its typed name.
+      if (keptByRoute) form.reset(said);
+      next(said);
+    });
+  // A Recipe is kept with a name and one Ingredient, so the name is asked for first.
+  // Not `push`, which opens a second sheet over the first when it is pressed twice.
+  const addIngredient = leaveFor(({ name: said }) =>
+    router.navigate({ pathname: '/add-ingredient', params: { name: said, recipe } }),
+  );
+  // A Recipe not kept yet has nothing to weigh: it opens nothing, and says so.
+  const weighNow = keptByRoute
+    ? leaveFor(() => router.navigate({ pathname: '/weigh-recipe', params: { recipe } }))
+    : () => form.setError('root', { message: 'Add an ingredient first.' });
   const weighLater = useSave({
     form,
     write: saveName,
@@ -95,7 +106,7 @@ export default function AddRecipe() {
         ) : undefined
       }
       action="Weigh it now"
-      onAction={() => undefined}
+      onAction={weighNow}
     >
       <FormField control={control} name="name" label="Recipe name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>

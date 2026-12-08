@@ -1,5 +1,14 @@
 import { inNameOrder, isFoodName } from '@/domain/food';
-import { ingredient, isKept, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
+import {
+  ingredient,
+  isKept,
+  isWeighed,
+  weighedFoodIds,
+  weighedMacros,
+  withIngredient,
+  type Ingredient,
+  type Recipe,
+} from '@/domain/recipe';
 
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
@@ -8,7 +17,7 @@ import type { RecipeStore } from './RecipeStore';
 export class InMemoryRecipeStore implements RecipeStore {
   unwritable = false;
   unreadable = false;
-  private recipes: { id: number; name: string; ingredients: Ingredient[] }[] = [];
+  private recipes: Recipe[] = [];
   private lastId = 0;
 
   constructor(private readonly foods: InMemoryFoodStore) {}
@@ -18,6 +27,7 @@ export class InMemoryRecipeStore implements RecipeStore {
     const food = this.foods.kept().find(({ id }) => id === foodId);
     // A Retired Food, or one not there, is refused, as the table's store refuses it.
     if (!food) throw new Error('The food is not kept');
+    if (weighedFoodIds(this.recipes).has(foodId)) throw new Error('A recipe is not an ingredient');
     return ingredient(food, grams);
   }
 
@@ -43,15 +53,25 @@ export class InMemoryRecipeStore implements RecipeStore {
     this.recipes.find(({ id }) => id === recipeId)!.name = name;
   }
 
+  async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
+    const at = this.recipes.findIndex(({ id }) => id === recipeId);
+    const recipe = this.recipes[at];
+    // As the table's store refuses them.
+    if (!recipe) throw new Error('The recipe is not there');
+    if (isWeighed(recipe)) throw new Error('The recipe is weighed already');
+    const macros = weighedMacros(recipe.ingredients, cookedGrams);
+    const foodId = await this.foods.add({ name: recipe.name, macros }, tagNames);
+    this.recipes[at] = { ...recipe, cookedGrams, foodId };
+  }
+
   async list(): Promise<Recipe[]> {
     if (this.unreadable) throw new Error('The recipes cannot be read');
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
     return inNameOrder(
-      this.recipes.map(({ id, name, ingredients }) => ({
-        id,
-        name,
-        ingredients: ingredients.map(({ food, grams }) => ({
+      this.recipes.map((recipe) => ({
+        ...recipe,
+        ingredients: recipe.ingredients.map(({ food, grams }) => ({
           food: foods.find(({ id: kept }) => kept === food.id) ?? food,
           grams,
         })),

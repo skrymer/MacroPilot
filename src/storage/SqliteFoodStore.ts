@@ -3,7 +3,7 @@ import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
-import type { SqlDatabase, SqlStatements } from './SqlDatabase';
+import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 
 /** A row of `foods`, as it is read. */
 export type Row = {
@@ -43,7 +43,7 @@ export function foodOfRow({
 }
 
 /** Makes each named Tag that is not one yet, and links the food to each: a name in any case is that Tag. */
-async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
+export async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
   for (const tag of names) {
     await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
       tag,
@@ -56,30 +56,40 @@ async function linkTags(tx: SqlStatements, foodId: number, names: readonly strin
   }
 }
 
+/**
+ * Keeps a food, judged as the domain judges it, with its Tags, inside the caller's transaction: Add
+ * food's and a weighed Recipe's (#392). Gives back its id.
+ */
+export async function insertFood(
+  tx: SqlStatements,
+  food: NewFood,
+  tagNames: readonly string[],
+): Promise<number> {
+  const { name, macros } = newFood(food);
+  const names = tagNames.map(tagName);
+  await tx.runAsync(
+    'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [
+      name,
+      macros.protein,
+      macros.carbohydrate,
+      macros.fat,
+      macros.fibre ?? null,
+      macros.alcohol ?? null,
+      food.barcode ?? null,
+    ],
+  );
+  const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+  await linkTags(tx, added!.id, names);
+  return added!.id;
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
-    const { name, macros } = newFood(food);
-    const names = tagNames.map(tagName);
-    const db = await withSchema(this.db);
+  async add(food: NewFood, tagNames: readonly string[] = []): Promise<number> {
     // The food, its new Tags and its links are kept together or not at all.
-    await db.withTransactionAsync(async (tx) => {
-      await tx.runAsync(
-        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          name,
-          macros.protein,
-          macros.carbohydrate,
-          macros.fat,
-          macros.fibre ?? null,
-          macros.alcohol ?? null,
-          food.barcode ?? null,
-        ],
-      );
-      const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-      await linkTags(tx, added!.id, names);
-    });
+    return inTransaction(await withSchema(this.db), (tx) => insertFood(tx, food, tagNames));
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {

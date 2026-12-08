@@ -29,6 +29,7 @@ import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/Look
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
+import { RecipePreview } from '@/components/RecipePreview';
 import { RecipeRow } from '@/components/RecipeRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
@@ -622,10 +623,17 @@ export default function Design() {
           <RecipeRow recipe={RECIPE_SAMPLE} onWeigh={() => {}} />
           <Hairline />
           <FoodRow food={TAGGED_SAMPLE} />
+          <Hairline />
+          {/* A weighed Recipe, a Food that says what it makes (#392). */}
+          <FoodRow food={TAGGED_SAMPLE} made={{ ingredients: 2, cookedGrams: 1520 }} />
         </View>
         <Text className="mb-3 font-language text-label text-ink-mid">
           {rawTotalWords(rawTotal(RECIPE_SAMPLE.ingredients))}
         </Text>
+        {/* DESIGN.md, Finish recipe: what 100 g of the dish holds, once it has a Cooked weight. */}
+        <View className="mb-3">
+          <RecipePreview ingredients={RECIPE_SAMPLE.ingredients} cookedGrams={250} />
+        </View>
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <ListHeading title="Tags" icon={HEADING_ICON.tags} />
           {(

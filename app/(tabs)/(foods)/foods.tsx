@@ -14,6 +14,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
+import { isWeighed } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
@@ -28,7 +29,17 @@ export default function Foods() {
   const listed = Array.isArray(foods) ? foods : [];
   // A Recipe is kept as it goes, and is Not weighed yet until its Cooked weight is in.
   const { recipes, readAgain: readRecipesAgain } = useRecipes();
-  const recipeRows = Array.isArray(recipes) ? recipes : [];
+  const kept = Array.isArray(recipes) ? recipes : [];
+  // A Recipe weighed is a Food, listed as one with what it makes; only one Not weighed yet has a row.
+  const recipeRows = kept.filter((recipe) => !isWeighed(recipe));
+  const made = new Map(
+    kept
+      .filter(isWeighed)
+      .map(({ foodId, cookedGrams, ingredients }) => [
+        foodId,
+        { ingredients: ingredients.length, cookedGrams },
+      ]),
+  );
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
@@ -61,6 +72,7 @@ export default function Foods() {
               food={item}
               onOpen={() => router.navigate({ pathname: '/edit-food', params: { id: item.id } })}
               onDelete={() => void deletion.begin(item)}
+              made={made.get(item.id)}
             />
             <TagPills food={item} />
           </DeletableRow>
@@ -99,7 +111,12 @@ export default function Foods() {
             {recipeRows.map((recipe, i) => (
               <Fragment key={recipe.id}>
                 {i > 0 ? <Hairline /> : null}
-                <RecipeRow recipe={recipe} onWeigh={() => undefined} />
+                <RecipeRow
+                  recipe={recipe}
+                  onWeigh={() =>
+                    router.navigate({ pathname: '/weigh-recipe', params: { recipe: recipe.id } })
+                  }
+                />
               </Fragment>
             ))}
             {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}
