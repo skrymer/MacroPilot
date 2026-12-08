@@ -133,6 +133,8 @@ export default function RootLayout() {
                                         <Stack.Screen name="add-recipe" options={form} />
                                         <Stack.Screen name="add-ingredient" options={form} />
                                         <Stack.Screen name="ingredient-grams" options={form} />
+                                        <Stack.Screen name="weigh-recipe" options={form} />
+                                        <Stack.Screen name="finish-recipe" options={form} />
                                         <Stack.Screen name="log-food" options={form} />
                                         <Stack.Screen name="log-estimate" options={form} />
                                         <Stack.Screen name="details" options={form} />
