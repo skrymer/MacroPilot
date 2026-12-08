@@ -1,6 +1,5 @@
-import { ingredient, isKept, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
-
 import { isFoodName } from '@/domain/food';
+import { ingredient, isKept, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
 
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
