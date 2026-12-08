@@ -935,6 +935,39 @@ describe('Add recipe', () => {
     expect((await recipes.list())[0]!.ingredients.map(({ food }) => food.name)).toEqual(['Skyr']);
   });
 
+  it('says Add an ingredient first. when Weigh it now is pressed on a Recipe with none left', async () => {
+    // Given Chilli kept with 100 g of oats, then the oats removed, its page open
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.removeIngredient(id, 1);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'add-recipe': AddRecipe,
+        'weigh-recipe': () => <Text>Weigh it</Text>,
+      },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByText('Add each food as it goes in, weighed raw.');
+    await waitFor(() => expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli'));
+
+    // When Weigh it now is pressed
+    await user.press(screen.getByRole('button', { name: 'Weigh it now' }));
+
+    // Then it says to add an ingredient first, and step 2 does not open
+    expect(await screen.findByText('Add an ingredient first.')).toBeOnTheScreen();
+    expect(screen.queryByText('Weigh it')).not.toBeOnTheScreen();
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();
