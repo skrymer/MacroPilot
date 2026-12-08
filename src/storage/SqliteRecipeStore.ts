@@ -118,7 +118,14 @@ export class SqliteRecipeStore implements RecipeStore {
   async rename(recipeId: number, name: string): Promise<void> {
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const db = await withSchema(this.db);
-    await db.runAsync('UPDATE recipes SET name = ? WHERE id = ?', [name, recipeId]);
+    // Weighed, a Recipe is its Food, and the two are renamed together or neither is (#394).
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync('UPDATE recipes SET name = ? WHERE id = ?', [name, recipeId]);
+      await tx.runAsync(
+        'UPDATE foods SET name = ? WHERE id = (SELECT food_id FROM recipes WHERE id = ?)',
+        [name, recipeId],
+      );
+    });
   }
 
   async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
@@ -137,7 +144,7 @@ export class SqliteRecipeStore implements RecipeStore {
       // Weighed once, a Recipe is its Food: weighed again, that Food is rewritten, never a second kept (#394).
       const food = { name: first.recipe, macros };
       const foodId = first.food_id ?? (await insertFood(tx, food, tagNames));
-      if (first.food_id !== null) await rewriteFood(tx, foodId, food);
+      if (first.food_id !== null) await rewriteFood(tx, foodId, food, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
         foodId,

@@ -86,9 +86,15 @@ export async function insertFood(
 
 /**
  * Rewrites a kept food's name and Macros, judged as the domain judges them, inside the caller's
- * transaction: Edit food's and a Recipe weighed again (#394).
+ * transaction: Edit food's and a Recipe weighed again (#394). Given Tags, they take the place of its
+ * own; given none, its own stay.
  */
-export async function rewriteFood(tx: SqlStatements, id: number, food: NewFood): Promise<void> {
+export async function rewriteFood(
+  tx: SqlStatements,
+  id: number,
+  food: NewFood,
+  tagNames?: readonly string[],
+): Promise<void> {
   const { name, macros } = newFood(food);
   await tx.runAsync(
     'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
@@ -102,6 +108,9 @@ export async function rewriteFood(tx: SqlStatements, id: number, food: NewFood):
       id,
     ],
   );
+  if (!tagNames) return;
+  await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
+  await linkTags(tx, id, tagNames.map(tagName));
 }
 
 export class SqliteFoodStore implements FoodStore {
@@ -120,13 +129,12 @@ export class SqliteFoodStore implements FoodStore {
     await db.withTransactionAsync(async (tx) => {
       const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
       if (kept.length === 0) throw new Error('The food is not kept');
-      await rewriteFood(tx, id, food);
-      if (!tagNames) return;
-      await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
-      await linkTags(tx, id, tagNames.map(tagName));
+      await rewriteFood(tx, id, food, tagNames);
     });
   }
 
+  // jscpd:ignore-start: every store's delete opens its schema and runs one statement, and the fake finds
+  // a barcode as this does, on purpose; nothing to share.
   async delete(id: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
@@ -136,6 +144,7 @@ export class SqliteFoodStore implements FoodStore {
     // One phone's catalog: read whole, as list builds each Food with its Tags.
     return (await this.list()).find((food) => food.barcode === barcode);
   }
+  // jscpd:ignore-end
 
   async list(): Promise<Food[]> {
     const db = await withSchema(this.db);
