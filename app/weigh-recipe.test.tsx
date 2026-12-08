@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { Text } from '@/components/Text';
 import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
@@ -57,5 +58,39 @@ describe('Weigh it', () => {
 
     // Then the Cooked weight is 100
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it.each([
+    ['blank', ''],
+    ['0', '0'],
+  ])('refuses a Cooked weight %s, and stays', async (_, typed) => {
+    // Given step 2 open on Chilli over the first page, the weight as typed
+    const { foods, recipes } = await chilli();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'weigh-recipe': WeighRecipe,
+        'finish-recipe': () => <Text>Finish</Text>,
+      },
+      {
+        initialUrl: '/weigh-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    if (typed !== '') await user.type(await screen.findByLabelText('Cooked weight (g)'), typed);
+
+    // When Next is pressed
+    await user.press(await screen.findByRole('button', { name: 'Next' }));
+
+    // Then the weight is refused, and step 3 does not open
+    expect(
+      await screen.findByText(/^(Enter the weight in grams|Grams must be greater than 0)$/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Finish')).not.toBeOnTheScreen();
   });
 });

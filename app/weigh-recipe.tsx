@@ -15,7 +15,7 @@ import { useRecipes } from '@/storage/useRecipes';
 
 function WeighForm({ recipe }: { recipe: Recipe }) {
   const router = useRouter();
-  const { control, setValue } = useForm({
+  const { control, setValue, handleSubmit } = useForm({
     mode: 'onTouched',
     resolver: zodResolver(gramsForm),
     defaultValues: { grams: '' },
@@ -26,7 +26,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
       title="Weigh it"
       onCancel={() => router.back()}
       action="Next"
-      onAction={() => undefined}
+      onAction={handleSubmit(() => undefined)}
     >
       {/* The bar says what the form does; the Recipe is named whole here (DESIGN.md, Forms). */}
       <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
