@@ -79,6 +79,11 @@ fi
 if [ -n "$file" ] && [ -f .claude/hooks/design-read.mjs ]; then
   node .claude/hooks/design-read.mjs <<<"$input" || exit 2
 fi
+# A new test waits while the branch holds source it added that copies other source (the user's word,
+# 8 December 2026, "port the hook"; #390's post-mortem). The checkout's own gate, where it has one.
+if [ -n "$file" ] && [ -f .claude/hooks/duplication-gate.mjs ]; then
+  node .claude/hooks/duplication-gate.mjs <<<"$input" || exit 2
+fi
 # One unchanged resend of a refused write goes through when the session has read the file since (the
 # user's word, 7 December 2026, after #373: probity refused a one-word change on a premise a Read of
 # `useDiscard` disproved). The same write, the same file, a Read of it after the refusal: let through

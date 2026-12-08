@@ -334,6 +334,25 @@ describe('probity.sh', () => {
     expect(stderr).not.toContain('probity ran');
   });
 
+  it('refuses a new test before probity is asked while the branch holds a copy it added (#390)', () => {
+    // Given a checkout whose duplication gate refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/duplication-gate.mjs'),
+      'console.error("fold each copy into one first"); process.exit(2);\n',
+    );
+
+    // When the hook runs on a write there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.ts'), worktree);
+
+    // Then it is refused with the gate's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('fold each copy into one first');
+    expect(stderr).not.toContain('probity ran');
+  });
+
   it('refuses a new screen before probity is asked while DESIGN.md is unread (#389)', () => {
     // Given a checkout whose DESIGN.md check refuses, and whose probity reports that it ran
     const worktree = checkout([]);
