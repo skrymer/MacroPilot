@@ -25,7 +25,7 @@ appId: com.skrymer.macropilot
 - retry:
     maxRetries: 2
     commands:
-      - tapOn: 'Name'
+      - tapOn: 'Recipe name'
       - eraseText
       - inputText: 'Chilli'
 - tapOn: 'Add ingredient'

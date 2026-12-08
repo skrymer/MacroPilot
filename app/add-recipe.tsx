@@ -97,7 +97,7 @@ export default function AddRecipe() {
       action="Weigh it now"
       onAction={() => undefined}
     >
-      <FormField control={control} name="name" label="Name" />
+      <FormField control={control} name="name" label="Recipe name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>
       {/* Only a Recipe kept has anything to load. */}
       {keptByRoute && recipes === 'unreadable' ? (

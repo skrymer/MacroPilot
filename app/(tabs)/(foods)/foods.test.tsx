@@ -176,7 +176,7 @@ describe('Foods', () => {
     await user.press(await screen.findByRole('button', { name: 'Add recipe' }));
 
     // Then New recipe is open: the name, the empty Ingredients and Add ingredient
-    expect(await screen.findByLabelText('Name')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Recipe name')).toBeOnTheScreen();
     expect(screen.getByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeOnTheScreen();
   });

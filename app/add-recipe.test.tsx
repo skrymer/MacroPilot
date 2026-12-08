@@ -55,7 +55,7 @@ describe('Add recipe', () => {
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
 
     // When Add ingredient is pressed
     await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
@@ -71,7 +71,7 @@ describe('Add recipe', () => {
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
 
     // When 100 g of oats is added
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
@@ -91,7 +91,7 @@ describe('Add recipe', () => {
     await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByRole('button', { name: 'Add food' }));
 
@@ -113,7 +113,7 @@ describe('Add recipe', () => {
     recipes.unwritable = true;
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
@@ -134,7 +134,7 @@ describe('Add recipe', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await openAddRecipe(foods, undefined, ask);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
@@ -153,7 +153,7 @@ describe('Add recipe', () => {
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
@@ -216,7 +216,7 @@ describe('Add recipe', () => {
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     const grams = await screen.findByLabelText('Weight (g)');
@@ -267,13 +267,13 @@ describe('Add recipe', () => {
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    const name = screen.getByLabelText('Name');
+    const name = screen.getByLabelText('Recipe name');
     await user.clear(name);
     await user.type(name, 'Beef chilli');
     const typed = (await recipes.list()).map(({ name: kept }) => kept);
@@ -313,7 +313,7 @@ describe('Add recipe', () => {
     );
     await act(async () => router.push('/add-recipe?recipe=1'));
     await screen.findByText('Couldn’t load your recipe');
-    await user.type(screen.getByLabelText('Name'), 'Beef chilli');
+    await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
 
     // When it is left by Cancel
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
@@ -342,13 +342,13 @@ describe('Add recipe', () => {
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    await user.type(screen.getByLabelText('Name'), ' con carne');
+    await user.type(screen.getByLabelText('Recipe name'), ' con carne');
     recipes.unwritable = true;
 
     // When step 1 is left by Weigh it later
@@ -358,7 +358,7 @@ describe('Add recipe', () => {
     expect(
       await screen.findByText('Could not keep the name. What you typed is still here.'),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Chilli con carne');
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli con carne');
   });
 
   it('writes no name, and says nothing, when the name of a kept recipe is cleared', async () => {
@@ -367,7 +367,7 @@ describe('Add recipe', () => {
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
@@ -375,7 +375,7 @@ describe('Add recipe', () => {
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
 
     // When its name is cleared
-    await user.clear(screen.getByLabelText('Name'));
+    await user.clear(screen.getByLabelText('Recipe name'));
 
     // Then it is still Chilli, and no fault is said
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
@@ -388,13 +388,13 @@ describe('Add recipe', () => {
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    const name = screen.getByLabelText('Name');
+    const name = screen.getByLabelText('Recipe name');
     await user.clear(name);
     await user.type(name, 'Beef chilli');
 
@@ -425,7 +425,7 @@ describe('Add recipe', () => {
       },
     );
     await screen.findByText('Couldn’t load your recipe');
-    await user.type(screen.getByLabelText('Name'), 'Beef chilli');
+    await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
 
     // When step 1 is left by Weigh it later
     await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
@@ -443,13 +443,13 @@ describe('Add recipe', () => {
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    await user.clear(screen.getByLabelText('Name'));
+    await user.clear(screen.getByLabelText('Recipe name'));
 
     // When step 1 is left by Weigh it later
     await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
@@ -484,7 +484,7 @@ describe('Add recipe', () => {
     );
     await act(async () => router.push('/add-recipe?recipe=1'));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    await user.type(screen.getByLabelText('Name'), 'Chilli');
+    await user.type(screen.getByLabelText('Recipe name'), 'Chilli');
 
     // When it is left by Cancel
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
@@ -501,7 +501,7 @@ describe('Add recipe', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes, ask);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
@@ -524,13 +524,13 @@ describe('Add recipe', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes, ask);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    await user.type(screen.getByLabelText('Name'), ' con carne');
+    await user.type(screen.getByLabelText('Recipe name'), ' con carne');
 
     // When step 1 is left by Weigh it later
     await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
@@ -546,13 +546,13 @@ describe('Add recipe', () => {
     const recipes = new InMemoryRecipeStore(foods);
     const user = userEvent.setup();
     await openAddRecipe(foods, recipes);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
     await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    await user.type(screen.getByLabelText('Name'), ' con carne');
+    await user.type(screen.getByLabelText('Recipe name'), ' con carne');
     recipes.unwritable = true;
 
     // When step 1 is left by Add ingredient
@@ -563,7 +563,7 @@ describe('Add recipe', () => {
       await screen.findByText('Could not keep the name. What you typed is still here.'),
     ).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Add Skyr, /)).not.toBeOnTheScreen();
-    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Chilli con carne');
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli con carne');
   });
 
   it('shows no raw total before the first Ingredient', async () => {
@@ -583,7 +583,7 @@ describe('Add recipe', () => {
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.press(await screen.findByLabelText(/^Add Oats, /));
     await user.type(await screen.findByLabelText('Weight (g)'), '100');
@@ -614,7 +614,7 @@ describe('Add recipe', () => {
       },
     );
     await act(async () => router.push('/add-recipe'));
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
 
     // When it is left, and the user keeps it
     await act(async () => router.back());
@@ -622,7 +622,7 @@ describe('Add recipe', () => {
     await act(async () => ask.answer(false));
 
     // Then the form is there, with what was typed
-    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Chilli');
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli');
   });
 
   it('says a recipe needs a name, and opens no list of foods, when Add ingredient is pressed without one', async () => {
@@ -643,7 +643,7 @@ describe('Add recipe', () => {
     // Given New recipe open with no name typed
     const foods = await oatsAndSkyr();
     await openAddRecipe(foods);
-    const name = await screen.findByLabelText('Name');
+    const name = await screen.findByLabelText('Recipe name');
 
     // When the field is left
     await act(async () => {
@@ -659,7 +659,7 @@ describe('Add recipe', () => {
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
     await openAddRecipe(foods);
-    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
     await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
 
     // When the oats are pressed and 100 g is typed
