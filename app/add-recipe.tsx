@@ -2,23 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DeletableRow } from '@/components/DeletableRow';
-import { grams, kcal, spokenGrams, spokenKcal } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { Hairline } from '@/components/Hairline';
+import { IngredientCard } from '@/components/IngredientCard';
+import { IngredientRow } from '@/components/IngredientRow';
 import { recipeForm } from '@/components/recipeForm';
 import { rawTotalWords, REMOVE_FAILED } from '@/components/recipeWords';
-import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
-import { ingredientCalories, isWeighable, rawTotal } from '@/domain/recipe';
+import { isWeighable, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -140,34 +138,29 @@ export default function AddRecipe() {
           Add each food as it goes in, weighed raw.
         </Text>
       ) : (
-        <View className="overflow-hidden rounded-card bg-surface-lift">
-          {lines.map(({ food, grams: weight }, i) => {
-            const calories = ingredientCalories({ food, grams: weight });
+        <IngredientCard
+          lines={lines}
+          row={(line) => {
+            const { food, grams: weight } = line;
             const remove = () => void deletion.begin(food);
             return (
-              <View key={food.id}>
-                {i > 0 ? <Hairline /> : null}
-                <DeletableRow onDelete={remove} fault={deletion.faultOn(food.id)}>
-                  <Row
-                    name={shownName(food.name)}
-                    detail={grams(weight)}
-                    figure={kcal(calories)}
-                    spoken={`${shownName(food.name)}, ${spokenGrams(weight)}, ${spokenKcal(calories)}`}
-                    // Its grams, to change or remove (#393). Not `push`, which opens a second page when
-                    // pressed twice.
-                    onPress={() =>
-                      router.navigate({
-                        pathname: '/ingredient-grams',
-                        params: { id: food.id, recipe, grams: weight },
-                      })
-                    }
-                    onDelete={remove}
-                  />
-                </DeletableRow>
-              </View>
+              <DeletableRow onDelete={remove} fault={deletion.faultOn(food.id)}>
+                <IngredientRow
+                  ingredient={line}
+                  // Its grams, to change or remove (#393). Not `push`, which opens a second page when
+                  // pressed twice.
+                  onPress={() =>
+                    router.navigate({
+                      pathname: '/ingredient-grams',
+                      params: { id: food.id, recipe, grams: weight },
+                    })
+                  }
+                  onDelete={remove}
+                />
+              </DeletableRow>
             );
-          })}
-        </View>
+          }}
+        />
       )}
       <Button label="Add ingredient" secondary onPress={addIngredient} />
       {lines.length > 0 ? (
