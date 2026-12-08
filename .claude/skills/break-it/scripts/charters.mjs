@@ -253,7 +253,9 @@ function unbacked(file) {
 }
 
 /** What stands behind a line: a test, an evidence file, or a break-it charter. */
-const BACKED = /[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+/;
+// A criterion left to a filed issue, said not built and naming it, is backed by that issue (the user,
+// 8 December 2026, #389's post-mortem).
+const BACKED = /[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+|\bnot built\b.*#\d+/i;
 
 /** A line that says its evidence is still to come: a file named for a measurement not yet taken backs nothing. */
 const STILL_TO_COME = /\bat verify\b|\bto be (?:taken|measured|written)\b/i;
@@ -293,8 +295,10 @@ function criteriaMapped(file) {
   const bare = readFileSync(criteria, 'utf8')
     .split('\n')
     .filter(
+      // Every line but a heading or a blank one: on #389 an un-bulleted line backed by nothing passed.
       (line) =>
-        /^\s*[-*]\s/.test(line) &&
+        line.trim() !== '' &&
+        !/^\s*#/.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
