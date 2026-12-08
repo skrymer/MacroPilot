@@ -1326,6 +1326,25 @@ describe('Edit recipe', () => {
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeOnTheScreen();
   });
 
+  it('opens a Retired Ingredient’s grams from its row, never a blank page', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, Skyr then deleted so Retired, and Edit open on it
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    await recipes.addIngredient(1, 2, 200);
+    await recipes.weigh(1, 250, []);
+    await foods.delete(2);
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+
+    // When the skyr's row is pressed (ADR 0018: a Recipe keeps its Retired Ingredient, #394)
+    await user.press(await screen.findByLabelText('Skyr, 200 grams, 124 calories'));
+
+    // Then Edit ingredient is open on the skyr, at 200 g
+    expect(await screen.findByText('Edit ingredient')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('200');
+  });
+
   it('opens step 2 by Weigh it again, its Cooked weight empty, offering the last one as Same as last time', async () => {
     // Given Edit open on Chilli weighed at 250 g
     const { foods, recipes } = await weighedChilli();
