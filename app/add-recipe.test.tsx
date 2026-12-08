@@ -13,6 +13,7 @@ import AddFood from './add-food';
 import AddIngredient from './add-ingredient';
 import AddRecipe from './add-recipe';
 import IngredientGrams from './ingredient-grams';
+import WeighRecipe from './weigh-recipe';
 
 /** Oats and Skyr kept as foods. */
 const oatsAndSkyr = async () => {
@@ -436,6 +437,35 @@ describe('Add recipe', () => {
     // Then step 2 is open, and the kept Recipe is Beef chilli
     expect(await screen.findByText('Weigh it')).toBeOnTheScreen();
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Beef chilli']);
+  });
+
+  it('opens step 2 on this Recipe, its raw total offered, when Weigh it now is pressed', async () => {
+    // Given Chilli kept with 100 g of oats, its page open with its name
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'weigh-recipe': WeighRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), 'Chilli');
+
+    // When Weigh it now is pressed
+    await user.press(screen.getByRole('button', { name: 'Weigh it now' }));
+
+    // Then step 2 is of Chilli: its raw total is offered as the Cooked weight
+    expect(
+      await screen.findByRole('button', { name: /^Nothing cooked off: 100.g$/ }),
+    ).toBeOnTheScreen();
   });
 
   it('keeps a kept recipe’s changed name by Weigh it later even when the recipes could not be read', async () => {
