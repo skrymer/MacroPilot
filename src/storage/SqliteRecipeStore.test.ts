@@ -131,20 +131,60 @@ describe('SqliteRecipeStore', () => {
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
   });
 
-  it('refuses to weigh a Recipe already weighed, keeping one Food of it', async () => {
+  it('weighs a Recipe again by rewriting its one Food, never keeping a second (#394)', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
     const { db, oats } = await withOatsAndSkyr();
     const recipes = new SqliteRecipeStore(db);
     const id = await recipes.keep('Chilli', oats.id, 100);
     await recipes.weigh(id, 250, []);
+    const [first] = await recipes.list();
 
-    // When it is weighed again at 300 g
-    const again = recipes.weigh(id, 300, []);
+    // When it is weighed again at 200 g
+    await recipes.weigh(id, 200, []);
 
-    // Then it is refused, there is one Chilli Food, and the Recipe still makes 250 g
-    await expect(again).rejects.toThrow('The recipe is weighed already');
-    expect(await db.getAllAsync("SELECT id FROM foods WHERE name = 'Chilli'", [])).toHaveLength(1);
-    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+    // Then there is one Chilli Food, the same one, at the oats' 13 g of protein spread over 200 g, and the Recipe makes 200 g
+    const chillis = await db.getAllAsync<{ id: number; protein: number }>(
+      "SELECT id, protein FROM foods WHERE name = 'Chilli'",
+      [],
+    );
+    expect(chillis).toEqual([{ id: first!.foodId, protein: 6.5 }]);
+    expect((await recipes.list())[0]!.cookedGrams).toBe(200);
+  });
+
+  it('makes a weighed Recipe Not weighed yet when an Ingredient’s grams change, keeping its Food and last Cooked weight', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g cooked
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    const [weighed] = await recipes.list();
+
+    // When 200 g of skyr goes in (#394)
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // Then it is Not weighed yet, still its Food, its last Cooked weight 250 g
+    const [chilli] = await recipes.list();
+    expect([chilli!.cookedGrams, chilli!.foodId, chilli!.lastCookedGrams]).toEqual([
+      undefined,
+      weighed!.foodId,
+      250,
+    ]);
+  });
+
+  it('makes a weighed Recipe Not weighed yet when an Ingredient is removed, keeping its last Cooked weight', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats and 200 g of skyr weighed at 250 g cooked
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await recipes.weigh(id, 250, []);
+
+    // When the skyr is taken out (#394)
+    await recipes.removeIngredient(id, skyr.id);
+
+    // Then it is Not weighed yet, its last Cooked weight 250 g
+    const [chilli] = await recipes.list();
+    expect([chilli!.cookedGrams, chilli!.lastCookedGrams]).toEqual([undefined, 250]);
   });
 
   it('refuses to weigh a Recipe that is not there, saying so, and keeps no Food', async () => {
@@ -538,5 +578,60 @@ describe('SqliteRecipeStore', () => {
         ingredients.map(({ food, grams }) => [food.name, grams]),
       ]),
     ).toEqual([['Bowl', [['Skyr', 150]]]]);
+  });
+});
+
+describe('removeIngredient on a weighed Recipe', () => {
+  it('changes nothing, rejects with the refusal, and removes after, when making it Not weighed yet is refused', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, and a database that refuses a change to a Recipe
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When the skyr is taken out
+    const removing = recipes.removeIngredient(id, skyr.id);
+
+    // Then it rejects with the refusal, the skyr stays and Chilli is still weighed, and once allowed the skyr goes
+    await expect(removing).rejects.toThrow('refused');
+    const chilli = async () => {
+      const [recipe] = await recipes.list();
+      return [recipe!.ingredients.map(({ food }) => food.name), recipe!.cookedGrams];
+    };
+    expect(await chilli()).toEqual([['Oats', 'Skyr'], 250]);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.removeIngredient(id, skyr.id);
+    expect(await chilli()).toEqual([['Oats'], undefined]);
+  });
+});
+
+describe('addIngredient on a weighed Recipe', () => {
+  it('changes nothing, rejects with the refusal, and adds after, when making it Not weighed yet is refused', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, and a database that refuses a change to a Recipe
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When 200 g of skyr goes in
+    const adding = recipes.addIngredient(id, skyr.id, 200);
+
+    // Then it rejects with the refusal, Chilli is still the oats alone and weighed, and once allowed the skyr goes in
+    await expect(adding).rejects.toThrow('refused');
+    const chilli = async () => {
+      const [recipe] = await recipes.list();
+      return [recipe!.ingredients.map(({ food }) => food.name), recipe!.cookedGrams];
+    };
+    expect(await chilli()).toEqual([['Oats'], 250]);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.addIngredient(id, skyr.id, 200);
+    expect(await chilli()).toEqual([['Oats', 'Skyr'], undefined]);
   });
 });
