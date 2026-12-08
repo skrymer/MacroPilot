@@ -902,6 +902,39 @@ describe('Add recipe', () => {
     expect((await recipes.list())[0]!.ingredients.map(({ food }) => food.name)).toEqual(['Skyr']);
   });
 
+  it('deletes an Ingredient by its row’s Delete, a screen reader’s swipe, once its question is answered', async () => {
+    // Given Chilli kept with 100 g of oats and 200 g of skyr, its page open
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.addIngredient(await recipes.keep('Chilli', 1, 100), 2, 200);
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const row = await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' });
+
+    // When the oats' row is deleted, and its question answered Delete
+    await act(async () => {
+      fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    });
+    await waitFor(() => expect(ask.question?.title).toBe('Remove this ingredient?'));
+    await act(async () => ask.answer(true));
+
+    // Then the oats are gone from the page and the Recipe, the skyr left
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Oats, / })).not.toBeOnTheScreen(),
+    );
+    expect((await recipes.list())[0]!.ingredients.map(({ food }) => food.name)).toEqual(['Skyr']);
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();

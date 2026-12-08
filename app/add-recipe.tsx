@@ -5,6 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { DeletableRow } from '@/components/DeletableRow';
 import { grams, kcal, spokenGrams, spokenKcal } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
@@ -14,6 +15,7 @@ import { rawTotalWords } from '@/components/recipeWords';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
+import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { ingredientCalories, rawTotal } from '@/domain/recipe';
@@ -97,6 +99,16 @@ export default function AddRecipe() {
   });
   const lines = kept?.ingredients ?? [];
   const total = rawTotal(lines);
+  // A swipe takes an Ingredient off at once, after the question every swipe asks (#393).
+  const deletion = useDelete<{ id: number; name: string }>({
+    question: ({ name: of }) => ({
+      title: 'Remove this ingredient?',
+      message: `${shownName(of)} will be taken out of this recipe.`,
+    }),
+    remove: ({ id }) => store.removeIngredient(Number(recipe), id),
+    failed: 'Could not remove the ingredient. It is still in the recipe.',
+    onDeleted: readAgain,
+  });
   return (
     <FormPage
       title="New recipe"
@@ -131,20 +143,26 @@ export default function AddRecipe() {
             return (
               <View key={food.id}>
                 {i > 0 ? <Hairline /> : null}
-                <Row
-                  name={shownName(food.name)}
-                  detail={grams(weight)}
-                  figure={kcal(calories)}
-                  spoken={`${shownName(food.name)}, ${spokenGrams(weight)}, ${spokenKcal(calories)}`}
-                  // Its grams, to change or remove (#393). Not `push`, which opens a second page when
-                  // pressed twice.
-                  onPress={() =>
-                    router.navigate({
-                      pathname: '/ingredient-grams',
-                      params: { id: food.id, recipe, grams: weight },
-                    })
-                  }
-                />
+                <DeletableRow
+                  onDelete={() => void deletion.begin(food)}
+                  fault={deletion.faultOn(food.id)}
+                >
+                  <Row
+                    name={shownName(food.name)}
+                    detail={grams(weight)}
+                    figure={kcal(calories)}
+                    spoken={`${shownName(food.name)}, ${spokenGrams(weight)}, ${spokenKcal(calories)}`}
+                    // Its grams, to change or remove (#393). Not `push`, which opens a second page when
+                    // pressed twice.
+                    onPress={() =>
+                      router.navigate({
+                        pathname: '/ingredient-grams',
+                        params: { id: food.id, recipe, grams: weight },
+                      })
+                    }
+                    onDelete={() => void deletion.begin(food)}
+                  />
+                </DeletableRow>
               </View>
             );
           })}
