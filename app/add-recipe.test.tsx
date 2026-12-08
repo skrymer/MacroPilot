@@ -1253,3 +1253,54 @@ describe('Add recipe', () => {
     expect(screen.getByRole('button', { name: 'Add to recipe' })).toBeOnTheScreen();
   });
 });
+
+/** Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g cooked. */
+const weighedChilli = async () => {
+  const foods = await oatsAndSkyr();
+  const recipes = new InMemoryRecipeStore(foods);
+  await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+  return { foods, recipes };
+};
+
+/** Opens Edit, step 1 on the Recipe weighed before, as its page's Edit does (#394). */
+const openEditRecipe = (
+  foods: InMemoryFoodStore,
+  recipes: InMemoryRecipeStore,
+  ask?: ScriptedAsk,
+) =>
+  renderRouter(
+    {
+      _layout: () => <Stack />,
+      index: () => null,
+      'add-recipe': AddRecipe,
+      'add-ingredient': AddIngredient,
+      'ingredient-grams': IngredientGrams,
+      'weigh-recipe': WeighRecipe,
+      'finish-recipe': FinishRecipe,
+      foods: () => <Text>The foods</Text>,
+    },
+    {
+      initialUrl: '/add-recipe?recipe=1',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods} recipes={recipes} ask={ask}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('Edit recipe', () => {
+  it('opens on a weighed Recipe as Edit recipe, with Save changes and Weigh it again while its grams are as weighed', async () => {
+    // Given Chilli weighed at 250 g
+    const { foods, recipes } = await weighedChilli();
+
+    // When Edit opens on it (#394)
+    await openEditRecipe(foods, recipes);
+
+    // Then it is Edit recipe, offering Save changes and Weigh it again, and no Weigh it later
+    expect(await screen.findByText('Edit recipe')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Save changes' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it again' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Weigh it later' })).not.toBeOnTheScreen();
+  });
+});

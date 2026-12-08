@@ -16,7 +16,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
-import { isWeighable, rawTotal } from '@/domain/recipe';
+import { isWeighable, isWeighed, rawTotal, weighedBefore } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -110,13 +110,20 @@ export default function AddRecipe() {
     failed: REMOVE_FAILED,
     onDeleted: readAgain,
   });
+  // Weighed and its grams as they were, it is saved as it stands or weighed again (#394).
+  const asWeighed = kept !== undefined && isWeighed(kept);
+  const weighAgain = leaveFor(() =>
+    router.navigate({ pathname: '/weigh-recipe', params: { recipe } }),
+  );
   return (
     <FormPage
-      title="New recipe"
+      title={kept && weighedBefore(kept) ? 'Edit recipe' : 'New recipe'}
       onCancel={() => router.back()}
       fault={errors.root?.message}
       line={
-        keptByRoute ? (
+        asWeighed ? (
+          <Button label="Weigh it again" secondary onPress={weighAgain} />
+        ) : keptByRoute ? (
           <>
             <Text className="text-center font-language text-label text-ink-mid">
               Kept as you go. Weigh it when it’s cooked.
@@ -125,8 +132,9 @@ export default function AddRecipe() {
           </>
         ) : undefined
       }
-      action="Weigh it now"
-      onAction={weighNow}
+      action={asWeighed ? 'Save changes' : 'Weigh it now'}
+      // Saved as it stands, as Weigh it later saves it.
+      onAction={asWeighed ? weighLater : weighNow}
     >
       <FormField control={control} name="name" label="Recipe name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>

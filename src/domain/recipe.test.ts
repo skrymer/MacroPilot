@@ -6,6 +6,7 @@ import {
   isWeighable,
   isWeighed,
   rawTotal,
+  weighedBefore,
   weighedFoodIds,
   weighedMacros,
   withIngredient,
@@ -172,6 +173,22 @@ describe('weighedMacros', () => {
     // When it is judged
     // Then it is Not weighed yet, and can be weighed again
     expect([isWeighed(changed), isWeighable(changed)]).toEqual([false, true]);
+  });
+
+  it('is weighed before once weighed, its grams changed since or not, and not while never weighed', () => {
+    // Given Chilli never weighed, Chilli weighed at 250 g, and Chilli weighed and its grams changed since
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const never = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...never, cookedGrams: 250, foodId: 7 };
+    const changed = { ...never, foodId: 7, lastCookedGrams: 250 };
+
+    // When each is judged (#394: one weighed before is edited, not made new)
+    // Then the last two were weighed before
+    expect([weighedBefore(never), weighedBefore(weighed), weighedBefore(changed)]).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 
   it('is weighable while Not weighed yet with an Ingredient, and not once weighed or with none left', () => {
