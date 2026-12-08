@@ -78,5 +78,6 @@ export default function RenameTag() {
   }
   const all = Array.isArray(tags) ? tags : [];
   const tag = all.find((t) => String(t.id) === id);
-  return tag ? <RenameForm tag={tag} tags={all} /> : null;
+  // A link can put another Tag on this page, and what was typed is not of it.
+  return tag ? <RenameForm key={tag.id} tag={tag} tags={all} /> : null;
 }
