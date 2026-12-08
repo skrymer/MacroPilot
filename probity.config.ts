@@ -261,7 +261,6 @@ export default defineConfig({
         'eslint-rules/**/*.{js,ts}',
         'eslint.config.js',
         '!app/design.tsx',
-        '!app/prototype/**',
       ],
       rules: [testFirst],
     },

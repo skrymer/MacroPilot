@@ -31,6 +31,7 @@ import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/Look
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
+import { RecipeMoves } from '@/components/RecipeMoves';
 import { RecipePreview } from '@/components/RecipePreview';
 import { RecipeRow } from '@/components/RecipeRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
@@ -503,19 +504,6 @@ export default function Design() {
         Food has no colour. Colour is only where your day stands against its targets.
       </Text>
       <AppearanceSwitch />
-      {__DEV__ ? (
-        <Link href="/prototype/recipe" className="font-language-bold text-body text-ink underline">
-          Recipe prototype
-        </Link>
-      ) : null}
-      {__DEV__ ? (
-        <Link
-          href="/prototype/edit-food"
-          className="font-language-bold text-body text-ink underline"
-        >
-          Edit food prototype
-        </Link>
-      ) : null}
 
       <Section
         title="The day ring"
@@ -649,6 +637,17 @@ export default function Design() {
         </Text>
         <View className="mb-3">
           <Button label={sameAsLastTimeWords(250)} secondary onPress={() => {}} />
+        </View>
+        {/* DESIGN.md, Edit food: the Recipes a correction works out again, before the save (#395). */}
+        <View className="mb-3">
+          <RecipeMoves
+            moves={[
+              { id: 1, name: 'Chilli con carne', before: 132, after: 141 },
+              { id: 2, name: 'Bean soup', before: 88, after: 93 },
+              { id: 3, name: 'Burrito filling', before: 160, after: 164 },
+              { id: 4, name: 'Taco night' },
+            ]}
+          />
         </View>
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <ListHeading title="Tags" icon={HEADING_ICON.tags} />
