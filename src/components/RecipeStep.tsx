@@ -33,5 +33,6 @@ export function RecipeStep({
       />
     );
   }
-  return kept && !isWeighed(kept) ? children(kept) : null;
+  // One with no Ingredient left has nothing to weigh (#393).
+  return kept && !isWeighed(kept) && kept.ingredients.length > 0 ? children(kept) : null;
 }
