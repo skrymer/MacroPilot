@@ -10,7 +10,7 @@ import { RecipeStep } from '@/components/RecipeStep';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
-import { rawTotal, type Recipe } from '@/domain/recipe';
+import { lastCookedWeight, rawTotal, type Recipe } from '@/domain/recipe';
 
 function WeighForm({ recipe }: { recipe: Recipe }) {
   const router = useRouter();
@@ -19,6 +19,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
   // A weight typed and not handed on asks before it goes, as every form does.
   const letGo = useFormDiscard(form, 'Discard changes?');
   const raw = rawTotal(recipe.ingredients);
+  const last = lastCookedWeight(recipe);
   return (
     <FormPage
       title="Weigh it"
@@ -48,6 +49,14 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
         secondary
         onPress={() => setValue('grams', String(whole(raw.grams)), { shouldDirty: true })}
       />
+      {/* Weighed before, its last Cooked weight is offered, never filled: a new pot is weighed (#394). */}
+      {last === undefined ? null : (
+        <Button
+          label={`Same as last time: ${grams(last)}`}
+          secondary
+          onPress={() => setValue('grams', String(last), { shouldDirty: true })}
+        />
+      )}
     </FormPage>
   );
 }

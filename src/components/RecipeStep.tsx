@@ -1,16 +1,15 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 
-import { isWeighable, type Recipe } from '@/domain/recipe';
+import { canWeigh, type Recipe } from '@/domain/recipe';
 import { useKeptRecipe } from '@/storage/useRecipes';
 
 import { UnreadablePage } from './UnreadablePage';
 
 /**
- * A step of weighing the Recipe a route names: its page once read and Not weighed yet; when the
- * Recipes cannot be read, the step's bar and *Couldn’t load your recipe* with Retry, as step 1 says
- * it; otherwise
- * nothing, as one weighed already is its Food and is not weighed again (#392).
+ * A step of weighing the Recipe a route names: its page once read and with an Ingredient, weighed
+ * already or not (#394); when the Recipes cannot be read, the step's bar and *Couldn’t load your
+ * recipe* with Retry, as step 1 says it; otherwise nothing, as one with no Ingredient has none to weigh.
  */
 export function RecipeStep({
   id,
@@ -33,5 +32,5 @@ export function RecipeStep({
       />
     );
   }
-  return kept && isWeighable(kept) ? children(kept) : null;
+  return kept && canWeigh(kept) ? children(kept) : null;
 }

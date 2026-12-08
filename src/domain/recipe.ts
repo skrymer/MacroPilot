@@ -23,6 +23,13 @@ export const isWeighed = (
 /** A Recipe weighed before, its grams changed since or not: edited, never made new (#394). */
 export const weighedBefore = (recipe: Recipe): boolean => recipe.foodId !== undefined;
 
+/** A Recipe its steps weigh, now or again: one with an Ingredient to spread, weighed or not (#394). */
+export const canWeigh = (recipe: Recipe): boolean => recipe.ingredients.length > 0;
+
+/** The Cooked weight it was last weighed at, its grams changed since or not; none if never weighed (#394). */
+export const lastCookedWeight = (recipe: Recipe): number | undefined =>
+  recipe.cookedGrams ?? recipe.lastCookedGrams;
+
 /** A Recipe that can be weighed now: Not weighed yet, with an Ingredient to spread (#393). */
 export const isWeighable = (recipe: Recipe): boolean =>
   !isWeighed(recipe) && recipe.ingredients.length > 0;

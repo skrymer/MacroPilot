@@ -124,17 +124,16 @@ describe('Weigh it', () => {
     expect(await screen.findByText('The first page')).toBeOnTheScreen();
   });
 
-  it('draws no weight to take for a Recipe weighed already', async () => {
+  it('takes a new Cooked weight for a Recipe weighed already, its field empty (#394: Weigh it again)', async () => {
     // Given Chilli of 100 g of oats, weighed at 250 g
     const { foods, recipes } = await chilli();
     await recipes.weigh(1, 250, []);
 
     // When step 2 opens on it
     await openWeighRecipe(foods, recipes, 1);
-    await act(async () => recipes.list());
 
-    // Then there is no Cooked weight to type
-    expect(screen.queryByLabelText('Cooked weight (g)')).not.toBeOnTheScreen();
+    // Then there is a Cooked weight to type, empty, so a new pot is never saved at the old weight unasked
+    expect(await screen.findByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
   });
 
   it('says to weigh the finished dish without its pot', async () => {

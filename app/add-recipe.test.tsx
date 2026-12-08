@@ -1325,4 +1325,18 @@ describe('Edit recipe', () => {
     expect(screen.getByRole('button', { name: 'Weigh it now' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeOnTheScreen();
   });
+
+  it('opens step 2 by Weigh it again, its Cooked weight empty, offering the last one as Same as last time', async () => {
+    // Given Edit open on Chilli weighed at 250 g
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+
+    // When Weigh it again is pressed (#394)
+    await user.press(await screen.findByRole('button', { name: 'Weigh it again' }));
+
+    // Then step 2 is open with no weight in, and Same as last time: 250 g
+    expect(await screen.findByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
+    expect(screen.getByRole('button', { name: 'Same as last time: 250 g' })).toBeOnTheScreen();
+  });
 });

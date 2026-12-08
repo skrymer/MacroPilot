@@ -6,6 +6,8 @@ import {
   isWeighable,
   isWeighed,
   rawTotal,
+  canWeigh,
+  lastCookedWeight,
   weighedBefore,
   weighedFoodIds,
   weighedMacros,
@@ -189,6 +191,32 @@ describe('weighedMacros', () => {
       true,
       true,
     ]);
+  });
+
+  it('can be weighed, now or again, with an Ingredient, weighed already or not, and not with none', () => {
+    // Given Chilli Not weighed yet with oats, Chilli weighed at 250 g, and Chilli with no Ingredient left
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const notYet = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...notYet, cookedGrams: 250, foodId: 7 };
+    const emptied = { id: 1, name: 'Chilli', ingredients: [] };
+
+    // When each is judged (#394: Weigh it again weighs one weighed already)
+    // Then the first two can be
+    expect([canWeigh(notYet), canWeigh(weighed), canWeigh(emptied)]).toEqual([true, true, false]);
+  });
+
+  it('gives the last Cooked weight: the one it has, the one before its grams changed, or none if never weighed', () => {
+    // Given Chilli weighed at 250 g, Chilli weighed at 250 g and its grams changed since, and Chilli never weighed
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const never = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...never, cookedGrams: 250, foodId: 7 };
+    const changed = { ...never, foodId: 7, lastCookedGrams: 250 };
+
+    // When each is asked for it (#394: Same as last time)
+    // Then it is 250 g, 250 g, and none
+    expect([lastCookedWeight(weighed), lastCookedWeight(changed), lastCookedWeight(never)]).toEqual(
+      [250, 250, undefined],
+    );
   });
 
   it('is weighable while Not weighed yet with an Ingredient, and not once weighed or with none left', () => {
