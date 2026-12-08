@@ -363,6 +363,40 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('keeps a Recipe of a database made before weighing, Not weighed yet, and weighs it', async () => {
+    // Given a phone's database as it was made before a Recipe could be weighed, holding Chilli of 100 g of oats
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+      CREATE TABLE recipe_ingredients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+        food_id INTEGER NOT NULL REFERENCES foods (id),
+        grams REAL NOT NULL CHECK (grams > 0),
+        UNIQUE (recipe_id, food_id)
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Oats', 13, 56, 6);
+      INSERT INTO recipes (name) VALUES ('Chilli');
+      INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (1, 1, 100);
+    `);
+    const recipes = new SqliteRecipeStore(db);
+
+    // When the Recipes are listed, and Chilli is weighed at 250 g
+    const before = await recipes.list();
+    await recipes.weigh(1, 250, []);
+
+    // Then Chilli was kept Not weighed yet, with its oats, and is now weighed at 250 g
+    expect(
+      before.map(({ name, cookedGrams, ingredients }) => [name, cookedGrams, ingredients.length]),
+    ).toEqual([['Chilli', undefined, 1]]);
+    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+  });
+
   it('keeps its Food, lists no Recipe, and keeps one made of that Food, on a database made before Recipes', async () => {
     // Given a phone's database as it was made before Recipes, holding Skyr
     const db = new BetterSqliteDatabase();
