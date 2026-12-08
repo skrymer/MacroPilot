@@ -36,6 +36,7 @@ export function FoodPicker({
   before,
   afterFilter,
   scrollToTopOn,
+  leaveOut,
 }: {
   /** The sheet's bar. */
   title: string;
@@ -49,12 +50,14 @@ export function FoodPicker({
   afterFilter?: ReactNode;
   /** When this is truthy and changes, the list is scrolled to its top. */
   scrollToTopOn?: unknown;
+  /** Foods not offered here, from the list and Frequent foods alike: a weighed Recipe's on Add ingredient. */
+  leaveOut?: ReadonlySet<number>;
 }) {
   const under = useUnderBar();
   const { bottom } = useSafeAreaInsets();
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
-  const kept = Array.isArray(foods) ? foods : [];
+  const kept = (Array.isArray(foods) ? foods : []).filter(({ id }) => !leaveOut?.has(id));
   // A filter, and words that it matched nothing, only where there is a food to narrow.
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);

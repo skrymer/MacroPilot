@@ -2,16 +2,24 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@/components/Button';
 import { FoodPicker } from '@/components/FoodPicker';
+import { isWeighed } from '@/domain/recipe';
+import { useRecipes } from '@/storage/useRecipes';
 
 /** Add ingredient: Log's own list of Foods, to choose the next Ingredient of a Recipe. */
 export default function AddIngredient() {
   const router = useRouter();
   // The Recipe it is for: its name as typed, and its id once it is kept.
   const { name, recipe } = useLocalSearchParams<{ name?: string; recipe?: string }>();
+  // A weighed Recipe is a Food, and never an Ingredient: no Recipe holds another (CONTEXT.md, *Ingredient*).
+  const { recipes } = useRecipes();
+  const weighed = new Set(
+    (Array.isArray(recipes) ? recipes : []).filter(isWeighed).map(({ foodId }) => foodId),
+  );
   return (
     <FoodPicker
       title="Add ingredient"
       verb="Add"
+      leaveOut={weighed}
       onCancel={() => router.back()}
       afterFilter={
         <Button

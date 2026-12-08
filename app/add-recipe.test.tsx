@@ -791,6 +791,30 @@ describe('Add recipe', () => {
     expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli');
   });
 
+  it('offers no weighed Recipe as an Ingredient on Add ingredient', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g, so a Food
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+
+    // When Add ingredient opens
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-ingredient': AddIngredient },
+      {
+        initialUrl: '/add-ingredient?name=Chilli%20bowl',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then oats are offered, and Chilli is not
+    expect(await screen.findByRole('button', { name: /^Add Oats/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Add Chilli/ })).not.toBeOnTheScreen();
+  });
+
   it('says the name is missing as the field is left, before anything is pressed', async () => {
     // Given New recipe open with no name typed
     const foods = await oatsAndSkyr();
