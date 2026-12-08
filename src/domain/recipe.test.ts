@@ -1,4 +1,4 @@
-import type { Food } from './food';
+import { caloriesPer100g, type Food } from './food';
 import {
   ingredient,
   ingredientCalories,
