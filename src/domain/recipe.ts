@@ -1,29 +1,70 @@
 import { isPortion } from './entry';
 import { atGrams, caloriesPer100g, isFoodName, type Food, type Macros } from './food';
+import type { Tag } from './tag';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
 
 /**
  * A kept Recipe: its name and its Ingredients, in the order they went in; once weighed, its Cooked
- * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has neither.
+ * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has no Cooked weight: never
+ * weighed, or weighed and its grams changed since, when it keeps its Food and its last Cooked weight (#394).
  */
-export type Recipe = { id: number; name: string; ingredients: Ingredient[] } & (
-  { cookedGrams?: undefined; foodId?: undefined } | { cookedGrams: number; foodId: number }
+export type Recipe = {
+  id: number;
+  name: string;
+  ingredients: Ingredient[];
+  /** The Tags of the Food it is, once weighed: chosen again when it is weighed again (#394). */
+  tags?: readonly Tag[];
+} & (
+  | { cookedGrams?: undefined; foodId?: undefined; lastCookedGrams?: undefined }
+  | { cookedGrams?: undefined; foodId: number; lastCookedGrams: number }
+  | { cookedGrams: number; foodId: number; lastCookedGrams?: undefined }
 );
 
 /** A Recipe once weighed: its Cooked weight in and the Food it is (CONTEXT.md, *Recipe*). */
 export const isWeighed = (
   recipe: Recipe,
-): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.foodId !== undefined;
+): recipe is Recipe & { cookedGrams: number; foodId: number } => recipe.cookedGrams !== undefined;
+
+/** A Recipe weighed before, its grams changed since or not: edited, never made new (#394). */
+export const weighedBefore = (recipe: Recipe): boolean => recipe.foodId !== undefined;
+
+/**
+ * The Food whose grams go into a Recipe: one offered, or one already in the Recipe though Retired since,
+ * which is offered nowhere else (ADR 0018, #394).
+ */
+export const ingredientFood = (
+  offered: readonly Food[],
+  recipe: Recipe | undefined,
+  id: number,
+): Food | undefined =>
+  offered.find((food) => food.id === id) ??
+  recipe?.ingredients.find(({ food }) => food.id === id)?.food;
+
+/**
+ * Where a Recipe stands: new until weighed, weighed, or changed (its grams changed since it was weighed),
+ * each ending step 1 its own way (#394).
+ */
+export const recipeStage = (recipe: Recipe): 'new' | 'weighed' | 'changed' =>
+  isWeighed(recipe) ? 'weighed' : weighedBefore(recipe) ? 'changed' : 'new';
+
+/** A Recipe its steps weigh, now or again: one with an Ingredient to spread, weighed or not (#394). */
+export const canWeigh = (recipe: Recipe): boolean => recipe.ingredients.length > 0;
+
+/** The Cooked weight it was last weighed at, its grams changed since or not; none if never weighed (#394). */
+export const lastCookedWeight = (recipe: Recipe): number | undefined =>
+  recipe.cookedGrams ?? recipe.lastCookedGrams;
 
 /** A Recipe that can be weighed now: Not weighed yet, with an Ingredient to spread (#393). */
-export const isWeighable = (recipe: Recipe): boolean =>
-  !isWeighed(recipe) && recipe.ingredients.length > 0;
+export const isWeighable = (recipe: Recipe): boolean => !isWeighed(recipe) && canWeigh(recipe);
 
-/** The Foods weighed Recipes are, which no Recipe holds as an Ingredient (CONTEXT.md, *Ingredient*). */
+/**
+ * The Foods Recipes are once weighed, their grams changed since or not, which no Recipe holds as an
+ * Ingredient (CONTEXT.md, *Ingredient*).
+ */
 export const weighedFoodIds = (recipes: readonly Recipe[]): ReadonlySet<number> =>
-  new Set(recipes.filter(isWeighed).map(({ foodId }) => foodId));
+  new Set(recipes.filter(weighedBefore).map(({ foodId }) => foodId!));
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };

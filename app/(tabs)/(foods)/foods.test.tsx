@@ -285,6 +285,41 @@ describe('Foods', () => {
     expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeOnTheScreen();
   });
 
+  it('opens a weighed Recipe’s page, not Edit food, when it is pressed', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked, so Food 2
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        recipe: () => null,
+        'edit-food': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Chilli is pressed (#394: its Macros are its Ingredients', never typed)
+    await user.press(await screen.findByRole('button', { name: /^Chilli, / }));
+
+    // Then the page of Recipe 1 opens
+    expect(screen).toHavePathname('/recipe');
+    expect(screen).toHaveSearchParams({ id: '1' });
+  });
+
   it('opens Edit food on the Food that is pressed', async () => {
     // Given Foods open on Oats and Skyr, with an edit page to go to
     const foods = new InMemoryFoodStore();

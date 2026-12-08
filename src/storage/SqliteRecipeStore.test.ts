@@ -1,4 +1,7 @@
+import { weighedEntry } from '@/domain/entry';
+
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
+import { SqliteEntryStore } from './SqliteEntryStore';
 import { SqliteFoodStore } from './SqliteFoodStore';
 import { SqliteRecipeStore } from './SqliteRecipeStore';
 
@@ -131,20 +134,171 @@ describe('SqliteRecipeStore', () => {
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
   });
 
-  it('refuses to weigh a Recipe already weighed, keeping one Food of it', async () => {
+  it('weighs a Recipe again by rewriting its one Food, never keeping a second (#394)', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    const [first] = await recipes.list();
+
+    // When it is weighed again at 200 g
+    await recipes.weigh(id, 200, []);
+
+    // Then there is one Chilli Food, the same one, at the oats' 13 g of protein spread over 200 g, and the Recipe makes 200 g
+    const chillis = await db.getAllAsync<{ id: number; protein: number }>(
+      "SELECT id, protein FROM foods WHERE name = 'Chilli'",
+      [],
+    );
+    expect(chillis).toEqual([{ id: first!.foodId, protein: 6.5 }]);
+    expect((await recipes.list())[0]!.cookedGrams).toBe(200);
+  });
+
+  it('makes a weighed Recipe Not weighed yet when an Ingredient’s grams change, keeping its Food and last Cooked weight', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g cooked
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    const [weighed] = await recipes.list();
+
+    // When 200 g of skyr goes in (#394)
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // Then it is Not weighed yet, still its Food, its last Cooked weight 250 g
+    const [chilli] = await recipes.list();
+    expect([chilli!.cookedGrams, chilli!.foodId, chilli!.lastCookedGrams]).toEqual([
+      undefined,
+      weighed!.foodId,
+      250,
+    ]);
+  });
+
+  it('leaves the Food of a Recipe Not weighed yet out of the Foods offered, until it is weighed again', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    const names = async () => (await foods.list()).map(({ name }) => name);
+
+    // When 200 g of skyr goes in, and then it is weighed again at 300 g (#394)
+    await recipes.addIngredient(id, skyr.id, 200);
+    const changed = await names();
+    await recipes.weigh(id, 300, []);
+
+    // Then Chilli was not offered while its figures were the old grams', and is once weighed again
+    expect([changed, await names()]).toEqual([
+      ['Oats', 'Skyr'],
+      ['Chilli', 'Oats', 'Skyr'],
+    ]);
+  });
+
+  it('gives a Recipe weighed before the Tags of its Food, its grams changed since or not', async () => {
+    // Given Oats and Skyr, Chilli of 100 g of oats weighed at 250 g tagged Dinner, and Porridge never weighed
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, ['Dinner']);
+    await recipes.keep('Porridge', oats.id, 80);
+    const [weighed] = await recipes.list();
+
+    // When skyr goes into Chilli (#394)
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // Then Chilli was and is tagged Dinner, and Porridge has none
+    const [changed, porridge] = await recipes.list();
+    const names = (tags?: readonly { name: string }[]) => tags?.map(({ name }) => name);
+    expect([names(weighed!.tags), names(changed!.tags), names(porridge!.tags)]).toEqual([
+      ['Dinner'],
+      ['Dinner'],
+      undefined,
+    ]);
+  });
+
+  it('leaves an Entry logged before weighing again at its figures, and gives one logged after the new ones', async () => {
+    // Given Oats, Chilli of 100 g of it weighed at 250 g, and 100 g of Chilli logged (132 kcal)
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    const entries = new SqliteEntryStore(db);
+    const day = '2026-12-09';
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    const chilli = async () => (await foods.list()).find(({ name }) => name === 'Chilli')!;
+    await entries.add(weighedEntry(await chilli(), 100, day));
+
+    // When it is weighed again at 200 g, and 100 g of it logged after (#394)
+    await recipes.weigh(1, 200, []);
+    await entries.add(weighedEntry(await chilli(), 100, day));
+
+    // Then the first Entry is still 132 kcal, and the second 165 kcal, the oats' 330 over 200 g
+    const logged = await entries.listOn(day);
+    expect(logged.map(({ calories }) => Math.round(calories))).toEqual([132, 165]);
+  });
+
+  it('lists the Retired Ingredient and counts it when weighed (ADR 0018)', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr, and Skyr then deleted so Retired
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await new SqliteFoodStore(db).delete(skyr.id);
+
+    // When it is weighed at 250 g (#394)
+    await recipes.weigh(id, 250, []);
+
+    // Then it still lists the skyr, and its Food holds both foods' protein over 2.5 hundred grams
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food }) => food.name)).toEqual(['Oats', 'Skyr']);
+    const [food] = await db.getAllAsync<{ protein: number }>(
+      'SELECT protein FROM foods WHERE id = ?',
+      [chilli!.foodId!],
+    );
+    expect(food!.protein).toBeCloseTo((13 + 22) / 2.5, 10);
+  });
+
+  it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, ['Lunch', 'Dinner']);
+
+    // When the Recipes are listed
+    const [chilli] = await recipes.list();
+
+    // Then its Tags are Dinner and Lunch, as a Food's are
+    expect(chilli!.tags?.map(({ name }) => name)).toEqual(['Dinner', 'Lunch']);
+  });
+
+  it('keeps a weighed Recipe weighed when an Ingredient is given the grams it had', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
     const { db, oats } = await withOatsAndSkyr();
     const recipes = new SqliteRecipeStore(db);
     const id = await recipes.keep('Chilli', oats.id, 100);
     await recipes.weigh(id, 250, []);
 
-    // When it is weighed again at 300 g
-    const again = recipes.weigh(id, 300, []);
+    // When the oats are saved at 100 g again (Edit ingredient's Save with nothing changed, #394)
+    await recipes.addIngredient(id, oats.id, 100);
 
-    // Then it is refused, there is one Chilli Food, and the Recipe still makes 250 g
-    await expect(again).rejects.toThrow('The recipe is weighed already');
-    expect(await db.getAllAsync("SELECT id FROM foods WHERE name = 'Chilli'", [])).toHaveLength(1);
+    // Then it still makes 250 g
     expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+  });
+
+  it('makes a weighed Recipe Not weighed yet when an Ingredient is removed, keeping its last Cooked weight', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats and 200 g of skyr weighed at 250 g cooked
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await recipes.weigh(id, 250, []);
+
+    // When the skyr is taken out (#394)
+    await recipes.removeIngredient(id, skyr.id);
+
+    // Then it is Not weighed yet, its last Cooked weight 250 g
+    const [chilli] = await recipes.list();
+    expect([chilli!.cookedGrams, chilli!.lastCookedGrams]).toEqual([undefined, 250]);
   });
 
   it('refuses to weigh a Recipe that is not there, saying so, and keeps no Food', async () => {
@@ -268,6 +422,22 @@ describe('SqliteRecipeStore', () => {
     expect([listed!.cookedGrams, listed!.foodId]).toEqual([250, chilli.id]);
   });
 
+  it('gives a Recipe weighed again the Tags it is weighed with, in place of the ones it had', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, tagged Dinner
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, ['Dinner']);
+
+    // When it is weighed again at 200 g, tagged Lunch (#394)
+    await recipes.weigh(id, 200, ['Lunch']);
+
+    // Then its Food is tagged Lunch alone
+    const foods = await new SqliteFoodStore(db).list();
+    const chilli = foods.find(({ name }) => name === 'Chilli')!;
+    expect(chilli.tags?.map(({ name }) => name)).toEqual(['Lunch']);
+  });
+
   it.each([
     [
       'foods',
@@ -327,6 +497,24 @@ describe('SqliteRecipeStore', () => {
       ['Bowl', 'Bowl'],
       ['Porridge', 'Porridge'],
     ]);
+  });
+
+  it('renames a weighed Recipe’s Food with it, keeping it weighed', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When it is renamed Beef chilli (#394)
+    await recipes.rename(id, 'Beef chilli');
+
+    // Then its Food is Beef chilli too, and it still makes 250 g
+    const [chilli] = await recipes.list();
+    const [food] = await db.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
+      chilli!.foodId!,
+    ]);
+    expect([food!.name, chilli!.cookedGrams]).toEqual(['Beef chilli', 250]);
   });
 
   it('renames a kept Recipe, and refuses a blank name, keeping the one it had', async () => {
@@ -420,6 +608,25 @@ describe('SqliteRecipeStore', () => {
       expect(await ingredients()).toEqual([['Oats', 150]]);
     },
   );
+
+  it('changes the grams of a Retired Ingredient already in the Recipe, which is no adding of it', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr, and Skyr then deleted so Retired
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await new SqliteFoodStore(db).delete(skyr.id);
+
+    // When the skyr is saved at 150 g (Edit ingredient's Save, ADR 0018, #394)
+    await recipes.addIngredient(id, skyr.id, 150);
+
+    // Then the skyr is at 150 g
+    const [listed] = await recipes.list();
+    expect(listed!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 100],
+      ['Skyr', 150],
+    ]);
+  });
 
   it('keeps one line at the grams given last, when one Food is added twice at once', async () => {
     // Given a Recipe of 100 g of oats, and Skyr
@@ -538,5 +745,335 @@ describe('SqliteRecipeStore', () => {
         ingredients.map(({ food, grams }) => [food.name, grams]),
       ]),
     ).toEqual([['Bowl', [['Skyr', 150]]]]);
+  });
+});
+
+describe('removeIngredient on a weighed Recipe', () => {
+  it('changes nothing, rejects with the refusal, and removes after, when making it Not weighed yet is refused', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, and a database that refuses a change to a Recipe
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When the skyr is taken out
+    const removing = recipes.removeIngredient(id, skyr.id);
+
+    // Then it rejects with the refusal, the skyr stays and Chilli is still weighed, and once allowed the skyr goes
+    await expect(removing).rejects.toThrow('refused');
+    const chilli = async () => {
+      const [recipe] = await recipes.list();
+      return [recipe!.ingredients.map(({ food }) => food.name), recipe!.cookedGrams];
+    };
+    expect(await chilli()).toEqual([['Oats', 'Skyr'], 250]);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.removeIngredient(id, skyr.id);
+    expect(await chilli()).toEqual([['Oats'], undefined]);
+  });
+});
+
+describe('addIngredient on a weighed Recipe', () => {
+  it('changes nothing, rejects with the refusal, and adds after, when making it Not weighed yet is refused', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, and a database that refuses a change to a Recipe
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When 200 g of skyr goes in
+    const adding = recipes.addIngredient(id, skyr.id, 200);
+
+    // Then it rejects with the refusal, Chilli is still the oats alone and weighed, and once allowed the skyr goes in
+    await expect(adding).rejects.toThrow('refused');
+    const chilli = async () => {
+      const [recipe] = await recipes.list();
+      return [recipe!.ingredients.map(({ food }) => food.name), recipe!.cookedGrams];
+    };
+    expect(await chilli()).toEqual([['Oats'], 250]);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.addIngredient(id, skyr.id, 200);
+    expect(await chilli()).toEqual([['Oats', 'Skyr'], undefined]);
+  });
+});
+
+describe('rename on a weighed Recipe', () => {
+  it('changes nothing, rejects with the refusal, and renames after, when renaming its Food is refused', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, and a database that refuses a change to a Food
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When it is renamed Beef chilli
+    const renaming = recipes.rename(id, 'Beef chilli');
+
+    // Then it rejects with the refusal, the Recipe is still Chilli, and once allowed both are Beef chilli
+    await expect(renaming).rejects.toThrow('refused');
+    const names = async () => {
+      const [recipe] = await recipes.list();
+      const [food] = await db.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
+        recipe!.foodId!,
+      ]);
+      return [recipe!.name, food!.name];
+    };
+    expect(await names()).toEqual(['Chilli', 'Chilli']);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.rename(id, 'Beef chilli');
+    expect(await names()).toEqual(['Beef chilli', 'Beef chilli']);
+  });
+});
+
+/** A phone's database as it was made before a Recipe could be weighed again, holding Oats and Chilli of 100 g of it weighed at 250 g. */
+async function madeBeforeWeighingAgain(extra = '') {
+  const db = new BetterSqliteDatabase();
+  await db.execAsync(`
+    CREATE TABLE foods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+      carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+      retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+    );
+    CREATE TABLE recipes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+      cooked_grams REAL CHECK (cooked_grams > 0), food_id INTEGER REFERENCES foods (id)
+    );
+    CREATE TABLE recipe_ingredients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+      food_id INTEGER NOT NULL REFERENCES foods (id),
+      grams REAL NOT NULL CHECK (grams > 0),
+      UNIQUE (recipe_id, food_id)
+    );
+    INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Oats', 13, 56, 6);
+    INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Chilli', 5.2, 22.4, 2.4);
+    INSERT INTO recipes (name, cooked_grams, food_id) VALUES ('Chilli', 250, 2);
+    INSERT INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (1, 1, 100);
+    ${extra}
+  `);
+  return db;
+}
+
+describe('a database made before weighing again', () => {
+  it('keeps its weighed Recipe weighed, and makes it Not weighed yet with its last Cooked weight when its grams change', async () => {
+    // Given a database made before weighing again, holding Chilli weighed at 250 g
+    const db = await madeBeforeWeighingAgain();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When the Recipes are listed, and then the oats go to 120 g
+    const [before] = await recipes.list();
+    await recipes.addIngredient(1, 1, 120);
+
+    // Then Chilli was weighed at 250 g, and is now Not weighed yet with 250 g its last
+    const [after] = await recipes.list();
+    expect([before!.cookedGrams, after!.cookedGrams, after!.lastCookedGrams]).toEqual([
+      250,
+      undefined,
+      250,
+    ]);
+  });
+
+  it('is read by two calls made at once, as a page opening makes them', async () => {
+    // Given a database made before weighing again
+    const db = await madeBeforeWeighingAgain();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When two reads are made at once
+    const reading = Promise.all([recipes.list(), recipes.list()]);
+
+    // Then both are read, each with Chilli
+    const read = await reading;
+    expect(read.map((list) => list.map(({ name }) => name))).toEqual([['Chilli'], ['Chilli']]);
+  });
+
+  it('stays as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before weighing again, with two foods that share a barcode and no index on it
+    const db = await madeBeforeWeighingAgain(`
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When the Recipes are read, and the barcode's index cannot be made
+    const reading = new SqliteRecipeStore(db).list();
+
+    // Then the read fails with that fault, and the recipes table has no column added
+    await expect(reading).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(recipes)', []);
+    expect(columns.map(({ name }) => name)).toEqual(['id', 'name', 'cooked_grams', 'food_id']);
+  });
+});
+
+describe('#394 transactions', () => {
+  it('keeps one Food and one Cooked weight when a weighed Recipe is weighed again twice at once', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When it is weighed again at 200 g and at 400 g at once (ADR 0008's amendment: overlapping calls)
+    await Promise.all([recipes.weigh(id, 200, []), recipes.weigh(id, 400, [])]);
+
+    // Then there is one Chilli Food, its protein the oats' 13 g over the Cooked weight the Recipe keeps
+    const [chilli] = await recipes.list();
+    const foods = await db.getAllAsync<{ protein: number }>(
+      "SELECT protein FROM foods WHERE name = 'Chilli'",
+      [],
+    );
+    expect(foods.map(({ protein }) => protein)).toEqual([1300 / chilli!.cookedGrams!]);
+  });
+
+  it('takes out both of two Ingredients removed at once from a weighed Recipe, Not weighed yet after', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await recipes.weigh(id, 250, []);
+
+    // When the oats and the skyr are taken out at once (ADR 0008's amendment: overlapping calls)
+    await Promise.all([
+      recipes.removeIngredient(id, oats.id),
+      recipes.removeIngredient(id, skyr.id),
+    ]);
+
+    // Then it has no Ingredient, Not weighed yet, its last Cooked weight 250 g
+    const [chilli] = await recipes.list();
+    expect([chilli!.ingredients.length, chilli!.cookedGrams, chilli!.lastCookedGrams]).toEqual([
+      0,
+      undefined,
+      250,
+    ]);
+  });
+
+  it('keeps a weighed Recipe and its Food one name when two renames are made at once', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When it is renamed Beef chilli and Bean chilli at once (ADR 0008's amendment: overlapping calls)
+    await Promise.all([recipes.rename(id, 'Beef chilli'), recipes.rename(id, 'Bean chilli')]);
+
+    // Then the Recipe and its Food carry the same one of them
+    const [recipe] = await recipes.list();
+    const [food] = await db.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
+      recipe!.foodId!,
+    ]);
+    expect(food!.name).toBe(recipe!.name);
+  });
+
+  it.each([
+    [
+      'its Food',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'its Tags',
+      "CREATE TRIGGER refuse BEFORE DELETE ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'a new Tag',
+      "CREATE TRIGGER refuse BEFORE INSERT ON tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'its link to a Tag',
+      "CREATE TRIGGER refuse BEFORE INSERT ON food_tags BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'the Recipe',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'changes nothing, rejects with the refusal, and weighs after, when weighing again is refused at %s',
+    async (_write, refusal) => {
+      // Given Chilli of 100 g of oats weighed at 250 g tagged Dinner, and a database that refuses that write
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+      const id = await recipes.keep('Chilli', oats.id, 100);
+      await recipes.weigh(id, 250, ['Dinner']);
+      await db.execAsync(refusal);
+
+      // When it is weighed again at 200 g, tagged Lunch
+      const weighing = recipes.weigh(id, 200, ['Lunch']);
+
+      // Then it rejects with the refusal, it still makes 250 g at 5.2 g protein tagged Dinner, and once allowed it is weighed again
+      await expect(weighing).rejects.toThrow('refused');
+      const state = async () => {
+        const [chilli] = await recipes.list();
+        const [food] = await db.getAllAsync<{ protein: number }>(
+          'SELECT protein FROM foods WHERE id = ?',
+          [chilli!.foodId!],
+        );
+        return [chilli!.cookedGrams, food!.protein, chilli!.tags?.map(({ name }) => name)];
+      };
+      expect(await state()).toEqual([250, 5.2, ['Dinner']]);
+      await db.execAsync('DROP TRIGGER refuse;');
+      await recipes.weigh(id, 200, ['Lunch']);
+      expect(await state()).toEqual([200, 6.5, ['Lunch']]);
+    },
+  );
+
+  it('changes nothing, rejects with the refusal, and renames after, when renaming the Recipe is refused', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, and a database that refuses a change to a Recipe
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When it is renamed Beef chilli
+    const renaming = recipes.rename(id, 'Beef chilli');
+
+    // Then it rejects with the refusal, both are still Chilli, and once allowed both are Beef chilli
+    await expect(renaming).rejects.toThrow('refused');
+    const names = async () => {
+      const [recipe] = await recipes.list();
+      const [food] = await db.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
+        recipe!.foodId!,
+      ]);
+      return [recipe!.name, food!.name];
+    };
+    expect(await names()).toEqual(['Chilli', 'Chilli']);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.rename(id, 'Beef chilli');
+    expect(await names()).toEqual(['Beef chilli', 'Beef chilli']);
+  });
+
+  it('changes nothing, rejects with the refusal, and removes after, when taking the Ingredient out is refused', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, and a database that refuses taking an Ingredient out
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await recipes.weigh(id, 250, []);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON recipe_ingredients BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When the skyr is taken out
+    const removing = recipes.removeIngredient(id, skyr.id);
+
+    // Then it rejects with the refusal, the skyr stays and Chilli is still weighed, and once allowed the skyr goes
+    await expect(removing).rejects.toThrow('refused');
+    const chilli = async () => {
+      const [recipe] = await recipes.list();
+      return [recipe!.ingredients.map(({ food }) => food.name), recipe!.cookedGrams];
+    };
+    expect(await chilli()).toEqual([['Oats', 'Skyr'], 250]);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.removeIngredient(id, skyr.id);
+    expect(await chilli()).toEqual([['Oats'], undefined]);
   });
 });

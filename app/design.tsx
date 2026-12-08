@@ -24,6 +24,8 @@ import { GoalCard } from '@/components/GoalCard';
 import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
+import { IngredientCard } from '@/components/IngredientCard';
+import { IngredientRow } from '@/components/IngredientRow';
 import { Link } from '@/components/Link';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
 import { MaintainingRow } from '@/components/MaintainingRow';
@@ -40,7 +42,7 @@ import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
-import { rawTotalWords } from '@/components/recipeWords';
+import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
 import type { Review } from '@/domain/review';
@@ -633,6 +635,20 @@ export default function Design() {
         {/* DESIGN.md, Finish recipe: what 100 g of the dish holds, once it has a Cooked weight. */}
         <View className="mb-3">
           <RecipePreview ingredients={RECIPE_SAMPLE.ingredients} cookedGrams={250} />
+        </View>
+        {/* DESIGN.md, A weighed Recipe's page: its Ingredients and what it weighs raw and makes, and
+            Weigh it's offer of the last Cooked weight (#394). */}
+        <View className="mb-3">
+          <IngredientCard
+            lines={RECIPE_SAMPLE.ingredients}
+            row={(line) => <IngredientRow ingredient={line} />}
+          />
+        </View>
+        <Text className="mb-3 font-language text-label text-ink-mid">
+          {madeWords(rawTotal(RECIPE_SAMPLE.ingredients).grams, 250)}
+        </Text>
+        <View className="mb-3">
+          <Button label={sameAsLastTimeWords(250)} secondary onPress={() => {}} />
         </View>
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <ListHeading title="Tags" icon={HEADING_ICON.tags} />

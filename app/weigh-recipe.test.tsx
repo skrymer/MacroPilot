@@ -124,17 +124,56 @@ describe('Weigh it', () => {
     expect(await screen.findByText('The first page')).toBeOnTheScreen();
   });
 
-  it('draws no weight to take for a Recipe weighed already', async () => {
+  it('takes a new Cooked weight for a Recipe weighed already, its field empty (#394: Weigh it again)', async () => {
     // Given Chilli of 100 g of oats, weighed at 250 g
     const { foods, recipes } = await chilli();
     await recipes.weigh(1, 250, []);
 
     // When step 2 opens on it
     await openWeighRecipe(foods, recipes, 1);
-    await act(async () => recipes.list());
 
-    // Then there is no Cooked weight to type
-    expect(screen.queryByLabelText('Cooked weight (g)')).not.toBeOnTheScreen();
+    // Then there is a Cooked weight to type, empty, so a new pot is never saved at the old weight unasked
+    expect(await screen.findByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
+  });
+
+  it('fills the last Cooked weight by Same as last time, and only when it is pressed', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250 g, and step 2 open on it
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250, []);
+    const user = userEvent.setup();
+    await openWeighRecipe(foods, recipes, 1);
+
+    // When Same as last time is pressed (#394)
+    await user.press(await screen.findByRole('button', { name: 'Same as last time: 250 g' }));
+
+    // Then the Cooked weight reads 250
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('250');
+  });
+
+  it('fills by Same as last time the whole figure it says, never a fraction it did not show', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250.5 g, and step 2 open on it
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250.5, []);
+    const user = userEvent.setup();
+    await openWeighRecipe(foods, recipes, 1);
+
+    // When Same as last time: 251 g is pressed (DESIGN.md, Weigh it, #394)
+    await user.press(await screen.findByRole('button', { name: 'Same as last time: 251 g' }));
+
+    // Then the Cooked weight reads 251
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('251');
+  });
+
+  it('offers no Same as last time on a Recipe never weighed', async () => {
+    // Given Chilli kept with 100 g of oats, never weighed
+    const { foods, recipes } = await chilli();
+
+    // When step 2 opens on it (#394)
+    await openWeighRecipe(foods, recipes, 1);
+
+    // Then there is Nothing cooked off and no Same as last time
+    expect(await screen.findByRole('button', { name: /^Nothing cooked off/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Same as last time/ })).not.toBeOnTheScreen();
   });
 
   it('says to weigh the finished dish without its pot', async () => {
@@ -185,6 +224,37 @@ describe('Weigh it', () => {
     await user.type(await screen.findByLabelText('Cooked weight (g)'), '250');
 
     // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it asks before the weight is thrown away
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
+  });
+
+  it('asks Discard changes? before a weight filled by Same as last time is left', async () => {
+    // Given Chilli weighed at 250 g, step 2 open on it over the first page, its weight filled by Same as last time
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250, []);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'weigh-recipe': WeighRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/weigh-recipe?recipe=1'));
+    await user.press(await screen.findByRole('button', { name: 'Same as last time: 250 g' }));
+
+    // When it is left by Cancel (DESIGN.md, Asking and telling: a fill made for the user asks too)
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
 
     // Then it asks before the weight is thrown away

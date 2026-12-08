@@ -1,0 +1,82 @@
+# A weighed Recipe is cooked again: its page opened from Foods, Edit, an Ingredient's grams changed, and
+# the dish weighed again at Same as last time, after which it is still one Food, at its new grams
+# (DESIGN.md, *A weighed Recipe's page*; CONTEXT.md, *Recipe*; #394). Jest cannot present the pages,
+# show the system's header or press a list's row on a device (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# Chilli of 100 g of oats is weighed at 250 g.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add recipe'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Recipe name'
+      - eraseText
+      - inputText: 'Chilli'
+- tapOn: 'Add ingredient'
+- tapOn: 'Add Oats, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Oats, 100 grams, 330 calories'
+    timeout: 10000
+- tapOn: 'Weigh it now'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Cooked weight \(g\)'
+      - eraseText
+      - inputText: '250'
+- tapOn: 'Next'
+- tapOn: 'Save recipe'
+
+# Pressed on Foods, it opens its page: what it weighs raw and makes, and Edit.
+- tapOn: 'Chilli, Recipe, 1 ingredient, makes 250 grams.*'
+- extendedWaitUntil:
+    visible: '100 g raw · makes 250 g'
+    timeout: 10000
+- tapOn: 'Edit'
+- extendedWaitUntil:
+    visible: 'Save changes'
+    timeout: 10000
+
+# The oats go to 150 g: its grams changed, so it is weighed again.
+- tapOn: 'Oats, 100 grams, 330 calories'
+- retry:
+    maxRetries: 2
+    commands:
+      # A filled field is named by its value, not its contentDescription *Weight (g)* (ADR 0011, the
+      # exception); both what it holds and what is typed, so a retry after a typed value still finds it.
+      - tapOn: '100|150'
+      - eraseText
+      - inputText: '150'
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Its grams changed, so weigh the dish again.'
+    timeout: 10000
+
+# Weigh it now: the field empty, Same as last time fills 250 g, and it is saved again.
+- tapOn: 'Weigh it now'
+- tapOn: 'Same as last time: 250 g'
+- tapOn: 'Next'
+- tapOn: 'Save recipe'
+
+# Still one Chilli, making 250 g of its 150 g of oats.
+- tapOn: 'Chilli, Recipe, 1 ingredient, makes 250 grams.*'
+- extendedWaitUntil:
+    visible: '150 g raw · makes 250 g'
+    timeout: 10000

@@ -6,6 +6,11 @@ import {
   isWeighable,
   isWeighed,
   rawTotal,
+  canWeigh,
+  ingredientFood,
+  lastCookedWeight,
+  recipeStage,
+  weighedBefore,
   weighedFoodIds,
   weighedMacros,
   withIngredient,
@@ -164,6 +169,94 @@ describe('weighedMacros', () => {
     expect([isWeighed(notYet), isWeighed(weighed)]).toEqual([false, true]);
   });
 
+  it('is Not weighed yet again once its grams change after weighing, keeping its Food and its last Cooked weight', () => {
+    // Given Chilli weighed at 250 g as Food 7, whose grams then changed (#394)
+    const ingredients = [{ food: oats(undefined), grams: 120 }];
+    const changed = { id: 1, name: 'Chilli', ingredients, foodId: 7, lastCookedGrams: 250 };
+
+    // When it is judged
+    // Then it is Not weighed yet, and can be weighed again
+    expect([isWeighed(changed), isWeighable(changed)]).toEqual([false, true]);
+  });
+
+  it('is weighed before once weighed, its grams changed since or not, and not while never weighed', () => {
+    // Given Chilli never weighed, Chilli weighed at 250 g, and Chilli weighed and its grams changed since
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const never = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...never, cookedGrams: 250, foodId: 7 };
+    const changed = { ...never, foodId: 7, lastCookedGrams: 250 };
+
+    // When each is judged (#394: one weighed before is edited, not made new)
+    // Then the last two were weighed before
+    expect([weighedBefore(never), weighedBefore(weighed), weighedBefore(changed)]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it('finds an Ingredient’s Food among those offered, or in its Recipe once Retired, and none elsewhere', () => {
+    // Given Oats offered, and Chilli holding oats and skyr, Skyr Retired so offered nowhere
+    const oatsFood = { ...oats(undefined), id: 1 };
+    const skyr = { ...oats(undefined), id: 2, name: 'Skyr' };
+    const chilli = {
+      id: 1,
+      name: 'Chilli',
+      ingredients: [
+        { food: { ...oatsFood, name: 'Oats as it went in' }, grams: 100 },
+        { food: skyr, grams: 200 },
+      ],
+    };
+
+    // When the oats, the skyr and a Food in neither are looked for (ADR 0018, #394)
+    const found = [1, 2, 3].map((id) => ingredientFood([oatsFood], chilli, id)?.name);
+
+    // Then the oats are the ones offered, the skyr the Recipe's, and the third none
+    expect(found).toEqual([oatsFood.name, 'Skyr', undefined]);
+  });
+
+  it('is new until weighed, then weighed, then changed once its grams change since', () => {
+    // Given Chilli never weighed, Chilli weighed at 250 g, and Chilli weighed and its grams changed since
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const never = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...never, cookedGrams: 250, foodId: 7 };
+    const changed = { ...never, foodId: 7, lastCookedGrams: 250 };
+
+    // When each is judged (#394: step 1 ends as each stage asks)
+    // Then they are new, weighed and changed
+    expect([recipeStage(never), recipeStage(weighed), recipeStage(changed)]).toEqual([
+      'new',
+      'weighed',
+      'changed',
+    ]);
+  });
+
+  it('can be weighed, now or again, with an Ingredient, weighed already or not, and not with none', () => {
+    // Given Chilli Not weighed yet with oats, Chilli weighed at 250 g, and Chilli with no Ingredient left
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const notYet = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...notYet, cookedGrams: 250, foodId: 7 };
+    const emptied = { id: 1, name: 'Chilli', ingredients: [] };
+
+    // When each is judged (#394: Weigh it again weighs one weighed already)
+    // Then the first two can be
+    expect([canWeigh(notYet), canWeigh(weighed), canWeigh(emptied)]).toEqual([true, true, false]);
+  });
+
+  it('gives the last Cooked weight: the one it has, the one before its grams changed, or none if never weighed', () => {
+    // Given Chilli weighed at 250 g, Chilli weighed at 250 g and its grams changed since, and Chilli never weighed
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const never = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...never, cookedGrams: 250, foodId: 7 };
+    const changed = { ...never, foodId: 7, lastCookedGrams: 250 };
+
+    // When each is asked for it (#394: Same as last time)
+    // Then it is 250 g, 250 g, and none
+    expect([lastCookedWeight(weighed), lastCookedWeight(changed), lastCookedWeight(never)]).toEqual(
+      [250, 250, undefined],
+    );
+  });
+
   it('is weighable while Not weighed yet with an Ingredient, and not once weighed or with none left', () => {
     // Given Chilli Not weighed yet with oats, Chilli emptied of its Ingredients, and Chilli weighed
     const ingredients = [{ food: oats(undefined), grams: 100 }];
@@ -194,6 +287,18 @@ describe('weighedMacros', () => {
 
     // Then they are 7 and 9
     expect([...foods]).toEqual([7, 9]);
+  });
+
+  it('gives the Food of a Recipe whose grams changed since it was weighed, which is still no Ingredient', () => {
+    // Given Chilli weighed as Food 7 and its grams changed since (#394)
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const recipes = [{ id: 1, name: 'Chilli', ingredients, foodId: 7, lastCookedGrams: 250 }];
+
+    // When the Foods they are are gathered
+    const foods = weighedFoodIds(recipes);
+
+    // Then Food 7 is among them
+    expect([...foods]).toEqual([7]);
   });
 
   it('keeps a Recipe’s Calories its Ingredients’, spread over its Cooked weight', () => {

@@ -13,9 +13,17 @@ export const REMOVE_FAILED = 'Could not remove the ingredient. It is still in th
 export const ingredientCount = (count: number) =>
   `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
 
+/** Weigh it's offer of the last Cooked weight, as step 2 and the design page say it (#394). */
+export const sameAsLastTimeWords = (cookedGrams: number) =>
+  `Same as last time: ${grams(cookedGrams)}`;
+
+/** A weighed Recipe's raw grams and what it makes, as its page says them (#394). */
+export const madeWords = (rawGrams: number, cookedGrams: number) =>
+  `${grams(rawGrams)} raw · makes ${grams(cookedGrams)}`;
+
 /** A weighed Recipe's counts, as Finish recipe says them: its Ingredients, raw grams and what it makes. */
 export const recipeCounts = (ingredients: number, rawGrams: number, cookedGrams: number) =>
-  `${ingredientCount(ingredients)} · ${grams(rawGrams)} raw · makes ${grams(cookedGrams)}`;
+  `${ingredientCount(ingredients)} · ${madeWords(rawGrams, cookedGrams)}`;
 
 /**
  * A Recipe on Foods: its line under the name, and the same as a screen reader says it. Not weighed yet

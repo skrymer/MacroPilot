@@ -57,15 +57,15 @@ export async function linkTags(tx: SqlStatements, foodId: number, names: readonl
 }
 
 /**
- * Keeps a food, judged as the domain judges it, with its Tags, inside the caller's transaction: Add
- * food's and a weighed Recipe's (#392). Gives back its id.
+ * Keeps a food, already judged by the domain (`newFood`), with its Tags, inside the caller's
+ * transaction: Add food's and a weighed Recipe's (#392). Gives back its id.
  */
 export async function insertFood(
   tx: SqlStatements,
   food: NewFood,
   tagNames: readonly string[],
 ): Promise<number> {
-  const { name, macros } = newFood(food);
+  const { name, macros } = food;
   const names = tagNames.map(tagName);
   await tx.runAsync(
     'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -84,39 +84,58 @@ export async function insertFood(
   return added!.id;
 }
 
+/**
+ * Rewrites a kept food's name and Macros, already judged by the domain (`newFood`), inside the caller's
+ * transaction: Edit food's and a Recipe weighed again (#394). Given Tags, they take the place of its
+ * own; given none, its own stay.
+ */
+export async function rewriteFood(
+  tx: SqlStatements,
+  id: number,
+  { name, macros }: NewFood,
+  tagNames?: readonly string[],
+): Promise<void> {
+  await tx.runAsync(
+    'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
+    [
+      name,
+      macros.protein,
+      macros.carbohydrate,
+      macros.fat,
+      macros.fibre ?? null,
+      macros.alcohol ?? null,
+      id,
+    ],
+  );
+  if (!tagNames) return;
+  await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
+  await linkTags(tx, id, tagNames.map(tagName));
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
   async add(food: NewFood, tagNames: readonly string[] = []): Promise<number> {
     // The food, its new Tags and its links are kept together or not at all.
-    return inTransaction(await withSchema(this.db), (tx) => insertFood(tx, food, tagNames));
+    return inTransaction(await withSchema(this.db), (tx) =>
+      insertFood(tx, newFood(food), tagNames),
+    );
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
-    const { name, macros } = newFood(food);
+    // Judged before the database is touched.
+    const judged = newFood(food);
     const db = await withSchema(this.db);
     // The food, its new Tags and its links are rewritten together or not at all.
     await db.withTransactionAsync(async (tx) => {
       const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
       if (kept.length === 0) throw new Error('The food is not kept');
-      await tx.runAsync(
-        'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
-        [
-          name,
-          macros.protein,
-          macros.carbohydrate,
-          macros.fat,
-          macros.fibre ?? null,
-          macros.alcohol ?? null,
-          id,
-        ],
-      );
-      if (!tagNames) return;
-      await tx.runAsync('DELETE FROM food_tags WHERE food_id = ?', [id]);
-      await linkTags(tx, id, tagNames.map(tagName));
+      await rewriteFood(tx, id, judged, tagNames);
     });
   }
 
+  // jscpd:ignore-start: every store's delete opens its schema and runs one statement, and the fake finds
+  // a barcode as this does, on purpose; nothing to share.
   async delete(id: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
@@ -126,24 +145,40 @@ export class SqliteFoodStore implements FoodStore {
     // One phone's catalog: read whole, as list builds each Food with its Tags.
     return (await this.list()).find((food) => food.barcode === barcode);
   }
+  // jscpd:ignore-end
 
   async list(): Promise<Food[]> {
     const db = await withSchema(this.db);
-    const rows = await db.getAllAsync<Row>('SELECT * FROM foods WHERE retired = 0 ORDER BY id', []);
-    const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
-      `SELECT food_tags.food_id, tags.id, tags.name FROM food_tags
-       JOIN tags ON tags.id = food_tags.tag_id
-       JOIN foods ON foods.id = food_tags.food_id AND foods.retired = 0`,
+    // A Recipe's Food is not offered while the Recipe is Not weighed yet: its figures are the old
+    // grams' (#394).
+    const rows = await db.getAllAsync<Row>(
+      `SELECT * FROM foods WHERE retired = 0 AND id NOT IN
+         (SELECT food_id FROM recipes WHERE food_id IS NOT NULL AND cooked_grams IS NULL)
+       ORDER BY id`,
       [],
     );
-    // Grouped once, so that a long catalog is read in one pass over its links.
-    const byFood = new Map<number, Tag[]>();
-    for (const { food_id, id, name } of links) {
-      const tags = byFood.get(food_id) ?? [];
-      tags.push({ id, name });
-      byFood.set(food_id, tags);
-    }
-    const tagsOf = (food: number) => inTagOrder(byFood.get(food) ?? []);
+    const tagsOf = await readTags(db);
     return inNameOrder(rows.map((row) => ({ ...foodOfRow(row), tags: tagsOf(row.id) })));
   }
+}
+
+/**
+ * Each kept food's Tags in tag order, read in one pass: the Foods list's, and a weighed Recipe's, whose
+ * Food may be withheld from that list (#394).
+ */
+export async function readTags(db: SqlDatabase): Promise<(food: number) => Tag[]> {
+  const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
+    `SELECT food_tags.food_id, tags.id, tags.name FROM food_tags
+     JOIN tags ON tags.id = food_tags.tag_id
+     JOIN foods ON foods.id = food_tags.food_id AND foods.retired = 0`,
+    [],
+  );
+  // Grouped once, so that a long catalog is read in one pass over its links.
+  const byFood = new Map<number, Tag[]>();
+  for (const { food_id, id, name } of links) {
+    const tags = byFood.get(food_id) ?? [];
+    tags.push({ id, name });
+    byFood.set(food_id, tags);
+  }
+  return (food) => inTagOrder(byFood.get(food) ?? []);
 }

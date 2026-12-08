@@ -14,15 +14,19 @@ import { useFormDiscard } from '@/components/useDiscard';
 import { useRecipeParams } from '@/components/useRecipeParams';
 import { useSave, useWrite } from '@/components/useSave';
 import type { Food } from '@/domain/food';
-import { ingredient, ingredientCalories } from '@/domain/recipe';
+import { ingredient, ingredientCalories, ingredientFood } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useKeptRecipe } from '@/storage/useRecipes';
 
 /** Ingredient grams: the grams of a chosen Food as it goes into a Recipe, weighed raw. */
 export default function IngredientGrams() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, recipe } = useLocalSearchParams<{ id: string; recipe?: string }>();
   const { foods } = useFoods();
-  const food = Array.isArray(foods) ? foods.find((kept) => String(kept.id) === id) : undefined;
+  const { kept } = useKeptRecipe(recipe);
+  // An Ingredient already in the Recipe is found there too: a Retired Food is offered nowhere else,
+  // and the Recipe keeps it (ADR 0018, #394).
+  const food = ingredientFood(Array.isArray(foods) ? foods : [], kept, Number(id));
   // A link can put another food on this page, and what was typed is not of it.
   return food ? <GramsForm key={food.id} food={food} /> : null;
 }

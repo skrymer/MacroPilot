@@ -1,10 +1,16 @@
-import { inNameOrder, isFoodName, type Food } from '@/domain/food';
+import { inNameOrder, isFoodName, newFood, type Food } from '@/domain/food';
 import { ingredient, isKept, weighedMacros, type Ingredient, type Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
-import { foodOfRow, insertFood, type Row as FoodRow } from './SqliteFoodStore';
+import {
+  foodOfRow,
+  insertFood,
+  readTags,
+  rewriteFood,
+  type Row as FoodRow,
+} from './SqliteFoodStore';
 
 /**
  * A Recipe's row joined to an Ingredient and its Food; a Recipe with no Ingredient left has one row
@@ -16,6 +22,7 @@ type Row = { [Column in keyof FoodRow]: FoodRow[Column] | null } & {
   grams: number | null;
   cooked_grams: number | null;
   food_id: number | null;
+  last_cooked_grams: number | null;
 };
 
 /** The row's Ingredient, or none on the row of a Recipe with no Ingredient left. */
@@ -28,7 +35,8 @@ const ingredientOfRow = (row: Row): Ingredient | undefined =>
  * Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too; a Recipe with no
  * Ingredient left is one row with no Food (#393).
  */
-const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked_grams, r.food_id, i.grams,
+const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked_grams, r.food_id,
+       r.last_cooked_grams, i.grams,
        f.id, f.name, f.protein, f.carbohydrate, f.fat, f.fibre, f.alcohol, f.barcode
   FROM recipes r
   LEFT JOIN recipe_ingredients i ON i.recipe_id = r.id
@@ -50,6 +58,24 @@ async function offeredFood(tx: SqlStatements, foodId: number): Promise<Food> {
   ]);
   if (recipe) throw new Error('A recipe is not an ingredient');
   return foodOfRow(offered);
+}
+
+/** The Food of an Ingredient already in a Recipe, Retired or not. */
+async function heldFood(tx: SqlStatements, foodId: number): Promise<Food> {
+  const [held] = await tx.getAllAsync<FoodRow>('SELECT * FROM foods WHERE id = ?', [foodId]);
+  return foodOfRow(held!);
+}
+
+/**
+ * A weighed Recipe whose grams change is Not weighed yet until weighed again: its Food's figures are
+ * the old grams' (#394). It keeps its Food and its last Cooked weight.
+ */
+async function unweigh(tx: SqlStatements, recipeId: number) {
+  await tx.runAsync(
+    `UPDATE recipes SET last_cooked_grams = cooked_grams, cooked_grams = NULL
+      WHERE id = ? AND cooked_grams IS NOT NULL`,
+    [recipeId],
+  );
 }
 
 export class SqliteRecipeStore implements RecipeStore {
@@ -74,8 +100,16 @@ export class SqliteRecipeStore implements RecipeStore {
   async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      // Judged as the first Ingredient is, by the domain.
-      const added = ingredient(await offeredFood(tx, foodId), grams);
+      const [had] = await tx.getAllAsync<{ grams: number }>(
+        'SELECT grams FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?',
+        [recipeId, foodId],
+      );
+      // Judged as the first Ingredient is, by the domain. A Food already in the Recipe takes its new
+      // grams though it is Retired since: that is no adding of it (ADR 0018, #394).
+      const added = ingredient(
+        had ? await heldFood(tx, foodId) : await offeredFood(tx, foodId),
+        grams,
+      );
       // A Food already in the Recipe keeps its place and takes the grams last given.
       await tx.runAsync(
         'UPDATE recipe_ingredients SET grams = ? WHERE recipe_id = ? AND food_id = ?',
@@ -85,21 +119,34 @@ export class SqliteRecipeStore implements RecipeStore {
         'INSERT OR IGNORE INTO recipe_ingredients (recipe_id, food_id, grams) VALUES (?, ?, ?)',
         [recipeId, added.food.id, added.grams],
       );
+      // The grams it had again change nothing the Recipe's Food was worked out from.
+      if (had?.grams !== added.grams) await unweigh(tx, recipeId);
     });
   }
 
   async removeIngredient(recipeId: number, foodId: number): Promise<void> {
     const db = await withSchema(this.db);
-    await db.runAsync('DELETE FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?', [
-      recipeId,
-      foodId,
-    ]);
+    // The Ingredient goes and the Recipe is Not weighed yet together, or neither.
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync('DELETE FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?', [
+        recipeId,
+        foodId,
+      ]);
+      await unweigh(tx, recipeId);
+    });
   }
 
   async rename(recipeId: number, name: string): Promise<void> {
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const db = await withSchema(this.db);
-    await db.runAsync('UPDATE recipes SET name = ? WHERE id = ?', [name, recipeId]);
+    // Weighed, a Recipe is its Food, and the two are renamed together or neither is (#394).
+    await db.withTransactionAsync(async (tx) => {
+      await tx.runAsync('UPDATE recipes SET name = ? WHERE id = ?', [name, recipeId]);
+      await tx.runAsync(
+        'UPDATE foods SET name = ? WHERE id = (SELECT food_id FROM recipes WHERE id = ?)',
+        [name, recipeId],
+      );
+    });
   }
 
   async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
@@ -112,12 +159,14 @@ export class SqliteRecipeStore implements RecipeStore {
       // Every Recipe kept has a row, an emptied one too, so one with no rows is not there.
       const [first] = rows;
       if (!first) throw new Error('The recipe is not there');
-      // Weighed once, a Recipe is its Food: a second weighing would keep a second Food of it.
-      if (first.food_id !== null) throw new Error('The recipe is weighed already');
       // One with no Ingredient left gives none, and weighedMacros refuses it.
       const ingredients = rows.flatMap((row) => ingredientOfRow(row) ?? []);
       const macros = weighedMacros(ingredients, cookedGrams);
-      const foodId = await insertFood(tx, { name: first.recipe, macros }, tagNames);
+      // Weighed once, a Recipe is its Food: weighed again, that Food is rewritten, never a second kept (#394).
+      const food = newFood({ name: first.recipe, macros });
+      let foodId = first.food_id;
+      if (foodId === null) foodId = await insertFood(tx, food, tagNames);
+      else await rewriteFood(tx, foodId, food, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
         foodId,
@@ -132,16 +181,25 @@ export class SqliteRecipeStore implements RecipeStore {
     const byRecipe = new Map<number, Recipe>();
     for (const row of rows) {
       const kept = { id: row.recipe_id, name: row.recipe, ingredients: [] };
-      // Weighed, a Recipe has its Cooked weight and its Food, written together by `weigh`.
+      // Weighed, a Recipe has its Cooked weight and its Food, written together by `weigh`; its grams
+      // changed since, its Food and its last Cooked weight, written together by `unweigh`.
       const recipe: Recipe =
         byRecipe.get(row.recipe_id) ??
         (row.food_id === null
           ? kept
-          : { ...kept, cookedGrams: row.cooked_grams!, foodId: row.food_id });
+          : row.cooked_grams === null
+            ? { ...kept, foodId: row.food_id, lastCookedGrams: row.last_cooked_grams! }
+            : { ...kept, cookedGrams: row.cooked_grams, foodId: row.food_id });
       const line = ingredientOfRow(row);
       if (line) recipe.ingredients.push(line);
       byRecipe.set(row.recipe_id, recipe);
     }
-    return inNameOrder([...byRecipe.values()]);
+    // The Tags of the Food each Recipe weighed before is, offered or not (#394).
+    const tagsOf = await readTags(db);
+    return inNameOrder(
+      [...byRecipe.values()].map((recipe) =>
+        recipe.foodId === undefined ? recipe : { ...recipe, tags: tagsOf(recipe.foodId) },
+      ),
+    );
   }
 }

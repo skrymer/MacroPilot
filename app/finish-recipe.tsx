@@ -9,14 +9,23 @@ import { NameHeading } from '@/components/NameHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { RecipeStep } from '@/components/RecipeStep';
 import { recipeCounts } from '@/components/recipeWords';
-import { NO_TAGS, tagFields } from '@/components/tagFields';
+import { tagFields, tagFieldsOf } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
+import type { Tag } from '@/domain/tag';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 
-function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
+function FinishForm({
+  recipe,
+  cooked,
+  tags,
+}: {
+  recipe: Recipe;
+  cooked: number;
+  tags: readonly Tag[] | undefined;
+}) {
   const router = useRouter();
   const store = useRecipeStore();
   // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
@@ -24,7 +33,8 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
     mode: 'onTouched',
     // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009).
     resolver: zodResolver(tagFields),
-    defaultValues: NO_TAGS,
+    // Weighed before, its Food's Tags stay chosen, so weighing again keeps them (#394).
+    defaultValues: tagFieldsOf(tags),
   });
   const {
     control,
@@ -70,7 +80,13 @@ export default function FinishRecipe() {
       {/* A link can put another Recipe on this page, and what was chosen is not of it. */}
       {(kept) =>
         weight.success ? (
-          <FinishForm key={kept.id} recipe={kept} cooked={weight.data.grams} />
+          <FinishForm
+            key={kept.id}
+            recipe={kept}
+            cooked={weight.data.grams}
+            // Read with the Recipe, so they are there as the form opens, its Food offered or not.
+            tags={kept.tags}
+          />
         ) : null
       }
     </RecipeStep>

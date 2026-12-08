@@ -135,6 +135,9 @@ export default function RootLayout() {
                                         <Stack.Screen name="ingredient-grams" options={form} />
                                         <Stack.Screen name="weigh-recipe" options={form} />
                                         <Stack.Screen name="finish-recipe" options={form} />
+                                        {/* As the recipe prototype presented it, judged 7 December 2026
+                                (app/prototype/NOTES.md). */}
+                                        <Stack.Screen name="recipe" options={form} />
                                         <Stack.Screen name="log-food" options={form} />
                                         <Stack.Screen name="log-estimate" options={form} />
                                         <Stack.Screen name="details" options={form} />

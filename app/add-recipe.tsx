@@ -2,23 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DeletableRow } from '@/components/DeletableRow';
-import { grams, kcal, spokenGrams, spokenKcal } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { Hairline } from '@/components/Hairline';
+import { IngredientCard } from '@/components/IngredientCard';
+import { IngredientRow } from '@/components/IngredientRow';
 import { recipeForm } from '@/components/recipeForm';
 import { rawTotalWords, REMOVE_FAILED } from '@/components/recipeWords';
-import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
-import { ingredientCalories, isWeighable, rawTotal } from '@/domain/recipe';
+import { isWeighable, rawTotal, recipeStage } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -83,12 +81,16 @@ export default function AddRecipe() {
   const addIngredient = leaveFor(({ name: said }) =>
     router.navigate({ pathname: '/add-ingredient', params: { name: said, recipe } }),
   );
+  // Step 2, by Weigh it now and by Weigh it again alike.
+  const toWeighing = leaveFor(() =>
+    router.navigate({ pathname: '/weigh-recipe', params: { recipe } }),
+  );
   // A Recipe not kept yet has nothing to weigh: it opens nothing, and says so.
   // One whose Ingredients were all removed has none either (#393).
   // A kept one not read yet is weighed as step 2 reads it.
   const weighNow =
     keptByRoute && (kept === undefined || isWeighable(kept))
-      ? leaveFor(() => router.navigate({ pathname: '/weigh-recipe', params: { recipe } }))
+      ? toWeighing
       : () => form.setError('root', { message: 'Add an ingredient first.' });
   const weighLater = useSave({
     form,
@@ -112,23 +114,37 @@ export default function AddRecipe() {
     failed: REMOVE_FAILED,
     onDeleted: readAgain,
   });
+  // Each stage ends step 1 its own way (#394); one not read yet is new until it is.
+  const stage = kept ? recipeStage(kept) : 'new';
+  // Weighed and its grams as they were, it is saved as it stands, as Weigh it later saves it, or weighed
+  // again; otherwise, once kept, weighed later or now.
+  const ending =
+    stage === 'weighed'
+      ? {
+          line: <Button label="Weigh it again" secondary onPress={toWeighing} />,
+          action: 'Save changes',
+          onAction: weighLater,
+        }
+      : {
+          line: keptByRoute ? (
+            <>
+              <Text className="text-center font-language text-label text-ink-mid">
+                {stage === 'changed'
+                  ? 'Its grams changed, so weigh the dish again.'
+                  : 'Kept as you go. Weigh it when it’s cooked.'}
+              </Text>
+              <Button label="Weigh it later" secondary onPress={weighLater} />
+            </>
+          ) : undefined,
+          action: 'Weigh it now',
+          onAction: weighNow,
+        };
   return (
     <FormPage
-      title="New recipe"
+      title={stage === 'new' ? 'New recipe' : 'Edit recipe'}
       onCancel={() => router.back()}
       fault={errors.root?.message}
-      line={
-        keptByRoute ? (
-          <>
-            <Text className="text-center font-language text-label text-ink-mid">
-              Kept as you go. Weigh it when it’s cooked.
-            </Text>
-            <Button label="Weigh it later" secondary onPress={weighLater} />
-          </>
-        ) : undefined
-      }
-      action="Weigh it now"
-      onAction={weighNow}
+      {...ending}
     >
       <FormField control={control} name="name" label="Recipe name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>
@@ -140,34 +156,29 @@ export default function AddRecipe() {
           Add each food as it goes in, weighed raw.
         </Text>
       ) : (
-        <View className="overflow-hidden rounded-card bg-surface-lift">
-          {lines.map(({ food, grams: weight }, i) => {
-            const calories = ingredientCalories({ food, grams: weight });
+        <IngredientCard
+          lines={lines}
+          row={(line) => {
+            const { food, grams: weight } = line;
             const remove = () => void deletion.begin(food);
             return (
-              <View key={food.id}>
-                {i > 0 ? <Hairline /> : null}
-                <DeletableRow onDelete={remove} fault={deletion.faultOn(food.id)}>
-                  <Row
-                    name={shownName(food.name)}
-                    detail={grams(weight)}
-                    figure={kcal(calories)}
-                    spoken={`${shownName(food.name)}, ${spokenGrams(weight)}, ${spokenKcal(calories)}`}
-                    // Its grams, to change or remove (#393). Not `push`, which opens a second page when
-                    // pressed twice.
-                    onPress={() =>
-                      router.navigate({
-                        pathname: '/ingredient-grams',
-                        params: { id: food.id, recipe, grams: weight },
-                      })
-                    }
-                    onDelete={remove}
-                  />
-                </DeletableRow>
-              </View>
+              <DeletableRow onDelete={remove} fault={deletion.faultOn(food.id)}>
+                <IngredientRow
+                  ingredient={line}
+                  // Its grams, to change or remove (#393). Not `push`, which opens a second page when
+                  // pressed twice.
+                  onPress={() =>
+                    router.navigate({
+                      pathname: '/ingredient-grams',
+                      params: { id: food.id, recipe, grams: weight },
+                    })
+                  }
+                  onDelete={remove}
+                />
+              </DeletableRow>
             );
-          })}
-        </View>
+          }}
+        />
       )}
       <Button label="Add ingredient" secondary onPress={addIngredient} />
       {lines.length > 0 ? (

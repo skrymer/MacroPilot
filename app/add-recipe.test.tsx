@@ -1253,3 +1253,139 @@ describe('Add recipe', () => {
     expect(screen.getByRole('button', { name: 'Add to recipe' })).toBeOnTheScreen();
   });
 });
+
+/** Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g cooked. */
+const weighedChilli = async () => {
+  const foods = await oatsAndSkyr();
+  const recipes = new InMemoryRecipeStore(foods);
+  await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+  return { foods, recipes };
+};
+
+/** Opens Edit, step 1 on the Recipe weighed before, as its page's Edit does (#394). */
+const openEditRecipe = (
+  foods: InMemoryFoodStore,
+  recipes: InMemoryRecipeStore,
+  ask?: ScriptedAsk,
+) =>
+  renderRouter(
+    {
+      _layout: () => <Stack />,
+      index: () => null,
+      'add-recipe': AddRecipe,
+      'add-ingredient': AddIngredient,
+      'ingredient-grams': IngredientGrams,
+      'weigh-recipe': WeighRecipe,
+      'finish-recipe': FinishRecipe,
+      foods: () => <Text>The foods</Text>,
+    },
+    {
+      initialUrl: '/add-recipe?recipe=1',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods} recipes={recipes} ask={ask}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('Edit recipe', () => {
+  it('names a Recipe not kept yet New recipe', async () => {
+    // Given Oats and Skyr
+    const foods = await oatsAndSkyr();
+
+    // When New recipe opens (#394: Edit recipe only for one weighed before)
+    await openAddRecipe(foods, new InMemoryRecipeStore(foods));
+
+    // Then it is New recipe
+    expect(await screen.findByText('New recipe')).toBeOnTheScreen();
+  });
+
+  it('opens on a weighed Recipe as Edit recipe, with Save changes and Weigh it again while its grams are as weighed', async () => {
+    // Given Chilli weighed at 250 g
+    const { foods, recipes } = await weighedChilli();
+
+    // When Edit opens on it (#394)
+    await openEditRecipe(foods, recipes);
+
+    // Then it is Edit recipe, offering Save changes and Weigh it again, and no Weigh it later
+    expect(await screen.findByText('Edit recipe')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Save changes' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it again' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Weigh it later' })).not.toBeOnTheScreen();
+  });
+
+  it('ends with Its grams changed, Weigh it later and Weigh it now once an Ingredient’s grams change', async () => {
+    // Given Edit open on Chilli weighed at 250 g with 100 g of oats
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+
+    // When the oats are saved at 120 g (#394)
+    await user.press(await screen.findByLabelText('Oats, 100 grams, 330 calories'));
+    const field = await screen.findByLabelText('Weight (g)');
+    await user.clear(field);
+    await user.type(field, '120');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // Then step 1 says its grams changed, and offers Weigh it later and Weigh it now, not Save changes
+    expect(
+      await screen.findByText('Its grams changed, so weigh the dish again.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it later' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it now' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps a new name by Save changes, still weighed at its Cooked weight, and closes to Foods', async () => {
+    // Given Edit open on Chilli weighed at 250 g, renamed Beef chilli
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+    const field = await screen.findByLabelText('Recipe name');
+    await waitFor(() => expect(field).toHaveDisplayValue('Chilli'));
+    await user.clear(field);
+    await user.type(field, 'Beef chilli');
+
+    // When Save changes is pressed (#394)
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then Foods is open, and Beef chilli still makes 250 g
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    const [chilli] = await recipes.list();
+    expect([chilli!.name, chilli!.cookedGrams]).toEqual(['Beef chilli', 250]);
+  });
+
+  it('opens a Retired Ingredient’s grams from its row, never a blank page', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, Skyr then deleted so Retired, and Edit open on it
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    await recipes.addIngredient(1, 2, 200);
+    await recipes.weigh(1, 250, []);
+    await foods.delete(2);
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+
+    // When the skyr's row is pressed (ADR 0018: a Recipe keeps its Retired Ingredient, #394)
+    await user.press(await screen.findByLabelText('Skyr, 200 grams, 124 calories'));
+
+    // Then Edit ingredient is open on the skyr, at 200 g
+    expect(await screen.findByText('Edit ingredient')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('200');
+  });
+
+  it('opens step 2 by Weigh it again, its Cooked weight empty, offering the last one as Same as last time', async () => {
+    // Given Edit open on Chilli weighed at 250 g
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+
+    // When Weigh it again is pressed (#394)
+    await user.press(await screen.findByRole('button', { name: 'Weigh it again' }));
+
+    // Then step 2 is open with no weight in, and Same as last time: 250 g
+    expect(await screen.findByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
+    expect(screen.getByRole('button', { name: 'Same as last time: 250 g' })).toBeOnTheScreen();
+  });
+});

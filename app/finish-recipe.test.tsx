@@ -93,17 +93,44 @@ describe('Finish recipe', () => {
     expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
   });
 
-  it('draws nothing to save for a Recipe weighed already', async () => {
+  it('saves a Recipe weighed already at its new Cooked weight (#394: Weigh it again)', async () => {
     // Given Chilli of 100 g of oats, weighed at 250 g
     const { foods, recipes } = await chilli();
     await recipes.weigh(1, 250, []);
+    const user = userEvent.setup();
 
-    // When step 3 opens on it at 300 g
-    await openFinishRecipe(foods, recipes, 1, 300);
-    await act(async () => recipes.list());
+    // When step 3 opens on it at 200 g and Save recipe is pressed
+    await openFinishRecipe(foods, recipes, 1, 200);
+    await user.press(await screen.findByRole('button', { name: 'Save recipe' }));
 
-    // Then there is no Save recipe to weigh it again
-    expect(screen.queryByRole('button', { name: 'Save recipe' })).not.toBeOnTheScreen();
+    // Then the Recipe makes 200 g
+    await waitFor(async () => expect((await recipes.list())[0]!.cookedGrams).toBe(200));
+  });
+
+  it('opens on a Recipe weighed already with its Food’s Tags chosen, so weighing again keeps them', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250 g tagged Dinner
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250, ['Dinner']);
+
+    // When step 3 opens on it at 200 g (#394)
+    await openFinishRecipe(foods, recipes, 1, 200);
+
+    // Then Dinner is chosen
+    expect(await screen.findByRole('checkbox', { name: 'Dinner' })).toBeChecked();
+  });
+
+  it('opens with its Food’s Tags chosen on a Recipe whose grams changed since it was weighed', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats weighed at 250 g tagged Dinner, its skyr added since
+    const { foods, recipes } = await chilli();
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    await recipes.weigh(1, 250, ['Dinner']);
+    await recipes.addIngredient(1, 2, 200);
+
+    // When step 3 opens on it at 400 g (#394: Weigh it now after Edit)
+    await openFinishRecipe(foods, recipes, 1, 400);
+
+    // Then Dinner is chosen, though its Food is not offered while it is Not weighed yet
+    expect(await screen.findByRole('checkbox', { name: 'Dinner' })).toBeChecked();
   });
 
   it('says what 100 g of the dish holds at its Cooked weight', async () => {
