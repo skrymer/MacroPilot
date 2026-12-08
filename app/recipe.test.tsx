@@ -120,6 +120,32 @@ describe('A weighed Recipe’s page', () => {
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeOnTheScreen();
   });
 
+  it('closes by its X to the page under it while the recipe cannot be read', async () => {
+    // Given Chilli weighed at 250 g, the recipes unreadable, and its page open over Foods
+    const { foods, recipes } = await weighedChilli();
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => <Text>The foods</Text>, recipe: RecipePage },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/recipe?id=1'));
+    await screen.findByText('Couldn’t load your recipe');
+
+    // When its X is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods is in front again
+    expect(screen).toHavePathname('/');
+  });
+
   it('closes by its X to the page under it', async () => {
     // Given Chilli weighed at 250 g, its page open over Foods
     const { foods, recipes } = await weighedChilli();
