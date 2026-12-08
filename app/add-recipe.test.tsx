@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -259,6 +259,30 @@ describe('Add recipe', () => {
 
     // Then the oats are listed
     expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+  });
+
+  it('keeps a name changed after the recipe is kept', async () => {
+    // Given Chilli kept with 100 g of oats
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // When its name is changed to Beef chilli
+    const name = screen.getByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Beef chilli');
+
+    // Then the kept Recipe is named Beef chilli
+    await waitFor(async () =>
+      expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']),
+    );
   });
 
   it('shows no raw total before the first Ingredient', async () => {

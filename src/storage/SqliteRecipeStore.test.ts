@@ -126,6 +126,21 @@ describe('SqliteRecipeStore', () => {
     expect(await db.getAllAsync('SELECT id FROM recipes', [])).toEqual([]);
   });
 
+  it('renames a kept Recipe, and refuses a blank name, keeping the one it had', async () => {
+    // Given Chilli kept with 100 g of oats
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+
+    // When it is renamed Beef chilli, and then to a name of spaces
+    await recipes.rename(id, 'Beef chilli');
+    const blanking = recipes.rename(id, '   ');
+
+    // Then the blank name is refused, and it is Beef chilli
+    await expect(blanking).rejects.toThrow('A recipe needs a name');
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Beef chilli']);
+  });
+
   it('refuses to add a Retired Food, leaving the Recipe as it was', async () => {
     // Given a Recipe of 100 g of oats, and Skyr then deleted so Retired
     const { db, oats, skyr } = await withOatsAndSkyr();

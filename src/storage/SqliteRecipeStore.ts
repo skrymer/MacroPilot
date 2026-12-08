@@ -1,4 +1,4 @@
-import { inNameOrder, type Food } from '@/domain/food';
+import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import { ingredient, isKept, type Recipe } from '@/domain/recipe';
 
 import type { RecipeStore } from './RecipeStore';
@@ -59,6 +59,12 @@ export class SqliteRecipeStore implements RecipeStore {
         [recipeId, added.food.id, added.grams],
       );
     });
+  }
+
+  async rename(recipeId: number, name: string): Promise<void> {
+    if (!isFoodName(name)) throw new Error('A recipe needs a name');
+    const db = await withSchema(this.db);
+    await db.runAsync('UPDATE recipes SET name = ? WHERE id = ?', [name, recipeId]);
   }
 
   async list(): Promise<Recipe[]> {

@@ -1,5 +1,7 @@
 import { ingredient, isKept, withIngredient, type Ingredient, type Recipe } from '@/domain/recipe';
 
+import { isFoodName } from '@/domain/food';
+
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
 
@@ -34,6 +36,12 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     recipe.ingredients = withIngredient(recipe.ingredients, this.ingredientOf(foodId, grams));
+  }
+
+  async rename(recipeId: number, name: string): Promise<void> {
+    if (this.unwritable) throw new Error('The recipes cannot be written');
+    if (!isFoodName(name)) throw new Error('A recipe needs a name');
+    this.recipes.find(({ id }) => id === recipeId)!.name = name;
   }
 
   async list(): Promise<Recipe[]> {

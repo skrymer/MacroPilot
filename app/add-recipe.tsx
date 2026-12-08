@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -13,8 +14,10 @@ import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useDiscard } from '@/components/useDiscard';
+import { isFoodName } from '@/domain/food';
 import { ingredientCalories, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
+import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
 
 /** Add recipe, step 1 of a Recipe: its name and its Ingredients (CONTEXT.md, *Recipe*). */
@@ -34,6 +37,11 @@ export default function AddRecipe() {
   const name = useWatch({ control, name: 'name' });
   const { recipes, readAgain } = useRecipes();
   const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
+  // Kept as it goes: a name changed once the Recipe is kept is kept too, as soon as it is a name.
+  const store = useRecipeStore();
+  useEffect(() => {
+    if (kept && isFoodName(name) && name !== kept.name) void store.rename(kept.id, name);
+  }, [kept, name, store]);
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
   useDiscard(isDirty && !kept, 'Discard this recipe?');
   const lines = kept?.ingredients ?? [];
