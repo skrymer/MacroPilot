@@ -18,6 +18,19 @@ export class InMemoryFoodStore implements FoodStore {
   /** The Foods of Recipes Not weighed yet, which no read offers, as SqliteFoodStore's leaves them out (#394). */
   private withheld = new Set<number>();
 
+  /** For the recipe fake: what each correction of a Food also rewrites, as SqliteFoodStore's update does. */
+  private corrected: (id: number) => void = () => {};
+
+  /** For the recipe fake: called with each Food corrected, to work its Recipes out again (#395). */
+  whenCorrected(rework: (id: number) => void) {
+    this.corrected = rework;
+  }
+
+  /** For the recipe fake: a weighed Recipe's Food at the Macros worked out again, nothing else changed. */
+  rewrite(id: number, macros: Food['macros']) {
+    this.foods = this.foods.map((kept) => (kept.id === id ? { ...kept, macros } : kept));
+  }
+
   /** For the recipe fake: the Food of a Recipe is offered, or not, as its Recipe is weighed, or not. */
   offer(id: number, offered: boolean) {
     if (offered) this.withheld.delete(id);
@@ -84,6 +97,7 @@ export class InMemoryFoodStore implements FoodStore {
     this.foods = this.foods.map((kept) =>
       kept.id === id ? { ...kept, name, macros, ...(tags && { tags }) } : kept,
     );
+    this.corrected(id);
   }
 
   async delete(id: number): Promise<void> {

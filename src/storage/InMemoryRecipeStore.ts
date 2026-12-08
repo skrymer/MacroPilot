@@ -31,7 +31,22 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
   // jscpd:ignore-end
 
-  constructor(private readonly foods: InMemoryFoodStore) {}
+  constructor(private readonly foods: InMemoryFoodStore) {
+    foods.whenCorrected((id) => this.rework(id));
+  }
+
+  /** Each weighed Recipe holding the Food worked out again, as the table's store works it out (#395). */
+  private rework(foodId: number) {
+    const kept = this.foods.kept();
+    for (const recipe of this.recipes.filter(isWeighed)) {
+      if (!recipe.ingredients.some(({ food }) => food.id === foodId)) continue;
+      const ingredients = recipe.ingredients.map(({ food, grams }) => ({
+        food: kept.find(({ id }) => id === food.id) ?? food,
+        grams,
+      }));
+      this.foods.rewrite(recipe.foodId, weighedMacros(ingredients, recipe.cookedGrams));
+    }
+  }
 
   /** The Ingredient of a kept Food, judged as the domain judges it. */
   private ingredientOf(foodId: number, grams: number): Ingredient {
