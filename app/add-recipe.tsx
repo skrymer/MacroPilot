@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -39,8 +39,12 @@ export default function AddRecipe() {
   const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
   // Kept as it goes: a name changed once the Recipe is kept is kept too, as soon as it is a name.
   const store = useRecipeStore();
+  // The name last written, not the one last read: a reading is not taken again after a rename.
+  const written = useRef<string>(undefined);
   useEffect(() => {
-    if (kept && isFoodName(name) && name !== kept.name) void store.rename(kept.id, name);
+    if (!kept || !isFoodName(name) || name === (written.current ?? kept.name)) return;
+    written.current = name;
+    void store.rename(kept.id, name);
   }, [kept, name, store]);
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
   useDiscard(isDirty && !kept, 'Discard this recipe?');

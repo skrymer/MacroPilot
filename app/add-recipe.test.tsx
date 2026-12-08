@@ -285,6 +285,34 @@ describe('Add recipe', () => {
     );
   });
 
+  it('keeps a name typed back to the one the recipe was kept with', async () => {
+    // Given Chilli kept with 100 g of oats, its name then cut to Chill
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    const name = screen.getByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Chill');
+    await waitFor(async () =>
+      expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Chill']),
+    );
+
+    // When the i is typed back
+    await user.type(name, 'i');
+
+    // Then the kept Recipe is Chilli again
+    await waitFor(async () =>
+      expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Chilli']),
+    );
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
