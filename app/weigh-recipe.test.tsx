@@ -62,6 +62,22 @@ describe('Weigh it', () => {
     expect(screen.getByRole('button', { name: /^Nothing cooked off: 200.g$/ })).toBeOnTheScreen();
   });
 
+  it('fills the same whole grams Nothing cooked off says, for a raw total with a fraction', async () => {
+    // Given Chilli kept with 100.4 g of oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100.4);
+    const user = userEvent.setup();
+    await openWeighRecipe(foods, recipes, 1);
+
+    // When Nothing cooked off is pressed
+    await user.press(await screen.findByRole('button', { name: /^Nothing cooked off: 100.g$/ }));
+
+    // Then the Cooked weight is the 100 it said
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
+  });
+
   it('says to weigh the finished dish without its pot', async () => {
     // Given Chilli kept with 100 g of oats
     const { foods, recipes } = await chilli();

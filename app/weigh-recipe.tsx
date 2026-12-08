@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@/components/Button';
-import { grams } from '@/components/figures';
+import { grams, whole } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { useGramsForm } from '@/components/gramsForm';
@@ -46,7 +46,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
       <Button
         label={`Nothing cooked off: ${grams(raw.grams)}`}
         secondary
-        onPress={() => setValue('grams', String(raw.grams), { shouldDirty: true })}
+        onPress={() => setValue('grams', String(whole(raw.grams)), { shouldDirty: true })}
       />
     </FormPage>
   );
