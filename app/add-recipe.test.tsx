@@ -232,6 +232,35 @@ describe('Add recipe', () => {
     expect(screen.queryByText(/^Adds/)).not.toBeOnTheScreen();
   });
 
+  it('says it could not load a kept recipe, with Retry, and lists its Ingredients on Retry', async () => {
+    // Given Chilli kept with 100 g of oats, and the recipes unreadable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When it says so, and Retry is pressed once they can be read
+    expect(await screen.findByText('Couldn’t load your recipe')).toBeOnTheScreen();
+    expect(screen.queryByText('Add each food as it goes in, weighed raw.')).not.toBeOnTheScreen();
+    recipes.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the oats are listed
+    expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();

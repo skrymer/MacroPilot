@@ -11,6 +11,7 @@ import { Hairline } from '@/components/Hairline';
 import { recipeForm } from '@/components/recipeForm';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
+import { Unreadable } from '@/components/Unreadable';
 import { useDiscard } from '@/components/useDiscard';
 import { ingredientCalories, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
@@ -31,7 +32,7 @@ export default function AddRecipe() {
     defaultValues: { name: '' },
   });
   const name = useWatch({ control, name: 'name' });
-  const { recipes } = useRecipes();
+  const { recipes, readAgain } = useRecipes();
   const kept = Array.isArray(recipes) ? recipes.find(({ id }) => String(id) === recipe) : undefined;
   // A Recipe that is kept is not lost by leaving; one with a name typed and no Ingredient is.
   useDiscard(isDirty && !kept, 'Discard this recipe?');
@@ -56,7 +57,9 @@ export default function AddRecipe() {
     >
       <FormField control={control} name="name" label="Name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>
-      {lines.length === 0 ? (
+      {recipes === 'unreadable' ? (
+        <Unreadable words="Couldn’t load your recipe" onRetry={() => void readAgain()} />
+      ) : lines.length === 0 ? (
         <Text className="font-language text-label text-ink-mid">
           Add each food as it goes in, weighed raw.
         </Text>
