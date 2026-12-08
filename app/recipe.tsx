@@ -22,7 +22,9 @@ export default function RecipePage() {
       title="Recipe"
       onCancel={() => router.back()}
       action="Edit"
-      onAction={() => router.navigate({ pathname: '/add-recipe', params: { recipe: id } })}
+      // In its place: once its grams change it is Not weighed yet, and this page has nothing to show, so
+      // Edit's way back is to Foods (#394).
+      onAction={() => router.replace({ pathname: '/add-recipe', params: { recipe: id } })}
     >
       <NameHeading name={kept.name} />
       <RecipePreview ingredients={kept.ingredients} cookedGrams={kept.cookedGrams} />

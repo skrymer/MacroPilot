@@ -73,6 +73,37 @@ describe('A weighed Recipe’s page', () => {
     expect(screen).toHaveSearchParams({ recipe: '1' });
   });
 
+  it('opens Edit in its place, so Edit’s X closes to Foods and never to a page of a Recipe changed since', async () => {
+    // Given Chilli weighed at 250 g, its page open over Foods
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The foods</Text>,
+        recipe: RecipePage,
+        'add-recipe': () => <Text>Step 1</Text>,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/recipe?id=1'));
+
+    // When Edit is pressed, and step 1 left by going back (#394)
+    await user.press(await screen.findByRole('button', { name: 'Edit' }));
+    await screen.findByText('Step 1');
+    await act(async () => router.back());
+
+    // Then Foods is in front, not the Recipe's page
+    expect(screen).toHavePathname('/');
+  });
+
   it('closes by its X to the page under it', async () => {
     // Given Chilli weighed at 250 g, its page open over Foods
     const { foods, recipes } = await weighedChilli();
