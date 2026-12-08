@@ -30,6 +30,25 @@ export const isWeighed = (
 /** A Recipe weighed before, its grams changed since or not: edited, never made new (#394). */
 export const weighedBefore = (recipe: Recipe): boolean => recipe.foodId !== undefined;
 
+/**
+ * The Food whose grams go into a Recipe: one offered, or one already in the Recipe though Retired since,
+ * which is offered nowhere else (ADR 0018, #394).
+ */
+export const ingredientFood = (
+  offered: readonly Food[],
+  recipe: Recipe | undefined,
+  id: number,
+): Food | undefined =>
+  offered.find((food) => food.id === id) ??
+  recipe?.ingredients.find(({ food }) => food.id === id)?.food;
+
+/**
+ * Where a Recipe stands: new until weighed, weighed, or changed (its grams changed since it was weighed),
+ * each ending step 1 its own way (#394).
+ */
+export const recipeStage = (recipe: Recipe): 'new' | 'weighed' | 'changed' =>
+  isWeighed(recipe) ? 'weighed' : weighedBefore(recipe) ? 'changed' : 'new';
+
 /** A Recipe its steps weigh, now or again: one with an Ingredient to spread, weighed or not (#394). */
 export const canWeigh = (recipe: Recipe): boolean => recipe.ingredients.length > 0;
 

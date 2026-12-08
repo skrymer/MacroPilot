@@ -7,7 +7,9 @@ import {
   isWeighed,
   rawTotal,
   canWeigh,
+  ingredientFood,
   lastCookedWeight,
+  recipeStage,
   weighedBefore,
   weighedFoodIds,
   weighedMacros,
@@ -190,6 +192,42 @@ describe('weighedMacros', () => {
       false,
       true,
       true,
+    ]);
+  });
+
+  it('finds an Ingredient’s Food among those offered, or in its Recipe once Retired, and none elsewhere', () => {
+    // Given Oats offered, and Chilli holding oats and skyr, Skyr Retired so offered nowhere
+    const oatsFood = { ...oats(undefined), id: 1 };
+    const skyr = { ...oats(undefined), id: 2, name: 'Skyr' };
+    const chilli = {
+      id: 1,
+      name: 'Chilli',
+      ingredients: [
+        { food: { ...oatsFood, name: 'Oats as it went in' }, grams: 100 },
+        { food: skyr, grams: 200 },
+      ],
+    };
+
+    // When the oats, the skyr and a Food in neither are looked for (ADR 0018, #394)
+    const found = [1, 2, 3].map((id) => ingredientFood([oatsFood], chilli, id)?.name);
+
+    // Then the oats are the ones offered, the skyr the Recipe's, and the third none
+    expect(found).toEqual([oatsFood.name, 'Skyr', undefined]);
+  });
+
+  it('is new until weighed, then weighed, then changed once its grams change since', () => {
+    // Given Chilli never weighed, Chilli weighed at 250 g, and Chilli weighed and its grams changed since
+    const ingredients = [{ food: oats(undefined), grams: 100 }];
+    const never = { id: 1, name: 'Chilli', ingredients };
+    const weighed = { ...never, cookedGrams: 250, foodId: 7 };
+    const changed = { ...never, foodId: 7, lastCookedGrams: 250 };
+
+    // When each is judged (#394: step 1 ends as each stage asks)
+    // Then they are new, weighed and changed
+    expect([recipeStage(never), recipeStage(weighed), recipeStage(changed)]).toEqual([
+      'new',
+      'weighed',
+      'changed',
     ]);
   });
 
