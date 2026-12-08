@@ -312,6 +312,11 @@ function criteriaMapped(file) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
   const lines = readFileSync(criteria, 'utf8').split('\n');
+  if (addsAColumn() && !lines.some((line) => MIGRATION.test(line))) {
+    throw new Stop(
+      `this change adds a column under src/storage/: add to ${criteria} a "- Migration:" line naming its three tests, made before and kept, two calls at once, and fails part way (ADR 0008's amendment), each in a .test.ts`,
+    );
+  }
   if (awaitsAPort() && !lines.some((line) => PENDING.test(line))) {
     throw new Stop(
       `this change awaits a port's call in a screen: add to ${criteria} a "- Pending:" line naming the screen test that holds the fake while it is pending (what shows, what a press does), or "- Pending: none owed, <why>"`,
@@ -340,6 +345,28 @@ function awaitsAPort() {
   ])
     .split('\n')
     .some((line) => line.startsWith('+') && !line.startsWith('+++') && AWAITS_A_PORT.test(line));
+}
+
+/**
+ * A migration's three tests come with its ALTER (ADR 0008's amendment): on #392 they were written only
+ * after check-adrs found them missing, past four simplify rounds.
+ */
+const ADDS_A_COLUMN = /\bADD COLUMN\b/i;
+const MIGRATION = /^\s*[-*]\s*Migration:.*made before.*at once.*part way.*\.test\.ts\b/i;
+
+/** Whether the change adds, under src/storage/ and outside its tests, a line that adds a column. */
+function addsAColumn() {
+  return git([
+    'diff',
+    '-U0',
+    branchPoint(),
+    treeNow(),
+    '--',
+    ':/src/storage',
+    ':(top,exclude,glob)**/*.test.*',
+  ])
+    .split('\n')
+    .some((line) => line.startsWith('+') && !line.startsWith('+++') && ADDS_A_COLUMN.test(line));
 }
 
 const flowsFile = (issue) => path.join(dirOf(issue), 'flows.json');

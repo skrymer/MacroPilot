@@ -200,6 +200,21 @@ describe('forms/form-page', () => {
   });
 });
 
+describe('forms/has-resolver', () => {
+  it('reports a form with no schema, and accepts one joined to its schema', () => {
+    // Given a form with no resolver (Finish recipe on #392, found by check-adrs, ADR 0009), and one with
+    const without = `const form = useForm({ mode: 'onTouched', defaultValues });`;
+    const joined = `const form = useForm({ mode: 'onTouched', resolver: zodResolver(schema), defaultValues });`;
+
+    // When each is linted
+    const reported = [lint(without, SCREEN), lint(joined, SCREEN)];
+
+    // Then the first is reported and the second is not
+    expect(reported[0]).toContain('forms/has-resolver');
+    expect(reported[1]).not.toContain('forms/has-resolver');
+  });
+});
+
 describe('forms/on-touched', () => {
   it('reports a form judged only when it is sent', () => {
     // Given a form with React Hook Form's default mode, which shows a fault only after a refused save

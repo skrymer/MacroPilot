@@ -58,15 +58,24 @@ fs.writeFileSync(process.argv[2], s.replace(/(from |require\()(["\x27])(\.\.?\/)
 } >"$root/$scratch"
 # Jest takes the path as a pattern, and a route group's parentheses are a pattern's.
 pattern="$(sed 's/[][()+.*?^$|]/\\&/g' <<<"$scratch")"
+# Jest takes -t as a pattern as well, so a name holding a ? or a ( is matched as itself.
+named="$(sed 's/[][()+.*?^$|{}\\]/\\&/g' <<<"$name")"
 clean() { sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s+at |^\s*$' || true; }
 
 # The control: the test against the copy left as it is. A control that fails says the test's figure
 # is wrong, and a mutant's red would say nothing.
 copy "$from"
 echo "== control: $name, against $source as it is"
-if ! npx jest -t "$name" -- "$pattern" >"$root/$mutant.out" 2>&1; then
+if ! npx jest -t "$named" -- "$pattern" >"$root/$mutant.out" 2>&1; then
   clean <"$root/$mutant.out"; rm -f "$root/$mutant.out"
   echo "control fails: the test's figure is wrong, work it out from the reference or by hand first" >&2
+  exit 1
+fi
+# A name that matched no test passes with every test skipped, and its mutant's run then says nothing:
+# on #391 a %s, and on #392 a ?, read as a control that passed.
+if grep -q 'Tests:' "$root/$mutant.out" && ! grep -qE 'Tests:.*[0-9]+ passed' "$root/$mutant.out"; then
+  clean <"$root/$mutant.out"; rm -f "$root/$mutant.out"
+  echo "no test matched the name '$name' in $test: give a test's name as it is written" >&2
   exit 1
 fi
 rm -f "$root/$mutant.out"
@@ -86,7 +95,7 @@ echo "control passes"
 copy "$to"
 echo "== mutant: $name, against $source with: $from -> $to"
 red=0
-npx jest -t "$name" -- "$pattern" >"$root/$mutant.out" 2>&1 || red=1
+npx jest -t "$named" -- "$pattern" >"$root/$mutant.out" 2>&1 || red=1
 clean <"$root/$mutant.out"
 # A red is recorded where refactor.mjs close reads it: a condition a window put in closes only once a
 # test is shown to notice it. Read the run above all the same: a test can fail for the wrong reason.
