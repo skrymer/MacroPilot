@@ -35,9 +35,9 @@ export default function Foods() {
   const made = new Map(
     kept
       .filter(isWeighed)
-      .map(({ foodId, cookedGrams, ingredients }) => [
+      .map(({ id, foodId, cookedGrams, ingredients }) => [
         foodId,
-        { ingredients: ingredients.length, cookedGrams },
+        { recipe: id, ingredients: ingredients.length, cookedGrams },
       ]),
   );
   const deletion = useDelete<Food>({
@@ -70,7 +70,15 @@ export default function Foods() {
           >
             <FoodRow
               food={item}
-              onOpen={() => router.navigate({ pathname: '/edit-food', params: { id: item.id } })}
+              // A weighed Recipe's Macros are its Ingredients', so it opens its page, never Edit food (#394).
+              onOpen={() => {
+                const recipe = made.get(item.id)?.recipe;
+                router.navigate(
+                  recipe === undefined
+                    ? { pathname: '/edit-food', params: { id: item.id } }
+                    : { pathname: '/recipe', params: { id: recipe } },
+                );
+              }}
               onDelete={() => void deletion.begin(item)}
               made={made.get(item.id)}
             />

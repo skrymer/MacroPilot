@@ -17,6 +17,7 @@ export function IngredientCard({
   row: (line: Ingredient) => ReactNode;
 }) {
   return (
+    // jscpd:ignore-start: the recipe prototype drew this card, and goes at its teardown (app/prototype/NOTES.md).
     <View className="overflow-hidden rounded-card bg-surface-lift">
       {lines.map((line, i) => (
         <View key={line.food.id}>
@@ -25,5 +26,6 @@ export function IngredientCard({
         </View>
       ))}
     </View>
+    // jscpd:ignore-end
   );
 }
