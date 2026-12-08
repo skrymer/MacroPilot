@@ -1326,6 +1326,25 @@ describe('Edit recipe', () => {
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeOnTheScreen();
   });
 
+  it('keeps a new name by Save changes, still weighed at its Cooked weight, and closes to Foods', async () => {
+    // Given Edit open on Chilli weighed at 250 g, renamed Beef chilli
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await openEditRecipe(foods, recipes);
+    const field = await screen.findByLabelText('Recipe name');
+    await waitFor(() => expect(field).toHaveDisplayValue('Chilli'));
+    await user.clear(field);
+    await user.type(field, 'Beef chilli');
+
+    // When Save changes is pressed (#394)
+    await user.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Then Foods is open, and Beef chilli still makes 250 g
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    const [chilli] = await recipes.list();
+    expect([chilli!.name, chilli!.cookedGrams]).toEqual(['Beef chilli', 250]);
+  });
+
   it('opens a Retired Ingredient’s grams from its row, never a blank page', async () => {
     // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, Skyr then deleted so Retired, and Edit open on it
     const foods = await oatsAndSkyr();
