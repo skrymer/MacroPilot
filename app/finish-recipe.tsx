@@ -1,3 +1,4 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 
@@ -8,7 +9,7 @@ import { NameHeading } from '@/components/NameHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { RecipeStep } from '@/components/RecipeStep';
 import { recipeCounts } from '@/components/recipeWords';
-import { NO_TAGS } from '@/components/tagFields';
+import { NO_TAGS, tagFields } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
@@ -21,6 +22,8 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
   // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
   const form = useForm({
     mode: 'onTouched',
+    // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009).
+    resolver: zodResolver(tagFields),
     defaultValues: NO_TAGS,
   });
   const {
