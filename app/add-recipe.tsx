@@ -16,7 +16,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
-import { isWeighable, isWeighed, rawTotal, weighedBefore } from '@/domain/recipe';
+import { isWeighable, rawTotal, recipeStage } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -81,12 +81,16 @@ export default function AddRecipe() {
   const addIngredient = leaveFor(({ name: said }) =>
     router.navigate({ pathname: '/add-ingredient', params: { name: said, recipe } }),
   );
+  // Step 2, by Weigh it now and by Weigh it again alike.
+  const toWeighing = leaveFor(() =>
+    router.navigate({ pathname: '/weigh-recipe', params: { recipe } }),
+  );
   // A Recipe not kept yet has nothing to weigh: it opens nothing, and says so.
   // One whose Ingredients were all removed has none either (#393).
   // A kept one not read yet is weighed as step 2 reads it.
   const weighNow =
     keptByRoute && (kept === undefined || isWeighable(kept))
-      ? leaveFor(() => router.navigate({ pathname: '/weigh-recipe', params: { recipe } }))
+      ? toWeighing
       : () => form.setError('root', { message: 'Add an ingredient first.' });
   const weighLater = useSave({
     form,
@@ -110,33 +114,37 @@ export default function AddRecipe() {
     failed: REMOVE_FAILED,
     onDeleted: readAgain,
   });
-  // Weighed and its grams as they were, it is saved as it stands or weighed again (#394).
-  const asWeighed = kept !== undefined && isWeighed(kept);
-  const weighAgain = leaveFor(() =>
-    router.navigate({ pathname: '/weigh-recipe', params: { recipe } }),
-  );
+  // Each stage ends step 1 its own way (#394); one not read yet is new until it is.
+  const stage = kept ? recipeStage(kept) : 'new';
+  // Weighed and its grams as they were, it is saved as it stands, as Weigh it later saves it, or weighed
+  // again; otherwise, once kept, weighed later or now.
+  const ending =
+    stage === 'weighed'
+      ? {
+          line: <Button label="Weigh it again" secondary onPress={toWeighing} />,
+          action: 'Save changes',
+          onAction: weighLater,
+        }
+      : {
+          line: keptByRoute ? (
+            <>
+              <Text className="text-center font-language text-label text-ink-mid">
+                {stage === 'changed'
+                  ? 'Its grams changed, so weigh the dish again.'
+                  : 'Kept as you go. Weigh it when it’s cooked.'}
+              </Text>
+              <Button label="Weigh it later" secondary onPress={weighLater} />
+            </>
+          ) : undefined,
+          action: 'Weigh it now',
+          onAction: weighNow,
+        };
   return (
     <FormPage
-      title={kept && weighedBefore(kept) ? 'Edit recipe' : 'New recipe'}
+      title={stage === 'new' ? 'New recipe' : 'Edit recipe'}
       onCancel={() => router.back()}
       fault={errors.root?.message}
-      line={
-        asWeighed ? (
-          <Button label="Weigh it again" secondary onPress={weighAgain} />
-        ) : keptByRoute ? (
-          <>
-            <Text className="text-center font-language text-label text-ink-mid">
-              {kept && weighedBefore(kept)
-                ? 'Its grams changed, so weigh the dish again.'
-                : 'Kept as you go. Weigh it when it’s cooked.'}
-            </Text>
-            <Button label="Weigh it later" secondary onPress={weighLater} />
-          </>
-        ) : undefined
-      }
-      action={asWeighed ? 'Save changes' : 'Weigh it now'}
-      // Saved as it stands, as Weigh it later saves it.
-      onAction={asWeighed ? weighLater : weighNow}
+      {...ending}
     >
       <FormField control={control} name="name" label="Recipe name" />
       <Text className="font-language-bold text-body text-ink">Ingredients</Text>

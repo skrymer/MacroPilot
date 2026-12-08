@@ -57,15 +57,14 @@ export const lastCookedWeight = (recipe: Recipe): number | undefined =>
   recipe.cookedGrams ?? recipe.lastCookedGrams;
 
 /** A Recipe that can be weighed now: Not weighed yet, with an Ingredient to spread (#393). */
-export const isWeighable = (recipe: Recipe): boolean =>
-  !isWeighed(recipe) && recipe.ingredients.length > 0;
+export const isWeighable = (recipe: Recipe): boolean => !isWeighed(recipe) && canWeigh(recipe);
 
 /**
  * The Foods Recipes are once weighed, their grams changed since or not, which no Recipe holds as an
  * Ingredient (CONTEXT.md, *Ingredient*).
  */
 export const weighedFoodIds = (recipes: readonly Recipe[]): ReadonlySet<number> =>
-  new Set(recipes.flatMap(({ foodId }) => (foodId === undefined ? [] : [foodId])));
+  new Set(recipes.filter(weighedBefore).map(({ foodId }) => foodId!));
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };

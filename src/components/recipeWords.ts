@@ -13,6 +13,10 @@ export const REMOVE_FAILED = 'Could not remove the ingredient. It is still in th
 export const ingredientCount = (count: number) =>
   `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
 
+/** Weigh it's offer of the last Cooked weight, as step 2 and the design page say it (#394). */
+export const sameAsLastTimeWords = (cookedGrams: number) =>
+  `Same as last time: ${grams(cookedGrams)}`;
+
 /** A weighed Recipe's raw grams and what it makes, as its page says them (#394). */
 export const madeWords = (rawGrams: number, cookedGrams: number) =>
   `${grams(rawGrams)} raw · makes ${grams(cookedGrams)}`;

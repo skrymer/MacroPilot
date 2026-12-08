@@ -61,16 +61,20 @@ export class InMemoryRecipeStore implements RecipeStore {
     const added = line ? ingredient(line.food, grams) : this.ingredientOf(foodId, grams);
     recipe.ingredients = withIngredient(recipe.ingredients, added);
     // As the table's store judges it: the grams it had again change nothing.
-    if (had !== grams) this.unweigh(recipeId);
+    if (had !== grams) this.unweigh(recipe);
   }
 
   /** A weighed Recipe whose grams change is Not weighed yet, as the table's store makes it (#394). */
-  private unweigh(recipeId: number) {
-    const at = this.recipes.findIndex(({ id }) => id === recipeId);
-    const recipe = this.recipes[at]!;
+  private unweigh(recipe: Recipe) {
     if (!isWeighed(recipe)) return;
     const { id, name, ingredients, foodId, cookedGrams } = recipe;
-    this.recipes[at] = { id, name, ingredients, foodId, lastCookedGrams: cookedGrams };
+    this.recipes[this.recipes.indexOf(recipe)] = {
+      id,
+      name,
+      ingredients,
+      foodId,
+      lastCookedGrams: cookedGrams,
+    };
     this.foods.offer(foodId, false);
   }
 
@@ -78,7 +82,7 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     recipe.ingredients = recipe.ingredients.filter(({ food }) => food.id !== foodId);
-    this.unweigh(recipeId);
+    this.unweigh(recipe);
   }
 
   async rename(recipeId: number, name: string): Promise<void> {
@@ -99,8 +103,9 @@ export class InMemoryRecipeStore implements RecipeStore {
     const macros = weighedMacros(recipe.ingredients, cookedGrams);
     const food = { name: recipe.name, macros };
     // Weighed again, its one Food is rewritten, as the table's store rewrites it (#394).
-    const foodId = recipe.foodId ?? (await this.foods.add(food, tagNames));
-    if (recipe.foodId !== undefined) await this.foods.update(foodId, food, tagNames);
+    let { foodId } = recipe;
+    if (foodId === undefined) foodId = await this.foods.add(food, tagNames);
+    else await this.foods.update(foodId, food, tagNames);
     this.foods.offer(foodId, true);
     const { id, name, ingredients } = recipe;
     this.recipes[at] = { id, name, ingredients, cookedGrams, foodId };

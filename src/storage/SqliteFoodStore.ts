@@ -85,17 +85,16 @@ export async function insertFood(
 }
 
 /**
- * Rewrites a kept food's name and Macros, judged as the domain judges them, inside the caller's
+ * Rewrites a kept food's name and Macros, already judged by the domain (`newFood`), inside the caller's
  * transaction: Edit food's and a Recipe weighed again (#394). Given Tags, they take the place of its
  * own; given none, its own stay.
  */
 export async function rewriteFood(
   tx: SqlStatements,
   id: number,
-  food: NewFood,
+  { name, macros }: NewFood,
   tagNames?: readonly string[],
 ): Promise<void> {
-  const { name, macros } = newFood(food);
   await tx.runAsync(
     'UPDATE foods SET name = ?, protein = ?, carbohydrate = ?, fat = ?, fibre = ?, alcohol = ? WHERE id = ?',
     [
@@ -122,14 +121,14 @@ export class SqliteFoodStore implements FoodStore {
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
-    // Judged before the database is touched, as it was before the rewrite was shared.
-    newFood(food);
+    // Judged before the database is touched.
+    const judged = newFood(food);
     const db = await withSchema(this.db);
     // The food, its new Tags and its links are rewritten together or not at all.
     await db.withTransactionAsync(async (tx) => {
       const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
       if (kept.length === 0) throw new Error('The food is not kept');
-      await rewriteFood(tx, id, food, tagNames);
+      await rewriteFood(tx, id, judged, tagNames);
     });
   }
 
@@ -156,20 +155,28 @@ export class SqliteFoodStore implements FoodStore {
        ORDER BY id`,
       [],
     );
-    const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
-      `SELECT food_tags.food_id, tags.id, tags.name FROM food_tags
-       JOIN tags ON tags.id = food_tags.tag_id
-       JOIN foods ON foods.id = food_tags.food_id AND foods.retired = 0`,
-      [],
-    );
-    // Grouped once, so that a long catalog is read in one pass over its links.
-    const byFood = new Map<number, Tag[]>();
-    for (const { food_id, id, name } of links) {
-      const tags = byFood.get(food_id) ?? [];
-      tags.push({ id, name });
-      byFood.set(food_id, tags);
-    }
-    const tagsOf = (food: number) => inTagOrder(byFood.get(food) ?? []);
+    const tagsOf = await readTags(db);
     return inNameOrder(rows.map((row) => ({ ...foodOfRow(row), tags: tagsOf(row.id) })));
   }
+}
+
+/**
+ * Each kept food's Tags in tag order, read in one pass: the Foods list's, and a weighed Recipe's, whose
+ * Food may be withheld from that list (#394).
+ */
+export async function readTags(db: SqlDatabase): Promise<(food: number) => Tag[]> {
+  const links = await db.getAllAsync<{ food_id: number; id: number; name: string }>(
+    `SELECT food_tags.food_id, tags.id, tags.name FROM food_tags
+     JOIN tags ON tags.id = food_tags.tag_id
+     JOIN foods ON foods.id = food_tags.food_id AND foods.retired = 0`,
+    [],
+  );
+  // Grouped once, so that a long catalog is read in one pass over its links.
+  const byFood = new Map<number, Tag[]>();
+  for (const { food_id, id, name } of links) {
+    const tags = byFood.get(food_id) ?? [];
+    tags.push({ id, name });
+    byFood.set(food_id, tags);
+  }
+  return (food) => inTagOrder(byFood.get(food) ?? []);
 }

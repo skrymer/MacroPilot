@@ -9,11 +9,12 @@ import { NameHeading } from '@/components/NameHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { RecipeStep } from '@/components/RecipeStep';
 import { recipeCounts } from '@/components/recipeWords';
-import { NO_TAGS, tagFields } from '@/components/tagFields';
+import { tagFields, tagFieldsOf } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
+import type { Tag } from '@/domain/tag';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 
 function FinishForm({
@@ -23,7 +24,7 @@ function FinishForm({
 }: {
   recipe: Recipe;
   cooked: number;
-  tags: readonly string[];
+  tags: readonly Tag[] | undefined;
 }) {
   const router = useRouter();
   const store = useRecipeStore();
@@ -33,7 +34,7 @@ function FinishForm({
     // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009).
     resolver: zodResolver(tagFields),
     // Weighed before, its Food's Tags stay chosen, so weighing again keeps them (#394).
-    defaultValues: { ...NO_TAGS, chosen: [...tags] },
+    defaultValues: tagFieldsOf(tags),
   });
   const {
     control,
@@ -84,7 +85,7 @@ export default function FinishRecipe() {
             recipe={kept}
             cooked={weight.data.grams}
             // Read with the Recipe, so they are there as the form opens, its Food offered or not.
-            tags={(kept.tags ?? []).map(({ name }) => name)}
+            tags={kept.tags}
           />
         ) : null
       }

@@ -1,11 +1,16 @@
-import { inNameOrder, isFoodName, type Food } from '@/domain/food';
+import { inNameOrder, isFoodName, newFood, type Food } from '@/domain/food';
 import { ingredient, isKept, weighedMacros, type Ingredient, type Recipe } from '@/domain/recipe';
-import { inTagOrder } from '@/domain/tag';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
-import { foodOfRow, insertFood, rewriteFood, type Row as FoodRow } from './SqliteFoodStore';
+import {
+  foodOfRow,
+  insertFood,
+  readTags,
+  rewriteFood,
+  type Row as FoodRow,
+} from './SqliteFoodStore';
 
 /**
  * A Recipe's row joined to an Ingredient and its Food; a Recipe with no Ingredient left has one row
@@ -159,8 +164,9 @@ export class SqliteRecipeStore implements RecipeStore {
       const macros = weighedMacros(ingredients, cookedGrams);
       // Weighed once, a Recipe is its Food: weighed again, that Food is rewritten, never a second kept (#394).
       const food = { name: first.recipe, macros };
-      const foodId = first.food_id ?? (await insertFood(tx, food, tagNames));
-      if (first.food_id !== null) await rewriteFood(tx, foodId, food, tagNames);
+      let foodId = first.food_id;
+      if (foodId === null) foodId = await insertFood(tx, food, tagNames);
+      else await rewriteFood(tx, foodId, newFood(food), tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
         foodId,
@@ -189,19 +195,10 @@ export class SqliteRecipeStore implements RecipeStore {
       byRecipe.set(row.recipe_id, recipe);
     }
     // The Tags of the Food each Recipe weighed before is, offered or not (#394).
-    const links = await db.getAllAsync<{ recipe_id: number; id: number; name: string }>(
-      `SELECT r.id AS recipe_id, tags.id, tags.name FROM recipes r
-         JOIN food_tags ON food_tags.food_id = r.food_id
-         JOIN tags ON tags.id = food_tags.tag_id`,
-      [],
-    );
-    const tagsOf = (recipe: number) =>
-      inTagOrder(
-        links.filter((link) => link.recipe_id === recipe).map(({ id, name }) => ({ id, name })),
-      );
+    const tagsOf = await readTags(db);
     return inNameOrder(
       [...byRecipe.values()].map((recipe) =>
-        recipe.foodId === undefined ? recipe : { ...recipe, tags: tagsOf(recipe.id) },
+        recipe.foodId === undefined ? recipe : { ...recipe, tags: tagsOf(recipe.foodId) },
       ),
     );
   }

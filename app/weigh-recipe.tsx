@@ -7,7 +7,7 @@ import { FormPage } from '@/components/FormPage';
 import { useGramsForm } from '@/components/gramsForm';
 import { NameHeading } from '@/components/NameHeading';
 import { RecipeStep } from '@/components/RecipeStep';
-import { rawTotalWords } from '@/components/recipeWords';
+import { rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { lastCookedWeight, rawTotal, type Recipe } from '@/domain/recipe';
@@ -52,7 +52,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
       {/* Weighed before, its last Cooked weight is offered, never filled: a new pot is weighed (#394). */}
       {last === undefined ? null : (
         <Button
-          label={`Same as last time: ${grams(last)}`}
+          label={sameAsLastTimeWords(last)}
           secondary
           // The whole figure it says, as Nothing cooked off fills (#392).
           onPress={() => setValue('grams', String(whole(last)), { shouldDirty: true })}
