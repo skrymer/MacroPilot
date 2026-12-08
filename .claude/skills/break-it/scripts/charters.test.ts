@@ -647,6 +647,36 @@ describe('charters.mjs gates', () => {
     expect(recorded.status).toBe(status);
   });
 
+  it('refuses simplify on a change that adds a column with no Migration: line naming its three tests, and records one that has it', () => {
+    // Given a change to src/storage/ that adds a column (ADR 0008's amendment; on #392 its three tests were written only after check-adrs found them missing), and criteria.md without a Migration: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'src/storage'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src/storage/schema.ts'),
+      "export const step = 'ALTER TABLE recipes ADD COLUMN cooked_grams REAL';\n",
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- A Recipe is weighed: src/storage/store.test.ts\n',
+    );
+
+    // When simplify is recorded on it, then again after a Migration: line names the three
+    const without = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- A Recipe is weighed: src/storage/store.test.ts\n- Migration: made before, kept; two calls at once; fails part way, left as it was: src/storage/store.test.ts\n',
+    );
+    const withMigration = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused, naming Migration:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Migration:');
+    expect(withMigration.status).toBe(0);
+  });
+
   it('refuses simplify on a change that awaits a port with no Pending: line naming a screen test, and records one that has it', () => {
     // Given a change to app/ that awaits a port's call (#323, #325, #327: what shows while it is pending was missed), and criteria.md without a Pending: line
     const { root } = repo();
