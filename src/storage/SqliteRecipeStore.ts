@@ -1,5 +1,6 @@
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import { ingredient, isKept, weighedMacros, type Ingredient, type Recipe } from '@/domain/recipe';
+import { inTagOrder } from '@/domain/tag';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
@@ -185,7 +186,9 @@ export class SqliteRecipeStore implements RecipeStore {
       [],
     );
     const tagsOf = (recipe: number) =>
-      links.filter((link) => link.recipe_id === recipe).map(({ id, name }) => ({ id, name }));
+      inTagOrder(
+        links.filter((link) => link.recipe_id === recipe).map(({ id, name }) => ({ id, name })),
+      );
     return inNameOrder(
       [...byRecipe.values()].map((recipe) =>
         recipe.foodId === undefined ? recipe : { ...recipe, tags: tagsOf(recipe.id) },

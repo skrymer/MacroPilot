@@ -214,6 +214,19 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, ['Lunch', 'Dinner']);
+
+    // When the Recipes are listed
+    const [chilli] = await recipes.list();
+
+    // Then its Tags are Dinner and Lunch, as a Food's are
+    expect(chilli!.tags?.map(({ name }) => name)).toEqual(['Dinner', 'Lunch']);
+  });
+
   it('keeps a weighed Recipe weighed when an Ingredient is given the grams it had', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
     const { db, oats } = await withOatsAndSkyr();
