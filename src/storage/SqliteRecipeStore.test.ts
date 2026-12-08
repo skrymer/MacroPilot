@@ -126,6 +126,28 @@ describe('SqliteRecipeStore', () => {
     expect(await db.getAllAsync('SELECT id FROM recipes', [])).toEqual([]);
   });
 
+  it('weighs a Recipe: keeps a Food of its Macros per 100 g with its Tags, and lists it weighed', async () => {
+    // Given Chilli of 100 g of oats and 200 g of skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // When it is weighed at 250 g cooked, tagged Dinner
+    await recipes.weigh(id, 250, ['Dinner']);
+
+    // Then a Food named Chilli holds its Ingredients' Macros over 2.5 hundred grams, tagged Dinner,
+    // and the Recipe lists its Cooked weight and that Food
+    const foods = await new SqliteFoodStore(db).list();
+    const chilli = foods.find(({ name }) => name === 'Chilli')!;
+    expect(chilli.macros.protein).toBeCloseTo((13 + 22) / 2.5, 10);
+    expect(chilli.macros.carbohydrate).toBeCloseTo((56 + 8) / 2.5, 10);
+    expect(chilli.macros.fat).toBeCloseTo((6 + 0.4) / 2.5, 10);
+    expect(chilli.tags?.map(({ name }) => name)).toEqual(['Dinner']);
+    const [listed] = await recipes.list();
+    expect([listed!.cookedGrams, listed!.foodId]).toEqual([250, chilli.id]);
+  });
+
   it('renames a kept Recipe, and refuses a blank name, keeping the one it had', async () => {
     // Given Chilli kept with 100 g of oats
     const { db, oats } = await withOatsAndSkyr();

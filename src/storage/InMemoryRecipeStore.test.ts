@@ -45,4 +45,22 @@ describe('InMemoryRecipeStore', () => {
     // Then Bowl comes first
     expect(listed.map(({ name }) => name)).toEqual(['Bowl', 'Porridge']);
   });
+
+  it('weighs a Recipe as the table’s store does: a Food of its Macros per 100 g, tagged, and linked', async () => {
+    // Given Porridge of 100 g of oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Porridge', 1, 100);
+
+    // When it is weighed at 250 g cooked, tagged Breakfast
+    await recipes.weigh(id, 250, ['Breakfast']);
+
+    // Then Foods holds Porridge at its Macros over 2.5 hundred grams, tagged, and the Recipe links it
+    const porridge = (await foods.list()).find(({ name }) => name === 'Porridge')!;
+    expect(porridge.macros.protein).toBeCloseTo(13 / 2.5, 10);
+    expect(porridge.tags?.map(({ name }) => name)).toEqual(['Breakfast']);
+    const [listed] = await recipes.list();
+    expect([listed!.cookedGrams, listed!.foodId]).toEqual([250, porridge.id]);
+  });
 });

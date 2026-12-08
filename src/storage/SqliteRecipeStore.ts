@@ -1,13 +1,27 @@
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
-import { ingredient, isKept, type Recipe } from '@/domain/recipe';
+import { ingredient, isKept, weighedMacros, type Recipe } from '@/domain/recipe';
+import { tagName } from '@/domain/tag';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
-import { foodOfRow, type Row as FoodRow } from './SqliteFoodStore';
+import { foodOfRow, linkTags, type Row as FoodRow } from './SqliteFoodStore';
 
 /** An Ingredient's row joined to its Recipe and its Food. */
-type Row = FoodRow & { recipe_id: number; recipe: string; grams: number };
+type Row = FoodRow & {
+  recipe_id: number;
+  recipe: string;
+  grams: number;
+  cooked_grams: number | null;
+  food_id: number | null;
+};
+
+/** Each Ingredient's row of the Recipes `where` picks, with its Food, Retired ones too. */
+const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked_grams, r.food_id, i.grams,
+       f.id, f.name, f.protein, f.carbohydrate, f.fat, f.fibre, f.alcohol, f.barcode
+  FROM recipes r
+  JOIN recipe_ingredients i ON i.recipe_id = r.id
+  JOIN foods f ON f.id = i.food_id`;
 
 /**
  * The Food, when it is offered: a Retired Food is not written to, and one deleted meanwhile is
@@ -67,23 +81,47 @@ export class SqliteRecipeStore implements RecipeStore {
     await db.runAsync('UPDATE recipes SET name = ? WHERE id = ?', [name, recipeId]);
   }
 
+  async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
+    const db = await withSchema(this.db);
+    // The Food, its Tags, and the Recipe's weight and link are kept together or not at all.
+    await db.withTransactionAsync(async (tx) => {
+      const rows = await tx.getAllAsync<Row>(`${INGREDIENTS} WHERE r.id = ? ORDER BY i.id`, [
+        recipeId,
+      ]);
+      const ingredients = rows.map((row) => ({ food: foodOfRow(row), grams: row.grams }));
+      const macros = weighedMacros(ingredients, cookedGrams);
+      await tx.runAsync(
+        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          rows[0]!.recipe,
+          macros.protein,
+          macros.carbohydrate,
+          macros.fat,
+          macros.fibre ?? null,
+          macros.alcohol ?? null,
+        ],
+      );
+      const [food] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+      await linkTags(tx, food!.id, tagNames.map(tagName));
+      await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
+        cookedGrams,
+        food!.id,
+        recipeId,
+      ]);
+    });
+  }
+
   async list(): Promise<Recipe[]> {
     const db = await withSchema(this.db);
-    const rows = await db.getAllAsync<Row>(
-      `SELECT r.id AS recipe_id, r.name AS recipe, i.grams, f.id, f.name, f.protein, f.carbohydrate,
-              f.fat, f.fibre, f.alcohol, f.barcode
-         FROM recipes r
-         JOIN recipe_ingredients i ON i.recipe_id = r.id
-         JOIN foods f ON f.id = i.food_id
-        ORDER BY r.id, i.id`,
-      [],
-    );
+    const rows = await db.getAllAsync<Row>(`${INGREDIENTS} ORDER BY r.id, i.id`, []);
     const byRecipe = new Map<number, Recipe>();
     for (const row of rows) {
       const recipe = byRecipe.get(row.recipe_id) ?? {
         id: row.recipe_id,
         name: row.recipe,
         ingredients: [],
+        cookedGrams: row.cooked_grams ?? undefined,
+        foodId: row.food_id ?? undefined,
       };
       recipe.ingredients.push({ food: foodOfRow(row), grams: row.grams });
       byRecipe.set(row.recipe_id, recipe);

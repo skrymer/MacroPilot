@@ -4,8 +4,17 @@ import { caloriesPer100g, isFoodName, type Food, type Macros } from './food';
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
 
-/** A kept Recipe Not weighed yet: its name and its Ingredients, in the order they went in. */
-export type Recipe = { id: number; name: string; ingredients: Ingredient[] };
+/**
+ * A kept Recipe: its name and its Ingredients, in the order they went in; once weighed, its Cooked
+ * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has neither.
+ */
+export type Recipe = {
+  id: number;
+  name: string;
+  ingredients: Ingredient[];
+  cookedGrams?: number;
+  foodId?: number;
+};
 
 /** What a Recipe's Ingredients weigh and give raw. */
 export type RawTotal = { grams: number; calories: number };

@@ -43,7 +43,7 @@ export function foodOfRow({
 }
 
 /** Makes each named Tag that is not one yet, and links the food to each: a name in any case is that Tag. */
-async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
+export async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
   for (const tag of names) {
     await tx.runAsync('INSERT OR IGNORE INTO tags (name, folded) VALUES (?, ?)', [
       tag,

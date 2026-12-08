@@ -115,6 +115,14 @@ export async function withSchema(db: SqlDatabase): Promise<SqlDatabase> {
         'ALTER TABLE foods ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))',
       );
     }
+    // A Recipe weighed has its Cooked weight and the Food it is (#392); one Not weighed yet has neither.
+    const recipe = await tx.getAllAsync<{ name: string }>('PRAGMA table_info(recipes)', []);
+    if (!recipe.some(({ name }) => name === 'cooked_grams')) {
+      await tx.execAsync(`
+        ALTER TABLE recipes ADD COLUMN cooked_grams REAL CHECK (cooked_grams > 0);
+        ALTER TABLE recipes ADD COLUMN food_id INTEGER REFERENCES foods (id);
+      `);
+    }
     // A barcode is on at most one Food that is not Retired; any number carry none. Made once the
     // column is there, in place of the index that held every Food to it.
     await tx.execAsync(`
