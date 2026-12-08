@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { Fragment } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -96,10 +97,10 @@ export default function Foods() {
               between two at fractional heights (DESIGN.md, Lists and rows); with none it is empty. */}
           <CardSlice first last={listed.length === 0}>
             {recipeRows.map((recipe, i) => (
-              <View key={recipe.id}>
+              <Fragment key={recipe.id}>
                 {i > 0 ? <Hairline /> : null}
                 <RecipeRow recipe={recipe} onWeigh={() => undefined} />
-              </View>
+              </Fragment>
             ))}
             {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}
           </CardSlice>
