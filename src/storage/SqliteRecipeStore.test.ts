@@ -192,6 +192,21 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('refuses to weigh a Recipe with no Ingredient left, keeping no Food of it', async () => {
+    // Given Oats and Skyr, and Chilli whose one Ingredient, 100 g of oats, was removed
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.removeIngredient(id, oats.id);
+
+    // When it is weighed at 250 g
+    const weighing = recipes.weigh(id, 250, []);
+
+    // Then it is refused, and only Oats and Skyr are Foods
+    await expect(weighing).rejects.toThrow('an Ingredient');
+    expect(await db.getAllAsync('SELECT id FROM foods', [])).toHaveLength(2);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();
