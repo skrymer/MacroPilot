@@ -1,0 +1,87 @@
+# On step 1 of a Recipe an Ingredient's grams are changed by a press, and an Ingredient is deleted by a
+# swipe to the left, which asks first (DESIGN.md, *An Ingredient on step 1…*; #393). Jest cannot make
+# the swipe or present the page (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Skyr
+      PROTEIN: '11'
+      CARBOHYDRATE: '4'
+      FAT: '0'
+
+# Chilli is kept with 100 g of oats and 200 g of skyr.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add recipe'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Recipe name'
+      - eraseText
+      - inputText: 'Chilli'
+- tapOn: 'Add ingredient'
+- tapOn: 'Add Oats, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Oats, 100 grams, 330 calories'
+    timeout: 10000
+- tapOn: 'Add ingredient'
+- tapOn: 'Add Skyr, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '200'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Skyr, 200 grams, .*'
+    timeout: 10000
+
+# A press on the oats opens their grams, filled; 150 saved changes the line.
+- tapOn: 'Oats, 100 grams, 330 calories'
+- extendedWaitUntil:
+    visible: 'Edit ingredient'
+    timeout: 10000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: '100'
+      - eraseText
+      - inputText: '150'
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Oats, 150 grams, 495 calories'
+    timeout: 10000
+
+# A swipe on the skyr asks first; kept by Cancel, then taken off by Delete.
+- swipe:
+    from: 'Skyr, 200 grams, .*'
+    direction: LEFT
+- assertVisible: 'Remove this ingredient?'
+- tapOn: 'Cancel'
+- assertVisible: 'Skyr, 200 grams, .*'
+- swipe:
+    from: 'Skyr, 200 grams, .*'
+    direction: LEFT
+- assertVisible: 'Remove this ingredient?'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: 'Skyr, 200 grams, .*'
+    timeout: 10000
+- assertVisible: 'Oats, 150 grams, 495 calories'
