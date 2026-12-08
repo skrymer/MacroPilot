@@ -45,6 +45,9 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
         label="Cooked weight (g)"
         keyboardType="decimal-pad"
       />
+      <Text className="font-language text-label text-ink-mid">
+        Weigh the finished dish without its pot.
+      </Text>
       {/* Filled only when asked: nothing is filled unasked (#392). */}
       <Button
         label={`Nothing cooked off: ${grams(raw.grams)}`}
