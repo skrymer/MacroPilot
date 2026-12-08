@@ -27,6 +27,7 @@ export default function Foods() {
   const listed = Array.isArray(foods) ? foods : [];
   // A Recipe is kept as it goes, and is Not weighed yet until its Cooked weight is in.
   const { recipes, readAgain: readRecipesAgain } = useRecipes();
+  const recipeRows = Array.isArray(recipes) ? recipes : [];
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
@@ -46,7 +47,10 @@ export default function Foods() {
       data={listed}
       keyExtractor={({ id }) => String(id)}
       renderItem={({ item, index }) => (
-        <CardSlice first={index === 0} last={index === listed.length - 1}>
+        <CardSlice
+          first={index === 0 && recipeRows.length === 0}
+          last={index === listed.length - 1}
+        >
           <DeletableRow
             ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
             onDelete={() => void deletion.begin(item)}
@@ -64,9 +68,9 @@ export default function Foods() {
       contentContainerClassName="px-page py-grid-2"
       ItemSeparatorComponent={Hairline}
       ListHeaderComponent={
-        <View className="pb-grid-2">
+        <View>
           {listed.length > 0 ? (
-            <>
+            <View className="pb-grid-2">
               {/* Not `push`, which opens a second form over the first when it is pressed twice. */}
               <Button label="Add food" onPress={() => router.navigate('/add-food')} />
               <View className="mt-grid-1">
@@ -76,22 +80,27 @@ export default function Foods() {
                   onPress={() => router.navigate('/add-recipe')}
                 />
               </View>
-            </>
+            </View>
           ) : null}
-          {/* A Recipe is listed whatever Foods are left, its Ingredients kept though Retired. */}
-          {Array.isArray(recipes)
-            ? recipes.map((recipe) => (
-                <RecipeRow key={recipe.id} recipe={recipe} onWeigh={() => undefined} />
-              ))
-            : null}
           {recipes === 'unreadable' ? (
-            <View className="mt-grid-2">
+            <View className="pb-grid-2">
               <Unreadable
                 words="Couldn’t load your recipes"
                 onRetry={() => void readRecipesAgain()}
               />
             </View>
           ) : null}
+          {/* A Recipe is listed whatever Foods are left, its Ingredients kept though Retired, as the
+              first rows of the foods' one card. */}
+          {recipeRows.map((recipe, i) => (
+            <View key={recipe.id}>
+              {i > 0 ? <Hairline /> : null}
+              <CardSlice first={i === 0} last={i === recipeRows.length - 1 && listed.length === 0}>
+                <RecipeRow recipe={recipe} onWeigh={() => undefined} />
+              </CardSlice>
+            </View>
+          ))}
+          {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}
         </View>
       }
       ListEmptyComponent={<FoodsNotice foods={foods} readAgain={readAgain} />}
