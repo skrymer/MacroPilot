@@ -19,7 +19,8 @@ export interface RecipeStore {
   rename(recipeId: number, name: string): Promise<void>;
   /**
    * Weighs a kept Recipe at `cookedGrams`: keeps a Food of its name and its Macros per 100 g
-   * (`weighedMacros`) with `tagNames`, and links it, all together or not at all (#392).
+   * (`weighedMacros`) with `tagNames`, and links it, all together or not at all (#392). One not
+   * there, or weighed already, rejects.
    */
   weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void>;
   /** In order of name; each Recipe's Ingredients in the order they went in. */

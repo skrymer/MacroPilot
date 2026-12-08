@@ -87,6 +87,8 @@ export class SqliteRecipeStore implements RecipeStore {
       // A Recipe is kept with an Ingredient, so one with no rows is not there.
       const [first] = rows;
       if (!first) throw new Error('The recipe is not there');
+      // Weighed once, a Recipe is its Food: a second weighing would keep a second Food of it.
+      if (first.food_id !== null) throw new Error('The recipe is weighed already');
       const ingredients = rows.map((row) => ({ food: foodOfRow(row), grams: row.grams }));
       const macros = weighedMacros(ingredients, cookedGrams);
       const foodId = await insertFood(tx, { name: first.recipe, macros }, tagNames);

@@ -113,6 +113,22 @@ describe('SqliteRecipeStore', () => {
     expect([porridge!.cookedGrams, porridge!.foodId]).toEqual([undefined, undefined]);
   });
 
+  it('refuses to weigh a Recipe already weighed, keeping one Food of it', async () => {
+    // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When it is weighed again at 300 g
+    const again = recipes.weigh(id, 300, []);
+
+    // Then it is refused, there is one Chilli Food, and the Recipe still makes 250 g
+    await expect(again).rejects.toThrow('The recipe is weighed already');
+    expect(await db.getAllAsync("SELECT id FROM foods WHERE name = 'Chilli'", [])).toHaveLength(1);
+    expect((await recipes.list())[0]!.cookedGrams).toBe(250);
+  });
+
   it('refuses to weigh a Recipe that is not there, saying so, and keeps no Food', async () => {
     // Given Oats and no Recipe
     const { db } = await withOatsAndSkyr();
