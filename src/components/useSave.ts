@@ -14,7 +14,7 @@ export function useSave<Typed extends FieldValues, Said>({
   onRefused,
 }: {
   form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError'>;
-  write: (said: Said) => Promise<void>;
+  write: (said: Said) => Promise<unknown>;
   failed: string;
   leave: () => void;
   onRefused?: (faults: FieldErrors<Typed>) => void;

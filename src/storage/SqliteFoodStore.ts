@@ -56,30 +56,45 @@ export async function linkTags(tx: SqlStatements, foodId: number, names: readonl
   }
 }
 
+/**
+ * Keeps a food, judged as the domain judges it, with its Tags, inside the caller's transaction: Add
+ * food's and a weighed Recipe's (#392). Gives back its id.
+ */
+export async function insertFood(
+  tx: SqlStatements,
+  food: NewFood,
+  tagNames: readonly string[],
+): Promise<number> {
+  const { name, macros } = newFood(food);
+  const names = tagNames.map(tagName);
+  await tx.runAsync(
+    'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [
+      name,
+      macros.protein,
+      macros.carbohydrate,
+      macros.fat,
+      macros.fibre ?? null,
+      macros.alcohol ?? null,
+      food.barcode ?? null,
+    ],
+  );
+  const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+  await linkTags(tx, added!.id, names);
+  return added!.id;
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async add(food: NewFood, tagNames: readonly string[] = []): Promise<void> {
-    const { name, macros } = newFood(food);
-    const names = tagNames.map(tagName);
+  async add(food: NewFood, tagNames: readonly string[] = []): Promise<number> {
     const db = await withSchema(this.db);
+    let id = 0;
     // The food, its new Tags and its links are kept together or not at all.
     await db.withTransactionAsync(async (tx) => {
-      await tx.runAsync(
-        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          name,
-          macros.protein,
-          macros.carbohydrate,
-          macros.fat,
-          macros.fibre ?? null,
-          macros.alcohol ?? null,
-          food.barcode ?? null,
-        ],
-      );
-      const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-      await linkTags(tx, added!.id, names);
+      id = await insertFood(tx, food, tagNames);
     });
+    return id;
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {

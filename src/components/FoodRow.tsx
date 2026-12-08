@@ -1,9 +1,8 @@
 import type { Food } from '@/domain/food';
 import { shownName } from '@/domain/shownName';
 
-import { grams, spokenGrams } from './figures';
 import { per100gWords } from './per100gWords';
-import { ingredientCount } from './recipeWords';
+import { recipeWords } from './recipeWords';
 import { Row } from './Row';
 
 /** A food and its figures per 100 g, and the way to log it where `onLog` is given. */
@@ -28,15 +27,12 @@ export function FoodRow({
 }) {
   const shown = shownName(name);
   const words = per100gWords(macros);
-  const recipe =
-    made && `Recipe · ${ingredientCount(made.ingredients)} · makes ${grams(made.cookedGrams)}`;
-  const spoken = made
-    ? `${shown}, Recipe, ${ingredientCount(made.ingredients)}, makes ${spokenGrams(made.cookedGrams)}, ${words.spoken}`
-    : `${shown}, ${words.spoken}`;
+  const recipe = made && recipeWords(shown, made.ingredients, made.cookedGrams);
+  const spoken = `${recipe?.spoken ?? shown}, ${words.spoken}`;
   return (
     <Row
       name={shown}
-      detail={recipe ?? words.detail}
+      detail={recipe?.detail ?? words.detail}
       figure={words.figure}
       spoken={onLog ? `${verb} ${spoken}` : spoken}
       onPress={onLog ?? onOpen}

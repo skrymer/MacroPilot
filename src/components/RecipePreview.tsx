@@ -1,7 +1,7 @@
-import { caloriesPer100g } from '@/domain/food';
 import { weighedMacros, type Ingredient } from '@/domain/recipe';
 
-import { grams, kcal } from './figures';
+import { grams } from './figures';
+import { per100gWords } from './per100gWords';
 import { QuietNote } from './QuietNote';
 import { Text } from './Text';
 
@@ -23,7 +23,7 @@ export function RecipePreview({
       title={<Text className="font-language-bold text-body text-ink">{`Per ${grams(100)}`}</Text>}
     >
       <Text className="font-language text-body text-ink">
-        {`${kcal(caloriesPer100g(macros))} · ${grams(macros.protein)} protein`}
+        {`${per100gWords(macros).figure} · ${grams(macros.protein)} protein`}
       </Text>
       <Text className="font-language text-label text-ink-mid">
         {`${grams(macros.carbohydrate)} carbohydrate · ${grams(macros.fat)} fat · ${fibre}`}

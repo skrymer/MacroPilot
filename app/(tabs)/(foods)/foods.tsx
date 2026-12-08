@@ -31,10 +31,11 @@ export default function Foods() {
   const kept = Array.isArray(recipes) ? recipes : [];
   // A Recipe weighed is a Food, listed as one with what it makes; only one Not weighed yet has a row.
   const recipeRows = kept.filter(({ foodId }) => foodId === undefined);
-  const madeOf = (food: Food) => {
-    const recipe = kept.find(({ foodId }) => foodId === food.id);
-    return recipe && { ingredients: recipe.ingredients.length, cookedGrams: recipe.cookedGrams! };
-  };
+  const made = new Map(
+    kept.flatMap(({ foodId, cookedGrams, ingredients }) =>
+      foodId === undefined ? [] : [[foodId, { ingredients: ingredients.length, cookedGrams }]],
+    ),
+  );
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
@@ -67,7 +68,7 @@ export default function Foods() {
               food={item}
               onOpen={() => router.navigate({ pathname: '/edit-food', params: { id: item.id } })}
               onDelete={() => void deletion.begin(item)}
-              made={madeOf(item)}
+              made={made.get(item.id)}
             />
             <TagPills food={item} />
           </DeletableRow>

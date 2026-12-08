@@ -1,11 +1,10 @@
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import { ingredient, isKept, weighedMacros, type Recipe } from '@/domain/recipe';
-import { tagName } from '@/domain/tag';
 
 import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
-import { foodOfRow, linkTags, type Row as FoodRow } from './SqliteFoodStore';
+import { foodOfRow, insertFood, type Row as FoodRow } from './SqliteFoodStore';
 
 /** An Ingredient's row joined to its Recipe and its Food. */
 type Row = FoodRow & {
@@ -90,22 +89,10 @@ export class SqliteRecipeStore implements RecipeStore {
       ]);
       const ingredients = rows.map((row) => ({ food: foodOfRow(row), grams: row.grams }));
       const macros = weighedMacros(ingredients, cookedGrams);
-      await tx.runAsync(
-        'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol) VALUES (?, ?, ?, ?, ?, ?)',
-        [
-          rows[0]!.recipe,
-          macros.protein,
-          macros.carbohydrate,
-          macros.fat,
-          macros.fibre ?? null,
-          macros.alcohol ?? null,
-        ],
-      );
-      const [food] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-      await linkTags(tx, food!.id, tagNames.map(tagName));
+      const foodId = await insertFood(tx, { name: rows[0]!.recipe, macros }, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
-        food!.id,
+        foodId,
         recipeId,
       ]);
     });
@@ -116,13 +103,13 @@ export class SqliteRecipeStore implements RecipeStore {
     const rows = await db.getAllAsync<Row>(`${INGREDIENTS} ORDER BY r.id, i.id`, []);
     const byRecipe = new Map<number, Recipe>();
     for (const row of rows) {
-      const recipe = byRecipe.get(row.recipe_id) ?? {
-        id: row.recipe_id,
-        name: row.recipe,
-        ingredients: [],
-        cookedGrams: row.cooked_grams ?? undefined,
-        foodId: row.food_id ?? undefined,
-      };
+      const kept = { id: row.recipe_id, name: row.recipe, ingredients: [] };
+      // Weighed, a Recipe has its Cooked weight and its Food, written together by `weigh`.
+      const recipe: Recipe =
+        byRecipe.get(row.recipe_id) ??
+        (row.food_id === null
+          ? kept
+          : { ...kept, cookedGrams: row.cooked_grams!, foodId: row.food_id });
       recipe.ingredients.push({ food: foodOfRow(row), grams: row.grams });
       byRecipe.set(row.recipe_id, recipe);
     }

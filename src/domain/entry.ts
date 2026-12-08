@@ -1,5 +1,5 @@
 import { daysBetween } from './day';
-import { caloriesPer100g, isAmount, type Food } from './food';
+import { atGrams, caloriesPer100g, isAmount, type Food } from './food';
 
 /** What was eaten of a Food on a day, its figures as they were when it was logged. */
 export type WeighedEntry = {
@@ -74,7 +74,7 @@ export function correctedGrams(entry: WeighedEntry, grams: number): WeighedEntry
 /** Unrounded. */
 export function weighedEntry(food: Food, grams: number, day: string): WeighedEntry {
   if (!isPortion(grams)) throw new Error('grams must be more than 0');
-  const eaten = (per100g: number) => (per100g * grams) / 100;
+  const eaten = (per100g: number) => atGrams(per100g, grams);
   return {
     day,
     foodId: food.id,

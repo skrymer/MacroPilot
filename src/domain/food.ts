@@ -45,6 +45,9 @@ const KCAL_PER_GRAM: Required<Macros> = {
   alcohol: 7,
 };
 
+/** Unrounded: what so many grams hold of a figure given per 100 g. */
+export const atGrams = (per100g: number, grams: number) => (per100g * grams) / 100;
+
 /** Unrounded. A figure not stated adds none. */
 export function caloriesPer100g({ protein, carbohydrate, fat, fibre, alcohol }: Macros): number {
   return (

@@ -15,13 +15,7 @@ import type { RecipeStore } from './RecipeStore';
 export class InMemoryRecipeStore implements RecipeStore {
   unwritable = false;
   unreadable = false;
-  private recipes: {
-    id: number;
-    name: string;
-    ingredients: Ingredient[];
-    cookedGrams?: number;
-    foodId?: number;
-  }[] = [];
+  private recipes: Recipe[] = [];
   private lastId = 0;
 
   constructor(private readonly foods: InMemoryFoodStore) {}
@@ -57,12 +51,11 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
 
   async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
-    const recipe = this.recipes.find(({ id }) => id === recipeId)!;
+    const at = this.recipes.findIndex(({ id }) => id === recipeId);
+    const recipe = this.recipes[at]!;
     const macros = weighedMacros(recipe.ingredients, cookedGrams);
-    await this.foods.add({ name: recipe.name, macros }, tagNames);
-    // The Food just kept is the newest, as the table's store links its last row.
-    recipe.foodId = Math.max(...this.foods.kept().map(({ id }) => id));
-    recipe.cookedGrams = cookedGrams;
+    const foodId = await this.foods.add({ name: recipe.name, macros }, tagNames);
+    this.recipes[at] = { ...recipe, cookedGrams, foodId };
   }
 
   async list(): Promise<Recipe[]> {
@@ -70,15 +63,12 @@ export class InMemoryRecipeStore implements RecipeStore {
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
     return inNameOrder(
-      this.recipes.map(({ id, name, ingredients, cookedGrams, foodId }) => ({
-        id,
-        name,
-        ingredients: ingredients.map(({ food, grams }) => ({
+      this.recipes.map((recipe) => ({
+        ...recipe,
+        ingredients: recipe.ingredients.map(({ food, grams }) => ({
           food: foods.find(({ id: kept }) => kept === food.id) ?? food,
           grams,
         })),
-        cookedGrams,
-        foodId,
       })),
     );
   }
