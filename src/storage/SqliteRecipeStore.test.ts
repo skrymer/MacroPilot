@@ -397,6 +397,21 @@ describe('SqliteRecipeStore', () => {
     expect((await recipes.list())[0]!.cookedGrams).toBe(250);
   });
 
+  it('reads a database made before weighing from two calls made at once, as a page opening makes them', async () => {
+    // Given a database made before weighing, its recipes table without the weighing's columns
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(
+      'CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);',
+    );
+    const recipes = new SqliteRecipeStore(db);
+
+    // When two reads are made at once
+    const reading = Promise.all([recipes.list(), recipes.list()]);
+
+    // Then both are read, empty
+    await expect(reading).resolves.toEqual([[], []]);
+  });
+
   it('keeps its Food, lists no Recipe, and keeps one made of that Food, on a database made before Recipes', async () => {
     // Given a phone's database as it was made before Recipes, holding Skyr
     const db = new BetterSqliteDatabase();
