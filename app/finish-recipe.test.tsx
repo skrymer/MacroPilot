@@ -91,4 +91,36 @@ describe('Finish recipe', () => {
     expect((await foods.list()).map(({ name }) => name)).toContain('Chilli');
     expect((await recipes.list())[0]!.cookedGrams).toBe(250);
   });
+
+  it('keeps the Tags chosen on step 3 with the Recipe’s Food', async () => {
+    // Given Dinner, a Tag on skyr, and step 3 open on Chilli at 250 g cooked
+    const { foods, recipes } = await chilli();
+    const skyr = { name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
+    await foods.add(skyr, ['Dinner']);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'finish-recipe': FinishRecipe,
+        foods: () => <Text>The foods</Text>,
+      },
+      {
+        initialUrl: '/finish-recipe?recipe=1&cooked=250',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Dinner is chosen and the recipe saved
+    await user.press(await screen.findByRole('checkbox', { name: 'Dinner' }));
+    await user.press(screen.getByRole('button', { name: 'Save recipe' }));
+
+    // Then Chilli, the Food, carries Dinner
+    await screen.findByText('The foods');
+    const chilliFood = (await foods.list()).find(({ name }) => name === 'Chilli')!;
+    expect(chilliFood.tags?.map(({ name }) => name)).toEqual(['Dinner']);
+  });
 });

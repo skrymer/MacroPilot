@@ -1,27 +1,37 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import { grams } from '@/components/figures';
 import { FormPage } from '@/components/FormPage';
 import { RecipeHeading } from '@/components/RecipeHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { ingredientCount } from '@/components/recipeWords';
+import { TagsField } from '@/components/TagsField';
+import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
+import { useTags } from '@/storage/useTags';
 
 function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
   const router = useRouter();
   const store = useRecipeStore();
-  const form = useForm({ mode: 'onTouched', defaultValues: {} });
+  // Every Tag, one no food carries included, as Add food offers them.
+  const { tags } = useTags();
+  const offered = (Array.isArray(tags) ? tags : []).map(({ name }) => name);
+  const form = useForm({ mode: 'onTouched', defaultValues: { chosen: [] as string[] } });
   const {
+    control,
     formState: { errors },
   } = form;
+  const {
+    field: { value: chosen, onChange: choose },
+  } = useController({ control, name: 'chosen' });
   const save = useSave({
     form,
-    write: () => store.weigh(recipe.id, cooked, []),
+    write: ({ chosen: tagged }) => store.weigh(recipe.id, cooked, tagged),
     failed: 'Could not save the recipe. It is kept as it was.',
     leave: () => router.dismissTo('/foods'),
   });
@@ -38,6 +48,14 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
       <Text className="font-language text-label text-ink-mid">
         {`${ingredientCount(recipe.ingredients.length)} · ${grams(rawTotal(recipe.ingredients).grams)} raw · makes ${grams(cooked)}`}
       </Text>
+      <TagsField
+        offered={offered}
+        chosen={chosen}
+        typed=""
+        onType={() => undefined}
+        onAdd={() => undefined}
+        onToggle={(name) => choose(toggled(chosen, name))}
+      />
     </FormPage>
   );
 }
