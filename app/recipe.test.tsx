@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { act, screen, userEvent } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
+import { Text } from '@/components/Text';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
@@ -46,5 +47,53 @@ describe('A weighed Recipe’s page', () => {
     expect(screen.getByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
     expect(screen.getByText('100 g raw · makes 250 g')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeOnTheScreen();
+  });
+
+  it('opens Edit, step 1 on the Recipe, by Edit', async () => {
+    // Given Chilli weighed at 250 g, its page open
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, recipe: RecipePage, 'add-recipe': () => <Text>Step 1</Text> },
+      {
+        initialUrl: '/recipe?id=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Edit is pressed (#394)
+    await user.press(await screen.findByRole('button', { name: 'Edit' }));
+
+    // Then step 1 is open on Recipe 1
+    expect(screen).toHavePathname('/add-recipe');
+    expect(screen).toHaveSearchParams({ recipe: '1' });
+  });
+
+  it('closes by its X to the page under it', async () => {
+    // Given Chilli weighed at 250 g, its page open over Foods
+    const { foods, recipes } = await weighedChilli();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => <Text>The foods</Text>, recipe: RecipePage },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/recipe?id=1'));
+
+    // When its X is pressed
+    await user.press(await screen.findByRole('button', { name: 'Cancel' }));
+
+    // Then Foods is in front again
+    expect(screen).toHavePathname('/');
   });
 });

@@ -1290,6 +1290,17 @@ const openEditRecipe = (
   );
 
 describe('Edit recipe', () => {
+  it('names a Recipe not kept yet New recipe', async () => {
+    // Given Oats and Skyr
+    const foods = await oatsAndSkyr();
+
+    // When New recipe opens (#394: Edit recipe only for one weighed before)
+    await openAddRecipe(foods, new InMemoryRecipeStore(foods));
+
+    // Then it is New recipe
+    expect(await screen.findByText('New recipe')).toBeOnTheScreen();
+  });
+
   it('opens on a weighed Recipe as Edit recipe, with Save changes and Weigh it again while its grams are as weighed', async () => {
     // Given Chilli weighed at 250 g
     const { foods, recipes } = await weighedChilli();
