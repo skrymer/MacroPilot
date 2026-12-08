@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
+import { grams, kcal } from '@/components/figures';
 import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
+import { Row } from '@/components/Row';
 import { tagFieldsOf } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
@@ -15,8 +17,11 @@ import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
+import { recipeMoves } from '@/domain/recipe';
+import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useRecipes } from '@/storage/useRecipes';
 
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
@@ -35,6 +40,14 @@ function EditForm({ food }: { food: Food }) {
       ...tagFieldsOf(food.tags),
     },
   });
+  // The Recipes holding it that the Macros typed would move, once a Macro moves (#395).
+  const typed = taggedFoodForm.safeParse(useWatch({ control }));
+  const { recipes } = useRecipes();
+  const macroMoved = FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]);
+  const moves =
+    macroMoved && typed.success && Array.isArray(recipes)
+      ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
+      : [];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
@@ -82,6 +95,22 @@ function EditForm({ food }: { food: Food }) {
         </View>
       ))}
       {/* jscpd:ignore-end */}
+      {moves.length > 0 ? (
+        <View className="overflow-hidden rounded-card bg-surface-lift">
+          <Text className="px-grid-2 pt-grid-2 font-language-bold text-body text-ink">
+            {`Also updates ${moves.length} ${moves.length === 1 ? 'recipe' : 'recipes'}`}
+          </Text>
+          {moves.map((move) => (
+            <Row
+              key={move.id}
+              name={shownName(move.name)}
+              detail={move.before === undefined ? '' : `was ${kcal(move.before)} per ${grams(100)}`}
+              figure={move.after === undefined ? '' : kcal(move.after)}
+              spoken={shownName(move.name)}
+            />
+          ))}
+        </View>
+      ) : null}
       <FormTags control={control} />
     </FormPage>
   );

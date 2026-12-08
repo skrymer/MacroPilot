@@ -8,6 +8,7 @@ import { TestProviders } from '@/components/TestProviders';
 import { weighedEntry } from '@/domain/entry';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import EditFood from './edit-food';
 
@@ -464,5 +465,36 @@ describe('Edit food', () => {
 
     // Then the form says what it wants
     expect(await screen.findByText('Enter a name for this food')).toBeOnTheScreen();
+  });
+});
+
+describe('Edit food, a Food in a Recipe', () => {
+  it('says once a Macro moves that it also updates the one Recipe holding it, its kcal before and after', async () => {
+    // Given Skyr and Oats (335.7 kcal per 100 g), and Chilli of 100 g of oats weighed at 250 g (134 kcal per 100 g)
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 2, 100), 250, []);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/edit-food?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When the oats' protein is corrected to 26.4 g, so 388.5 kcal per 100 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then it says Also updates 1 recipe: Chilli, was 134 kcal per 100 g, now 155 kcal
+    expect(await screen.findByText('Also updates 1 recipe')).toBeOnTheScreen();
+    expect(screen.getByText('was 134 kcal per 100 g')).toBeOnTheScreen();
+    expect(screen.getByText('155 kcal')).toBeOnTheScreen();
   });
 });
