@@ -483,6 +483,23 @@ const openOnOats = (foods: InMemoryFoodStore, recipes: InMemoryRecipeStore) =>
   );
 
 describe('Edit food, a Food in a Recipe', () => {
+  it('lists no Recipe when only the name changes', async () => {
+    // Given Oats, and Chilli of 100 g of them weighed at 250 g
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 2, 100), 250, []);
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the name is changed to Rolled oats (#395)
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Rolled oats');
+
+    // Then no Recipe is listed
+    expect(screen.queryByText(/^Also updates/)).not.toBeOnTheScreen();
+  });
+
   it('lists a Recipe Not weighed yet that holds the Food, with no figures', async () => {
     // Given Oats, and Porridge of 80 g of them, Not weighed yet
     const foods = await skyrAndOats();
