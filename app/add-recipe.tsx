@@ -11,14 +11,14 @@ import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { Hairline } from '@/components/Hairline';
 import { recipeForm } from '@/components/recipeForm';
-import { rawTotalWords } from '@/components/recipeWords';
+import { rawTotalWords, REMOVE_FAILED } from '@/components/recipeWords';
 import { Row } from '@/components/Row';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
-import { ingredientCalories, rawTotal } from '@/domain/recipe';
+import { ingredientCalories, isWeighable, rawTotal } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -85,8 +85,9 @@ export default function AddRecipe() {
   );
   // A Recipe not kept yet has nothing to weigh: it opens nothing, and says so.
   // One whose Ingredients were all removed has none either (#393).
+  // A kept one not read yet is weighed as step 2 reads it.
   const weighNow =
-    keptByRoute && kept?.ingredients.length !== 0
+    keptByRoute && (kept === undefined || isWeighable(kept))
       ? leaveFor(() => router.navigate({ pathname: '/weigh-recipe', params: { recipe } }))
       : () => form.setError('root', { message: 'Add an ingredient first.' });
   const weighLater = useSave({
@@ -108,7 +109,7 @@ export default function AddRecipe() {
       message: `${shownName(of)} will be taken out of this recipe.`,
     }),
     remove: ({ id }) => store.removeIngredient(Number(recipe), id),
-    failed: 'Could not remove the ingredient. It is still in the recipe.',
+    failed: REMOVE_FAILED,
     onDeleted: readAgain,
   });
   return (
@@ -142,13 +143,11 @@ export default function AddRecipe() {
         <View className="overflow-hidden rounded-card bg-surface-lift">
           {lines.map(({ food, grams: weight }, i) => {
             const calories = ingredientCalories({ food, grams: weight });
+            const remove = () => void deletion.begin(food);
             return (
               <View key={food.id}>
                 {i > 0 ? <Hairline /> : null}
-                <DeletableRow
-                  onDelete={() => void deletion.begin(food)}
-                  fault={deletion.faultOn(food.id)}
-                >
+                <DeletableRow onDelete={remove} fault={deletion.faultOn(food.id)}>
                   <Row
                     name={shownName(food.name)}
                     detail={grams(weight)}
@@ -162,7 +161,7 @@ export default function AddRecipe() {
                         params: { id: food.id, recipe, grams: weight },
                       })
                     }
-                    onDelete={() => void deletion.begin(food)}
+                    onDelete={remove}
                   />
                 </DeletableRow>
               </View>

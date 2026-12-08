@@ -8,10 +8,11 @@ import { FormPage } from '@/components/FormPage';
 import { NameHeading } from '@/components/NameHeading';
 import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { kcal } from '@/components/figures';
+import { REMOVE_FAILED } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useRecipeParams } from '@/components/useRecipeParams';
-import { useSave } from '@/components/useSave';
+import { useSave, useWrite } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { ingredient, ingredientCalories } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -26,11 +27,26 @@ export default function IngredientGrams() {
   return food ? <GramsForm key={food.id} food={food} /> : null;
 }
 
+/** What the page says as it puts an Ingredient in, and as it changes one already in (#393). */
+const ADDING = {
+  title: 'Add ingredient',
+  action: 'Add to recipe',
+  comesTo: 'Adds',
+  failed: 'Could not add the ingredient. What you typed is still here.',
+};
+const EDITING = {
+  title: 'Edit ingredient',
+  action: 'Save',
+  comesTo: 'Comes to',
+  failed: 'Could not save the ingredient. What you typed is still here.',
+};
+
 function GramsForm({ food }: { food: Food }) {
   const router = useRouter();
   const { name, recipe, grams: held } = useRecipeParams();
-  // An Ingredient already in the Recipe opens at its grams, to be changed (#393).
-  const editing = held !== undefined;
+  // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393).
+  const editing = held !== undefined && recipe !== undefined;
+  const words = editing ? EDITING : ADDING;
   const store = useRecipeStore();
   const form = useGramsForm(held);
   const {
@@ -57,32 +73,32 @@ function GramsForm({ food }: { food: Food }) {
         await store.addIngredient(kept.current, food.id, grams);
       }
     },
-    failed: `Could not ${editing ? 'save' : 'add'} the ingredient. What you typed is still here.`,
+    failed: words.failed,
     leave: backToRecipe,
   });
-  // Taken off the Recipe at once, as one is put in (ADR 0010, amended), and back to step 1 (#393).
-  const remove = async () => {
-    try {
-      await store.removeIngredient(kept.current!, food.id);
-    } catch {
-      form.setError('root', {
-        message: 'Could not remove the ingredient. It is still in the recipe.',
-      });
-      return;
-    }
-    backToRecipe();
-  };
+  // Taken off the Recipe at once, as one is put in (ADR 0010, amended), one at a time, and back to
+  // step 1 (#393).
+  const removal = useWrite({
+    setError: form.setError,
+    write: () => store.removeIngredient(Number(recipe), food.id),
+    failed: REMOVE_FAILED,
+    leave: backToRecipe,
+  });
   return (
     <FormPage
-      title={editing ? 'Edit ingredient' : 'Add ingredient'}
+      title={words.title}
       onCancel={() => router.back()}
       fault={errors.root?.message}
       line={
         editing ? (
-          <Button label="Remove from recipe" secondary onPress={() => void remove()} />
+          <Button
+            label="Remove from recipe"
+            secondary
+            onPress={() => void (removal.begin() && removal.run(undefined))}
+          />
         ) : undefined
       }
-      action={editing ? 'Save' : 'Add to recipe'}
+      action={words.action}
       onAction={save}
     >
       <NameHeading name={food.name} />
@@ -95,7 +111,7 @@ function GramsForm({ food }: { food: Food }) {
       />
       {adds === undefined ? null : (
         <Text className="font-language text-label text-ink-mid">
-          {`${editing ? 'Comes to' : 'Adds'} ${kcal(adds)}`}
+          {`${words.comesTo} ${kcal(adds)}`}
         </Text>
       )}
     </FormPage>

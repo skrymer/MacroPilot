@@ -192,6 +192,19 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('gives an emptied Recipe no Ingredient at all, not an empty one', async () => {
+    // Given Oats, and Chilli of 100 g of it, its one Ingredient removed
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.removeIngredient(await recipes.keep('Chilli', oats.id, 100), oats.id);
+
+    // When the Recipes are listed
+    const [chilli] = await recipes.list();
+
+    // Then Chilli holds no Ingredient, not even an empty one
+    expect(chilli!.ingredients).toHaveLength(0);
+  });
+
   it('refuses to weigh a Recipe with no Ingredient left, keeping no Food of it', async () => {
     // Given Oats and Skyr, and Chilli whose one Ingredient, 100 g of oats, was removed
     const { db, oats } = await withOatsAndSkyr();

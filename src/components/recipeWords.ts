@@ -6,6 +6,9 @@ import { grams, kcal, spokenGrams } from './figures';
 export const rawTotalWords = (total: RawTotal) =>
   `Raw total ${grams(total.grams)} · ${kcal(total.calories)}`;
 
+/** What a swipe and *Remove from recipe* both say when an Ingredient could not be taken off (#393). */
+export const REMOVE_FAILED = 'Could not remove the ingredient. It is still in the recipe.';
+
 /** How many Ingredients a Recipe has, in words. */
 export const ingredientCount = (count: number) =>
   `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
