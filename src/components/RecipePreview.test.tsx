@@ -22,4 +22,15 @@ describe('RecipePreview', () => {
     expect(screen.getByText('132 kcal · 5 g protein')).toBeOnTheScreen();
     expect(screen.getByText('22 g carbohydrate · 2 g fat · fibre not stated')).toBeOnTheScreen();
   });
+
+  it('shows nothing, never 0 kcal, for a Recipe with no Cooked weight (DESIGN.md, Figures)', async () => {
+    // Given 100 g of oats, not weighed
+
+    // When its preview is drawn
+    await render(<RecipePreview ingredients={OATS} />);
+
+    // Then nothing is said per 100 g
+    expect(screen.queryByText('Per 100 g')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
+  });
 });

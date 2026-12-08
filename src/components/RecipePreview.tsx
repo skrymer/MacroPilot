@@ -13,7 +13,9 @@ export function RecipePreview({
   ingredients: readonly Ingredient[];
   cookedGrams?: number;
 }) {
-  const macros = weighedMacros(ingredients, cookedGrams!);
+  // Nothing until there is a weight to share it over: never 0 kcal (DESIGN.md, Figures).
+  if (cookedGrams === undefined) return null;
+  const macros = weighedMacros(ingredients, cookedGrams);
   const fibre = macros.fibre === undefined ? 'fibre not stated' : `${grams(macros.fibre)} fibre`;
   return (
     <QuietNote
