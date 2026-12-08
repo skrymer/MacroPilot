@@ -1,4 +1,4 @@
-import { ingredientCount, recipeWords } from './recipeWords';
+import { ingredientCount, recipeCounts, recipeWords } from './recipeWords';
 
 const NBSP = String.fromCharCode(0xa0);
 
@@ -15,6 +15,17 @@ describe('ingredientCount', () => {
 
     // Then it is one ingredient and otherwise ingredients
     expect(said).toBe(words);
+  });
+});
+
+describe('recipeCounts', () => {
+  it('says how many Ingredients, the raw grams and what it makes', () => {
+    // Given five Ingredients of 1,865 g raw, cooked to 1,520 g
+    // When its counts are said
+    const said = recipeCounts(5, 1865, 1520);
+
+    // Then they are in that order
+    expect(said).toBe(`5 ingredients · 1,865${NBSP}g raw · makes 1,520${NBSP}g`);
   });
 });
 

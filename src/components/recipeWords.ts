@@ -10,6 +10,10 @@ export const rawTotalWords = (total: RawTotal) =>
 export const ingredientCount = (count: number) =>
   `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
 
+/** A weighed Recipe's counts, as Finish recipe says them: its Ingredients, raw grams and what it makes. */
+export const recipeCounts = (ingredients: number, rawGrams: number, cookedGrams: number) =>
+  `${ingredientCount(ingredients)} · ${grams(rawGrams)} raw · makes ${grams(cookedGrams)}`;
+
 /**
  * A Recipe on Foods: its line under the name, and the same as a screen reader says it. Not weighed yet
  * until it has a Cooked weight, and then what it makes.
