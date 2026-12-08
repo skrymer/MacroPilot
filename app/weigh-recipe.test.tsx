@@ -78,6 +78,19 @@ describe('Weigh it', () => {
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
   });
 
+  it('draws no weight to take for a Recipe weighed already', async () => {
+    // Given Chilli of 100 g of oats, weighed at 250 g
+    const { foods, recipes } = await chilli();
+    await recipes.weigh(1, 250, []);
+
+    // When step 2 opens on it
+    await openWeighRecipe(foods, recipes, 1);
+    await act(async () => recipes.list());
+
+    // Then there is no Cooked weight to type
+    expect(screen.queryByLabelText('Cooked weight (g)')).not.toBeOnTheScreen();
+  });
+
   it('says to weigh the finished dish without its pot', async () => {
     // Given Chilli kept with 100 g of oats
     const { foods, recipes } = await chilli();

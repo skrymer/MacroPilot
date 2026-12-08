@@ -9,7 +9,7 @@ import { NameHeading } from '@/components/NameHeading';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
-import { rawTotal, type Recipe } from '@/domain/recipe';
+import { isWeighed, rawTotal, type Recipe } from '@/domain/recipe';
 import { useKeptRecipe } from '@/storage/useRecipes';
 
 function WeighForm({ recipe }: { recipe: Recipe }) {
@@ -57,5 +57,6 @@ export default function WeighRecipe() {
   const { recipe } = useLocalSearchParams<{ recipe: string }>();
   const { kept } = useKeptRecipe(recipe);
   // A link can put another Recipe on this page, and what was typed is not of it.
-  return kept ? <WeighForm key={kept.id} recipe={kept} /> : null;
+  // One weighed already is its Food, and is not weighed again.
+  return kept && !isWeighed(kept) ? <WeighForm key={kept.id} recipe={kept} /> : null;
 }
