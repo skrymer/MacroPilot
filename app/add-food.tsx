@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { View } from 'react-native';
@@ -80,7 +80,9 @@ export default function AddFood() {
   const offered = [...(Array.isArray(tags) ? tags : []).map(({ name }) => name), ...added];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
-  const leave = () => router.dismissTo('/foods');
+  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods.
+  const { then } = useLocalSearchParams<{ then?: string }>();
+  const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
   const save = useSave({
     form: { handleSubmit, setError },

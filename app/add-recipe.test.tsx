@@ -1,0 +1,674 @@
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import { ScriptedAsk } from '@/components/ScriptedAsk';
+import { TestProviders } from '@/components/TestProviders';
+import { Text } from '@/components/Text';
+import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
+
+import AddFood from './add-food';
+import AddIngredient from './add-ingredient';
+import AddRecipe from './add-recipe';
+import IngredientGrams from './ingredient-grams';
+
+/** Oats and Skyr kept as foods. */
+const oatsAndSkyr = async () => {
+  const foods = new InMemoryFoodStore();
+  await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+  await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+  return foods;
+};
+
+/** Opens New recipe, over `foods`, and `recipes` where they are given. */
+const openAddRecipe = (
+  foods: InMemoryFoodStore,
+  recipes?: InMemoryRecipeStore,
+  ask?: ScriptedAsk,
+) =>
+  renderRouter(
+    {
+      _layout: () => <Stack />,
+      index: () => null,
+      'add-recipe': AddRecipe,
+      'add-ingredient': AddIngredient,
+      'ingredient-grams': IngredientGrams,
+      'add-food': AddFood,
+      // Foods, as far as a link to it goes.
+      foods: () => <Text>The foods</Text>,
+    },
+    {
+      initialUrl: '/add-recipe',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods} recipes={recipes} ask={ask}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('Add recipe', () => {
+  it('offers Log’s own list of foods from Add ingredient', async () => {
+    // Given New recipe open and named Chilli, over Oats and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+
+    // When Add ingredient is pressed
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // Then the list of foods is open, with its filter and each food
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Add Oats, /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Add Skyr, /)).toBeOnTheScreen();
+  });
+
+  it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
+    // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+
+    // When 100 g of oats is added
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then New recipe lists the oats at 100 g and 330 kcal, the raw total, and that it is kept
+    expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 100\sg · 330\skcal$/)).toBeOnTheScreen();
+    expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
+  });
+
+  it('reaches a new food from Add ingredient, and offers it once it is saved', async () => {
+    // Given the list of foods open from New recipe named Chilli, over Oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+
+    // When a food, Beans, is filled in and saved
+    await user.type(await screen.findByLabelText('Name'), 'Beans');
+    await user.type(screen.getByLabelText('Protein per 100 g'), '21');
+    await user.type(screen.getByLabelText('Carbohydrate per 100 g'), '60');
+    await user.type(screen.getByLabelText('Fat per 100 g'), '1');
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the list of foods is showing again, offering the beans to put in
+    expect(await screen.findByLabelText(/^Add Beans, /)).toBeOnTheScreen();
+  });
+
+  it('says the ingredient could not be added, and keeps what was typed, when the recipes cannot be written', async () => {
+    // Given New recipe named Chilli over recipes that cannot be written, with oats chosen
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    recipes.unwritable = true;
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // When Add to recipe is pressed
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then it says so above the button, and the grams are still there
+    expect(
+      await screen.findByText('Could not add the ingredient. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it('asks Discard this ingredient? before grams typed are left, and keeps them when kept', async () => {
+    // Given the grams page open on oats, named Chilli, with 100 typed
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, undefined, ask);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // When the user cancels, and then keeps the page
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this ingredient?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the grams are still there
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it('puts a second Ingredient in the same Recipe, and the raw total holds both', async () => {
+    // Given Chilli with 100 g of oats added (330 kcal) over Oats and Skyr (61.8 kcal per 100 g)
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // When 200 g of skyr is added
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Skyr, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then the one Recipe lists both, 300 g and 330 + 123.6 kcal raw
+    expect(await screen.findByLabelText('Skyr, 200 grams, 124 calories')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 300\sg · 454\skcal$/)).toBeOnTheScreen();
+  });
+
+  it('is left by Cancel, page by page, without asking where nothing was typed', async () => {
+    // Given the grams page open on oats, over the list and New recipe, nothing typed on it
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+        'add-ingredient': AddIngredient,
+        'ingredient-grams': IngredientGrams,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe'));
+    await act(async () => router.push('/add-ingredient'));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await screen.findByLabelText('Weight (g)');
+
+    // When Cancel is pressed on the grams page, the list and New recipe in turn
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByLabelText('Filter foods');
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByText('Add each food as it goes in, weighed raw.');
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then the first page is showing, and nothing asked
+    expect(await screen.findByText('The first page')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('says nothing of what an Ingredient adds before its grams, and says they are missing as the field is left', async () => {
+    // Given the grams page open on oats, from New recipe named Chilli
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    const grams = await screen.findByLabelText('Weight (g)');
+
+    // When the field is left with nothing in it
+    expect(screen.queryByText(/^Adds/)).not.toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(grams, 'blur');
+    });
+
+    // Then it says the weight is missing, and still nothing of what it adds
+    expect(await screen.findByText('Enter the weight in grams')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Adds/)).not.toBeOnTheScreen();
+  });
+
+  it('says it could not load a kept recipe, with Retry, and lists its Ingredients on Retry', async () => {
+    // Given Chilli kept with 100 g of oats, and the recipes unreadable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When it says so, and Retry is pressed once they can be read
+    expect(await screen.findByText('Couldn’t load your recipe')).toBeOnTheScreen();
+    expect(screen.queryByText('Add each food as it goes in, weighed raw.')).not.toBeOnTheScreen();
+    recipes.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the oats are listed
+    expect(await screen.findByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
+  });
+
+  it('keeps a name changed after the recipe is kept when step 1 is left, not as it is typed', async () => {
+    // Given Chilli kept with 100 g of oats, its name then changed to Beef chilli
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    const name = screen.getByLabelText('Recipe name');
+    await user.clear(name);
+    await user.type(name, 'Beef chilli');
+    const typed = (await recipes.list()).map(({ name: kept }) => kept);
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then it was still Chilli while typed, and is Beef chilli once left
+    expect(typed).toEqual(['Chilli']);
+    await waitFor(async () =>
+      expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']),
+    );
+  });
+
+  it('asks Discard changes?, not to discard the recipe, before a kept recipe’s typed name is left', async () => {
+    // Given Chilli kept with 100 g of oats, its page open over the first, a name typed, the recipes unreadable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe?recipe=1'));
+    await screen.findByText('Couldn’t load your recipe');
+    await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it asks whether to lose the typed name, not the Recipe, which is kept
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
+  });
+
+  it('says to add each food, not that it could not load, for a recipe not kept yet when the recipes cannot be read', async () => {
+    // Given Oats and Skyr, and the recipes unreadable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    recipes.unreadable = true;
+
+    // When New recipe opens
+    await openAddRecipe(foods, recipes);
+
+    // Then it asks for the first Ingredient, as nothing is kept to load
+    expect(await screen.findByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t load your recipe')).not.toBeOnTheScreen();
+  });
+
+  it('says a changed name could not be kept, and stays, when Weigh it later meets recipes that cannot be written', async () => {
+    // Given Chilli kept with 100 g of oats, its name changed, and the recipes then unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), ' con carne');
+    recipes.unwritable = true;
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then it says the name was not kept, the page stays, and the field keeps what was typed
+    expect(
+      await screen.findByText('Could not keep the name. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli con carne');
+  });
+
+  it('writes no name, and says nothing, when the name of a kept recipe is cleared', async () => {
+    // Given Chilli kept with 100 g of oats
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // When its name is cleared
+    await user.clear(screen.getByLabelText('Recipe name'));
+
+    // Then it is still Chilli, and no fault is said
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+    expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
+  });
+
+  it('keeps a name changed after the recipe is kept when step 1 is left by Add ingredient', async () => {
+    // Given Chilli kept with 100 g of oats, its name then changed to Beef chilli
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    const name = screen.getByLabelText('Recipe name');
+    await user.clear(name);
+    await user.type(name, 'Beef chilli');
+
+    // When step 1 is left by Add ingredient
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+
+    // Then the list of foods opens, and the kept Recipe is Beef chilli
+    expect(await screen.findByLabelText(/^Add Skyr, /)).toBeOnTheScreen();
+    expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']);
+  });
+
+  it('keeps a kept recipe’s changed name by Weigh it later even when the recipes could not be read', async () => {
+    // Given Chilli kept, its page open with the recipes unreadable, and Beef chilli typed
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, foods: () => <Text>Foods</Text> },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByText('Couldn’t load your recipe');
+    await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then the kept Recipe is Beef chilli
+    recipes.unreadable = false;
+    await waitFor(async () =>
+      expect((await recipes.list()).map(({ name }) => name)).toEqual(['Beef chilli']),
+    );
+  });
+
+  it('keeps the name it had, and says one is needed, when a cleared name is left by Weigh it later', async () => {
+    // Given Chilli kept with 100 g of oats, its name then cleared
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.clear(screen.getByLabelText('Recipe name'));
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then it says a name is needed, stays, and the kept Recipe is still Chilli
+    expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+  });
+
+  it('leaves a kept recipe by Cancel without asking when its name is as kept', async () => {
+    // Given Chilli kept with 100 g of oats, its page open over the first, read as kept
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe?recipe=1'));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), 'Chilli');
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it leaves without asking, since nothing typed is lost
+    expect(await screen.findByText('The first page')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('leaves for Foods by Weigh it later, writing nothing, when the name is as kept', async () => {
+    // Given Chilli kept with 100 g of oats, its name as kept, and the recipes then unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes, ask);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    recipes.unwritable = true;
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then Foods is showing, since there was nothing to save
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
+  });
+
+  it('leaves for Foods without asking once Weigh it later has saved a changed name', async () => {
+    // Given Chilli kept with 100 g of oats, its name then changed to Beef chilli
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes, ask);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), ' con carne');
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then Foods is showing, and nothing asked
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
+  it('says a changed name could not be kept, and opens no list, when Add ingredient meets recipes that cannot be written', async () => {
+    // Given Chilli kept with 100 g of oats, its name changed, and the recipes then unwritable
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), ' con carne');
+    recipes.unwritable = true;
+
+    // When step 1 is left by Add ingredient
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+
+    // Then it says the name was not kept, and stays with what was typed
+    expect(
+      await screen.findByText('Could not keep the name. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Add Skyr, /)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli con carne');
+  });
+
+  it('shows no raw total before the first Ingredient', async () => {
+    // Given Oats and Skyr
+    const foods = await oatsAndSkyr();
+
+    // When New recipe opens
+    await openAddRecipe(foods);
+
+    // Then it says to add each food, and shows no total of nothing
+    expect(await screen.findByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Raw total/)).not.toBeOnTheScreen();
+  });
+
+  it('leaves a kept recipe for Foods when Weigh it later is pressed', async () => {
+    // Given Chilli with 100 g of oats added, and so kept
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // When Weigh it later is pressed
+    await user.press(await screen.findByRole('button', { name: 'Weigh it later' }));
+
+    // Then Foods is showing, and New recipe is gone
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(screen.queryByText('Kept as you go. Weigh it when it’s cooked.')).not.toBeOnTheScreen();
+  });
+
+  it('asks Discard this recipe? before a named recipe with no Ingredient is left', async () => {
+    // Given New recipe open over the first page, a name typed and no Ingredient added
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe'));
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+
+    // When it is left, and the user keeps it
+    await act(async () => router.back());
+    expect(ask.question).toEqual({ title: 'Discard this recipe?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli');
+  });
+
+  it('says a recipe needs a name, and opens no list of foods, when Add ingredient is pressed without one', async () => {
+    // Given New recipe open with no name typed
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+
+    // When Add ingredient is pressed
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // Then it says the recipe needs a name, and the list of foods did not open
+    expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
+
+  it('says the name is missing as the field is left, before anything is pressed', async () => {
+    // Given New recipe open with no name typed
+    const foods = await oatsAndSkyr();
+    await openAddRecipe(foods);
+    const name = await screen.findByLabelText('Recipe name');
+
+    // When the field is left
+    await act(async () => {
+      fireEvent(name, 'blur');
+    });
+
+    // Then it says the recipe needs a name
+    expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
+  });
+
+  it('asks the chosen food’s grams, and says what they add', async () => {
+    // Given the list of foods open from New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // When the oats are pressed and 100 g is typed
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // Then the page names the oats, says they add 330 kcal, and offers Add to recipe
+    expect(screen.getByRole('header', { name: 'Oats' })).toBeOnTheScreen();
+    expect(screen.getByText(/^Adds 330\skcal$/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add to recipe' })).toBeOnTheScreen();
+  });
+});

@@ -89,6 +89,17 @@ const SCHEMA = `
     reached_on TEXT,
     running INTEGER NOT NULL CHECK (running IN (0, 1))
   );
+  CREATE TABLE IF NOT EXISTS recipes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS recipe_ingredients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+    food_id INTEGER NOT NULL REFERENCES foods (id),
+    grams REAL NOT NULL CHECK (grams > 0),
+    UNIQUE (recipe_id, food_id)
+  );
 `;
 
 /** Made on every call rather than once, so a call after one that failed can succeed. */

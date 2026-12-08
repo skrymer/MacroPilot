@@ -24,6 +24,8 @@ import { SystemClock } from '@/lifecycle/SystemClock';
 import { ChangedCardStoreProvider } from '@/storage/ChangedCardStoreContext';
 import { EntryStoreProvider } from '@/storage/EntryStoreContext';
 import { FoodStoreProvider } from '@/storage/FoodStoreContext';
+import { RecipeStoreProvider } from '@/storage/RecipeStoreContext';
+import { SqliteRecipeStore } from '@/storage/SqliteRecipeStore';
 import { GoalStoreProvider } from '@/storage/GoalStoreContext';
 import { LazyDatabase } from '@/storage/LazyDatabase';
 import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
@@ -51,6 +53,7 @@ LogBox.ignoreLogs(['ImageBackground is deprecated']);
 const clock = new SystemClock();
 const database = new SerialDatabase(new LazyDatabase(() => openDatabaseAsync('macropilot.db')));
 const foodStore = new SqliteFoodStore(database);
+const recipeStore = new SqliteRecipeStore(database);
 const entryStore = new SqliteEntryStore(database);
 const profileStore = new SqliteProfileStore(database);
 const weighInStore = new SqliteWeighInStore(database);
@@ -88,7 +91,7 @@ export default function RootLayout() {
   // Text measured in the system's face and then drawn in its own is clipped, and stays so. Faces that
   // fail to load leave the system's.
   if (!loaded && !failed) return null;
-  return (
+  const tree = (
     <ClockProvider clock={clock}>
       <FoodStoreProvider store={foodStore}>
         <EntryStoreProvider store={entryStore}>
@@ -127,6 +130,9 @@ export default function RootLayout() {
                                         <Stack.Screen name="add-food" options={form} />
                                         <Stack.Screen name="correct-entry" options={form} />
                                         <Stack.Screen name="edit-food" options={form} />
+                                        <Stack.Screen name="add-recipe" options={form} />
+                                        <Stack.Screen name="add-ingredient" options={form} />
+                                        <Stack.Screen name="ingredient-grams" options={form} />
                                         <Stack.Screen name="log-food" options={form} />
                                         <Stack.Screen name="log-estimate" options={form} />
                                         <Stack.Screen name="details" options={form} />
@@ -166,4 +172,6 @@ export default function RootLayout() {
       </FoodStoreProvider>
     </ClockProvider>
   );
+  // Over the same database as the foods its Ingredients are of.
+  return <RecipeStoreProvider store={recipeStore}>{tree}</RecipeStoreProvider>;
 }

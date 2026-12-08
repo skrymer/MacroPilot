@@ -8,9 +8,11 @@ import { TestProviders } from '@/components/TestProviders';
 import { weighedEntry } from '@/domain/entry';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import TabsLayout from '../_layout';
 import FoodsStack from './_layout';
+import AddRecipe from '../../add-recipe';
 import Foods from './foods';
 
 /** Opens the app on Foods, over `foods`. */
@@ -43,6 +45,142 @@ const deleteFrom = async (name: string) => {
 };
 
 describe('Foods', () => {
+  it('lists a Recipe Not weighed yet with its Ingredient count, and Weigh it', async () => {
+    // Given Foods open on Oats and Skyr, and a kept Recipe Chilli of both
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.addIngredient(id, 2, 200);
+
+    // When Foods opens
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then the Recipe is listed as not weighed yet, with its two Ingredients and Weigh it
+    expect(
+      await screen.findByLabelText('Chilli, Recipe, 2 ingredients, Not weighed yet'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Weigh it' })).toBeOnTheScreen();
+  });
+
+  it('still lists a Recipe Not weighed yet when no Food is left', async () => {
+    // Given Chilli of oats, and Oats then deleted, so no Food is left
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    await foods.delete(1);
+
+    // When Foods opens
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then the Recipe is still listed, with the way to weigh it
+    expect(
+      await screen.findByLabelText('Chilli, Recipe, 1 ingredient, Not weighed yet'),
+    ).toBeOnTheScreen();
+  });
+
+  it('says it could not load the recipes, with Retry, and lists them on Retry', async () => {
+    // Given Foods with Oats and a kept Chilli, its recipes unreadable
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When it says so, and Retry is pressed once they can be read
+    expect(await screen.findByText('Couldn’t load your recipes')).toBeOnTheScreen();
+    recipes.unreadable = false;
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then Chilli is listed
+    expect(
+      await screen.findByLabelText('Chilli, Recipe, 1 ingredient, Not weighed yet'),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens New recipe from Add recipe, with its name, no Ingredients yet and Add ingredient', async () => {
+    // Given Foods open on Oats, with a page for a new recipe to go to
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+        'add-recipe': AddRecipe,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+
+    // When Add recipe is pressed
+    await user.press(await screen.findByRole('button', { name: 'Add recipe' }));
+
+    // Then New recipe is open: the name, the empty Ingredients and Add ingredient
+    expect(await screen.findByLabelText('Recipe name')).toBeOnTheScreen();
+    expect(screen.getByText('Add each food as it goes in, weighed raw.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeOnTheScreen();
+  });
+
   it('opens Edit food on the Food that is pressed', async () => {
     // Given Foods open on Oats and Skyr, with an edit page to go to
     const foods = new InMemoryFoodStore();

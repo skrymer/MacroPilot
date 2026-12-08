@@ -9,7 +9,15 @@ import { tileWidth } from './tileWidth';
 import { useRipple } from './useRipple';
 
 /** A frequent food as a tile, heard as *Log* it. */
-export function FrequentTile({ food, onLog }: { food: Food; onLog: () => void }) {
+export function FrequentTile({
+  food,
+  onLog,
+  verb = 'Log',
+}: {
+  food: Food;
+  onLog: () => void;
+  verb?: string;
+}) {
   const name = shownName(food.name);
   const words = per100gWords(food.macros);
   // DESIGN.md, Controls: the platform's press, a ripple of `ink` on Android and a dim on iOS.
@@ -21,7 +29,7 @@ export function FrequentTile({ food, onLog }: { food: Food; onLog: () => void })
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Log ${name}`}
+      accessibilityLabel={`${verb} ${name}`}
       onPress={onLog}
       android_ripple={ripple}
       style={{ width }}

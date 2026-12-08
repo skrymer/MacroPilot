@@ -16,7 +16,7 @@ export type NewFood = { name: string; macros: Macros; barcode?: string };
 export type Food = NewFood & { id: number; tags?: readonly Tag[] };
 
 /** Ignoring case, in the phone's own alphabet; foods of one name stay in the order they came in. */
-export function inNameOrder(foods: readonly Food[]): Food[] {
+export function inNameOrder<Named extends { name: string }>(foods: readonly Named[]): Named[] {
   const { compare } = new Intl.Collator(undefined, { sensitivity: 'accent' });
   return [...foods].sort((a, b) => compare(a.name.trim(), b.name.trim()));
 }

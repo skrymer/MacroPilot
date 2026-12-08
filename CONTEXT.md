@@ -60,11 +60,14 @@ A dish the user makes from **Foods**: a name, its **Ingredients**, and its **Coo
 _Avoid_: meal, dish
 
 **Ingredient**:
-A **Food** in a **Recipe**, and the grams of it put in, weighed as it went in. It is never a Recipe, so no Recipe holds another or itself (the reference's rule, the user's word of 7 December 2026), and never a **Retired** Food when it is added. Its grams, like a **Weighed Entry**'s and a Cooked weight, are more than 0.
+A **Food** in a **Recipe**, and the grams of it put in, weighed as it went in. It is never a Recipe, so no Recipe holds another or itself (the reference's rule, the user's word of 7 December 2026), and never a **Retired** Food when it is added. Its grams, like a **Weighed Entry**'s and a Cooked weight, are more than 0. A Food added to a Recipe again is the same Ingredient, one line where it first went in, at the grams last given (the user's word, 8 December 2026; the reference keeps a second line).
 
 **Cooked weight**:
 What a **Recipe**'s finished dish weighs, in grams, without its pot.
 _Avoid_: yield, total weight
+
+**Raw total**:
+A **Recipe**'s **Ingredients** summed as they went in: their grams, and the **Calories** of each worked out from its Food's **Macros**. It is what the pot holds before cooking, shown while the Recipe is built, and is not its **Cooked weight**: cooking drives water off, so the dish weighs less than its raw total and keeps its Calories (#391). In code, saving a Recipe is `keep` (a Food's is `add`).
 
 **Not weighed yet**:
 A **Recipe** with no **Cooked weight**. It has no figures per 100 g, so it is listed on Foods with the way to weigh it, and is not offered in Log.

@@ -29,6 +29,7 @@ import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/Look
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
+import { RecipeRow } from '@/components/RecipeRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { FAULT_SIGN, VALID_SIGN } from '@/components/signs';
 import { TagChips } from '@/components/TagChips';
@@ -38,7 +39,9 @@ import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
+import { rawTotalWords } from '@/components/recipeWords';
 import type { GoalProgress } from '@/domain/progress';
+import { rawTotal } from '@/domain/recipe';
 import type { Review } from '@/domain/review';
 
 /**
@@ -369,6 +372,19 @@ const TAGGED_SAMPLE = {
   })),
 };
 
+/** A Recipe Not weighed yet: Skyr and oats, as New recipe keeps them as they go in. */
+const RECIPE_SAMPLE = {
+  id: 1,
+  name: 'Overnight oats',
+  ingredients: [
+    { food: TAGGED_SAMPLE, grams: 150 },
+    {
+      food: { id: 10, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } },
+      grams: 80,
+    },
+  ],
+};
+
 /** Log's tag chips, All chosen to start. */
 function TagChipsSample() {
   const [chosen, setChosen] = useState<number>();
@@ -600,6 +616,16 @@ export default function Design() {
           <FoodRow food={TAGGED_SAMPLE} />
           <TagPills food={TAGGED_SAMPLE} />
         </View>
+        {/* DESIGN.md, Lists and rows: a Recipe Not weighed yet as a row of Foods' card, and the
+            Raw total under New recipe's Ingredients. */}
+        <View className="mb-3 overflow-hidden rounded-card bg-surface">
+          <RecipeRow recipe={RECIPE_SAMPLE} onWeigh={() => {}} />
+          <Hairline />
+          <FoodRow food={TAGGED_SAMPLE} />
+        </View>
+        <Text className="mb-3 font-language text-label text-ink-mid">
+          {rawTotalWords(rawTotal(RECIPE_SAMPLE.ingredients))}
+        </Text>
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
           <ListHeading title="Tags" icon={HEADING_ICON.tags} />
           {(
