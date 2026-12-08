@@ -99,7 +99,12 @@ export default function Foods() {
             {recipeRows.map((recipe, i) => (
               <Fragment key={recipe.id}>
                 {i > 0 ? <Hairline /> : null}
-                <RecipeRow recipe={recipe} onWeigh={() => undefined} />
+                <RecipeRow
+                  recipe={recipe}
+                  onWeigh={() =>
+                    router.navigate({ pathname: '/weigh-recipe', params: { recipe: recipe.id } })
+                  }
+                />
               </Fragment>
             ))}
             {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}
