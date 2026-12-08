@@ -48,6 +48,19 @@ describe('Weigh it', () => {
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
   });
 
+  it('opens on the Recipe its link names, of two kept', async () => {
+    // Given Chilli of 100 g of oats, and Porridge of 200 g of them
+    const { foods, recipes } = await chilli();
+    await recipes.keep('Porridge', 1, 200);
+
+    // When step 2 opens on Porridge
+    await openWeighRecipe(foods, recipes, 2);
+
+    // Then it is Porridge's, its raw total 200 g
+    expect(await screen.findByText('Porridge')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Nothing cooked off: 200.g$/ })).toBeOnTheScreen();
+  });
+
   it('says to weigh the finished dish without its pot', async () => {
     // Given Chilli kept with 100 g of oats
     const { foods, recipes } = await chilli();
