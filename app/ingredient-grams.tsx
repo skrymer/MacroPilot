@@ -33,12 +33,15 @@ const ADDING = {
   action: 'Add to recipe',
   comesTo: 'Adds',
   failed: 'Could not add the ingredient. What you typed is still here.',
+  discard: 'Discard this ingredient?',
 };
 const EDITING = {
   title: 'Edit ingredient',
   action: 'Save',
   comesTo: 'Comes to',
   failed: 'Could not save the ingredient. What you typed is still here.',
+  // The Ingredient stays in the Recipe: only the change is lost.
+  discard: 'Discard changes?',
 };
 
 function GramsForm({ food }: { food: Food }) {
@@ -54,7 +57,7 @@ function GramsForm({ food }: { food: Food }) {
     formState: { errors },
   } = form;
   // Every form asks before what was typed is thrown away.
-  const letGo = useFormDiscard(form, 'Discard this ingredient?');
+  const letGo = useFormDiscard(form, words.discard);
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.

@@ -1166,6 +1166,36 @@ describe('Add recipe', () => {
     expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Beef chilli');
   });
 
+  it('asks Discard changes? before an Ingredient’s changed grams are left, never Discard this ingredient?', async () => {
+    // Given Chilli kept with 100 g of oats over the first page, the oats' grams opened and 150 typed
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+    const weight = await screen.findByLabelText('Weight (g)');
+    await user.clear(weight);
+    await user.type(weight, '150');
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it asks of the change, since the Ingredient stays in the Recipe
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();
