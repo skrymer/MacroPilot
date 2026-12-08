@@ -13,10 +13,10 @@ export class InMemoryRecipeStore implements RecipeStore {
 
   /** The Ingredient of a kept Food, judged as the domain judges it. */
   private ingredientOf(foodId: number, grams: number): Ingredient {
-    return ingredient(
-      this.foods.kept().find(({ id }) => id === foodId)!,
-      grams,
-    );
+    const food = this.foods.kept().find(({ id }) => id === foodId);
+    // A Retired Food, or one not there, is refused, as the table's store refuses it.
+    if (!food) throw new Error('The food is not kept');
+    return ingredient(food, grams);
   }
 
   async keep(name: string, foodId: number, grams: number): Promise<number> {

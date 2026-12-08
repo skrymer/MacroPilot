@@ -1,0 +1,19 @@
+import { InMemoryFoodStore } from './InMemoryFoodStore';
+import { InMemoryRecipeStore } from './InMemoryRecipeStore';
+
+describe('InMemoryRecipeStore', () => {
+  it('refuses a Food that is not kept as an Ingredient, as the table’s store does', async () => {
+    // Given Oats, deleted so Retired
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await foods.delete(1);
+    const recipes = new InMemoryRecipeStore(foods);
+
+    // When a Recipe is kept with 100 g of them
+    const keeping = recipes.keep('Chilli', 1, 100);
+
+    // Then it is refused, and no Recipe is listed
+    await expect(keeping).rejects.toThrow('The food is not kept');
+    expect(await recipes.list()).toEqual([]);
+  });
+});
