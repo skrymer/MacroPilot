@@ -11,6 +11,10 @@
 //                                           what its run left, newer than the last edit; verify's
 //                                           photographs serve
 //   charters.mjs gates <issue>              exits 1 unless every gate ran on the code as it stands
+//   charters.mjs flows <issue> --junit <report>
+//                                           records each flow the suite's report says passed, by its
+//                                           content; simplify is refused while a flow the change adds
+//                                           or edits has no such run over its content as it stands
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -338,6 +342,53 @@ function awaitsAPort() {
     .some((line) => line.startsWith('+') && !line.startsWith('+++') && AWAITS_A_PORT.test(line));
 }
 
+const flowsFile = (issue) => path.join(dirOf(issue), 'flows.json');
+const contentOf = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+/** The flows the change adds or edits, from the checkout's top, each still there. */
+function flowsChanged() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  return [
+    ...git(['diff', '--name-only', branchPoint(), '--', ':/e2e']).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--', ':/e2e']).split('\n'),
+  ].filter((file) => /\.ya?ml$/.test(file) && existsSync(path.join(top, file)));
+}
+
+/**
+ * Refuses simplify while a flow the change adds or edits has no passing run over its content as it
+ * stands (#390: a flow written in the build was first run at verify, and failed).
+ */
+function flowsRun(issue) {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const passed = existsSync(flowsFile(issue))
+    ? JSON.parse(readFileSync(flowsFile(issue), 'utf8'))
+    : {};
+  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(path.join(top, file)));
+  if (unrun.length > 0) {
+    throw new Stop(
+      `no passing run over these flows as they stand: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
+    );
+  }
+}
+
+/** Records each flow a JUnit report says passed, by its content as it stands. */
+function flows(issue, { junit }) {
+  if (!junit) throw new Stop('flows is recorded from the suite run: --junit <report>');
+  const top = git(['rev-parse', '--show-toplevel']);
+  const passed = existsSync(flowsFile(issue))
+    ? JSON.parse(readFileSync(flowsFile(issue), 'utf8'))
+    : {};
+  for (const [, attributes, body] of readFileSync(junit, 'utf8').matchAll(
+    /<testcase\b([^>]*)>([\s\S]*?)<\/testcase>/g,
+  )) {
+    const file = /\bfile="([^"]+)"/.exec(attributes)?.[1];
+    if (!file || /<(failure|error)\b/.test(body)) continue;
+    passed[path.relative(top, file)] = contentOf(file);
+  }
+  mkdirSync(dirOf(issue), { recursive: true });
+  writeFileSync(flowsFile(issue), JSON.stringify(passed, null, 2));
+}
+
 function gate(issue, name, { photos, evidence: report }) {
   if (!GATES.includes(name)) throw new Stop(`a gate is one of ${GATES.join(', ')}`);
   if (!report && !(photos && name === 'verify')) {
@@ -349,7 +400,10 @@ function gate(issue, name, { photos, evidence: report }) {
       throw new Stop(`${file} is older than the last edit, so run ${name} again`);
     }
     if (name === 'code-review') unbacked(file);
-    if (name === 'simplify') criteriaMapped(file);
+    if (name === 'simplify') {
+      criteriaMapped(file);
+      flowsRun(issue);
+    }
     reReadOverProse(issue, name, file);
   }
   if (photos) {
@@ -417,6 +471,7 @@ try {
       base: { type: 'string' },
       photos: { type: 'string' },
       evidence: { type: 'string' },
+      junit: { type: 'string' },
     },
   });
   const [command, first, second] = positionals;
@@ -426,7 +481,8 @@ try {
   else if (command === 'check') check(issueOf(first));
   else if (command === 'gate') gate(issueOf(first), second, values);
   else if (command === 'gates') checkGates(issueOf(first));
-  else throw new Stop('usage: charters.mjs head | charter | record | check | gate | gates');
+  else if (command === 'flows') flows(issueOf(first), values);
+  else throw new Stop('usage: charters.mjs head | charter | record | check | gate | gates | flows');
 } catch (error) {
   console.error(error instanceof Stop ? error.message : error);
   process.exitCode = 1;
