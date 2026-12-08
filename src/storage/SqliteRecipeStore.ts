@@ -177,6 +177,19 @@ export class SqliteRecipeStore implements RecipeStore {
       if (line) recipe.ingredients.push(line);
       byRecipe.set(row.recipe_id, recipe);
     }
-    return inNameOrder([...byRecipe.values()]);
+    // The Tags of the Food each Recipe weighed before is, offered or not (#394).
+    const links = await db.getAllAsync<{ recipe_id: number; id: number; name: string }>(
+      `SELECT r.id AS recipe_id, tags.id, tags.name FROM recipes r
+         JOIN food_tags ON food_tags.food_id = r.food_id
+         JOIN tags ON tags.id = food_tags.tag_id`,
+      [],
+    );
+    const tagsOf = (recipe: number) =>
+      links.filter((link) => link.recipe_id === recipe).map(({ id, name }) => ({ id, name }));
+    return inNameOrder(
+      [...byRecipe.values()].map((recipe) =>
+        recipe.foodId === undefined ? recipe : { ...recipe, tags: tagsOf(recipe.id) },
+      ),
+    );
   }
 }

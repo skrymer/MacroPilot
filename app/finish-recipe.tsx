@@ -16,7 +16,15 @@ import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 
-function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
+function FinishForm({
+  recipe,
+  cooked,
+  tags,
+}: {
+  recipe: Recipe;
+  cooked: number;
+  tags: readonly string[];
+}) {
   const router = useRouter();
   const store = useRecipeStore();
   // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
@@ -24,7 +32,8 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
     mode: 'onTouched',
     // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009).
     resolver: zodResolver(tagFields),
-    defaultValues: NO_TAGS,
+    // Weighed before, its Food's Tags stay chosen, so weighing again keeps them (#394).
+    defaultValues: { ...NO_TAGS, chosen: [...tags] },
   });
   const {
     control,
@@ -70,7 +79,13 @@ export default function FinishRecipe() {
       {/* A link can put another Recipe on this page, and what was chosen is not of it. */}
       {(kept) =>
         weight.success ? (
-          <FinishForm key={kept.id} recipe={kept} cooked={weight.data.grams} />
+          <FinishForm
+            key={kept.id}
+            recipe={kept}
+            cooked={weight.data.grams}
+            // Read with the Recipe, so they are there as the form opens, its Food offered or not.
+            tags={(kept.tags ?? []).map(({ name }) => name)}
+          />
         ) : null
       }
     </RecipeStep>

@@ -1,5 +1,6 @@
 import { isPortion } from './entry';
 import { atGrams, caloriesPer100g, isFoodName, type Food, type Macros } from './food';
+import type { Tag } from './tag';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
 export type Ingredient = { food: Food; grams: number };
@@ -9,7 +10,13 @@ export type Ingredient = { food: Food; grams: number };
  * weight and the Food it is (CONTEXT.md, *Recipe*). Not weighed yet while it has no Cooked weight: never
  * weighed, or weighed and its grams changed since, when it keeps its Food and its last Cooked weight (#394).
  */
-export type Recipe = { id: number; name: string; ingredients: Ingredient[] } & (
+export type Recipe = {
+  id: number;
+  name: string;
+  ingredients: Ingredient[];
+  /** The Tags of the Food it is, once weighed: chosen again when it is weighed again (#394). */
+  tags?: readonly Tag[];
+} & (
   | { cookedGrams?: undefined; foodId?: undefined; lastCookedGrams?: undefined }
   | { cookedGrams?: undefined; foodId: number; lastCookedGrams: number }
   | { cookedGrams: number; foodId: number; lastCookedGrams?: undefined }

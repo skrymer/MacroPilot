@@ -192,6 +192,28 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('gives a Recipe weighed before the Tags of its Food, its grams changed since or not', async () => {
+    // Given Oats and Skyr, Chilli of 100 g of oats weighed at 250 g tagged Dinner, and Porridge never weighed
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, ['Dinner']);
+    await recipes.keep('Porridge', oats.id, 80);
+    const [weighed] = await recipes.list();
+
+    // When skyr goes into Chilli (#394)
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // Then Chilli was and is tagged Dinner, and Porridge has none
+    const [changed, porridge] = await recipes.list();
+    const names = (tags?: readonly { name: string }[]) => tags?.map(({ name }) => name);
+    expect([names(weighed!.tags), names(changed!.tags), names(porridge!.tags)]).toEqual([
+      ['Dinner'],
+      ['Dinner'],
+      undefined,
+    ]);
+  });
+
   it('keeps a weighed Recipe weighed when an Ingredient is given the grams it had', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g cooked
     const { db, oats } = await withOatsAndSkyr();

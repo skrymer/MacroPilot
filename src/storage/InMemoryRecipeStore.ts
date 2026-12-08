@@ -113,6 +113,8 @@ export class InMemoryRecipeStore implements RecipeStore {
     return inNameOrder(
       this.recipes.map((recipe) => ({
         ...recipe,
+        // The Tags of the Food it is, offered or not, as the table's store reads them (#394).
+        tags: foods.find(({ id }) => id === recipe.foodId)?.tags,
         ingredients: recipe.ingredients.map(({ food, grams }) => ({
           food: foods.find(({ id: kept }) => kept === food.id) ?? food,
           grams,
