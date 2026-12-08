@@ -28,7 +28,13 @@ export default function Foods() {
   const listed = Array.isArray(foods) ? foods : [];
   // A Recipe is kept as it goes, and is Not weighed yet until its Cooked weight is in.
   const { recipes, readAgain: readRecipesAgain } = useRecipes();
-  const recipeRows = Array.isArray(recipes) ? recipes : [];
+  const kept = Array.isArray(recipes) ? recipes : [];
+  // A Recipe weighed is a Food, listed as one with what it makes; only one Not weighed yet has a row.
+  const recipeRows = kept.filter(({ foodId }) => foodId === undefined);
+  const madeOf = (food: Food) => {
+    const recipe = kept.find(({ foodId }) => foodId === food.id);
+    return recipe && { ingredients: recipe.ingredients.length, cookedGrams: recipe.cookedGrams! };
+  };
   const deletion = useDelete<Food>({
     question: ({ name }) => ({
       title: 'Delete this food?',
@@ -61,6 +67,7 @@ export default function Foods() {
               food={item}
               onOpen={() => router.navigate({ pathname: '/edit-food', params: { id: item.id } })}
               onDelete={() => void deletion.begin(item)}
+              made={madeOf(item)}
             />
             <TagPills food={item} />
           </DeletableRow>
