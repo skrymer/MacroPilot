@@ -9,6 +9,7 @@ import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
+import FinishRecipe from './finish-recipe';
 import WeighRecipe from './weigh-recipe';
 
 /** Chilli kept with 100 g of oats (330 kcal per 100 g). */
@@ -143,6 +144,39 @@ describe('Weigh it', () => {
 
     // Then it asks before the weight is thrown away
     await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
+  });
+
+  it('lets the weight go once it is taken to step 3, so saving the recipe closes both without asking', async () => {
+    // Given step 2 open on Chilli over Foods, 250 g typed and taken to step 3
+    const { foods, recipes } = await chilli();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'weigh-recipe': WeighRecipe,
+        'finish-recipe': FinishRecipe,
+        foods: () => <Text>The foods</Text>,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/weigh-recipe?recipe=1'));
+    await user.type(await screen.findByLabelText('Cooked weight (g)'), '250');
+    await user.press(screen.getByRole('button', { name: 'Next' }));
+
+    // When the recipe is saved on step 3
+    await user.press(await screen.findByRole('button', { name: 'Save recipe' }));
+
+    // Then Foods is showing again, and nothing asked to discard the weight on the way
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
   });
 
   it('opens step 3 on the Recipe and its Cooked weight when Next is pressed', async () => {
