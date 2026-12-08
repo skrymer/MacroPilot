@@ -437,6 +437,63 @@ describe('Add recipe', () => {
     );
   });
 
+  it('keeps the name it had, and says one is needed, when a cleared name is left by Weigh it later', async () => {
+    // Given Chilli kept with 100 g of oats, its name then cleared
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes);
+    await user.type(await screen.findByLabelText('Name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.clear(screen.getByLabelText('Name'));
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then it says a name is needed, stays, and the kept Recipe is still Chilli
+    expect(await screen.findByText('Enter a name for this recipe')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Could not keep the name/)).not.toBeOnTheScreen();
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+  });
+
+  it('leaves a kept recipe by Cancel without asking when its name is as kept', async () => {
+    // Given Chilli kept with 100 g of oats, its page open over the first, read as kept
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe?recipe=1'));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Name'), 'Chilli');
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it leaves without asking, since nothing typed is lost
+    expect(await screen.findByText('The first page')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
