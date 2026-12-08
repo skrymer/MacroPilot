@@ -80,6 +80,39 @@ describe('Foods', () => {
     expect(screen.getByRole('button', { name: 'Weigh it' })).toBeOnTheScreen();
   });
 
+  it('still lists a Recipe Not weighed yet when no Food is left', async () => {
+    // Given Chilli of oats, and Oats then deleted, so no Food is left
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    await foods.delete(1);
+
+    // When Foods opens
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // Then the Recipe is still listed, with the way to weigh it
+    expect(
+      await screen.findByLabelText('Chilli, Recipe, 1 ingredient, Not weighed yet'),
+    ).toBeOnTheScreen();
+  });
+
   it('opens New recipe from Add recipe, with its name, no Ingredients yet and Add ingredient', async () => {
     // Given Foods open on Oats, with a page for a new recipe to go to
     const foods = new InMemoryFoodStore();

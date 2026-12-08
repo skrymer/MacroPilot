@@ -63,20 +63,27 @@ export default function Foods() {
       contentContainerClassName="px-page py-grid-2"
       ItemSeparatorComponent={Hairline}
       ListHeaderComponent={
-        listed.length > 0 ? (
-          <View className="pb-grid-2">
-            {/* Not `push`, which opens a second form over the first when it is pressed twice. */}
-            <Button label="Add food" onPress={() => router.navigate('/add-food')} />
-            <View className="mt-grid-1">
-              <Button label="Add recipe" secondary onPress={() => router.navigate('/add-recipe')} />
-            </View>
-            {Array.isArray(recipes)
-              ? recipes.map((recipe) => (
-                  <RecipeRow key={recipe.id} recipe={recipe} onWeigh={() => undefined} />
-                ))
-              : null}
-          </View>
-        ) : undefined
+        <View className="pb-grid-2">
+          {listed.length > 0 ? (
+            <>
+              {/* Not `push`, which opens a second form over the first when it is pressed twice. */}
+              <Button label="Add food" onPress={() => router.navigate('/add-food')} />
+              <View className="mt-grid-1">
+                <Button
+                  label="Add recipe"
+                  secondary
+                  onPress={() => router.navigate('/add-recipe')}
+                />
+              </View>
+            </>
+          ) : null}
+          {/* A Recipe is listed whatever Foods are left, its Ingredients kept though Retired. */}
+          {Array.isArray(recipes)
+            ? recipes.map((recipe) => (
+                <RecipeRow key={recipe.id} recipe={recipe} onWeigh={() => undefined} />
+              ))
+            : null}
+        </View>
       }
       ListEmptyComponent={<FoodsNotice foods={foods} readAgain={readAgain} />}
     />
