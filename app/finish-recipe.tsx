@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
 import { gramsForm } from '@/components/gramsForm';
-import { RecipeHeading } from '@/components/RecipeHeading';
+import { NameHeading } from '@/components/NameHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { recipeCounts } from '@/components/recipeWords';
 import { NO_TAGS } from '@/components/tagFields';
@@ -47,7 +47,7 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
       action="Save recipe"
       onAction={save}
     >
-      <RecipeHeading name={recipe.name} />
+      <NameHeading name={recipe.name} />
       <RecipePreview ingredients={recipe.ingredients} cookedGrams={cooked} />
       <Text className="font-language text-label text-ink-mid">
         {recipeCounts(recipe.ingredients.length, rawTotal(recipe.ingredients).grams, cooked)}

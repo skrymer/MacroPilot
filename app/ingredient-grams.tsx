@@ -4,6 +4,7 @@ import { useWatch } from 'react-hook-form';
 
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
+import { NameHeading } from '@/components/NameHeading';
 import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { kcal } from '@/components/figures';
 import { Text } from '@/components/Text';
@@ -11,7 +12,6 @@ import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import type { Food } from '@/domain/food';
 import { ingredient, ingredientCalories } from '@/domain/recipe';
-import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
 
@@ -64,9 +64,7 @@ function GramsForm({ food }: { food: Food }) {
       action="Add to recipe"
       onAction={save}
     >
-      <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
-        {shownName(food.name)}
-      </Text>
+      <NameHeading name={food.name} />
       <FormField
         control={control}
         name="grams"

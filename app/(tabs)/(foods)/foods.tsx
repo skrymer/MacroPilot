@@ -14,6 +14,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
+import { isWeighed } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
@@ -30,11 +31,14 @@ export default function Foods() {
   const { recipes, readAgain: readRecipesAgain } = useRecipes();
   const kept = Array.isArray(recipes) ? recipes : [];
   // A Recipe weighed is a Food, listed as one with what it makes; only one Not weighed yet has a row.
-  const recipeRows = kept.filter(({ foodId }) => foodId === undefined);
+  const recipeRows = kept.filter((recipe) => !isWeighed(recipe));
   const made = new Map(
-    kept.flatMap(({ foodId, cookedGrams, ingredients }) =>
-      foodId === undefined ? [] : [[foodId, { ingredients: ingredients.length, cookedGrams }]],
-    ),
+    kept
+      .filter(isWeighed)
+      .map(({ foodId, cookedGrams, ingredients }) => [
+        foodId,
+        { ingredients: ingredients.length, cookedGrams },
+      ]),
   );
   const deletion = useDelete<Food>({
     question: ({ name }) => ({

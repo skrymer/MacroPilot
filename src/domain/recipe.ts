@@ -50,20 +50,20 @@ export function withIngredient(
 export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: number): Macros {
   // A Cooked weight, as an Ingredient's grams, is more than 0 (CONTEXT.md, *Ingredient*).
   if (!isPortion(cookedGrams)) throw new Error('a Cooked weight must be more than 0');
-  // Each Ingredient's grams of a figure it states, spread over the Cooked weight as per 100 g.
+  // The grams of a figure the Ingredients hold, spread over the Cooked weight as per 100 g.
+  const over = (held: readonly number[]) =>
+    (held.reduce((sum, grams) => sum + grams, 0) * 100) / cookedGrams;
+  // The three always stated: every Ingredient holds them.
+  const total = (of: (macros: Macros) => number) =>
+    over(ingredients.map(({ food, grams }) => atGrams(of(food.macros), grams)));
+  // Fibre and alcohol: what the Ingredients that state them hold, Not stated where none does.
   const spread = (of: (macros: Macros) => number | undefined) => {
     const held = ingredients.flatMap(({ food, grams }) => {
       const per100g = of(food.macros);
       return per100g === undefined ? [] : [atGrams(per100g, grams)];
     });
-    return held.length === 0
-      ? undefined
-      : (held.reduce((sum, grams) => sum + grams, 0) * 100) / cookedGrams;
+    return held.length === 0 ? undefined : over(held);
   };
-  // The three always stated: every Ingredient has them, so the sum is never empty.
-  const total = (of: (macros: Macros) => number) =>
-    (ingredients.reduce((sum, { food, grams }) => sum + atGrams(of(food.macros), grams), 0) * 100) /
-    cookedGrams;
   return {
     protein: total(({ protein }) => protein),
     carbohydrate: total(({ carbohydrate }) => carbohydrate),

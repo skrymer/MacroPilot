@@ -5,7 +5,7 @@ import { grams, whole } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { useGramsForm } from '@/components/gramsForm';
-import { RecipeHeading } from '@/components/RecipeHeading';
+import { NameHeading } from '@/components/NameHeading';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
@@ -31,7 +31,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
         router.navigate({ pathname: '/finish-recipe', params: { recipe: recipe.id, cooked } });
       })}
     >
-      <RecipeHeading name={recipe.name} />
+      <NameHeading name={recipe.name} />
       <Text className="font-language text-label text-ink-mid">{rawTotalWords(raw)}</Text>
       <FormField
         control={control}
