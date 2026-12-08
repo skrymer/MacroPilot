@@ -1,8 +1,9 @@
-import { screen, userEvent } from '@testing-library/react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { Text } from '@/components/Text';
 import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -58,6 +59,36 @@ describe('Weigh it', () => {
 
     // Then the Cooked weight is 100
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
+  });
+
+  it('asks Discard changes? before a typed Cooked weight is left', async () => {
+    // Given step 2 open on Chilli over the first page, 250 g typed
+    const { foods, recipes } = await chilli();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'weigh-recipe': WeighRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/weigh-recipe?recipe=1'));
+    await user.type(await screen.findByLabelText('Cooked weight (g)'), '250');
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it asks before the weight is thrown away
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
   });
 
   it('opens step 3 on the Recipe and its Cooked weight when Next is pressed', async () => {
