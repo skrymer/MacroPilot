@@ -3,12 +3,12 @@ import { useForm } from 'react-hook-form';
 
 import { grams } from '@/components/figures';
 import { FormPage } from '@/components/FormPage';
+import { RecipeHeading } from '@/components/RecipeHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { ingredientCount } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
-import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
 
@@ -33,10 +33,7 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
       action="Save recipe"
       onAction={save}
     >
-      {/* The bar says what the form does; the Recipe is named whole here (DESIGN.md, Forms). */}
-      <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
-        {shownName(recipe.name)}
-      </Text>
+      <RecipeHeading name={recipe.name} />
       <RecipePreview ingredients={recipe.ingredients} cookedGrams={cooked} />
       <Text className="font-language text-label text-ink-mid">
         {`${ingredientCount(recipe.ingredients.length)} · ${grams(rawTotal(recipe.ingredients).grams)} raw · makes ${grams(cooked)}`}

@@ -7,10 +7,10 @@ import { grams } from '@/components/figures';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
+import { RecipeHeading } from '@/components/RecipeHeading';
 import { rawTotalWords } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { rawTotal, type Recipe } from '@/domain/recipe';
-import { shownName } from '@/domain/shownName';
 import { useRecipes } from '@/storage/useRecipes';
 
 function WeighForm({ recipe }: { recipe: Recipe }) {
@@ -31,10 +31,7 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
         router.navigate({ pathname: '/finish-recipe', params: { recipe: recipe.id, cooked } }),
       )}
     >
-      {/* The bar says what the form does; the Recipe is named whole here (DESIGN.md, Forms). */}
-      <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
-        {shownName(recipe.name)}
-      </Text>
+      <RecipeHeading name={recipe.name} />
       <Text className="font-language text-label text-ink-mid">
         {rawTotalWords(rawTotal(recipe.ingredients))}
       </Text>
