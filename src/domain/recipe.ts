@@ -54,6 +54,8 @@ export function withIngredient(
 export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: number): Macros {
   // A Cooked weight, as an Ingredient's grams, is more than 0 (CONTEXT.md, *Ingredient*).
   if (!isPortion(cookedGrams)) throw new Error('a Cooked weight must be more than 0');
+  // A Recipe left with no Ingredient has nothing to spread: never figures of 0 g (#393).
+  if (ingredients.length === 0) throw new Error('a Recipe is weighed with an Ingredient');
   // The grams of a figure the Ingredients hold, spread over the Cooked weight as per 100 g.
   const over = (held: readonly number[]) =>
     (held.reduce((sum, grams) => sum + grams, 0) * 100) / cookedGrams;

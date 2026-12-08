@@ -203,6 +203,16 @@ describe('weighedMacros', () => {
     expect(calories).toBeCloseTo(rawTotal(ingredients).calories, 10);
   });
 
+  it('refuses to weigh a Recipe with no Ingredient, which has nothing to give', () => {
+    // Given a Recipe whose last Ingredient was removed (#393)
+
+    // When it is weighed at 250 g
+    const weighing = () => weighedMacros([], 250);
+
+    // Then it is refused, never figures of 0 g
+    expect(weighing).toThrow('an Ingredient');
+  });
+
   it.each([0, -0, -250, Number.NaN, Number.POSITIVE_INFINITY])(
     'refuses a Cooked weight of %s, which is not more than 0',
     (cooked) => {
