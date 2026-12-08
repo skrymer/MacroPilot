@@ -2,6 +2,7 @@ import { inNameOrder, isFoodName } from '@/domain/food';
 import {
   ingredient,
   isKept,
+  isWeighed,
   weighedMacros,
   withIngredient,
   type Ingredient,
@@ -53,6 +54,8 @@ export class InMemoryRecipeStore implements RecipeStore {
   async weigh(recipeId: number, cookedGrams: number, tagNames: readonly string[]): Promise<void> {
     const at = this.recipes.findIndex(({ id }) => id === recipeId);
     const recipe = this.recipes[at]!;
+    // As the table's store refuses it.
+    if (isWeighed(recipe)) throw new Error('The recipe is weighed already');
     const macros = weighedMacros(recipe.ingredients, cookedGrams);
     const foodId = await this.foods.add({ name: recipe.name, macros }, tagNames);
     this.recipes[at] = { ...recipe, cookedGrams, foodId };

@@ -31,6 +31,22 @@ describe('InMemoryRecipeStore', () => {
     expect(await recipes.list()).toEqual([]);
   });
 
+  it('refuses to weigh a Recipe already weighed, as the table’s store does', async () => {
+    // Given Oats, and Chilli of 100 g of them weighed at 250 g
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.weigh(id, 250, []);
+
+    // When it is weighed again at 300 g
+    const again = recipes.weigh(id, 300, []);
+
+    // Then it is refused, and there is one Chilli Food
+    await expect(again).rejects.toThrow('The recipe is weighed already');
+    expect((await foods.list()).filter(({ name }) => name === 'Chilli')).toHaveLength(1);
+  });
+
   it('lists Recipes in order of name, as the table’s store does', async () => {
     // Given Oats, and Porridge kept before Bowl
     const foods = new InMemoryFoodStore();
