@@ -12,6 +12,7 @@ import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 import AddFood from './add-food';
 import AddIngredient from './add-ingredient';
 import AddRecipe from './add-recipe';
+import FinishRecipe from './finish-recipe';
 import IngredientGrams from './ingredient-grams';
 import WeighRecipe from './weigh-recipe';
 
@@ -466,6 +467,80 @@ describe('Add recipe', () => {
     expect(
       await screen.findByRole('button', { name: /^Nothing cooked off: 100.g$/ }),
     ).toBeOnTheScreen();
+  });
+
+  it('still asks Discard this recipe? for a typed name once Add ingredient is come back from with nothing added', async () => {
+    // Given New recipe open over the first page, Chilli typed, Add ingredient opened and left
+    const foods = await oatsAndSkyr();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'add-recipe': AddRecipe,
+        'add-ingredient': AddIngredient,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe'));
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await screen.findByRole('button', { name: /^Add Oats/ });
+    await act(async () => router.back());
+    await screen.findByLabelText('Recipe name');
+
+    // When New recipe is left
+    await act(async () => router.back());
+
+    // Then it asks before the typed name, kept nowhere, is thrown away
+    await waitFor(() => expect(ask.question?.title).toBe('Discard this recipe?'));
+  });
+
+  it('asks nothing when a renamed Recipe is weighed now and saved, and closes to Foods', async () => {
+    // Given Chilli kept with 100 g of oats, its page open over Foods, renamed Beef chilli
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        foods: () => <Text>The foods</Text>,
+        'add-recipe': AddRecipe,
+        'weigh-recipe': WeighRecipe,
+        'finish-recipe': FinishRecipe,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/add-recipe?recipe=1'));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
+    await user.press(screen.getByRole('button', { name: 'Weigh it now' }));
+    await user.type(await screen.findByLabelText('Cooked weight (g)'), '250');
+    await user.press(screen.getByRole('button', { name: 'Next' }));
+
+    // When the recipe is saved on step 3
+    await user.press(await screen.findByRole('button', { name: 'Save recipe' }));
+
+    // Then Foods shows again and nothing asked to discard the name, which was saved
+    expect(await screen.findByText('The foods')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
   });
 
   it('keeps a kept recipe’s changed name by Weigh it later even when the recipes could not be read', async () => {

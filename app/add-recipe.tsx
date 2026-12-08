@@ -64,6 +64,9 @@ export default function AddRecipe() {
         form.setError('root', { message: NOT_KEPT });
         return;
       }
+      // A kept Recipe's name is saved, so nothing on this page is lost: it asks nothing as a later step
+      // closes it. One not kept yet still holds its typed name.
+      if (keptByRoute) form.reset(said);
       next(said);
     });
   // A Recipe is kept with a name and one Ingredient, so the name is asked for first.
