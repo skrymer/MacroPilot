@@ -49,8 +49,9 @@ export default function AddRecipe() {
   );
   // A name changed once the Recipe is kept is saved as step 1 is left, not as it is typed (the user's
   // word, 8 December 2026, #391).
+  // By the route's id, so a name typed over a Recipe that could not be read is saved too.
   const saveName = async ({ name: said }: { name: string }) => {
-    if (kept && said !== kept.name) await store.rename(kept.id, said);
+    if (keptByRoute && said !== kept?.name) await store.rename(Number(recipe), said);
   };
   const NOT_KEPT = 'Could not keep the name. What you typed is still here.';
   // A Recipe is kept with a name and one Ingredient, so the name is asked for first. Not `useSave`,
@@ -83,7 +84,7 @@ export default function AddRecipe() {
       onCancel={() => router.back()}
       fault={errors.root?.message}
       line={
-        kept ? (
+        keptByRoute ? (
           <>
             <Text className="text-center font-language text-label text-ink-mid">
               Kept as you go. Weigh it when it’s cooked.

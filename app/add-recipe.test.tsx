@@ -406,6 +406,37 @@ describe('Add recipe', () => {
     expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']);
   });
 
+  it('keeps a kept recipe’s changed name by Weigh it later even when the recipes could not be read', async () => {
+    // Given Chilli kept, its page open with the recipes unreadable, and Beef chilli typed
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unreadable = true;
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, foods: () => <Text>Foods</Text> },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByText('Couldn’t load your recipe');
+    await user.type(screen.getByLabelText('Name'), 'Beef chilli');
+
+    // When step 1 is left by Weigh it later
+    await user.press(screen.getByRole('button', { name: 'Weigh it later' }));
+
+    // Then the kept Recipe is Beef chilli
+    recipes.unreadable = false;
+    await waitFor(async () =>
+      expect((await recipes.list()).map(({ name }) => name)).toEqual(['Beef chilli']),
+    );
+  });
+
   it('shows no raw total before the first Ingredient', async () => {
     // Given Oats and Skyr
     const foods = await oatsAndSkyr();
