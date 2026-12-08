@@ -408,8 +408,8 @@ describe('Add recipe', () => {
     expect((await recipes.list()).map(({ name: kept }) => kept)).toEqual(['Beef chilli']);
   });
 
-  it('keeps a changed name and opens step 2 when Weigh it now is pressed', async () => {
-    // Given Chilli kept with 100 g of oats, its page open, its name changed to Beef chilli
+  it('keeps a changed name and opens step 2 when Weigh it now is pressed, its filled name typed over', async () => {
+    // Given Chilli kept with 100 g of oats, its page open, its filled name (#393) changed to Beef chilli
     const foods = await oatsAndSkyr();
     const recipes = new InMemoryRecipeStore(foods);
     await recipes.keep('Chilli', 1, 100);
@@ -430,6 +430,7 @@ describe('Add recipe', () => {
       },
     );
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
+    await user.clear(screen.getByLabelText('Recipe name'));
     await user.type(screen.getByLabelText('Recipe name'), 'Beef chilli');
 
     // When Weigh it now is pressed
@@ -597,8 +598,8 @@ describe('Add recipe', () => {
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
   });
 
-  it('leaves a kept recipe by Cancel without asking when its name is as kept', async () => {
-    // Given Chilli kept with 100 g of oats, its page open over the first, read as kept
+  it('leaves a kept recipe by Cancel without asking when its name is as kept, filled from the reading', async () => {
+    // Given Chilli kept with 100 g of oats, its page open over the first, its name filled as kept (#393)
     const foods = await oatsAndSkyr();
     const recipes = new InMemoryRecipeStore(foods);
     await recipes.keep('Chilli', 1, 100);
@@ -621,7 +622,7 @@ describe('Add recipe', () => {
     );
     await act(async () => router.push('/add-recipe?recipe=1'));
     await screen.findByLabelText('Oats, 100 grams, 330 calories');
-    await user.type(screen.getByLabelText('Recipe name'), 'Chilli');
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli');
 
     // When it is left by Cancel
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
@@ -813,6 +814,30 @@ describe('Add recipe', () => {
     // Then oats are offered, and Chilli is not
     expect(await screen.findByRole('button', { name: /^Add Oats/ })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Add Chilli/ })).not.toBeOnTheScreen();
+  });
+
+  it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
+    // Given Chilli kept with 100 g of oats
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+
+    // When New recipe is opened on it by its id, nothing carried
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // Then its name is in the field
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli');
   });
 
   it('says the name is missing as the field is left, before anything is pressed', async () => {

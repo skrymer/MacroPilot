@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
@@ -41,6 +42,12 @@ export default function AddRecipe() {
   const name = useWatch({ control, name: 'name' });
   const { recipes, readAgain, kept } = useKeptRecipe(recipe);
   const store = useRecipeStore();
+  // Opened fresh on a kept Recipe, the field takes its name once it is read, while nothing is typed (#393).
+  const keptName = kept?.name;
+  useEffect(() => {
+    if (keptName !== undefined && !form.getFieldState('name').isDirty)
+      form.reset({ name: keptName });
+  }, [form, keptName]);
   // A kept Recipe loses only a name typed and not yet saved (one unread counts as typed); one with a
   // name and no Ingredient loses itself.
   const changed = keptByRoute ? isDirty && name !== kept?.name : isDirty;
