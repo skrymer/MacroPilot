@@ -136,6 +136,14 @@ export default function AddRecipe() {
                   detail={grams(weight)}
                   figure={kcal(calories)}
                   spoken={`${shownName(food.name)}, ${spokenGrams(weight)}, ${spokenKcal(calories)}`}
+                  // Its grams, to change or remove (#393). Not `push`, which opens a second page when
+                  // pressed twice.
+                  onPress={() =>
+                    router.navigate({
+                      pathname: '/ingredient-grams',
+                      params: { id: food.id, recipe, grams: weight },
+                    })
+                  }
                 />
               </View>
             );

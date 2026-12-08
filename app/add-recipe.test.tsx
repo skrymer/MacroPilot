@@ -816,6 +816,32 @@ describe('Add recipe', () => {
     expect(screen.queryByRole('button', { name: /^Add Chilli/ })).not.toBeOnTheScreen();
   });
 
+  it('opens an Ingredient’s grams, filled, with Save, when its row is pressed', async () => {
+    // Given Chilli kept with 100 g of oats, its page open
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When the oats' row is pressed
+    await user.press(await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' }));
+
+    // Then their grams open at 100, to be saved
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('100');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeOnTheScreen();
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();

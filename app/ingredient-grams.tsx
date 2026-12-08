@@ -27,9 +27,11 @@ export default function IngredientGrams() {
 
 function GramsForm({ food }: { food: Food }) {
   const router = useRouter();
-  const { name, recipe } = useRecipeParams();
+  const { name, recipe, grams: held } = useRecipeParams();
+  // An Ingredient already in the Recipe opens at its grams, to be changed (#393).
+  const editing = held !== undefined;
   const store = useRecipeStore();
-  const form = useGramsForm();
+  const form = useGramsForm(held);
   const {
     control,
     formState: { errors },
@@ -61,7 +63,7 @@ function GramsForm({ food }: { food: Food }) {
       title="Add ingredient"
       onCancel={() => router.back()}
       fault={errors.root?.message}
-      action="Add to recipe"
+      action={editing ? 'Save' : 'Add to recipe'}
       onAction={save}
     >
       <NameHeading name={food.name} />
