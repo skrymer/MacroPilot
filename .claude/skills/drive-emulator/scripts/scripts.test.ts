@@ -181,6 +181,25 @@ describe('emulator.sh', () => {
     expect(calls).toContain('adb -s emulator-5554 shell wm dismiss-keyguard');
   });
 
+  it('closes this checkout’s interactive session, so a flow run after it is not refused the device (#421)', () => {
+    // Given an emulator running, and a driving session that may still hold it
+    const { run } = stage({
+      adb: [
+        '[ "$1" = devices ] && printf "List of devices attached\\nemulator-5554\\tdevice\\n"',
+        '[[ "$*" == *getprop* ]] && echo 1',
+        'exit 0',
+      ].join('\n'),
+      npx: 'exit 1',
+    });
+
+    // When the emulator is asked for
+    const { calls } = run(EMULATOR, []);
+
+    // Then the session is closed, and its having none stops nothing: the app's install is checked next
+    expect(calls).toContain('npx agent-device close');
+    expect(calls.indexOf('pm path')).toBeGreaterThan(calls.indexOf('npx agent-device close'));
+  });
+
   it('boots cold from the AVD’s own disk, and wipes nothing', () => {
     // Given no emulator running, and one that appears once booted
     const { run } = stage({
