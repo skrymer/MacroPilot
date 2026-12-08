@@ -243,6 +243,8 @@ function Preview({ lines, cooked }: { lines: readonly Line[]; cooked: string }) 
   if (lines.length === 0 || !(weight > 0)) return null;
   const macros = recipeMacros(lines, weight);
   const words = per100gWords(macros);
+  // jscpd:ignore-start: the throwaway prototype's preview, which RecipePreview builds for real; it goes
+  // with the prototype at the epic's teardown (NOTES.md).
   return (
     <QuietNote
       sign={{ ios: 'fork.knife', android: 'restaurant' }}
@@ -258,6 +260,7 @@ function Preview({ lines, cooked }: { lines: readonly Line[]; cooked: string }) 
       </Text>
     </QuietNote>
   );
+  // jscpd:ignore-end
 }
 
 function Tags() {
