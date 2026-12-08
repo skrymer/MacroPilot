@@ -1057,6 +1057,40 @@ describe('Add recipe', () => {
     expect(screen.queryByText('Weigh it')).not.toBeOnTheScreen();
   });
 
+  it('asks to remove an Ingredient by its name, said to be taken out of this recipe', async () => {
+    // Given Chilli kept with 100 g of oats, its page open
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const row = await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' });
+
+    // When the oats' row is deleted
+    await act(async () => {
+      fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    });
+
+    // Then the question names the oats, to be taken out of this recipe
+    await waitFor(() =>
+      expect(ask.question).toEqual({
+        title: 'Remove this ingredient?',
+        message: 'Oats will be taken out of this recipe.',
+        loses: 'Delete',
+      }),
+    );
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();
