@@ -1,0 +1,48 @@
+import { screen } from '@testing-library/react-native';
+import { Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import { TestProviders } from '@/components/TestProviders';
+import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
+
+import WeighRecipe from './weigh-recipe';
+
+/** Chilli kept with 100 g of oats (330 kcal per 100 g). */
+const chilli = async () => {
+  const foods = new InMemoryFoodStore();
+  await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+  const recipes = new InMemoryRecipeStore(foods);
+  await recipes.keep('Chilli', 1, 100);
+  return { foods, recipes };
+};
+
+/** Opens step 2 on the Recipe `id`. */
+const openWeighRecipe = (foods: InMemoryFoodStore, recipes: InMemoryRecipeStore, id: number) =>
+  renderRouter(
+    { _layout: () => <Stack />, 'weigh-recipe': WeighRecipe },
+    {
+      initialUrl: `/weigh-recipe?recipe=${id}`,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods} recipes={recipes}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('Weigh it', () => {
+  it('opens on the Recipe with its raw total and an empty Cooked weight', async () => {
+    // Given Chilli kept with 100 g of oats
+    const { foods, recipes } = await chilli();
+
+    // When step 2 opens on it
+    await openWeighRecipe(foods, recipes, 1);
+
+    // Then it names the Recipe, says its raw total, and asks its Cooked weight, nothing filled
+    expect(await screen.findByText('Chilli')).toBeOnTheScreen();
+    expect(screen.getByText('Raw total 100 g · 330 kcal')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('');
+  });
+});
