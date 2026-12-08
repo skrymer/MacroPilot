@@ -8,6 +8,7 @@ import { RecipeHeading } from '@/components/RecipeHeading';
 import { RecipePreview } from '@/components/RecipePreview';
 import { ingredientCount } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
+import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -23,13 +24,19 @@ function FinishForm({ recipe, cooked }: { recipe: Recipe; cooked: number }) {
   });
   const {
     control,
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting },
   } = form;
+  // Tags chosen and not saved ask before they go; what is being saved is not there to be discarded.
+  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const save = useSave({
     form,
     write: ({ chosen }) => store.weigh(recipe.id, cooked, chosen),
     failed: 'Could not save the recipe. It is kept as it was.',
-    leave: () => router.dismissTo('/foods'),
+    // Saved: nothing chosen is lost, so nothing asks.
+    leave: () => {
+      letGo();
+      router.dismissTo('/foods');
+    },
   });
   return (
     <FormPage

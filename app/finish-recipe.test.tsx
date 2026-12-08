@@ -1,8 +1,9 @@
-import { screen, userEvent } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { Text } from '@/components/Text';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -61,6 +62,38 @@ describe('Finish recipe', () => {
     // Then it says per 100 g: 132 kcal and 5 g protein
     expect(await screen.findByText('Per 100 g')).toBeOnTheScreen();
     expect(screen.getByText('132 kcal · 5 g protein')).toBeOnTheScreen();
+  });
+
+  it('asks Discard changes? before Tags chosen on step 3 are left', async () => {
+    // Given Dinner, a Tag on skyr, and step 3 open on Chilli over the first page, Dinner chosen
+    const { foods, recipes } = await chilli();
+    const skyr = { name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } };
+    await foods.add(skyr, ['Dinner']);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'finish-recipe': FinishRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/finish-recipe?recipe=1&cooked=250'));
+    await user.press(await screen.findByRole('checkbox', { name: 'Dinner' }));
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it asks before the choice is thrown away
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
   });
 
   it('weighs the Recipe and goes back to Foods when Save recipe is pressed', async () => {
