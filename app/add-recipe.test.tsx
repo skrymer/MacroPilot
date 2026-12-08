@@ -1121,6 +1121,23 @@ describe('Add recipe', () => {
     expect((await recipes.list())[0]!.ingredients).toHaveLength(1);
   });
 
+  it('names a new Ingredient’s grams page Add ingredient, saying what it adds', async () => {
+    // Given New recipe open, Chilli typed
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+
+    // When oats are chosen and 100 g typed
+    await user.press(await screen.findByRole('button', { name: /^Add Oats/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // Then the page is Add ingredient, and says it adds 330 kcal
+    expect(screen.getByText('Add ingredient')).toBeOnTheScreen();
+    expect(screen.getByText(/^Adds 330.kcal$/)).toBeOnTheScreen();
+  });
+
   it('fills a kept Recipe’s name when its page is opened fresh by its id', async () => {
     // Given Chilli kept with 100 g of oats
     const foods = await oatsAndSkyr();
