@@ -20,6 +20,9 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
   const letGo = useFormDiscard(form, 'Discard changes?');
   const raw = rawTotal(recipe.ingredients);
   const last = lastCookedWeight(recipe);
+  // A button fills the whole figure it says, never one it did not show (#392, #394).
+  const fill = (cooked: number) => () =>
+    setValue('grams', String(whole(cooked)), { shouldDirty: true });
   return (
     <FormPage
       title="Weigh it"
@@ -47,16 +50,11 @@ function WeighForm({ recipe }: { recipe: Recipe }) {
       <Button
         label={`Nothing cooked off: ${grams(raw.grams)}`}
         secondary
-        onPress={() => setValue('grams', String(whole(raw.grams)), { shouldDirty: true })}
+        onPress={fill(raw.grams)}
       />
       {/* Weighed before, its last Cooked weight is offered, never filled: a new pot is weighed (#394). */}
       {last === undefined ? null : (
-        <Button
-          label={sameAsLastTimeWords(last)}
-          secondary
-          // The whole figure it says, as Nothing cooked off fills (#392).
-          onPress={() => setValue('grams', String(whole(last)), { shouldDirty: true })}
-        />
+        <Button label={sameAsLastTimeWords(last)} secondary onPress={fill(last)} />
       )}
     </FormPage>
   );

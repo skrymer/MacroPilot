@@ -163,10 +163,10 @@ export class SqliteRecipeStore implements RecipeStore {
       const ingredients = rows.flatMap((row) => ingredientOfRow(row) ?? []);
       const macros = weighedMacros(ingredients, cookedGrams);
       // Weighed once, a Recipe is its Food: weighed again, that Food is rewritten, never a second kept (#394).
-      const food = { name: first.recipe, macros };
+      const food = newFood({ name: first.recipe, macros });
       let foodId = first.food_id;
       if (foodId === null) foodId = await insertFood(tx, food, tagNames);
-      else await rewriteFood(tx, foodId, newFood(food), tagNames);
+      else await rewriteFood(tx, foodId, food, tagNames);
       await tx.runAsync('UPDATE recipes SET cooked_grams = ?, food_id = ? WHERE id = ?', [
         cookedGrams,
         foodId,

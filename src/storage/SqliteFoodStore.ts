@@ -57,15 +57,15 @@ export async function linkTags(tx: SqlStatements, foodId: number, names: readonl
 }
 
 /**
- * Keeps a food, judged as the domain judges it, with its Tags, inside the caller's transaction: Add
- * food's and a weighed Recipe's (#392). Gives back its id.
+ * Keeps a food, already judged by the domain (`newFood`), with its Tags, inside the caller's
+ * transaction: Add food's and a weighed Recipe's (#392). Gives back its id.
  */
 export async function insertFood(
   tx: SqlStatements,
   food: NewFood,
   tagNames: readonly string[],
 ): Promise<number> {
-  const { name, macros } = newFood(food);
+  const { name, macros } = food;
   const names = tagNames.map(tagName);
   await tx.runAsync(
     'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -117,7 +117,9 @@ export class SqliteFoodStore implements FoodStore {
 
   async add(food: NewFood, tagNames: readonly string[] = []): Promise<number> {
     // The food, its new Tags and its links are kept together or not at all.
-    return inTransaction(await withSchema(this.db), (tx) => insertFood(tx, food, tagNames));
+    return inTransaction(await withSchema(this.db), (tx) =>
+      insertFood(tx, newFood(food), tagNames),
+    );
   }
 
   async update(id: number, food: NewFood, tagNames?: readonly string[]): Promise<void> {
