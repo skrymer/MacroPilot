@@ -47,6 +47,12 @@ export class InMemoryRecipeStore implements RecipeStore {
     recipe.ingredients = withIngredient(recipe.ingredients, this.ingredientOf(foodId, grams));
   }
 
+  async removeIngredient(recipeId: number, foodId: number): Promise<void> {
+    if (this.unwritable) throw new Error('The recipes cannot be written');
+    const recipe = this.recipes.find(({ id }) => id === recipeId)!;
+    recipe.ingredients = recipe.ingredients.filter(({ food }) => food.id !== foodId);
+  }
+
   async rename(recipeId: number, name: string): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     if (!isFoodName(name)) throw new Error('A recipe needs a name');

@@ -160,6 +160,23 @@ describe('SqliteRecipeStore', () => {
     expect(await db.getAllAsync('SELECT id FROM foods', [])).toHaveLength(2);
   });
 
+  it('removes an Ingredient from a Recipe, keeping the others where they were', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats and 200 g of skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 200);
+
+    // When the oats are removed
+    await recipes.removeIngredient(id, oats.id);
+
+    // Then Chilli holds the skyr alone
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Skyr', 200],
+    ]);
+  });
+
   it('refuses to add an Ingredient to a Recipe that is not there', async () => {
     // Given Oats and no Recipe
     const { db, oats } = await withOatsAndSkyr();

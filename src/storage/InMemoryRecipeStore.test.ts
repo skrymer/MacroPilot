@@ -31,6 +31,25 @@ describe('InMemoryRecipeStore', () => {
     expect(await recipes.list()).toEqual([]);
   });
 
+  it('removes an Ingredient, keeping the others where they were, as the table’s store does', async () => {
+    // Given Oats and Skyr, and Chilli of 100 g of oats and 200 g of skyr
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    await foods.add({ name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0.2 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+    await recipes.addIngredient(id, 2, 200);
+
+    // When the oats are removed
+    await recipes.removeIngredient(id, 1);
+
+    // Then Chilli holds the skyr alone
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Skyr', 200],
+    ]);
+  });
+
   it('refuses a weighed Recipe’s Food as an Ingredient, as the table’s store does', async () => {
     // Given Oats, and Chilli of 100 g of them weighed at 250 g, so Food 2
     const foods = new InMemoryFoodStore();
