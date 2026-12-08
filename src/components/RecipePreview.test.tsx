@@ -23,6 +23,19 @@ describe('RecipePreview', () => {
     expect(screen.getByText('22 g carbohydrate · 2 g fat · fibre not stated')).toBeOnTheScreen();
   });
 
+  it('says the fibre per 100 g where an Ingredient states it', async () => {
+    // Given 100 g of oats stating 10 g fibre per 100 g, cooked to 250 g
+    const oats = [
+      { ...OATS[0]!, food: { ...OATS[0]!.food, macros: { ...OATS[0]!.food.macros, fibre: 10 } } },
+    ];
+
+    // When its preview is drawn
+    await render(<RecipePreview ingredients={oats} cookedGrams={250} />);
+
+    // Then it says 4 g fibre
+    expect(screen.getByText('22 g carbohydrate · 2 g fat · 4 g fibre')).toBeOnTheScreen();
+  });
+
   it('shows nothing, never 0 kcal, for a Recipe with no Cooked weight (DESIGN.md, Figures)', async () => {
     // Given 100 g of oats, not weighed
 
