@@ -185,4 +185,56 @@ describe('SqliteRecipeStore', () => {
       expect(await db.getAllAsync('SELECT id FROM recipe_ingredients', [])).toEqual([]);
     },
   );
+
+  it.each([
+    [
+      'the grams',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipe_ingredients BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'the line',
+      "CREATE TRIGGER refuse BEFORE INSERT ON recipe_ingredients BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'changes nothing, rejects with the refusal, and adds after, when writing %s is refused',
+    async (_write, refusal) => {
+      // Given a Recipe of 100 g of oats, and a database that refuses that write
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+      const id = await recipes.keep('Chilli', oats.id, 100);
+      await db.execAsync(refusal);
+
+      // When 150 g of oats is added
+      const adding = recipes.addIngredient(id, oats.id, 150);
+
+      // Then it rejects with the refusal, the oats stay at 100 g, and once allowed an add is kept
+      await expect(adding).rejects.toThrow('refused');
+      const ingredients = async () =>
+        (await recipes.list())[0]!.ingredients.map(({ food, grams }) => [food.name, grams]);
+      expect(await ingredients()).toEqual([['Oats', 100]]);
+      await db.execAsync('DROP TRIGGER refuse;');
+      await recipes.addIngredient(id, oats.id, 150);
+      expect(await ingredients()).toEqual([['Oats', 150]]);
+    },
+  );
+
+  it('keeps one line at the grams given last, when one Food is added twice at once', async () => {
+    // Given a Recipe of 100 g of oats, and Skyr
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+
+    // When 150 g and then 200 g of skyr are added at once
+    await Promise.all([
+      recipes.addIngredient(id, skyr.id, 150),
+      recipes.addIngredient(id, skyr.id, 200),
+    ]);
+
+    // Then the skyr is one line, at 200 g
+    const [listed] = await recipes.list();
+    expect(listed!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 100],
+      ['Skyr', 200],
+    ]);
+  });
 });
