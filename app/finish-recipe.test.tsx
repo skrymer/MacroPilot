@@ -49,4 +49,16 @@ describe('Finish recipe', () => {
     expect(await screen.findByText('Chilli')).toBeOnTheScreen();
     expect(screen.getByText('1 ingredient · 100 g raw · makes 250 g')).toBeOnTheScreen();
   });
+
+  it('says what 100 g of the dish holds at its Cooked weight', async () => {
+    // Given Chilli of 100 g of oats
+    const { foods, recipes } = await chilli();
+
+    // When step 3 opens on it at 250 g cooked
+    await openFinishRecipe(foods, recipes, 1, 250);
+
+    // Then it says per 100 g: 132 kcal and 5 g protein
+    expect(await screen.findByText('Per 100 g')).toBeOnTheScreen();
+    expect(screen.getByText('132 kcal · 5 g protein')).toBeOnTheScreen();
+  });
 });

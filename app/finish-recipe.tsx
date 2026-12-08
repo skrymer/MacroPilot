@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { grams } from '@/components/figures';
 import { FormPage } from '@/components/FormPage';
+import { RecipePreview } from '@/components/RecipePreview';
 import { ingredientCount } from '@/components/recipeWords';
 import { Text } from '@/components/Text';
 import { rawTotal } from '@/domain/recipe';
@@ -26,6 +27,7 @@ export default function FinishRecipe() {
       <Text accessibilityRole="header" className="font-language-bold text-title text-ink">
         {shownName(kept.name)}
       </Text>
+      <RecipePreview ingredients={kept.ingredients} cookedGrams={Number(cooked)} />
       <Text className="font-language text-label text-ink-mid">
         {`${ingredientCount(kept.ingredients.length)} · ${grams(rawTotal(kept.ingredients).grams)} raw · makes ${grams(Number(cooked))}`}
       </Text>
