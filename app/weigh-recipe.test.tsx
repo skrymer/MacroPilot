@@ -102,6 +102,36 @@ describe('Weigh it', () => {
     await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
   });
 
+  it('asks Discard changes? before a weight filled by Nothing cooked off is left', async () => {
+    // Given step 2 open on Chilli over the first page, its weight filled by Nothing cooked off
+    const { foods, recipes } = await chilli();
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        index: () => <Text>The first page</Text>,
+        'weigh-recipe': WeighRecipe,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(async () => router.push('/weigh-recipe?recipe=1'));
+    await user.press(await screen.findByRole('button', { name: /^Nothing cooked off/ }));
+
+    // When it is left by Cancel
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then it asks before the weight is thrown away
+    await waitFor(() => expect(ask.question?.title).toBe('Discard changes?'));
+  });
+
   it('opens step 3 on the Recipe and its Cooked weight when Next is pressed', async () => {
     // Given step 2 open on Chilli, 250 g typed, and a step 3 that says what it was handed
     const { foods, recipes } = await chilli();
