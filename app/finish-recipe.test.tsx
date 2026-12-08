@@ -123,4 +123,35 @@ describe('Finish recipe', () => {
     const chilliFood = (await foods.list()).find(({ name }) => name === 'Chilli')!;
     expect(chilliFood.tags?.map(({ name }) => name)).toEqual(['Dinner']);
   });
+
+  it('keeps a New tag added on step 3 with the Recipe’s Food', async () => {
+    // Given step 3 open on Chilli at 250 g cooked, no Tag kept anywhere
+    const { foods, recipes } = await chilli();
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        'finish-recipe': FinishRecipe,
+        foods: () => <Text>The foods</Text>,
+      },
+      {
+        initialUrl: '/finish-recipe?recipe=1&cooked=250',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Batch cook is added as a New tag and the recipe saved
+    await user.type(await screen.findByLabelText('New tag'), 'Batch cook');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+    await user.press(screen.getByRole('button', { name: 'Save recipe' }));
+
+    // Then Chilli, the Food, carries Batch cook
+    await screen.findByText('The foods');
+    const chilliFood = (await foods.list()).find(({ name }) => name === 'Chilli')!;
+    expect(chilliFood.tags?.map(({ name }) => name)).toEqual(['Batch cook']);
+  });
 });
