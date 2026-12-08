@@ -776,6 +776,21 @@ describe('Add recipe', () => {
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
   });
 
+  it('says to add an ingredient first, and opens nothing, when Weigh it now is pressed before the Recipe is kept', async () => {
+    // Given New recipe open with Chilli typed and no Ingredient
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+
+    // When Weigh it now is pressed
+    await user.press(screen.getByRole('button', { name: 'Weigh it now' }));
+
+    // Then it says to add an ingredient first, and New recipe is still open
+    expect(await screen.findByText('Add an ingredient first.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Recipe name')).toHaveDisplayValue('Chilli');
+  });
+
   it('says the name is missing as the field is left, before anything is pressed', async () => {
     // Given New recipe open with no name typed
     const foods = await oatsAndSkyr();

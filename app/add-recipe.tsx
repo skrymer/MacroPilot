@@ -74,9 +74,10 @@ export default function AddRecipe() {
   const addIngredient = leaveFor(({ name: said }) =>
     router.navigate({ pathname: '/add-ingredient', params: { name: said, recipe } }),
   );
-  const weighNow = leaveFor(() =>
-    router.navigate({ pathname: '/weigh-recipe', params: { recipe } }),
-  );
+  // A Recipe not kept yet has nothing to weigh: it opens nothing, and says so.
+  const weighNow = keptByRoute
+    ? leaveFor(() => router.navigate({ pathname: '/weigh-recipe', params: { recipe } }))
+    : () => form.setError('root', { message: 'Add an ingredient first.' });
   const weighLater = useSave({
     form,
     write: saveName,
