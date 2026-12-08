@@ -115,7 +115,7 @@ export async function withSchema(db: SqlDatabase): Promise<SqlDatabase> {
         'ALTER TABLE foods ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))',
       );
     }
-    // A Recipe weighed has its Cooked weight and the Food it is (#392); one Not weighed yet has neither.
+    // A Recipe weighed has its Cooked weight and the Food it is (#392); one never weighed has neither.
     const recipe = await tx.getAllAsync<{ name: string }>('PRAGMA table_info(recipes)', []);
     if (!recipe.some(({ name }) => name === 'cooked_grams')) {
       await tx.execAsync(`
