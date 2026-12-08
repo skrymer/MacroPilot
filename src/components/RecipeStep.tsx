@@ -8,7 +8,8 @@ import { UnreadablePage } from './UnreadablePage';
 
 /**
  * A step of weighing the Recipe a route names: its page once read and Not weighed yet; when the
- * Recipes cannot be read, the step's bar and *Couldn’t load your recipes* with Retry; otherwise
+ * Recipes cannot be read, the step's bar and *Couldn’t load your recipe* with Retry, as step 1 says
+ * it; otherwise
  * nothing, as one weighed already is its Food and is not weighed again (#392).
  */
 export function RecipeStep({
@@ -26,7 +27,7 @@ export function RecipeStep({
     return (
       <UnreadablePage
         title={title}
-        words="Couldn’t load your recipes"
+        words="Couldn’t load your recipe"
         onCancel={() => router.back()}
         onRetry={() => void readAgain()}
       />

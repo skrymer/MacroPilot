@@ -78,7 +78,7 @@ describe('Weigh it', () => {
     expect(screen.getByLabelText('Cooked weight (g)')).toHaveDisplayValue('100');
   });
 
-  it('says the recipes could not be read, with Retry, and reads them when asked', async () => {
+  it('says the recipe could not be read, as step 1 says it, with Retry, and reads it when asked', async () => {
     // Given Chilli kept, and the recipes cannot be read
     const { foods, recipes } = await chilli();
     recipes.unreadable = true;
@@ -86,7 +86,7 @@ describe('Weigh it', () => {
     await openWeighRecipe(foods, recipes, 1);
 
     // When it says so and Retry is pressed once they can be read
-    await screen.findByText('Couldn’t load your recipes');
+    await screen.findByText('Couldn’t load your recipe');
     recipes.unreadable = false;
     await user.press(screen.getByRole('button', { name: 'Retry' }));
 
