@@ -173,4 +173,17 @@ describe('weighedMacros', () => {
     // Then they are the Ingredients' Calories at the grams they went in
     expect(calories).toBeCloseTo(rawTotal(ingredients).calories, 10);
   });
+
+  it.each([0, -0, -250, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses a Cooked weight of %s, which is not more than 0',
+    (cooked) => {
+      // Given the chilli's Ingredients
+
+      // When it is weighed at that
+      const weighing = () => weighedMacros(CHILLI, cooked);
+
+      // Then it is refused, as an Ingredient's grams are
+      expect(weighing).toThrow('more than 0');
+    },
+  );
 });

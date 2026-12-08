@@ -47,6 +47,8 @@ export function withIngredient(
  * none states any, so its Calories are always its Ingredients' (CONTEXT.md, *Recipe*).
  */
 export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: number): Macros {
+  // A Cooked weight, as an Ingredient's grams, is more than 0 (CONTEXT.md, *Ingredient*).
+  if (!isPortion(cookedGrams)) throw new Error('a Cooked weight must be more than 0');
   const spread = (of: (macros: Macros) => number | undefined) => {
     const stated = ingredients.filter(({ food }) => of(food.macros) !== undefined);
     if (stated.length === 0) return undefined;
