@@ -483,6 +483,25 @@ const openOnOats = (foods: InMemoryFoodStore, recipes: InMemoryRecipeStore) =>
   );
 
 describe('Edit food, a Food in a Recipe', () => {
+  it('says to a screen reader each Recipe’s kcal per 100 g before and after', async () => {
+    // Given Oats (335.7 kcal per 100 g), and Chilli of 100 g of them weighed at 250 g (134 kcal per 100 g)
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 2, 100), 250, []);
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the oats' protein is corrected to 26.4 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then Chilli's row is heard with both figures
+    expect(
+      await screen.findByLabelText('Chilli, from 134 to 155 calories per 100 grams'),
+    ).toBeOnTheScreen();
+  });
+
   it('lists three Recipes whole, with no Show all', async () => {
     // Given Oats, and 3 Recipes of 100 g of oats, Pot 1 weighed at 100 g, Pot 2 at 200 g, Pot 3 at 300 g
     const foods = await skyrAndOats();

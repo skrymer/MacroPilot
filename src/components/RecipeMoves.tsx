@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { RecipeMove } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 
-import { grams, kcal } from './figures';
+import { grams, kcal, spokenKcal, whole } from './figures';
 import { recipeCount } from './recipeWords';
 import { Row } from './Row';
 import { ShowAll } from './ShowAll';
@@ -29,7 +29,12 @@ export function RecipeMoves({ moves }: { moves: readonly RecipeMove[] }) {
           name={shownName(move.name)}
           detail={move.before === undefined ? '' : `was ${kcal(move.before)} per ${grams(100)}`}
           figure={move.after === undefined ? '' : kcal(move.after)}
-          spoken={shownName(move.name)}
+          // Heard with both figures; one Not weighed yet has none (#395).
+          spoken={
+            move.before === undefined || move.after === undefined
+              ? shownName(move.name)
+              : `${shownName(move.name)}, from ${whole(move.before)} to ${spokenKcal(move.after)} per 100 grams`
+          }
         />
       ))}
       {moves.length > 3 ? (
