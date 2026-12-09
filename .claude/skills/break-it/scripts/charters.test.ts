@@ -538,7 +538,10 @@ describe('charters.mjs gates', () => {
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
     writeFileSync(report, '# /simplify\nNothing to clean.\n');
-    writeFileSync(path.join(gates, 'criteria.md'), '- New recipe opens: e2e/new-recipe.yaml\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- New recipe opens (happy path): e2e/new-recipe.yaml\n',
+    );
 
     // When simplify is recorded on it
     const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
@@ -562,7 +565,10 @@ describe('charters.mjs gates', () => {
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
     writeFileSync(report, '# /simplify\nNothing to clean.\n');
-    writeFileSync(path.join(gates, 'criteria.md'), '- New recipe opens: e2e/new-recipe.yaml\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- New recipe opens (happy path): e2e/new-recipe.yaml\n',
+    );
 
     // When the run is recorded and simplify stamped, then the flow is edited and simplify stamped again
     run(root, 'flows', '8', '--junit', junit);
@@ -591,7 +597,10 @@ describe('charters.mjs gates', () => {
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
     writeFileSync(report, '# /simplify\nNothing to clean.\n');
-    writeFileSync(path.join(gates, 'criteria.md'), '- New recipe opens: e2e/new-recipe.yaml\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- New recipe opens (happy path): e2e/new-recipe.yaml\n',
+    );
 
     // When the run is recorded and simplify stamped
     run(root, 'flows', '8', '--junit', junit);
@@ -617,6 +626,32 @@ describe('charters.mjs gates', () => {
 
     // Then it is recorded
     expect(status).toBe(0);
+  });
+
+  it('refuses a criteria.md line backed by a flow alone, unless it says it is a happy path or Jest cannot drive it', () => {
+    // Given criteria.md with a line backed by a flow alone, then the same line saying why a flow
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const criteria = path.join(gates, 'criteria.md');
+    const stamp = (line: string) => {
+      writeFileSync(report, '# /simplify\nNothing to clean.\n');
+      writeFileSync(criteria, `${line}\n`);
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded on each
+    const alone = stamp('- Saved, it asks nothing on leaving: e2e/discard.yaml');
+    const happy = stamp('- New recipe opens (happy path): e2e/discard.yaml');
+    const swipe = stamp('- A swipe deletes it (Jest cannot drive a gesture): e2e/discard.yaml');
+    const both = stamp('- Saved, it asks nothing: app/a.test.tsx, e2e/discard.yaml');
+
+    // Then the flow alone is refused (#392), and a line that says why, or names a Jest test too, is not
+    expect(alone.status).toBe(1);
+    expect(alone.output).toContain('a flow alone');
+    expect(happy.status).toBe(0);
+    expect(swipe.status).toBe(0);
+    expect(both.status).toBe(0);
   });
 
   it('refuses a criteria.md line that cites a CONTEXT.md sentence without a test under src/domain, and records one that names it', () => {
