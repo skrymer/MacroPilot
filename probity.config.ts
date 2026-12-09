@@ -177,6 +177,18 @@ under green and needs no failing test, when all of these hold:
   - It preserves what the code does. Anything else in the same write is judged by the rules above.`;
 
 /**
+ * A table of cases is one test node, and `one-new-test.mjs` counts it once, but the validator read its
+ * rows as several new tests: on #394 five rows were written one write at a time to get past it (the
+ * user's word, 9 December 2026).
+ */
+const TABLE_RULE = `### A new table of cases
+
+A write that adds one \`it.each\` or \`test.each\` table, and no other new test, adds one test,
+however many rows it has, when every row pins the same behaviour with only its values changed.
+Its observed failure is the run of the table, failing, before the production write. A table
+whose rows pin different behaviours is that many new tests, judged as such.`;
+
+/**
  * The defaults let a test be deleted or restructured freely, so on their own they would pass an
  * assertion loosened or removed to turn a failing run green. test-guard.sh hands every change to a
  * committed test in these files here, and this is the rule that judges it: a test follows a decided
@@ -231,6 +243,7 @@ function testFirstRules(changeToTests: string) {
       DEVICE_RULE,
       FLOW_RULE,
       REFACTOR_RULE,
+      TABLE_RULE,
       changeToTests,
     ].join('\n\n');
 }
