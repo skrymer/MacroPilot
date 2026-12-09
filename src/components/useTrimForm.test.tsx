@@ -34,4 +34,15 @@ describe('useTrimForm', () => {
     // Then the schema's words for the first are shown
     expect(await screen.findByText('Enter a label')).toBeOnTheScreen();
   });
+
+  it('judges a field once it is left, before anything is saved', async () => {
+    // Given a form of two fields
+    await render(<TwoFields />);
+
+    // When the first is gone into and left blank
+    await userEvent.clear(screen.getByLabelText('Label'));
+
+    // Then its fault is shown beside it, though nothing was saved
+    expect(await screen.findByText('Enter a label')).toBeOnTheScreen();
+  });
 });
