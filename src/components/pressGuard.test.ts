@@ -13,4 +13,18 @@ describe('pressGuard', () => {
     // Then the press is passed on
     expect(opened).toEqual(['Edit ingredient']);
   });
+
+  it('holds back a press made by a touch that started a swipe', () => {
+    // Given a touch on the row that has started to swipe it
+    const opened: string[] = [];
+    const guard = pressGuard();
+    guard.touched();
+    guard.swiped();
+
+    // When the row is pressed as the touch lifts
+    guard.press(() => opened.push('Edit ingredient'))();
+
+    // Then nothing opens
+    expect(opened).toEqual([]);
+  });
 });
