@@ -224,9 +224,22 @@ const SYSTEM_CLOCK = {
 };
 
 /**
+ * A form is made by `useTrimForm`, which judges each field once left and then as typed, by its schema,
+ * and brings the first fault into view (DESIGN.md, *Forms*; ADR 0009). A form made by `useForm` itself
+ * gets none of that, and nothing a test can see says so.
+ */
+const NO_BARE_FORM = {
+  name: 'react-hook-form',
+  importNames: ['useForm'],
+  message:
+    'A form is made by useTrimForm (src/components/useTrimForm.ts), which sets how it is judged and shows its first fault (DESIGN.md, Forms).',
+};
+
+/**
  * An absence is never a modal. An unlogged day, a food with no figure, a
  * refused permission: each is a state the screen states in place, quietly
  * (DESIGN.md). `Alert` is the API that makes the other choice.
+ * One entry holds both of `app/`'s refusals, since a later one would replace it.
  */
 const NO_ALERT = {
   files: ['app/**/*.{ts,tsx}'],
@@ -241,9 +254,22 @@ const NO_ALERT = {
             message:
               'An absence is never a modal (DESIGN.md). State it on the screen, in place, in the words for that state.',
           },
+          NO_BARE_FORM,
         ],
       },
     ],
+  },
+};
+
+/**
+ * The same refusal of `useForm` beyond `app/`: the domain keeps its own list of imports, and a field's
+ * own test hosts it in a form of its own, which is not one of the app's.
+ */
+const FORMS_BY_THE_HOOK = {
+  files: ['src/**/*.{ts,tsx}'],
+  ignores: ['src/domain/**', 'src/components/useTrimForm.ts', '**/*.test.{ts,tsx}'],
+  rules: {
+    'no-restricted-imports': ['error', { paths: [NO_BARE_FORM] }],
   },
 };
 
@@ -277,6 +303,7 @@ module.exports = defineConfig([
   INJECTED_CLOCK,
   SYSTEM_CLOCK,
   NO_ALERT,
+  FORMS_BY_THE_HOOK,
   prettierConfig,
   {
     ignores: ['dist/*', '.expo/*'],

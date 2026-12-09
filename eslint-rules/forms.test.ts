@@ -153,3 +153,35 @@ describe('forms/form-page', () => {
     expect(reported).not.toContain('forms/form-page');
   });
 });
+
+describe('forms/useTrimForm only', () => {
+  const IMPORT = `import { useForm } from 'react-hook-form';`;
+
+  it.each([
+    ['a screen', 'app/add-food.tsx'],
+    ['a shared component', 'src/components/gramsForm.ts'],
+  ])('reports useForm imported by %s', (_, filePath) => {
+    // Given a form made by react-hook-form's useForm, not by useTrimForm
+    const source = IMPORT;
+
+    // When it is linted
+    const reported = lint(source, filePath);
+
+    // Then the import is refused
+    expect(reported).toContain('no-restricted-imports');
+  });
+
+  it.each([
+    ['the hook itself', IMPORT, 'src/components/useTrimForm.ts'],
+    ['a field’s own test, which hosts it in a form', IMPORT, 'src/components/FormField.test.tsx'],
+    ['the rest of react-hook-form', `import { useWatch } from 'react-hook-form';`, 'app/add-food.tsx'],
+  ])('accepts %s', (_, source, filePath) => {
+    // Given useForm where the forms are made, or another part of react-hook-form
+
+    // When it is linted
+    const reported = lint(source, filePath);
+
+    // Then nothing is refused
+    expect(reported).not.toContain('no-restricted-imports');
+  });
+});
