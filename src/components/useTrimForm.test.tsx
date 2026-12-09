@@ -13,11 +13,12 @@ const twoFields = z.object({
 
 /** A form of two fields made by the hook, as a screen makes one. */
 function TwoFields() {
-  const { control, handleSubmit } = useTrimForm(twoFields, { label: '', brand: '' });
+  const { control, handleSubmit, fault } = useTrimForm(twoFields, { label: '', brand: '' });
   return (
     <>
       <FormField control={control} name="label" label="Label" />
       <FormField control={control} name="brand" label="Brand" />
+      {fault ? <Text>{fault}</Text> : null}
       <Text onPress={() => void handleSubmit(() => {})()}>Save</Text>
     </>
   );
@@ -44,5 +45,16 @@ describe('useTrimForm', () => {
 
     // Then its fault is shown beside it, though nothing was saved
     expect(await screen.findByText('Enter a label')).toBeOnTheScreen();
+  });
+
+  it('says by its button that a field above needs changing, once a save of several fields is refused', async () => {
+    // Given a form of two fields left blank
+    await render(<TwoFields />);
+
+    // When it is submitted
+    await userEvent.press(screen.getByText('Save'));
+
+    // Then it says so, since the field at fault can be out of view (DESIGN.md, *Forms*)
+    expect(await screen.findByText('Not saved. A field above needs changing.')).toBeOnTheScreen();
   });
 });
