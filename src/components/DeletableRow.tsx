@@ -44,9 +44,10 @@ export function DeletableRow({
   ref?: Ref<ComponentRef<typeof View>>;
   onDelete: () => void;
   fault?: string;
-  /** The row's press, which a touch that swipes it never fires: handed to the row it draws. */
-  onPress?: () => void;
-  children: ReactNode | ((press: () => void) => ReactNode);
+  /** The row's press, which a touch that swipes it never fires. */
+  onPress: () => void;
+  /** Draws the row, given the press to put on it in place of `onPress`. */
+  children: (press: () => void) => ReactNode;
 }) {
   const swipe = useRef<SwipeableMethods>(null);
   const [guard] = useState(pressGuard);
@@ -70,9 +71,7 @@ export function DeletableRow({
         onSwipeableOpenStartDrag={guard.swiped}
         renderRightActions={(progress) => <SwipedDelete progress={progress} />}
       >
-        <View className="bg-surface">
-          {typeof children === 'function' ? children(guard.press(onPress ?? (() => {}))) : children}
-        </View>
+        <View className="bg-surface">{children(guard.press(onPress))}</View>
       </ReanimatedSwipeable>
     </View>
   );
