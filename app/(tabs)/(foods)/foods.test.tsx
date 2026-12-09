@@ -387,6 +387,41 @@ describe('Foods', () => {
     expect(screen).toHavePathname('/foods');
   });
 
+  it('opens no weighing when the touch that pressed a Recipe’s Weigh it swiped its row', async () => {
+    // Given Foods open on Oats and Chilli kept with 100 g of it, and a touch on Weigh it that has begun to swipe the row
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+        'weigh-recipe': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const weigh = await screen.findByRole('button', { name: 'Weigh it' });
+    await startSwipe(weigh);
+
+    // When Weigh it is pressed as the touch lifts
+    await user.press(weigh);
+
+    // Then Foods stays open
+    expect(screen).toHavePathname('/foods');
+  });
+
   it('says a food’s calories and protein per 100 g, worked out from its macros', async () => {
     // Given one food
     const foods = new InMemoryFoodStore();
