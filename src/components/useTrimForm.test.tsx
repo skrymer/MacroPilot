@@ -1,4 +1,5 @@
 import { screen, userEvent } from '@testing-library/react-native';
+import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ComponentType } from 'react';
 import { z } from 'zod';
@@ -42,7 +43,8 @@ function OneField() {
 }
 
 /** Opens a form as a screen under the system's header, as every form stands. */
-const open = (Form: ComponentType) => renderRouter({ index: () => <Form /> }, { initialUrl: '/' });
+const open = (Form: ComponentType) =>
+  renderRouter({ _layout: () => <Stack />, index: () => <Form /> }, { initialUrl: '/' });
 
 describe('useTrimForm', () => {
   it('judges a form by its schema', async () => {
