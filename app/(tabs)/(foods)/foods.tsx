@@ -14,10 +14,11 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
-import { isWeighable, isWeighed } from '@/domain/recipe';
+import { isWeighable, isWeighed, type Recipe } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
 
 const FAILED = 'Could not delete food';
@@ -48,6 +49,16 @@ export default function Foods() {
     remove: ({ id }) => store.delete(id),
     failed: FAILED,
     onDeleted: readAgain,
+  });
+  const recipeStore = useRecipeStore();
+  const recipeDeletion = useDelete<Recipe>({
+    question: ({ name }) => ({
+      title: 'Delete this recipe?',
+      message: `${shownName(name)} will be removed from your catalog.`,
+    }),
+    remove: ({ id }) => recipeStore.delete(id),
+    failed: 'Could not delete recipe',
+    onDeleted: readRecipesAgain,
   });
   const faultInView = useFailedInView(listed, deletion.fault);
   return (
@@ -124,16 +135,25 @@ export default function Foods() {
             {recipeRows.map((recipe, i) => (
               <Fragment key={recipe.id}>
                 {i > 0 ? <Hairline /> : null}
-                <RecipeRow
-                  recipe={recipe}
+                <DeletableRow
+                  onDelete={() => void recipeDeletion.begin(recipe)}
+                  fault={recipeDeletion.faultOn(recipe.id)}
                   // One with no Ingredient left has nothing to weigh: it opens step 1, to add one (#393).
-                  onWeigh={() =>
+                  onPress={() =>
                     router.navigate({
                       pathname: isWeighable(recipe) ? '/weigh-recipe' : '/add-recipe',
                       params: { recipe: recipe.id },
                     })
                   }
-                />
+                >
+                  {(press) => (
+                    <RecipeRow
+                      recipe={recipe}
+                      onWeigh={press}
+                      onDelete={() => void recipeDeletion.begin(recipe)}
+                    />
+                  )}
+                </DeletableRow>
               </Fragment>
             ))}
             {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}

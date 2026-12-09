@@ -104,6 +104,14 @@ export class InMemoryRecipeStore implements RecipeStore {
     this.unweigh(recipe);
   }
 
+  async delete(recipeId: number): Promise<void> {
+    if (this.unwritable) throw new Error('The recipes cannot be written');
+    const { foodId } = this.recipes.find(({ id }) => id === recipeId)!;
+    // The Food it was weighed as before is Retired, as the table's store retires it (#456).
+    if (foodId !== undefined) await this.foods.delete(foodId);
+    this.recipes = this.recipes.filter(({ id }) => id !== recipeId);
+  }
+
   async rename(recipeId: number, name: string): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     if (!isFoodName(name)) throw new Error('A recipe needs a name');

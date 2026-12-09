@@ -438,6 +438,42 @@ describe('Foods', () => {
     ).toBeOnTheScreen();
   });
 
+  it('asks about a Recipe Not weighed yet deleted from its row’s actions', async () => {
+    // Given Foods open on Oats, and Chilli kept with 100 g of it, not weighed
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Chilli is deleted from its row's actions
+    await deleteFrom('Chilli');
+
+    // Then the system asks whether to delete the recipe
+    expect(ask.question).toEqual({
+      title: 'Delete this recipe?',
+      message: 'Chilli will be removed from your catalog.',
+      loses: 'Delete',
+    });
+  });
+
   it('deletes the food it asked about, once told to', async () => {
     // Given Foods open on two, and one asked to be deleted
     const foods = new InMemoryFoodStore();
