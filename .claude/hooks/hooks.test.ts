@@ -1309,6 +1309,24 @@ describe('gate-pipe-guard.sh', () => {
   });
 
   it.each([
+    ['with a record flag', "perl -0pi -e 's/a/b/' app/add-food.tsx"],
+    [
+      'on a loop over source',
+      'for f in src/components/RecipeMoves.tsx app/x.tsx; do perl -0pi -e \'s/a/b/\' "$f"; done',
+    ],
+  ])('refuses an in-place perl %s, which the Bash guard rolls back', (_, command) => {
+    // Given an in-place perl on files probity guards, which refusal 9 let through on #395
+    // (a digit in its flags; its target a loop's variable)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused before it runs, told to use Edit or Write
+    expect(status).toBe(2);
+    expect(stderr).toContain('Edit or Write');
+  });
+
+  it.each([
     [
       'a python heredoc opening source for writing',
       "python3 - <<'EOF'\np='app/add-food.tsx'\nopen(p,'w').write('x')\nEOF",
