@@ -221,6 +221,26 @@ describe('weighedMacros', () => {
     ]);
   });
 
+  it('moves a Recipe when a Not stated fibre becomes a stated 0, and not while it stays Not stated', () => {
+    // Given Chilli of 100 g of oats, their fibre Not stated, weighed at 250 g
+    const recipes = [
+      {
+        id: 1,
+        name: 'Chilli',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 250,
+        foodId: 9,
+      },
+    ];
+
+    // When the oats' fibre is given as 0, and when it is left Not stated (CONTEXT.md, Not stated, #395)
+    const zero = recipeMoves(recipes, oats(), { protein: 13, carbohydrate: 56, fat: 6, fibre: 0 });
+    const blank = recipeMoves(recipes, oats(), { protein: 13, carbohydrate: 56, fat: 6 });
+
+    // Then a known 0 moves Chilli, and Not stated left so moves nothing
+    expect([zero.map(({ name }) => name), blank]).toEqual([['Chilli'], []]);
+  });
+
   it('gives no Recipe when the Macros are the ones the Food has, however they were typed', () => {
     // Given Chilli of 100 g of oats weighed at 250 g
     const recipes = [
