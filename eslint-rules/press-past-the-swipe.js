@@ -19,7 +19,7 @@ module.exports = {
   create(context) {
     return {
       JSXAttribute(node) {
-        if (node.name.name !== 'onPress') return;
+        if (!/^on[A-Z]/.test(node.name.name)) return;
         const opening = node.parent;
         let drawing;
         for (let at = opening.parent?.parent; at; at = at.parent) {

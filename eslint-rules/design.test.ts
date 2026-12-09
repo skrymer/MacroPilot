@@ -207,6 +207,21 @@ describe('design/press-past-the-swipe', () => {
     // Then the rule reports it
     expect(reported).toContain('design/press-past-the-swipe');
   });
+
+  it('reports a press of its own under another name, such as onOpen', () => {
+    // Given a row whose own press is handed to it as onOpen, past the press its DeletableRow hands
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <FoodRow food={oats} onOpen={() => router.navigate('/edit-food')} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule reports it
+    expect(reported).toContain('design/press-past-the-swipe');
+  });
 });
 
 describe('no-irregular-whitespace', () => {
