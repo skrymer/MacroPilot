@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, userEvent, within } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -127,6 +127,7 @@ describe('Foods', () => {
     const user = userEvent.setup();
     await renderRouter(
       {
+        _layout: () => <Stack />,
         '(tabs)/_layout': TabsLayout,
         '(tabs)/(today)/index': () => null,
         '(tabs)/(foods)/_layout': FoodsStack,
@@ -162,6 +163,7 @@ describe('Foods', () => {
     const user = userEvent.setup();
     await renderRouter(
       {
+        _layout: () => <Stack />,
         '(tabs)/_layout': TabsLayout,
         '(tabs)/(today)/index': () => null,
         '(tabs)/(foods)/_layout': FoodsStack,
@@ -263,6 +265,7 @@ describe('Foods', () => {
     const user = userEvent.setup();
     await renderRouter(
       {
+        _layout: () => <Stack />,
         '(tabs)/_layout': TabsLayout,
         '(tabs)/(today)/index': () => null,
         '(tabs)/(foods)/_layout': FoodsStack,
