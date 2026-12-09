@@ -42,9 +42,13 @@ fi
 #    runs: bash-write-guard.sh rolls it back after, which costs the run and once left a file half
 #    changed (four rollbacks across epic 5: python on a test, `sed -i` on a source, `cat >>` on a lint
 #    rule's test). An in-place sed or perl, a redirect into such a path and a tee into one are the
-#    ways seen; what a quoted string or a heredoc body writes is data, and is not read here.
+#    ways seen; what a quoted string or a heredoc body writes is data, and is not read here. The flags
+#    may hold a digit (`perl -0pi`), and the target may be a variable a loop over such paths sets (#395).
 GUARDED_PATH='(^|[[:space:]=])(\./)?(src|app|eslint-rules)/[^[:space:];&|]*'
-if grep -Eq "(sed|perl)[^;&|]*[[:space:]]-[a-zA-Z]*i[a-zA-Z]*[[:space:]][^;&|]*$GUARDED_PATH" <<<"$code" ||
+IN_PLACE='(sed|perl)[^;&|]*[[:space:]]-[a-zA-Z0-9]*i[a-zA-Z0-9]*[[:space:]]'
+if grep -Eq "$IN_PLACE[^;&|]*$GUARDED_PATH" <<<"$code" ||
+  { grep -Eq "$IN_PLACE" <<<"$code" &&
+    grep -Eq "for[[:space:]]+[a-zA-Z_]+[[:space:]]+in[^;]*$GUARDED_PATH" <<<"$code"; } ||
   grep -Eq ">>?[[:space:]]*(\./)?(src|app|eslint-rules)/" <<<"$code" ||
   grep -Eq 'tee([[:space:]]+-[a-zA-Z]+)*[[:space:]]+(\./)?(src|app|eslint-rules)/' <<<"$code"; then
   {

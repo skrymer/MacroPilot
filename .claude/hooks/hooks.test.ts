@@ -334,6 +334,25 @@ describe('probity.sh', () => {
     expect(stderr).not.toContain('probity ran');
   });
 
+  it('refuses a write of two new tests before probity is asked (#395)', () => {
+    // Given a checkout whose one-new-test check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/one-new-test.mjs'),
+      'console.error("send one new test at a time"); process.exit(2);\n',
+    );
+
+    // When the hook runs on a write there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.test.ts'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('send one new test at a time');
+    expect(stderr).not.toContain('probity ran');
+  });
+
   it('refuses a new test before probity is asked while the branch holds a copy it added (#390)', () => {
     // Given a checkout whose duplication gate refuses, and whose probity reports that it ran
     const worktree = checkout([]);
@@ -1299,6 +1318,24 @@ describe('gate-pipe-guard.sh', () => {
     ['a tee into source', 'echo x | tee src/c.ts'],
   ])('refuses %s into a file probity guards, which the Bash guard rolls back', (_, command) => {
     // Given a Bash command that writes a file under src/, app/ or eslint-rules/ (four rollbacks this epic)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused before it runs, told to use Edit or Write
+    expect(status).toBe(2);
+    expect(stderr).toContain('Edit or Write');
+  });
+
+  it.each([
+    ['with a record flag', "perl -0pi -e 's/a/b/' app/add-food.tsx"],
+    [
+      'on a loop over source',
+      'for f in src/components/RecipeMoves.tsx app/x.tsx; do perl -0pi -e \'s/a/b/\' "$f"; done',
+    ],
+  ])('refuses an in-place perl %s, which the Bash guard rolls back', (_, command) => {
+    // Given an in-place perl on files probity guards, which refusal 9 let through on #395
+    // (a digit in its flags; its target a loop's variable)
 
     // When it is about to run
     const { status, stderr } = gate(command);
