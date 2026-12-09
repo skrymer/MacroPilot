@@ -34,9 +34,11 @@ if [ "$count" != 1 ]; then
 fi
 
 # A new test shows its red before it enters the file (rn-dev, *Test strategy*): one named here that the
-# file holds and HEAD's does not went in first, as five did on #363.
+# file holds and HEAD's does not went in first, as five did on #363. The pipe's grep reads to the end:
+# `grep -q` stops at the first match, git dies of SIGPIPE, and pipefail then reads a test HEAD holds as
+# missing (1 run in 5 on #467).
 if git rev-parse --verify -q HEAD >/dev/null 2>&1 && grep -qF -- "$name" "$test" &&
-  ! git show "HEAD:./$test" 2>/dev/null | grep -qF -- "$name"; then
+  ! git show "HEAD:./$test" 2>/dev/null | grep -F -- "$name" >/dev/null; then
   echo "mutant-red.sh: '$name' is in $test but not in HEAD's: take it out of the file and pass it with --snippet <file>, so its red comes before it goes in." >&2
   exit 1
 fi

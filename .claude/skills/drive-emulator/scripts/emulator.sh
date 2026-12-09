@@ -79,7 +79,7 @@ adb -s "$serial" shell wm dismiss-keyguard
 adb -s "$serial" shell pm path "$app" >/dev/null 2>&1 ||
   stop "$app is not installed on $serial; build and install it (rn-dev, Commands)"
 
-curl -fsS -m 5 "http://localhost:$port/status" 2>/dev/null | grep -q 'packager-status:running' ||
+curl -fsS -m 5 "http://localhost:$port/status" 2>/dev/null | grep 'packager-status:running' >/dev/null ||
   stop "no Metro on port $port; start it with the debug skill"
 owner=$(readlink "/proc/$(lsof -ti tcp:"$port" -sTCP:LISTEN | head -1)/cwd" || true)
 [ "$owner" = "$root" ] || stop "the Metro on port $port is ${owner:-unknown}'s, not $root's; use METRO_PORT"
