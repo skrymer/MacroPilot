@@ -474,6 +474,42 @@ describe('Foods', () => {
     });
   });
 
+  it('deletes the Recipe Not weighed yet it asked about, once told to, keeping the Food', async () => {
+    // Given Foods open on Oats, and Chilli kept with 100 g of it, not weighed, asked to be deleted
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await deleteFrom('Chilli');
+
+    // When the user says to
+    await act(async () => ask.answer(true));
+
+    // Then Chilli is gone from Foods and the store, Oats stays, and nothing more is said
+    expect(await screen.findByText('Oats')).toBeOnTheScreen();
+    expect(screen.queryByText('Chilli')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(await recipes.list()).toEqual([]);
+  });
+
   it('deletes the food it asked about, once told to', async () => {
     // Given Foods open on two, and one asked to be deleted
     const foods = new InMemoryFoodStore();
