@@ -222,6 +222,21 @@ describe('design/press-past-the-swipe', () => {
     // Then the rule reports it
     expect(reported).toContain('design/press-past-the-swipe');
   });
+
+  it('accepts a row’s onDelete, a screen reader’s action that no touch fires', () => {
+    // Given a row given the press handed, and the screen reader's Delete in place of the swipe
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <Row name="Oats" onPress={press} onDelete={() => remove()} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule is silent
+    expect(reported).not.toContain('design/press-past-the-swipe');
+  });
 });
 
 describe('no-irregular-whitespace', () => {
