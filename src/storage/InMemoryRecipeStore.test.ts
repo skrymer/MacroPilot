@@ -192,6 +192,21 @@ describe('InMemoryRecipeStore', () => {
     expect((await foods.list()).find(({ id }) => id === 2)!.macros.protein).toBe(10.4);
   });
 
+  it('lists no Recipe whose Food was deleted, as the table’s store does', async () => {
+    // Given Oats, Chilli of 100 g of them weighed at 250 g (Food 2), and Porridge of 80 g Not weighed yet
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 1, 100), 250, []);
+    await recipes.keep('Porridge', 1, 80);
+
+    // When Chilli's Food is deleted (#395)
+    await foods.delete(2);
+
+    // Then only Porridge is listed
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Porridge']);
+  });
+
   it('renames a weighed Recipe’s Food with it, as the table’s store does', async () => {
     // Given Oats, and Chilli of 100 g of them weighed at 250 g, so Food 2
     const foods = new InMemoryFoodStore();
