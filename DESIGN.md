@@ -152,7 +152,7 @@ A target is at least 44pt on iOS and 48dp on Android, each platform's own floor,
 
 **A field is judged once it is left, then again as it is typed**, so a red one turns green the moment it is fixed: React Hook Form's `mode: 'onTouched'` ([`0009`](./docs/adr/0009-forms-are-react-hook-form-with-zod-and-the-domain-still-judges.md)). Its default, `onSubmit`, would show a tick only beside a red after a refused save. The button still judges the whole form.
 
-**A fault out of view is brought into it.** A form of more than one field scrolls to the first field at fault, and says above its button, in `fault` with its sign, *Not saved. A field above needs changing.*, since on a phone the fault can be off the screen. `forms/first-fault-shown` refuses such a form without `useFirstFault` and `formFault`.
+**A fault out of view is brought into it.** A form of more than one field scrolls to the first field at fault, and says above its button, in `fault` with its sign, *Not saved. A field above needs changing.*, since on a phone the fault can be off the screen. Every form is made by `useTrimForm`, which judges it so and brings its first fault into view; lint refuses a form made any other way ([`0009`](./docs/adr/0009-forms-are-react-hook-form-with-zod-and-the-domain-still-judges.md), amended).
 
 **The keyboard never hides** the field being typed in or the button that commits it: a form that scrolls makes room for it, with its button and what it says above the button outside what scrolls.
 
