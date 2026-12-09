@@ -74,6 +74,11 @@ fi
 if [ -n "$file" ] && [ -f .claude/hooks/undefined-names.mjs ]; then
   node .claude/hooks/undefined-names.mjs <<<"$input" || exit 2
 fi
+# A test file write with two tests HEAD lacks is refused here, without probity's LLM call, which
+# refused it four times by #395's post-mortem. The checkout's own check, where it has one.
+if [ -n "$file" ] && [ -f .claude/hooks/one-new-test.mjs ]; then
+  node .claude/hooks/one-new-test.mjs <<<"$input" || exit 2
+fi
 # A new screen waits until DESIGN.md was read whole this session (the user's word, 8 December 2026,
 # #389's post-mortem). The checkout's own check, where it has one.
 if [ -n "$file" ] && [ -f .claude/hooks/design-read.mjs ]; then
