@@ -361,6 +361,35 @@ function criteriaMapped(file) {
 }
 
 /**
+ * Refuses code review's report while a criteria.md line that a flow alone backs, as a happy path or as
+ * what Jest cannot drive, has no `- Flow-only:` line in it naming that criterion: whether Jest could is
+ * a reviewer's judgement, which no pattern makes. On epic 6's bug bash "Jest cannot make the swipe"
+ * backed a cancel Jest drives (the user's word, 9 December 2026, its post-mortem).
+ */
+function flowOwnedAnswered(file) {
+  const criteria = path.join(path.dirname(file), 'criteria.md');
+  if (!existsSync(criteria)) return;
+  const answers = readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => /^\s*[-*]\s*Flow-only:/i.test(line));
+  const unanswered = readFileSync(criteria, 'utf8')
+    .split('\n')
+    .filter((line) => FLOW_BACKED.test(line) && !JEST_BACKED.test(line) && FLOW_OWNS.test(line))
+    .map((line) =>
+      line
+        .replace(/^\s*[-*]\s*/, '')
+        .split(/[(:]/)[0]
+        .trim(),
+    )
+    .filter((criterion) => !answers.some((answer) => answer.includes(criterion)));
+  if (unanswered.length > 0) {
+    throw new Stop(
+      `in ${file}, no "- Flow-only: <criterion>: <its Jest route, or why there is none>" for:\n  ${unanswered.join('\n  ')}`,
+    );
+  }
+}
+
+/**
  * A page that asks before it is left asks from each way in: on #393 Edit ingredient, opened by a row's
  * press, asked Add ingredient's *Discard this ingredient?*, and code review found it after the DESIGN.md
  * sentence #392 wrote had not held it.
@@ -476,7 +505,10 @@ function gate(issue, name, { photos, evidence: report }) {
     if (statSync(file).mtimeMs < lastEdit()) {
       throw new Stop(`${file} is older than the last edit, so run ${name} again`);
     }
-    if (name === 'code-review') unbacked(file);
+    if (name === 'code-review') {
+      unbacked(file);
+      flowOwnedAnswered(file);
+    }
     if (name === 'simplify') {
       criteriaMapped(file);
       flowsRun(issue);

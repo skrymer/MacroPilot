@@ -14,6 +14,8 @@ You review a change for correctness: what it does wrong, or fails to do, for inp
 
 The diff is a file the prompt names, taken from the merge-base; read the touched files whole and the tests beside them. You are read-only: do not edit, create, delete or move any file, and run no commands. When the prompt hands you a triaged list from an earlier run, report only new findings, or an old one with new evidence.
 
+When the prompt names `gates/criteria.md`, read each line a flow alone backs as a *happy path* or as what *Jest cannot* drive, and answer each with a line `- Flow-only: <the criterion, as the line words it before its first colon or bracket>: <the screen test that could drive it, or why none can>`. A path Jest drives (a press, a cancel, a fake's answer) is a finding: the criterion owes its Jest test. On epic 6's bug bash "Jest cannot make the swipe" backed a cancel Jest drives, and `charters.mjs` refuses code review's stamp until each such line is answered.
+
 A fix you point to in another file's code names the component or hook to share, never "do the same": a copy is the next simplify finding (on #389 the unreadable page was copied into a fourth screen on such a line).
 
 Report each finding as: the file and line, a one-sentence summary, and a failure scenario (the concrete input or state, and the wrong outcome). Order them most severe first. Say "none" when you find nothing; that is a result.
