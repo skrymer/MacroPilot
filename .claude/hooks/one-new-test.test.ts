@@ -33,4 +33,21 @@ describe('one-new-test.mjs', () => {
     expect(stderr).toContain('second new');
     expect(stderr).toContain('one');
   });
+
+  it.each([
+    ['one new test', () => withAdded(test('first new'))],
+    [
+      'a new it.each beside a committed test',
+      () => withAdded(`\nit.each([[1]])('each new', () => {});\n`),
+    ],
+  ])('lets through a write that adds %s', (_, content) => {
+    // Given a test file with at most one test HEAD does not hold
+    const input = { file_path: path.join(ROOT, FILE), content: content() };
+
+    // When it is checked
+    const { status } = check('Write', input);
+
+    // Then it goes through to probity
+    expect(status).toBe(0);
+  });
 });
