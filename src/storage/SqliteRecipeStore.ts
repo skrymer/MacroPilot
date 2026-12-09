@@ -102,6 +102,11 @@ export class SqliteRecipeStore implements RecipeStore {
     });
   }
 
+  async delete(recipeId: number): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.runAsync('DELETE FROM recipes WHERE id = ?', [recipeId]);
+  }
+
   async rename(recipeId: number, name: string): Promise<void> {
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const db = await withSchema(this.db);

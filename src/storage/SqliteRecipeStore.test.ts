@@ -873,6 +873,20 @@ describe('SqliteRecipeStore', () => {
       ]),
     ).toEqual([['Bowl', [['Skyr', 150]]]]);
   });
+
+  it('deletes a Recipe Not weighed yet, keeping the other', async () => {
+    // Given Chilli of 100 g of oats and Bowl of 150 g of skyr, neither weighed
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const chilli = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.keep('Bowl', skyr.id, 150);
+
+    // When Chilli is deleted
+    await recipes.delete(chilli);
+
+    // Then only Bowl is listed
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Bowl']);
+  });
 });
 
 describe('removeIngredient on a weighed Recipe', () => {
