@@ -1,0 +1,66 @@
+# A form refused for a field the user has scrolled past brings that field's fault into view with its
+# label (DESIGN.md, *Forms*): here Add food's Name, left blank while every figure is typed. Six long
+# Tags put the page's foot far below Name at any text size; the largest, where the fault and the label
+# take most room, is `adb shell settings put system font_scale 2.0` (drive-emulator's *Moves*).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Protein per.*'
+      - eraseText
+      - inputText: '11'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Carbohydrate per.*'
+      - eraseText
+      - inputText: '4'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Fat per.*'
+      - eraseText
+      - inputText: '0'
+- runFlow:
+    file: steps/new-tag.yaml
+    env:
+      TAG: 'Breakfast before a long run'
+- runFlow:
+    file: steps/new-tag.yaml
+    env:
+      TAG: 'Lunch on a working day'
+- runFlow:
+    file: steps/new-tag.yaml
+    env:
+      TAG: 'Dinner after the gym'
+- runFlow:
+    file: steps/new-tag.yaml
+    env:
+      TAG: 'Snack between meetings'
+- runFlow:
+    file: steps/new-tag.yaml
+    env:
+      TAG: 'Weekend brunch with friends'
+- runFlow:
+    file: steps/new-tag.yaml
+    env:
+      TAG: 'Late supper on a Friday'
+- scrollUntilVisible:
+    element: 'Late supper on a Friday'
+    direction: DOWN
+- assertNotVisible: 'Name'
+- tapOn: 'Save food'
+
+# Refused for the name, the page shows the field with its label, which the focus a refusal gives the
+# field leaves above the screen.
+- extendedWaitUntil:
+    visible: 'Enter a name for this food'
+    timeout: 10000
+- assertVisible:
+    text: 'Name'
+    above: 'Enter a name for this food'
