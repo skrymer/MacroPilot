@@ -343,6 +343,28 @@ describe('SqliteRecipeStore', () => {
     expect((await recipes.list()).map(({ name }) => name)).toEqual(['Porridge']);
   });
 
+  it('leaves the Macros of a deleted Recipe’s Food as they were when a Food it holds is corrected', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g (5.2 g protein per 100 g), its Food then deleted from Foods
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    const [chilli] = await recipes.list();
+    await new SqliteFoodStore(db).delete(chilli!.foodId!);
+
+    // When the oats' protein is corrected to 26 g (ADR 0018: a Retired Food keeps its Macros, #395)
+    await new SqliteFoodStore(db).update(oats.id, {
+      name: 'Oats',
+      macros: { ...oats.macros, protein: 26 },
+    });
+
+    // Then Chilli's Food still holds 5.2 g
+    const [food] = await db.getAllAsync<{ protein: number }>(
+      'SELECT protein FROM foods WHERE id = ?',
+      [chilli!.foodId!],
+    );
+    expect(food!.protein).toBe(5.2);
+  });
+
   it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
     const { db, oats } = await withOatsAndSkyr();

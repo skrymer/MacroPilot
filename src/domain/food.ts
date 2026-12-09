@@ -45,7 +45,7 @@ const KCAL_PER_GRAM: Required<Macros> = {
   alcohol: 7,
 };
 
-/** Each Macro the same in both, a Not stated one included: every Macro there is, as energy counts them. */
+/** Each Macro the same in both, a Not stated one included: every Macro there is, as Calories count them. */
 export const sameMacros = (a: Macros, b: Macros) =>
   (Object.keys(KCAL_PER_GRAM) as (keyof Macros)[]).every((macro) => a[macro] === b[macro]);
 

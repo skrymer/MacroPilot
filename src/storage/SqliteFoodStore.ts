@@ -81,12 +81,14 @@ export async function rewriteFood(
 
 /**
  * Works out again each weighed Recipe that holds the food, from its Ingredients as they now stand and its
- * Cooked weight (CONTEXT.md, *Recipe*; #395). One Not weighed yet has no figures to work out.
+ * Cooked weight (CONTEXT.md, *Recipe*; #395). One Not weighed yet has no figures to work out, and one
+ * whose Food was deleted keeps that Food's Macros as they were (ADR 0018).
  */
 async function reworkRecipes(tx: SqlStatements, foodId: number) {
   const holding = await tx.getAllAsync<{ id: number; cooked_grams: number; food_id: number }>(
     `SELECT r.id, r.cooked_grams, r.food_id FROM recipes r
       WHERE r.cooked_grams IS NOT NULL
+        AND r.food_id NOT IN (SELECT id FROM foods WHERE retired = 1)
         AND EXISTS (SELECT 1 FROM recipe_ingredients i WHERE i.recipe_id = r.id AND i.food_id = ?)`,
     [foodId],
   );
