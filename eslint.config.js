@@ -16,6 +16,7 @@ const ownTheRounding = require('./eslint-rules/own-the-rounding');
 const noDarkVariant = require('./eslint-rules/no-dark-variant');
 const noDashPlaceholder = require('./eslint-rules/no-dash-placeholder');
 const noBarePressable = require('./eslint-rules/no-bare-pressable');
+const pressPastTheSwipe = require('./eslint-rules/press-past-the-swipe');
 const tokensOnly = require('./eslint-rules/tokens-only');
 const firstFaultShown = require('./eslint-rules/first-fault-shown');
 const onTouched = require('./eslint-rules/on-touched');
@@ -114,6 +115,7 @@ const designPlugin = {
     'no-dark-variant': noDarkVariant,
     'no-dash-placeholder': noDashPlaceholder,
     'no-bare-pressable': noBarePressable,
+    'press-past-the-swipe': pressPastTheSwipe,
   },
 };
 

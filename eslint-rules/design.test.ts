@@ -162,6 +162,23 @@ describe('design/no-bare-pressable', () => {
   );
 });
 
+describe('design/press-past-the-swipe', () => {
+  it('reports a press of its own on a row a DeletableRow draws', () => {
+    // Given a row inside a DeletableRow that takes a press of its own, which a swipe of the row fires
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {() => <Row name="Oats" onPress={() => router.navigate('/edit-food')} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule reports it
+    expect(reported).toContain('design/press-past-the-swipe');
+  });
+});
+
 describe('no-irregular-whitespace', () => {
   const NBSP = String.fromCharCode(0xa0);
 

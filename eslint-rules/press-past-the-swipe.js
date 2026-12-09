@@ -1,0 +1,33 @@
+/**
+ * A row a `DeletableRow` draws takes its press from the `DeletableRow`, never one of its own. A swipe
+ * that deletes the row starts as a touch on it, and a press of the row's own fired as the touch lifted,
+ * opening the row's page under the question the swipe asked. `DeletableRow` holds the press back once
+ * the touch has swiped, so the press goes on it as `onPress`, and the row is handed the guarded one.
+ *
+ * @type {import('eslint').Rule.RuleModule}
+ */
+module.exports = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'A row a DeletableRow draws takes its press from it' },
+    schema: [],
+    messages: {
+      own: 'A row a DeletableRow draws takes no press of its own, which a swipe of the row fires. Put it on the DeletableRow as `onPress`, and give the row the press its function is handed.',
+    },
+  },
+
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (node.name.name !== 'onPress') return;
+        const opening = node.parent;
+        for (let at = opening.parent?.parent; at; at = at.parent) {
+          if (at.type === 'JSXElement' && at.openingElement.name.name === 'DeletableRow') {
+            context.report({ node, messageId: 'own' });
+            return;
+          }
+        }
+      },
+    };
+  },
+};
