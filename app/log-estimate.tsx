@@ -1,42 +1,30 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { DayChoice } from '@/components/DayChoice';
 import { estimateForm } from '@/components/estimateForm';
-import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { OverLine } from '@/components/OverLine';
-import { useFirstFault } from '@/components/useFirstFault';
-import { useDiscard } from '@/components/useDiscard';
+import { useFormDiscard } from '@/components/useDiscard';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
+import { useTrimForm } from '@/components/useTrimForm';
 import type { LogDay } from '@/domain/day';
 import { estimatedEntry } from '@/domain/entry';
 
 export default function LogEstimate() {
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitted, isDirty, isSubmitting },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(estimateForm),
-    defaultValues: { label: '', calories: '', protein: '' },
-  });
-  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this estimate?');
-  const { scroll, onLayoutOf, show } = useFirstFault(['label', 'calories', 'protein']);
+  const form = useTrimForm(estimateForm, { label: '', calories: '', protein: '' });
+  const { control, fault, scroll, onLayoutOf, onRefused } = form;
+  const letGo = useFormDiscard(form, 'Discard this estimate?');
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
-    form: { handleSubmit, setError },
+    form,
     day,
     entryOn: (estimate, day) => ({ name: estimate.label, entry: estimatedEntry(estimate, day) }),
     letGo,
-    onRefused: show,
+    onRefused,
   });
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day);
@@ -44,7 +32,7 @@ export default function LogEstimate() {
     <FormPage
       title="Log an estimate"
       onCancel={leave}
-      fault={formFault({ errors, isSubmitted })}
+      fault={fault}
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action={day === 'tomorrow' ? 'Log estimate for tomorrow' : 'Log estimated entry'}
       onAction={log}

@@ -5,7 +5,7 @@ import type { Entry } from '@/domain/entry';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 
 import { useCorrected } from './LoggedContext';
-import { useDiscard } from './useDiscard';
+import { useFormDiscard } from './useDiscard';
 import { useSave } from './useSave';
 
 /**
@@ -26,9 +26,7 @@ export function useCorrectEntry<Typed extends FieldValues, Said>({
   const router = useRouter();
   const store = useEntryStore();
   const [, corrected] = useCorrected();
-  const { isDirty, isSubmitting } = form.formState;
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
+  const letGo = useFormDiscard(form, 'Discard changes?');
   const save = useSave({
     form,
     write: async (said) => {
