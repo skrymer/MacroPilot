@@ -2,7 +2,9 @@
 export function pressGuard() {
   let dragged = false;
   return {
-    touched: () => {},
+    touched: () => {
+      dragged = false;
+    },
     swiped: () => {
       dragged = true;
     },
