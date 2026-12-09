@@ -81,13 +81,18 @@ const overlaps = ({ name, start, end }) =>
   (changed.get(path.relative(process.cwd(), name)) ?? []).some(
     ([from, to]) => start <= to && from <= end,
   );
-// A copy of imports, comments and directives alone has nothing to fold into one.
+// A copy of imports, comments and directives alone has nothing to fold into one, nor has one that
+// runs on into a single line of code: two files' import blocks and the line after them refused 11
+// writes across #394 and #395 (the user's word, 9 December 2026).
 const BOILERPLATE = /^\s*(?:$|import\b|\/\/|\/\*|\*|['"]use \w+['"];?$)/;
-const onlyBoilerplate = (fragment = '') =>
-  fragment.split('\n').every((line) => BOILERPLATE.test(line));
+const nothingToFold = (fragment = '') => {
+  const lines = fragment.split('\n');
+  const code = lines.filter((line) => !BOILERPLATE.test(line)).length;
+  return code === 0 || (code === 1 && lines.some((line) => /^\s*import\b/.test(line)));
+};
 const ours = duplicates.filter(
   ({ firstFile, secondFile, fragment }) =>
-    (overlaps(firstFile) || overlaps(secondFile)) && !onlyBoilerplate(fragment),
+    (overlaps(firstFile) || overlaps(secondFile)) && !nothingToFold(fragment),
 );
 if (ours.length === 0) process.exit(0);
 
