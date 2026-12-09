@@ -155,6 +155,30 @@ describe('duplication-gate.mjs', () => {
     expect(status).toBe(0);
   });
 
+  it('lets through a copy of imports and one line of code, and refuses one with two', () => {
+    // Given two branches whose copy is a block of imports and then one, or two, lines of code
+    const imports = [
+      `import { View } from 'react-native';`,
+      `import { Button } from '@/components/Button';`,
+    ].join('\n');
+    const copyOf = (code: string) => {
+      const fragment = `${imports}\n${code}`;
+      return branch({ 'src/b.ts': `${fragment}\n` }, [
+        { first: 'src/b.ts:1-4', second: 'src/a.ts:1-4', fragment },
+      ]);
+    };
+    const one = copyOf(`export default function Page() {`);
+    const two = copyOf(`export default function Page() {\n  const [name, setName] = useState('');`);
+
+    // When a new test is about to be written on each
+    const passed = gate(one.root, one.jscpd, 'src/b.test.ts', NEW_TEST);
+    const refused = gate(two.root, two.jscpd, 'src/b.test.ts', NEW_TEST);
+
+    // Then the import block's one trailing line goes through (#394, #395), and two lines are a copy
+    expect(passed.status).toBe(0);
+    expect(refused.status).toBe(2);
+  });
+
   it('stands aside, saying so, when jscpd cannot run', () => {
     // Given a branch with a copy, and a jscpd that fails (not in npx's cache, say)
     const { root } = branch({ 'src/b.ts': 'export const a = 1;\n'.repeat(12) }, []);
