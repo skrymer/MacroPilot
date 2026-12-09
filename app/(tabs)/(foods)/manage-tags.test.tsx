@@ -7,6 +7,8 @@ import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
+import { startSwipe } from '../../../tests/swipe';
+
 import FoodsStack from './_layout';
 import RenameTag from '../../rename-tag';
 import Foods from './foods';
@@ -225,6 +227,34 @@ describe('Manage tags', () => {
     // Then Manage tags lists Brunch in its place
     expect(await screen.findByRole('button', { name: 'Brunch, 1 food' })).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Breakfast, /)).not.toBeOnTheScreen();
+  });
+
+  it('opens no Rename tag when the touch that pressed a Tag swiped it', async () => {
+    // Given Breakfast on a food, on Manage tags, and a touch on its row that has begun to swipe it
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'oats', macros: MACROS }, ['Breakfast']);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/manage-tags': ManageTags,
+        'rename-tag': RenameTag,
+      },
+      {
+        initialUrl: '/manage-tags',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+    const breakfast = await screen.findByRole('button', { name: 'Breakfast, 1 food' });
+    await startSwipe(breakfast);
+
+    // When the row is pressed as the touch lifts
+    await user.press(breakfast);
+
+    // Then Manage tags stays open
+    expect(screen).toHavePathname('/manage-tags');
   });
 
   it('shows Foods a Tag deleted on Manage tags, once back', async () => {

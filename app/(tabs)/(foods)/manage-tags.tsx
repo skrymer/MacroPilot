@@ -63,15 +63,14 @@ export default function ManageTags() {
           return (
             <View key={tag.id}>
               <Hairline />
-              <DeletableRow onDelete={remove} fault={deletion.faultOn(tag.id)}>
-                <TagRow
-                  name={tag.name}
-                  foods={tag.foods}
-                  onPress={() =>
-                    router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })
-                  }
-                  onDelete={remove}
-                />
+              <DeletableRow
+                onDelete={remove}
+                fault={deletion.faultOn(tag.id)}
+                onPress={() => router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })}
+              >
+                {(press) => (
+                  <TagRow name={tag.name} foods={tag.foods} onPress={press} onDelete={remove} />
+                )}
               </DeletableRow>
             </View>
           );
