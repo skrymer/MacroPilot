@@ -297,6 +297,15 @@ const ADR_CITED = /docs\/adr\/|\bADR \d{4}\b/;
 const A_TEST = /[\w./-]+\.test\.tsx?\b|\.ya?ml\b/;
 
 /**
+ * A flow is a happy path's or what Jest cannot drive's (ADR 0011): a line backed by one alone says
+ * which, or names its Jest test too. On #392 the let-go stood on a flow alone though Jest could drive
+ * it, and Stryker found the gap after the build (the user's word, 9 December 2026, epic 6's post-mortem).
+ */
+const FLOW_BACKED = /[\w./-]+\.ya?ml\b/;
+const JEST_BACKED = /[\w./-]+\.test\.tsx?\b/;
+const FLOW_OWNS = /\bhappy path\b|\bJest cannot\b/i;
+
+/**
  * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
  * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
  * PRD story the issue names to its test or measurement (feature-sign-off's entry). On #323 a
@@ -326,6 +335,14 @@ function criteriaMapped(file) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
   const lines = readFileSync(criteria, 'utf8').split('\n');
+  const flowAlone = lines.filter(
+    (line) => FLOW_BACKED.test(line) && !JEST_BACKED.test(line) && !FLOW_OWNS.test(line),
+  );
+  if (flowAlone.length > 0) {
+    throw new Stop(
+      `in ${criteria}, a line backed by a flow alone: name its Jest test too, or say "happy path" or "Jest cannot …" (ADR 0011):\n  ${flowAlone.join('\n  ')}`,
+    );
+  }
   if (addsAColumn() && !lines.some((line) => MIGRATION.test(line))) {
     throw new Stop(
       `this change adds a column under src/storage/: add to ${criteria} a "- Migration:" line naming its three tests, made before and kept, two calls at once, and fails part way (ADR 0008's amendment), each in a .test.ts`,
