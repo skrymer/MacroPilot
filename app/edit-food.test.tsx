@@ -553,10 +553,11 @@ describe('Edit food, a Food in a Recipe', () => {
     await user.clear(protein);
     await user.type(protein, '26.4');
 
-    // Then it counts Porridge, and shows no figure for it
+    // Then it counts Porridge, and shows no figure for it, nor says one to a screen reader
     expect(await screen.findByText('Also updates 1 recipe')).toBeOnTheScreen();
     expect(screen.getByText('Porridge')).toBeOnTheScreen();
     expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Porridge')).toBeOnTheScreen();
   });
 
   it('says once a Macro moves that it also updates the one Recipe holding it, its kcal before and after', async () => {
