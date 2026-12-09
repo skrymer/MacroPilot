@@ -52,7 +52,8 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "./plugins/withSentenceCaseDialogs"
+      "./plugins/withSentenceCaseDialogs",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
