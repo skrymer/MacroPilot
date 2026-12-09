@@ -135,7 +135,13 @@ export class SqliteRecipeStore implements RecipeStore {
 
   async list(): Promise<Recipe[]> {
     const db = await withSchema(this.db);
-    const rows = await db.getAllAsync<Row>(`${INGREDIENTS} ORDER BY r.id, i.id`, []);
+    // A Recipe whose Food was deleted from Foods is gone with it, as Foods shows (#395).
+    const rows = await db.getAllAsync<Row>(
+      `${INGREDIENTS}
+        WHERE r.food_id IS NULL OR r.food_id NOT IN (SELECT id FROM foods WHERE retired = 1)
+        ORDER BY r.id, i.id`,
+      [],
+    );
     const byRecipe = new Map<number, Recipe>();
     for (const row of rows) {
       const kept = { id: row.recipe_id, name: row.recipe, ingredients: [] };

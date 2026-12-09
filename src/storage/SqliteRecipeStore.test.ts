@@ -328,6 +328,21 @@ describe('SqliteRecipeStore', () => {
     expect(logged.map(({ calories }) => Math.round(calories))).toEqual([132]);
   });
 
+  it('lists no Recipe whose Food was deleted, as Foods no longer shows it', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, and Porridge of 80 g Not weighed yet
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    await recipes.weigh(await recipes.keep('Chilli', oats.id, 100), 250, []);
+    await recipes.keep('Porridge', oats.id, 80);
+    const chilli = (await recipes.list()).find(({ name }) => name === 'Chilli')!;
+
+    // When Chilli's Food is deleted from Foods, so Retired (ADR 0018, #395)
+    await new SqliteFoodStore(db).delete(chilli.foodId!);
+
+    // Then only Porridge is listed
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Porridge']);
+  });
+
   it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
     const { db, oats } = await withOatsAndSkyr();
