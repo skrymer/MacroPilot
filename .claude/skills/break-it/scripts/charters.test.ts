@@ -416,6 +416,31 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('keeps every gate on a change to a flow’s comments alone, and drops them on a change to a step', () => {
+    // Given a flow, five gates recorded over it, then its comment reworded and its layout changed
+    const { root, snapshot } = repo();
+    mkdirSync(path.join(root, 'e2e'));
+    const flow = path.join(root, 'e2e/new-recipe.yaml');
+    writeFileSync(flow, 'appId: x\n---\n# Opens it.\n- launchApp\n');
+    const junit = path.join(mkdtempSync(path.join(tmpdir(), 'junit-')), 'flows.xml');
+    writeFileSync(
+      junit,
+      `<testsuites><testsuite><testcase name="new-recipe.yaml" file="${flow}"><system-out>status: passed</system-out></testcase></testsuite></testsuites>\n`,
+    );
+    run(root, 'flows', '8', '--junit', junit);
+    for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
+    writeFileSync(flow, 'appId: x\n---\n# Opens the app first (#393).\n-   launchApp   # cold\n');
+    const reworded = run(root, 'gates', '8');
+
+    // When a step is then added
+    writeFileSync(flow, 'appId: x\n---\n- launchApp\n- assertVisible: Foods\n');
+    const stepped = run(root, 'gates', '8');
+
+    // Then the reworded comment keeps every gate (the user's word, 9 December 2026), and a step does not
+    expect(reworded.output).toContain('5 gates, every one on this code');
+    expect(stepped.status).toBe(1);
+  });
+
   it('keeps mutation-test on a fix to the prose alone, which Stryker does not read', () => {
     // Given five gates recorded, then a skill and a document edited after them
     const { root } = gated();
