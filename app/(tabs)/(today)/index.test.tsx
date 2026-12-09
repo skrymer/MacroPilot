@@ -12,6 +12,8 @@ import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
+import { startSwipe } from '../../../tests/swipe';
+
 import TodayStack from './_layout';
 import Today from './index';
 
@@ -105,6 +107,37 @@ describe('Today, correcting an entry', () => {
     // Then the correction page opens on the second entry kept
     expect(screen).toHavePathname('/correct-entry');
     expect(screen).toHaveSearchParams({ id: '2' });
+  });
+
+  it('opens no correction page when the touch that pressed an entry swiped it', async () => {
+    // Given Today on an entry of the 24th, with a page to correct it on, and a touch on its row that has begun to swipe it
+    const entries = new InMemoryEntryStore([OATS]);
+    await entries.add(weighedEntry(OATS, 180, '2026-11-24'));
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/(today)/_layout': TodayStack,
+        '(tabs)/(today)/index': Today,
+        log: () => null,
+        'correct-entry': () => null,
+      },
+      {
+        initialUrl: '/',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={atNoon()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const oats = await screen.findByRole('button', { name: /^Rolled oats, 180 grams, / });
+    await startSwipe(oats);
+
+    // When the row is pressed as the touch lifts
+    await user.press(oats);
+
+    // Then Today stays open
+    expect(screen).toHavePathname('/');
   });
 });
 

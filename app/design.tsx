@@ -610,7 +610,7 @@ export default function Design() {
         {/* DESIGN.md, Lists and rows: a Recipe Not weighed yet as a row of Foods' card, and the
             Raw total under New recipe's Ingredients. */}
         <View className="mb-3 overflow-hidden rounded-card bg-surface">
-          <RecipeRow recipe={RECIPE_SAMPLE} onWeigh={() => {}} />
+          <RecipeRow recipe={RECIPE_SAMPLE} onWeigh={() => {}} onDelete={() => {}} />
           <Hairline />
           <FoodRow food={TAGGED_SAMPLE} />
           <Hairline />

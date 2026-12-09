@@ -5,7 +5,7 @@ import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
-import { insertFood, readTags, rewriteFood } from './SqliteFoodStore';
+import { insertFood, readTags, retireFood, rewriteFood } from './SqliteFoodStore';
 import { FOOD_KEPT, INGREDIENTS, ingredientOfRow, weighedFood, type Row } from './SqliteRecipeRows';
 
 /**
@@ -99,6 +99,19 @@ export class SqliteRecipeStore implements RecipeStore {
         foodId,
       ]);
       await unweigh(tx, recipeId);
+    });
+  }
+
+  async delete(recipeId: number): Promise<void> {
+    const db = await withSchema(this.db);
+    // Its Food retired and the Recipe gone together, or neither.
+    await db.withTransactionAsync(async (tx) => {
+      const deleting = await tx.getAllAsync<{ food_id: number | null }>(
+        'SELECT food_id FROM recipes WHERE id = ?',
+        [recipeId],
+      );
+      for (const { food_id } of deleting) await retireFood(tx, food_id);
+      await tx.runAsync('DELETE FROM recipes WHERE id = ?', [recipeId]);
     });
   }
 

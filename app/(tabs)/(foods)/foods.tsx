@@ -14,13 +14,23 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useFailedInView } from '@/components/useFailedInView';
 import type { Food } from '@/domain/food';
-import { isWeighable, isWeighed } from '@/domain/recipe';
+import { isWeighable, isWeighed, type Recipe } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
 
 const FAILED = 'Could not delete food';
+const RECIPE_FAILED = 'Could not delete recipe';
+
+/** The system's question before a Food or a Recipe leaves the catalog, in its own word. */
+const removing =
+  (noun: 'food' | 'recipe') =>
+  ({ name }: { name: string }) => ({
+    title: `Delete this ${noun}?`,
+    message: `${shownName(name)} will be removed from your catalog.`,
+  });
 
 export default function Foods() {
   const router = useRouter();
@@ -41,13 +51,17 @@ export default function Foods() {
       ]),
   );
   const deletion = useDelete<Food>({
-    question: ({ name }) => ({
-      title: 'Delete this food?',
-      message: `${shownName(name)} will be removed from your catalog.`,
-    }),
+    question: removing('food'),
     remove: ({ id }) => store.delete(id),
     failed: FAILED,
     onDeleted: readAgain,
+  });
+  const recipeStore = useRecipeStore();
+  const recipeDeletion = useDelete<Recipe>({
+    question: removing('recipe'),
+    remove: ({ id }) => recipeStore.delete(id),
+    failed: RECIPE_FAILED,
+    onDeleted: readRecipesAgain,
   });
   const faultInView = useFailedInView(listed, deletion.fault);
   return (
@@ -67,22 +81,22 @@ export default function Foods() {
             ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
             onDelete={() => void deletion.begin(item)}
             fault={deletion.faultOn(item.id)}
+            // A weighed Recipe's Macros are its Ingredients', so it opens its page, never Edit food (#394).
+            onPress={() => {
+              const recipe = made.get(item.id)?.recipe;
+              router.navigate(
+                recipe === undefined
+                  ? { pathname: '/edit-food', params: { id: item.id } }
+                  : { pathname: '/recipe', params: { id: recipe } },
+              );
+            }}
           >
-            <FoodRow
-              food={item}
-              // A weighed Recipe's Macros are its Ingredients', so it opens its page, never Edit food (#394).
-              onOpen={() => {
-                const recipe = made.get(item.id)?.recipe;
-                router.navigate(
-                  recipe === undefined
-                    ? { pathname: '/edit-food', params: { id: item.id } }
-                    : { pathname: '/recipe', params: { id: recipe } },
-                );
-              }}
-              onDelete={() => void deletion.begin(item)}
-              made={made.get(item.id)}
-            />
-            <TagPills food={item} />
+            {(press, remove) => (
+              <>
+                <FoodRow food={item} onOpen={press} onDelete={remove} made={made.get(item.id)} />
+                <TagPills food={item} />
+              </>
+            )}
           </DeletableRow>
         </CardSlice>
       )}
@@ -119,16 +133,21 @@ export default function Foods() {
             {recipeRows.map((recipe, i) => (
               <Fragment key={recipe.id}>
                 {i > 0 ? <Hairline /> : null}
-                <RecipeRow
-                  recipe={recipe}
+                <DeletableRow
+                  onDelete={() => void recipeDeletion.begin(recipe)}
+                  fault={recipeDeletion.faultOn(recipe.id)}
                   // One with no Ingredient left has nothing to weigh: it opens step 1, to add one (#393).
-                  onWeigh={() =>
+                  onPress={() =>
                     router.navigate({
                       pathname: isWeighable(recipe) ? '/weigh-recipe' : '/add-recipe',
                       params: { recipe: recipe.id },
                     })
                   }
-                />
+                >
+                  {(press, remove) => (
+                    <RecipeRow recipe={recipe} onWeigh={press} onDelete={remove} />
+                  )}
+                </DeletableRow>
               </Fragment>
             ))}
             {recipeRows.length > 0 && listed.length > 0 ? <Hairline /> : null}

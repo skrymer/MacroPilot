@@ -162,6 +162,83 @@ describe('design/no-bare-pressable', () => {
   );
 });
 
+describe('design/press-past-the-swipe', () => {
+  it('reports a press of its own on a row a DeletableRow draws', () => {
+    // Given a row inside a DeletableRow that takes a press of its own, which a swipe of the row fires
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {() => <Row name="Oats" onPress={() => router.navigate('/edit-food')} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule reports it
+    expect(reported).toContain('design/press-past-the-swipe');
+  });
+
+  it('accepts the press a DeletableRow hands the row it draws', () => {
+    // Given a row given the press its DeletableRow's function is handed
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <Row name="Oats" onPress={press} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule is silent
+    expect(reported).not.toContain('design/press-past-the-swipe');
+  });
+
+  it('reports a press of another name on a row whose DeletableRow hands one', () => {
+    // Given a row given its own press, though its DeletableRow's function is handed the guarded one
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <Row name="Oats" onPress={open} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule reports it
+    expect(reported).toContain('design/press-past-the-swipe');
+  });
+
+  it('reports a press of its own under another name, such as onOpen', () => {
+    // Given a row whose own press is handed to it as onOpen, past the press its DeletableRow hands
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <FoodRow food={oats} onOpen={() => router.navigate('/edit-food')} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule reports it
+    expect(reported).toContain('design/press-past-the-swipe');
+  });
+
+  it('accepts a row’s onDelete, a screen reader’s action that no touch fires', () => {
+    // Given a row given the press handed, and the screen reader's Delete in place of the swipe
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <Row name="Oats" onPress={press} onDelete={() => remove()} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule is silent
+    expect(reported).not.toContain('design/press-past-the-swipe');
+  });
+});
+
 describe('no-irregular-whitespace', () => {
   const NBSP = String.fromCharCode(0xa0);
 

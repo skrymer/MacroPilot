@@ -1,4 +1,4 @@
-import { frequentFoods, frequentWindow, rankFrequent } from './frequent';
+import { frequentFoods, frequentWindow, nothingLogged, rankFrequent } from './frequent';
 
 describe('frequentFoods', () => {
   it('gives the ranked foods themselves, leaving out one no longer kept', () => {
@@ -33,6 +33,19 @@ describe('frequentFoods', () => {
 
     // Then they are the ten kept foods logged most, 11 down to 2
     expect(frequent.map(({ id }) => id)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+  });
+});
+
+describe('nothingLogged', () => {
+  it('is false for a window whose only Food logged is held back, which was still logged', () => {
+    // Given one tally, of food 9, Retired since and so held back from Log
+    const tallies = [{ foodId: 9, count: 2, latestDay: '2026-12-01' }];
+
+    // When it is asked whether nothing was logged
+    const nothing = nothingLogged(tallies);
+
+    // Then something was
+    expect(nothing).toBe(false);
   });
 });
 

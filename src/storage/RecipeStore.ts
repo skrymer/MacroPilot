@@ -23,6 +23,11 @@ export interface RecipeStore {
    */
   removeIngredient(recipeId: number, foodId: number): Promise<void>;
   /**
+   * Deletes a Recipe with its Ingredients, and retires the Food it was weighed as before, if any, all
+   * together or not at all.
+   */
+  delete(recipeId: number): Promise<void>;
+  /**
    * Renames a kept Recipe when step 1 is left, and its Food with it once weighed; a blank name rejects
    * and the one it had stays.
    */

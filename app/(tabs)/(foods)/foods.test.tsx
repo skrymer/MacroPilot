@@ -10,6 +10,8 @@ import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
+import { startSwipe } from '../../../tests/swipe';
+
 import TabsLayout from '../_layout';
 import FoodsStack from './_layout';
 import AddRecipe from '../../add-recipe';
@@ -353,6 +355,73 @@ describe('Foods', () => {
     expect(screen).toHaveSearchParams({ id: '2' });
   });
 
+  it('opens no Edit food when the touch that pressed a Food swiped it', async () => {
+    // Given Foods open on Oats, with an edit page to go to, and a touch on its row that has begun to swipe it
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        log: () => null,
+        'edit-food': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+    const oats = await screen.findByRole('button', { name: /^Oats, / });
+    await startSwipe(oats);
+
+    // When the row is pressed as the touch lifts
+    await user.press(oats);
+
+    // Then Foods stays open
+    expect(screen).toHavePathname('/foods');
+  });
+
+  it('opens no weighing when the touch that pressed a Recipe’s Weigh it swiped its row', async () => {
+    // Given Foods open on Oats and Chilli kept with 100 g of it, and a touch on Weigh it that has begun to swipe the row
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+        'weigh-recipe': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const weigh = await screen.findByRole('button', { name: 'Weigh it' });
+    await startSwipe(weigh);
+
+    // When Weigh it is pressed as the touch lifts
+    await user.press(weigh);
+
+    // Then Foods stays open
+    expect(screen).toHavePathname('/foods');
+  });
+
   it('says a food’s calories and protein per 100 g, worked out from its macros', async () => {
     // Given one food
     const foods = new InMemoryFoodStore();
@@ -402,6 +471,78 @@ describe('Foods', () => {
     expect(
       screen.getByLabelText('Plum, 4 calories, 1 gram of protein per 100 grams'),
     ).toBeOnTheScreen();
+  });
+
+  it('asks about a Recipe Not weighed yet deleted from its row’s actions', async () => {
+    // Given Foods open on Oats, and Chilli kept with 100 g of it, not weighed
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When Chilli is deleted from its row's actions
+    await deleteFrom('Chilli');
+
+    // Then the system asks whether to delete the recipe
+    expect(ask.question).toEqual({
+      title: 'Delete this recipe?',
+      message: 'Chilli will be removed from your catalog.',
+      loses: 'Delete',
+    });
+  });
+
+  it('deletes the Recipe Not weighed yet it asked about, once told to, keeping the Food', async () => {
+    // Given Foods open on Oats, and Chilli kept with 100 g of it, not weighed, asked to be deleted
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await deleteFrom('Chilli');
+
+    // When the user says to
+    await act(async () => ask.answer(true));
+
+    // Then Chilli is gone from Foods and the store, Oats stays, and nothing more is said
+    expect(await screen.findByText('Oats')).toBeOnTheScreen();
+    expect(screen.queryByText('Chilli')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(await recipes.list()).toEqual([]);
   });
 
   it('deletes the food it asked about, once told to', async () => {
@@ -501,6 +642,41 @@ describe('Foods', () => {
     // Then it is there
     expect(screen.getByText('Milk')).toBeOnTheScreen();
     expect(await foods.list()).toHaveLength(1);
+  });
+
+  it('leaves a Recipe Not weighed yet whose delete fails, and says so in its row', async () => {
+    // Given Foods open on Oats and Chilli kept with 100 g of it, in a database that cannot write Recipes
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unwritable = true;
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await deleteFrom('Chilli');
+
+    // When the user says to delete it
+    await act(async () => ask.answer(true));
+
+    // Then the row says it could not, and Chilli is still there
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete recipe');
+    expect(screen.getByText('Chilli')).toBeOnTheScreen();
   });
 
   it('leaves a food whose delete fails, says so in its row, and deletes it when asked again', async () => {

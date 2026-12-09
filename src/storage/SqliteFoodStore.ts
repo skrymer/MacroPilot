@@ -99,6 +99,14 @@ async function reworkRecipes(tx: SqlStatements, foodId: number) {
   }
 }
 
+/**
+ * Retires a Food (ADR 0018): no read offers it again, and the Entries and Recipes that hold it keep it.
+ * No id, as a Recipe never weighed has, retires nothing.
+ */
+export async function retireFood(tx: SqlStatements, id: number | null) {
+  await tx.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -125,8 +133,7 @@ export class SqliteFoodStore implements FoodStore {
   // jscpd:ignore-start: every store's delete opens its schema and runs one statement, and the fake finds
   // a barcode as this does, on purpose; nothing to share.
   async delete(id: number): Promise<void> {
-    const db = await withSchema(this.db);
-    await db.runAsync('UPDATE foods SET retired = 1 WHERE id = ?', [id]);
+    await retireFood(await withSchema(this.db), id);
   }
 
   async findByBarcode(barcode: string): Promise<Food | undefined> {

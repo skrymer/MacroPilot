@@ -70,7 +70,7 @@ _Avoid_: yield, total weight
 A **Recipe**'s **Ingredients** summed as they went in: their grams, and the **Calories** of each worked out from its Food's **Macros**. It is what the pot holds before cooking, shown while the Recipe is built, and is not its **Cooked weight**: cooking drives water off, so the dish weighs less than its raw total and keeps its Calories (#391). In code, saving a Recipe is `keep` (a Food's is `add`).
 
 **Not weighed yet**:
-A **Recipe** with no **Cooked weight**. It has no figures per 100 g, so it is listed on Foods with the way to weigh it, and is not offered in Log.
+A **Recipe** with no **Cooked weight**. It has no figures per 100 g, so it is listed on Foods with the way to weigh it, and is not offered in Log. It is deleted from its row there, as a Food is: it goes with its **Ingredients**, and a Food it was weighed as before is **Retired** (the user's decision of 9 December 2026, #456).
 _Avoid_: draft, unfinished
 
 ### Log

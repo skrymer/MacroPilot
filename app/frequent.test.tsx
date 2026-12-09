@@ -134,6 +134,22 @@ describe('Frequent foods on Log', () => {
     expect(screen.queryByRole('button', { name: 'Log Rolled oats' })).not.toBeOnTheScreen();
   });
 
+  it('says nothing of frequent foods when every Food logged in 30 days is held back, as a Retired one is', async () => {
+    // Given oats weighed today and then deleted, so Retired, and coffee still kept
+    const { kept, ...stores } = await aCatalog();
+    const oats = kept.find(({ name }) => name === 'rolled OATS')!;
+    await stores.entries.add(weighedEntry(oats, 80, '2026-11-24'));
+    await stores.foods.delete(oats.id);
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then coffee is listed, with neither Frequent foods nor words saying nothing was logged
+    expect(await screen.findByText('Coffee')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Nothing logged in the last 30 days/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Frequent foods' })).not.toBeOnTheScreen();
+  });
+
   it('says frequent foods could not be read, with Retry, and the list still logs', async () => {
     // Given entries that cannot be read
     const { kept: _kept, ...stores } = await aCatalog();

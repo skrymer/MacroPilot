@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -6,6 +6,7 @@ import ReanimatedSwipeable, {
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { Failure } from './Failure';
+import { pressGuard } from './pressGuard';
 import { Text } from './Text';
 
 /**
@@ -37,14 +38,22 @@ export function DeletableRow({
   ref,
   onDelete,
   fault,
+  onPress,
   children,
 }: {
   ref?: Ref<ComponentRef<typeof View>>;
   onDelete: () => void;
   fault?: string;
-  children: ReactNode;
+  /** The row's press, which a touch that swipes it never fires. */
+  onPress: () => void;
+  /**
+   * Draws the row, given the press to put on it in place of `onPress`, and `onDelete` for the screen
+   * reader's *Delete* among its actions, so the swipe and that action are one.
+   */
+  children: (press: () => void, remove: () => void) => ReactNode;
 }) {
   const swipe = useRef<SwipeableMethods>(null);
+  const [guard] = useState(pressGuard);
   const deleteSwiped = () => {
     swipe.current?.close();
     onDelete();
@@ -62,9 +71,12 @@ export function DeletableRow({
         rightThreshold={40}
         // Swiped open, the row asks the system's question, as iOS's lists and Material's swipe to dismiss.
         onSwipeableOpen={deleteSwiped}
+        onSwipeableOpenStartDrag={guard.swiped}
         renderRightActions={(progress) => <SwipedDelete progress={progress} />}
       >
-        <View className="bg-surface">{children}</View>
+        <View className="bg-surface" onTouchStart={guard.touched}>
+          {children(guard.press(onPress), onDelete)}
+        </View>
       </ReanimatedSwipeable>
     </View>
   );
