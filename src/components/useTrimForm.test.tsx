@@ -24,16 +24,17 @@ function TwoFields() {
   );
 }
 
-/** A form of one field made by the hook, as Log weight is. */
+/** A form of one field made by the hook, as Log weight is, whose save always fails. */
 function OneField() {
-  const { control, handleSubmit, fault } = useTrimForm(twoFields.pick({ label: true }), {
+  const { control, handleSubmit, setError, fault } = useTrimForm(twoFields.pick({ label: true }), {
     label: '',
   });
+  const failToSave = () => setError('root', { message: 'Could not save label.' });
   return (
     <>
       <FormField control={control} name="label" label="Label" />
       {fault ? <Text>{fault}</Text> : null}
-      <Text onPress={() => void handleSubmit(() => {})()}>Save</Text>
+      <Text onPress={() => void handleSubmit(failToSave)()}>Save</Text>
     </>
   );
 }
@@ -82,5 +83,18 @@ describe('useTrimForm', () => {
     // Then the fault is said beside the field, and not again by the button
     expect(await screen.findByText('Enter a label')).toBeOnTheScreen();
     expect(screen.queryByText('Not saved. A field above needs changing.')).not.toBeOnTheScreen();
+  });
+
+  it('says by the button of a form of one field why its save failed', async () => {
+    // Given a form of one field filled in, whose save fails
+    await render(<OneField />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Label'), 'Oats');
+
+    // When it is submitted
+    await user.press(screen.getByText('Save'));
+
+    // Then why is said by the button
+    expect(await screen.findByText('Could not save label.')).toBeOnTheScreen();
   });
 });

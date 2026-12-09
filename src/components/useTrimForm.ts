@@ -21,5 +21,5 @@ export function useTrimForm<Typed extends FieldValues, Said>(
   const { errors, isSubmitted } = form.formState;
   // A form of one field has its fault beside the field, which the keyboard keeps in view.
   const several = Object.keys(defaultValues).length > 1;
-  return { ...form, fault: several ? formFault({ errors, isSubmitted }) : undefined };
+  return { ...form, fault: several ? formFault({ errors, isSubmitted }) : errors.root?.message };
 }
