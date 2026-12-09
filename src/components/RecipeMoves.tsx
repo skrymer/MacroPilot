@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { RecipeMove } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 
-import { grams, kcal, spokenKcal, whole } from './figures';
+import { grams, kcal, spokenKcalFromTo } from './figures';
 import { recipeCount } from './recipeWords';
 import { Row } from './Row';
 import { ShowAll } from './ShowAll';
@@ -23,18 +23,18 @@ export function RecipeMoves({ moves }: { moves: readonly RecipeMove[] }) {
       <Text className="px-grid-2 pt-grid-2 font-language-bold text-body text-ink">
         {`Also updates ${recipeCount(moves.length)}`}
       </Text>
-      {(all ? moves : moves.slice(0, 3)).map((move) => (
+      {(all ? moves : moves.slice(0, 3)).map(({ id, name, before, after }) => (
         <Row
-          key={move.id}
-          name={shownName(move.name)}
-          detail={move.before === undefined ? '' : `was ${kcal(move.before)} per ${grams(100)}`}
-          figure={move.after === undefined ? '' : kcal(move.after)}
-          // Heard with both figures; one Not weighed yet has none (#395).
-          spoken={
-            move.before === undefined || move.after === undefined
-              ? shownName(move.name)
-              : `${shownName(move.name)}, from ${whole(move.before)} to ${spokenKcal(move.after)} per 100 grams`
-          }
+          key={id}
+          name={shownName(name)}
+          // A Recipe Not weighed yet has neither figure, so its name alone is shown and heard (#395).
+          {...(before === undefined || after === undefined
+            ? { detail: '', figure: '', spoken: shownName(name) }
+            : {
+                detail: `was ${kcal(before)} per ${grams(100)}`,
+                figure: kcal(after),
+                spoken: `${shownName(name)}, ${spokenKcalFromTo(before, after)} per 100 grams`,
+              })}
         />
       ))}
       {moves.length > 3 ? (

@@ -49,6 +49,10 @@ export const gramsToATenth = (weight: number) => `${oneDecimal(weight)}${NBSP}g`
 /** A Goal's start and target: `90.0 → 86.0 kg`. */
 export const kgFromTo = (start: number, target: number) => `${oneDecimal(start)} → ${kg(target)}`;
 
+/** A screen reader's move between two calorie figures, whole: `from 132 to 141 calories`. */
+export const spokenKcalFromTo = (before: number, after: number) =>
+  `from ${wholeKcal(before)} to ${spokenKcal(after)}`;
+
 /** A share of the way, 0 to 100, whole: `55%`. */
 export const percent = (share: number) => `${whole(share)}%`;
 

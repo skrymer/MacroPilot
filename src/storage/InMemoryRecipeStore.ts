@@ -138,17 +138,14 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (this.unreadable) throw new Error('The recipes cannot be read');
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
-    // A Recipe whose Food was deleted is gone with it, as the table's store leaves it out (#395).
-    const shown = this.recipes.filter(
-      ({ foodId }) => foodId === undefined || foods.some(({ id }) => id === foodId),
-    );
     return inNameOrder(
-      shown.map((recipe) => ({
-        ...recipe,
+      this.recipes.flatMap((recipe) => {
+        const made = foods.find(({ id }) => id === recipe.foodId);
+        // A Recipe whose Food was deleted is gone with it, as the table's store leaves it out (#395).
+        if (recipe.foodId !== undefined && !made) return [];
         // The Tags of the Food it is, offered or not, as the table's store reads them (#394).
-        tags: foods.find(({ id }) => id === recipe.foodId)?.tags,
-        ingredients: current(recipe.ingredients, foods),
-      })),
+        return [{ ...recipe, tags: made?.tags, ingredients: current(recipe.ingredients, foods) }];
+      }),
     );
   }
 }
