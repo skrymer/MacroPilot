@@ -10,6 +10,8 @@ import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
+import { startSwipe } from '../../../tests/swipe';
+
 import TabsLayout from '../_layout';
 import FoodsStack from './_layout';
 import AddRecipe from '../../add-recipe';
@@ -351,6 +353,38 @@ describe('Foods', () => {
     // Then Edit food opens on Oats, which is the second Food kept
     expect(screen).toHavePathname('/edit-food');
     expect(screen).toHaveSearchParams({ id: '2' });
+  });
+
+  it('opens no Edit food when the touch that pressed a Food swiped it', async () => {
+    // Given Foods open on Oats, with an edit page to go to, and a touch on its row that has begun to swipe it
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        log: () => null,
+        'edit-food': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods}>{children}</TestProviders>
+        ),
+      },
+    );
+    const oats = await screen.findByRole('button', { name: /^Oats, / });
+    await startSwipe(oats);
+
+    // When the row is pressed as the touch lifts
+    await user.press(oats);
+
+    // Then Foods stays open
+    expect(screen).toHavePathname('/foods');
   });
 
   it('says a food’s calories and protein per 100 g, worked out from its macros', async () => {

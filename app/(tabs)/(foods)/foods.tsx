@@ -67,22 +67,27 @@ export default function Foods() {
             ref={item.id === deletion.fault?.id ? faultInView.row : undefined}
             onDelete={() => void deletion.begin(item)}
             fault={deletion.faultOn(item.id)}
+            // A weighed Recipe's Macros are its Ingredients', so it opens its page, never Edit food (#394).
+            onPress={() => {
+              const recipe = made.get(item.id)?.recipe;
+              router.navigate(
+                recipe === undefined
+                  ? { pathname: '/edit-food', params: { id: item.id } }
+                  : { pathname: '/recipe', params: { id: recipe } },
+              );
+            }}
           >
-            <FoodRow
-              food={item}
-              // A weighed Recipe's Macros are its Ingredients', so it opens its page, never Edit food (#394).
-              onOpen={() => {
-                const recipe = made.get(item.id)?.recipe;
-                router.navigate(
-                  recipe === undefined
-                    ? { pathname: '/edit-food', params: { id: item.id } }
-                    : { pathname: '/recipe', params: { id: recipe } },
-                );
-              }}
-              onDelete={() => void deletion.begin(item)}
-              made={made.get(item.id)}
-            />
-            <TagPills food={item} />
+            {(press) => (
+              <>
+                <FoodRow
+                  food={item}
+                  onOpen={press}
+                  onDelete={() => void deletion.begin(item)}
+                  made={made.get(item.id)}
+                />
+                <TagPills food={item} />
+              </>
+            )}
           </DeletableRow>
         </CardSlice>
       )}
