@@ -905,6 +905,33 @@ describe('SqliteRecipeStore', () => {
   });
 });
 
+describe('delete on a Recipe weighed before', () => {
+  it('changes nothing, rejects with the refusal, and deletes after, when deleting the Recipe is refused', async () => {
+    // Given Chilli of 100 g of oats weighed at 250 g, then 200 g of skyr put in, and a database that refuses to delete a Recipe
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.weigh(id, 250, []);
+    await recipes.addIngredient(id, skyr.id, 200);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When Chilli is deleted
+    const deleting = recipes.delete(id);
+
+    // Then it rejects with the refusal, Chilli stays, and weighed again its Food is offered; once allowed it goes
+    await expect(deleting).rejects.toThrow('refused');
+    expect((await recipes.list()).map(({ name }) => name)).toEqual(['Chilli']);
+    await recipes.weigh(id, 300, []);
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Chilli', 'Oats', 'Skyr']);
+    await db.execAsync('DROP TRIGGER refuse;');
+    await recipes.delete(id);
+    expect(await recipes.list()).toEqual([]);
+  });
+});
+
 describe('removeIngredient on a weighed Recipe', () => {
   it('changes nothing, rejects with the refusal, and removes after, when making it Not weighed yet is refused', async () => {
     // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g, and a database that refuses a change to a Recipe
