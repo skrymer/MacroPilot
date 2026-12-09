@@ -1,5 +1,5 @@
 import { isPortion } from './entry';
-import { atGrams, caloriesPer100g, isFoodName, type Food, type Macros } from './food';
+import { atGrams, caloriesPer100g, isFoodName, sameMacros, type Food, type Macros } from './food';
 import type { Tag } from './tag';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
@@ -128,10 +128,6 @@ export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: n
 export function ingredientCalories({ food, grams }: Ingredient): number {
   return atGrams(caloriesPer100g(food.macros), grams);
 }
-
-/** Each Macro the same in both, a Not stated one included. */
-const sameMacros = (a: Macros, b: Macros) =>
-  (['protein', 'carbohydrate', 'fat', 'fibre', 'alcohol'] as const).every((m) => a[m] === b[m]);
 
 /** A Recipe a Food's correction works out again: its kcal per 100 g before and after, once weighed. */
 export type RecipeMove = { id: number; name: string; before?: number; after?: number };

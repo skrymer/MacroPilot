@@ -119,7 +119,8 @@ export class InMemoryRecipeStore implements RecipeStore {
     const recipe = this.recipes[at];
     // As the table's store refuses them.
     if (!recipe) throw new Error('The recipe is not there');
-    const macros = weighedMacros(recipe.ingredients, cookedGrams);
+    // Each Ingredient's Food as it is now, as the table's store joins it.
+    const macros = weighedMacros(current(recipe.ingredients, this.foods.kept()), cookedGrams);
     const food = { name: recipe.name, macros };
     // Weighed again, its one Food is rewritten, as the table's store rewrites it (#394).
     let { foodId } = recipe;
