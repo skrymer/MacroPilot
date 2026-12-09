@@ -365,6 +365,26 @@ describe('SqliteRecipeStore', () => {
     expect(food!.protein).toBe(5.2);
   });
 
+  it('works a Recipe out from both of two Foods it holds when they are corrected at once', async () => {
+    // Given Chilli of 100 g of oats and 100 g of skyr weighed at 200 g (12 g protein per 100 g)
+    const { db, oats, skyr } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const foods = new SqliteFoodStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+    await recipes.addIngredient(id, skyr.id, 100);
+    await recipes.weigh(id, 200, []);
+
+    // When the oats' protein goes to 23 g and the skyr's to 21 g at once (ADR 0008's amendment: overlapping calls, #395)
+    await Promise.all([
+      foods.update(oats.id, { name: 'Oats', macros: { ...oats.macros, protein: 23 } }),
+      foods.update(skyr.id, { name: 'Skyr', macros: { ...skyr.macros, protein: 21 } }),
+    ]);
+
+    // Then Chilli holds both: 44 g over 2 hundred grams, 22 g
+    const chilli = (await foods.list()).find(({ name }) => name === 'Chilli')!;
+    expect(chilli.macros.protein).toBe(22);
+  });
+
   it('gives a weighed Recipe’s Tags in the order every list of Tags has', async () => {
     // Given Oats, and Chilli of 100 g of it weighed at 250 g tagged Lunch and then Dinner
     const { db, oats } = await withOatsAndSkyr();
