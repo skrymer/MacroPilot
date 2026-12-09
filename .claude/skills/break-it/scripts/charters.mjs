@@ -31,6 +31,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
+import yaml from 'js-yaml';
 import ts from 'typescript';
 
 const FORM = /^explore\s+\S.*\swith\s+\S.*\sto discover\s+\S.*$/i;
@@ -69,6 +70,14 @@ function asItRuns(file, text) {
   return printer.printFile(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind));
 }
 
+const FLOW = /^e2e\/.*\.ya?ml$/;
+
+/**
+ * A flow as it runs: its documents as data, so its comments and layout are left out, as a script's are
+ * (the user's word, 9 December 2026, after #393's reworded comment owed a flow run and a code review).
+ */
+const flowAsItRuns = (text) => JSON.stringify(yaml.loadAll(text));
+
 /**
  * The working copy as it stands, untracked files included, as one hash: every file read whole, and a
  * script as it runs, so that a change to comments alone leaves it as it was.
@@ -91,7 +100,12 @@ function codeNow(paths = [':/']) {
   const hash = createHash('sha256');
   for (const file of files) {
     const text = readFileSync(path.join(top, file), 'utf8');
-    hash.update(`${file}\0${SCRIPT.test(file) ? asItRuns(file, text) : text}\0`);
+    const runs = SCRIPT.test(file)
+      ? asItRuns(file, text)
+      : FLOW.test(file)
+        ? flowAsItRuns(text)
+        : text;
+    hash.update(`${file}\0${runs}\0`);
   }
   return hash.digest('hex');
 }
