@@ -872,6 +872,35 @@ describe('Add recipe', () => {
     expect(screen.queryByLabelText('Weight (g)')).not.toBeOnTheScreen();
   });
 
+  it('opens an Ingredient’s grams on a tap after a swipe of its row came to nothing', async () => {
+    // Given Chilli kept with 100 g of oats, its page open, and a swipe of the oats' row let go before it opened
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, 'add-recipe': AddRecipe, 'ingredient-grams': IngredientGrams },
+      {
+        initialUrl: '/add-recipe?recipe=1',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const oats = await screen.findByRole('button', { name: 'Oats, 100 grams, 330 calories' });
+    await startSwipe(oats);
+    await user.press(oats);
+
+    // When the row is tapped by a new touch
+    await fireEvent(oats, 'touchStart');
+    await user.press(oats);
+
+    // Then their grams open
+    expect(await screen.findByLabelText('Weight (g)')).toHaveDisplayValue('100');
+  });
+
   it('names an Ingredient’s grams page Edit ingredient, and says what its grams come to', async () => {
     // Given Chilli kept with 100 g of oats, its page open
     const foods = await oatsAndSkyr();

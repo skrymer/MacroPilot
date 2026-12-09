@@ -56,7 +56,7 @@ export function DeletableRow({
     onDelete();
   };
   return (
-    <View ref={ref} onTouchStart={guard.touched}>
+    <View ref={ref}>
       {fault ? (
         <View className="px-grid-2 pt-grid-2">
           <Failure words={fault} />
@@ -71,7 +71,9 @@ export function DeletableRow({
         onSwipeableOpenStartDrag={guard.swiped}
         renderRightActions={(progress) => <SwipedDelete progress={progress} />}
       >
-        <View className="bg-surface">{children(guard.press(onPress))}</View>
+        <View className="bg-surface" onTouchStart={guard.touched}>
+          {children(guard.press(onPress))}
+        </View>
       </ReanimatedSwipeable>
     </View>
   );
