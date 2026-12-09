@@ -1,5 +1,5 @@
 import { isPortion } from './entry';
-import { atGrams, caloriesPer100g, isFoodName, type Food, type Macros } from './food';
+import { atGrams, caloriesPer100g, isFoodName, sameMacros, type Food, type Macros } from './food';
 import type { Tag } from './tag';
 
 /** A Food in a Recipe and the grams of it put in, weighed as it went in. */
@@ -127,6 +127,41 @@ export function weighedMacros(ingredients: readonly Ingredient[], cookedGrams: n
 /** Unrounded: the grams of the Food at its calories per 100 g. */
 export function ingredientCalories({ food, grams }: Ingredient): number {
   return atGrams(caloriesPer100g(food.macros), grams);
+}
+
+/** A Recipe a Food's correction works out again: its kcal per 100 g before and after, once weighed. */
+export type RecipeMove = { id: number; name: string; before?: number; after?: number };
+
+/**
+ * The Recipes holding `food` that its correction to `macros` works out again (#395): each weighed one
+ * with its kcal per 100 g before and after, those that move most first by the whole kcal shown; then
+ * each Not weighed yet, which has no figures till it is weighed.
+ */
+export function recipeMoves(recipes: readonly Recipe[], food: Food, macros: Macros): RecipeMove[] {
+  // Macros as the Food has them move nothing, however they were typed.
+  if (sameMacros(macros, food.macros)) return [];
+  const holding = recipes.filter(({ ingredients }) =>
+    ingredients.some((line) => line.food.id === food.id),
+  );
+  const corrected = { ...food, macros };
+  const per100g = (ingredients: readonly Ingredient[], cooked: number) =>
+    caloriesPer100g(weighedMacros(ingredients, cooked));
+  const moves = holding.filter(isWeighed).map(({ id, name, ingredients, cookedGrams }) => ({
+    id,
+    name,
+    before: per100g(ingredients, cookedGrams),
+    after: per100g(
+      ingredients.map((line) => (line.food.id === food.id ? { ...line, food: corrected } : line)),
+      cookedGrams,
+    ),
+  }));
+  // Most first, by the whole kcal shown, as Edit food lists them.
+  const moved = ({ before, after }: { before: number; after: number }) =>
+    Math.abs(Math.round(after) - Math.round(before));
+  return [
+    ...moves.sort((a, b) => moved(b) - moved(a)),
+    ...holding.filter((recipe) => !isWeighed(recipe)).map(({ id, name }) => ({ id, name })),
+  ];
 }
 
 /** Unrounded: each Ingredient's calories are its grams of its Food's per 100 g. */

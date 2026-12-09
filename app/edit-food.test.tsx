@@ -8,6 +8,7 @@ import { TestProviders } from '@/components/TestProviders';
 import { weighedEntry } from '@/domain/entry';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
+import { InMemoryRecipeStore } from '@/storage/InMemoryRecipeStore';
 
 import EditFood from './edit-food';
 
@@ -464,5 +465,161 @@ describe('Edit food', () => {
 
     // Then the form says what it wants
     expect(await screen.findByText('Enter a name for this food')).toBeOnTheScreen();
+  });
+});
+
+/** Opens Edit food on Oats over `recipes`. */
+const openOnOats = (foods: InMemoryFoodStore, recipes: InMemoryRecipeStore) =>
+  renderRouter(
+    { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+    {
+      initialUrl: '/edit-food?id=2',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders foods={foods} recipes={recipes}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('Edit food, a Food in a Recipe', () => {
+  it('says to a screen reader each Recipe’s kcal per 100 g before and after', async () => {
+    // Given Oats (335.7 kcal per 100 g), and Chilli of 100 g of them weighed at 250 g (134 kcal per 100 g)
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 2, 100), 250, []);
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the oats' protein is corrected to 26.4 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then Chilli's row is heard with both figures
+    expect(
+      await screen.findByLabelText('Chilli, from 134 to 155 calories per 100 grams'),
+    ).toBeOnTheScreen();
+  });
+
+  it('lists three Recipes whole, with no Show all', async () => {
+    // Given Oats, and 3 Recipes of 100 g of oats, Pot 1 weighed at 100 g, Pot 2 at 200 g, Pot 3 at 300 g
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    for (let n = 1; n <= 3; n++) {
+      await recipes.weigh(await recipes.keep(`Pot ${n}`, 2, 100), n * 100, []);
+    }
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the oats' protein is corrected to 26.4 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then all three show, and there is no Show all
+    expect(await screen.findByText('Also updates 3 recipes')).toBeOnTheScreen();
+    expect(screen.getAllByText(/^Pot \d+$/)).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeOnTheScreen();
+  });
+
+  it('lists no Recipe when only the name changes', async () => {
+    // Given Oats, and Chilli of 100 g of them weighed at 250 g
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 2, 100), 250, []);
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the name is changed to Rolled oats (#395)
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Rolled oats');
+
+    // Then no Recipe is listed
+    expect(screen.queryByText(/^Also updates/)).not.toBeOnTheScreen();
+  });
+
+  it('lists a Recipe Not weighed yet that holds the Food, with no figures', async () => {
+    // Given Oats, and Porridge of 80 g of them, Not weighed yet
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Porridge', 2, 80);
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the oats' protein is corrected to 26.4 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then it counts Porridge, and shows no figure for it, nor says one to a screen reader
+    expect(await screen.findByText('Also updates 1 recipe')).toBeOnTheScreen();
+    expect(screen.getByText('Porridge')).toBeOnTheScreen();
+    expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Porridge')).toBeOnTheScreen();
+  });
+
+  it('says once a Macro moves that it also updates the one Recipe holding it, its kcal before and after', async () => {
+    // Given Skyr and Oats (335.7 kcal per 100 g), and Chilli of 100 g of oats weighed at 250 g (134 kcal per 100 g)
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.weigh(await recipes.keep('Chilli', 2, 100), 250, []);
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/edit-food?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+
+    // When the oats' protein is corrected to 26.4 g, so 388.5 kcal per 100 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then it says Also updates 1 recipe: Chilli, was 134 kcal per 100 g, now 155 kcal
+    expect(await screen.findByText('Also updates 1 recipe')).toBeOnTheScreen();
+    expect(screen.getByText('was 134 kcal per 100 g')).toBeOnTheScreen();
+    expect(screen.getByText('155 kcal')).toBeOnTheScreen();
+  });
+
+  it('shows the three of 12 Recipes that move most, and the rest by Show all 12', async () => {
+    // Given Oats, and 12 Recipes of 100 g of oats, Pot 1 weighed at 100 g, Pot 2 at 200 g, … Pot 12 at 1200 g
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    for (let n = 1; n <= 12; n++) {
+      await recipes.weigh(await recipes.keep(`Pot ${n}`, 2, 100), n * 100, []);
+    }
+    const user = userEvent.setup();
+    await renderRouter(
+      { _layout: () => <Stack />, index: () => null, 'edit-food': EditFood },
+      {
+        initialUrl: '/edit-food?id=2',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // When the list shows, and then Show all 12 is pressed (#395)
+    await screen.findByText('Also updates 12 recipes');
+    const before = ['Pot 1', 'Pot 2', 'Pot 3', 'Pot 4'].map((name) => !!screen.queryByText(name));
+    await user.press(screen.getByRole('button', { name: 'Show all 12' }));
+
+    // Then the three that move most showed, Pots 1, 2 and 3, not Pot 4, and then all 12 show, with Show less
+    expect(before).toEqual([true, true, true, false]);
+    expect(screen.getAllByText(/^Pot \d+$/)).toHaveLength(12);
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeOnTheScreen();
   });
 });

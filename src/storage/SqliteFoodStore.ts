@@ -4,43 +4,10 @@ import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
+import { foodOfRow, type Row } from './SqliteFoodRow';
+import { FOOD_KEPT, weighedFood } from './SqliteRecipeRows';
 
-/** A row of `foods`, as it is read. */
-export type Row = {
-  id: number;
-  name: string;
-  protein: number;
-  carbohydrate: number;
-  fat: number;
-  fibre: number | null;
-  alcohol: number | null;
-  barcode: string | null;
-};
-
-/** The Food a row is, a figure not stated left undefined; its Tags are the caller's to give. */
-export function foodOfRow({
-  id,
-  name,
-  protein,
-  carbohydrate,
-  fat,
-  fibre,
-  alcohol,
-  barcode,
-}: Row): Food {
-  return {
-    id,
-    name,
-    macros: {
-      protein,
-      carbohydrate,
-      fat,
-      fibre: fibre ?? undefined,
-      alcohol: alcohol ?? undefined,
-    },
-    barcode: barcode ?? undefined,
-  };
-}
+export { foodOfRow, type Row };
 
 /** Makes each named Tag that is not one yet, and links the food to each: a name in any case is that Tag. */
 export async function linkTags(tx: SqlStatements, foodId: number, names: readonly string[]) {
@@ -112,6 +79,26 @@ export async function rewriteFood(
   await linkTags(tx, id, tagNames.map(tagName));
 }
 
+/**
+ * Works out again each weighed Recipe that holds the food, from its Ingredients as they now stand and its
+ * Cooked weight (CONTEXT.md, *Recipe*; #395). One Not weighed yet has no figures to work out, and one
+ * whose Food was deleted keeps that Food's Macros as they were (ADR 0018).
+ */
+async function reworkRecipes(tx: SqlStatements, foodId: number) {
+  const holding = await tx.getAllAsync<{ id: number; cooked_grams: number; food_id: number }>(
+    `SELECT r.id, r.cooked_grams, r.food_id FROM recipes r
+      WHERE r.cooked_grams IS NOT NULL
+        AND ${FOOD_KEPT}
+        AND EXISTS (SELECT 1 FROM recipe_ingredients i WHERE i.recipe_id = r.id AND i.food_id = ?)`,
+    [foodId],
+  );
+  for (const recipe of holding) {
+    // Worked out as weighing works it out, from the Recipe's rows as they now stand.
+    const { food } = await weighedFood(tx, recipe.id, recipe.cooked_grams);
+    await rewriteFood(tx, recipe.food_id, food);
+  }
+}
+
 export class SqliteFoodStore implements FoodStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -126,11 +113,12 @@ export class SqliteFoodStore implements FoodStore {
     // Judged before the database is touched.
     const judged = newFood(food);
     const db = await withSchema(this.db);
-    // The food, its new Tags and its links are rewritten together or not at all.
+    // The food, its new Tags and its links, and the Recipes it is in, are rewritten together or not at all.
     await db.withTransactionAsync(async (tx) => {
       const kept = await tx.getAllAsync('SELECT id FROM foods WHERE id = ? AND retired = 0', [id]);
       if (kept.length === 0) throw new Error('The food is not kept');
       await rewriteFood(tx, id, judged, tagNames);
+      await reworkRecipes(tx, id);
     });
   }
 

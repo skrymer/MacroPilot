@@ -1,4 +1,4 @@
-import { inNameOrder, isFoodName } from '@/domain/food';
+import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import {
   ingredient,
   isKept,
@@ -13,6 +13,13 @@ import {
 import { held } from './held';
 import type { InMemoryFoodStore } from './InMemoryFoodStore';
 import type { RecipeStore } from './RecipeStore';
+
+/** Each Ingredient with its Food as it is now, as the tables join it; a Retired one as it was. */
+const current = (ingredients: readonly Ingredient[], kept: readonly Food[]): Ingredient[] =>
+  ingredients.map(({ food, grams }) => ({
+    food: kept.find(({ id }) => id === food.id) ?? food,
+    grams,
+  }));
 
 /** For tests: a `RecipeStore` that forgets, over the Foods its Ingredients are of. */
 export class InMemoryRecipeStore implements RecipeStore {
@@ -31,7 +38,19 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
   // jscpd:ignore-end
 
-  constructor(private readonly foods: InMemoryFoodStore) {}
+  constructor(private readonly foods: InMemoryFoodStore) {
+    foods.whenCorrected((id) => this.rework(id));
+  }
+
+  /** Each weighed Recipe holding the Food worked out again, as the table's store works it out (#395). */
+  private rework(foodId: number) {
+    const kept = this.foods.kept();
+    for (const recipe of this.recipes.filter(isWeighed)) {
+      if (!recipe.ingredients.some(({ food }) => food.id === foodId)) continue;
+      const ingredients = current(recipe.ingredients, kept);
+      this.foods.rewrite(recipe.foodId, weighedMacros(ingredients, recipe.cookedGrams));
+    }
+  }
 
   /** The Ingredient of a kept Food, judged as the domain judges it. */
   private ingredientOf(foodId: number, grams: number): Ingredient {
@@ -100,7 +119,8 @@ export class InMemoryRecipeStore implements RecipeStore {
     const recipe = this.recipes[at];
     // As the table's store refuses them.
     if (!recipe) throw new Error('The recipe is not there');
-    const macros = weighedMacros(recipe.ingredients, cookedGrams);
+    // Each Ingredient's Food as it is now, as the table's store joins it.
+    const macros = weighedMacros(current(recipe.ingredients, this.foods.kept()), cookedGrams);
     const food = { name: recipe.name, macros };
     // Weighed again, its one Food is rewritten, as the table's store rewrites it (#394).
     let { foodId } = recipe;
@@ -119,15 +139,13 @@ export class InMemoryRecipeStore implements RecipeStore {
     // Each Food as it is now, as the tables join it.
     const foods = this.foods.kept();
     return inNameOrder(
-      this.recipes.map((recipe) => ({
-        ...recipe,
+      this.recipes.flatMap((recipe) => {
+        const made = foods.find(({ id }) => id === recipe.foodId);
+        // A Recipe whose Food was deleted is gone with it, as the table's store leaves it out (#395).
+        if (recipe.foodId !== undefined && !made) return [];
         // The Tags of the Food it is, offered or not, as the table's store reads them (#394).
-        tags: foods.find(({ id }) => id === recipe.foodId)?.tags,
-        ingredients: recipe.ingredients.map(({ food, grams }) => ({
-          food: foods.find(({ id: kept }) => kept === food.id) ?? food,
-          grams,
-        })),
-      })),
+        return [{ ...recipe, tags: made?.tags, ingredients: current(recipe.ingredients, foods) }];
+      }),
     );
   }
 }

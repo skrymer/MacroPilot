@@ -6,6 +6,7 @@ import {
   isWeighable,
   isWeighed,
   rawTotal,
+  recipeMoves,
   canWeigh,
   ingredientFood,
   lastCookedWeight,
@@ -142,6 +143,121 @@ describe('weighedMacros', () => {
     id: 1,
     name: 'Oats',
     macros: { protein: 13, carbohydrate: 56, fat: 6, ...(fibre === undefined ? {} : { fibre }) },
+  });
+
+  it('gives the Recipes a correction moves, most first, then those Not weighed yet without figures, and none not holding it', () => {
+    // Given oats (330 kcal per 100 g), and Big pot of 100 g of them weighed at 1000 g, Chilli of 100 g at 250 g, Bowl of skyr alone, and Porridge of oats Not weighed yet
+    const skyr: Food = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0 } };
+    const recipes = [
+      {
+        id: 1,
+        name: 'Big pot',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 1000,
+        foodId: 9,
+      },
+      {
+        id: 2,
+        name: 'Bowl',
+        ingredients: [{ food: skyr, grams: 100 }],
+        cookedGrams: 100,
+        foodId: 10,
+      },
+      {
+        id: 3,
+        name: 'Chilli',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 250,
+        foodId: 11,
+      },
+      { id: 4, name: 'Porridge', ingredients: [{ food: oats(), grams: 80 }] },
+    ];
+
+    // When the oats' protein is corrected to 26 g, so 382 kcal per 100 g (#395)
+    const moves = recipeMoves(recipes, oats(), { protein: 26, carbohydrate: 56, fat: 6 });
+
+    // Then Chilli moves 132 → 152.8, Big pot 33 → 38.2, and Porridge is listed with no figures; Bowl is not
+    expect(
+      moves.map(({ name, before, after }) => [name, before?.toFixed(1), after?.toFixed(1)]),
+    ).toEqual([
+      ['Chilli', '132.0', '152.8'],
+      ['Big pot', '33.0', '38.2'],
+      ['Porridge', undefined, undefined],
+    ]);
+  });
+
+  it('works out a Recipe holding the Food among others, and puts the bigger move first, not the bigger figure', () => {
+    // Given oats (330 kcal per 100 g) and skyr (60), Skyr bowl of 500 g of skyr and 10 g of oats weighed at 100 g (333 kcal per 100 g), and Oat pot of 100 g of oats weighed at 200 g (165)
+    const skyr: Food = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0 } };
+    const recipes = [
+      {
+        id: 1,
+        name: 'Skyr bowl',
+        ingredients: [
+          { food: skyr, grams: 500 },
+          { food: oats(), grams: 10 },
+        ],
+        cookedGrams: 100,
+        foodId: 9,
+      },
+      {
+        id: 2,
+        name: 'Oat pot',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 200,
+        foodId: 10,
+      },
+    ];
+
+    // When the oats' protein is corrected to 26 g, so 382 kcal per 100 g (#395)
+    const moves = recipeMoves(recipes, oats(), { protein: 26, carbohydrate: 56, fat: 6 });
+
+    // Then Oat pot moves 165 → 191, first, and Skyr bowl 333 → 338.2, its skyr unchanged, after
+    expect(
+      moves.map(({ name, before, after }) => [name, before?.toFixed(1), after?.toFixed(1)]),
+    ).toEqual([
+      ['Oat pot', '165.0', '191.0'],
+      ['Skyr bowl', '333.0', '338.2'],
+    ]);
+  });
+
+  it('moves a Recipe when a Not stated fibre becomes a stated 0, and not while it stays Not stated', () => {
+    // Given Chilli of 100 g of oats, their fibre Not stated, weighed at 250 g
+    const recipes = [
+      {
+        id: 1,
+        name: 'Chilli',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 250,
+        foodId: 9,
+      },
+    ];
+
+    // When the oats' fibre is given as 0, and when it is left Not stated (CONTEXT.md, Not stated, #395)
+    const zero = recipeMoves(recipes, oats(), { protein: 13, carbohydrate: 56, fat: 6, fibre: 0 });
+    const blank = recipeMoves(recipes, oats(), { protein: 13, carbohydrate: 56, fat: 6 });
+
+    // Then a known 0 moves Chilli, and Not stated left so moves nothing
+    expect([zero.map(({ name }) => name), blank]).toEqual([['Chilli'], []]);
+  });
+
+  it('gives no Recipe when the Macros are the ones the Food has, however they were typed', () => {
+    // Given Chilli of 100 g of oats weighed at 250 g
+    const recipes = [
+      {
+        id: 1,
+        name: 'Chilli',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 250,
+        foodId: 9,
+      },
+    ];
+
+    // When the oats are "corrected" to the Macros they have (13 typed as 13.0, #395)
+    const moves = recipeMoves(recipes, oats(), { protein: 13, carbohydrate: 56, fat: 6 });
+
+    // Then nothing moves
+    expect(moves).toEqual([]);
   });
 
   it.each([

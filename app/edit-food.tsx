@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
@@ -8,15 +8,20 @@ import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
+import { RecipeMoves } from '@/components/RecipeMoves';
 import { tagFieldsOf } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
 import { useDiscard } from '@/components/useDiscard';
 import { useFirstFault } from '@/components/useFirstFault';
 import { useSave } from '@/components/useSave';
+// jscpd:ignore-start: two pages of Foods import alike; nothing to share.
 import type { Food } from '@/domain/food';
+import { recipeMoves } from '@/domain/recipe';
 import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useFoods } from '@/storage/useFoods';
+import { useRecipes } from '@/storage/useRecipes';
+// jscpd:ignore-end
 
 /** The form, given the Food it edits. */
 function EditForm({ food }: { food: Food }) {
@@ -35,6 +40,17 @@ function EditForm({ food }: { food: Food }) {
       ...tagFieldsOf(food.tags),
     },
   });
+  // Every field but the name is a Macro.
+  const macroTyped = FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]);
+  const watched = useWatch({ control });
+  const { recipes } = useRecipes();
+  // The Recipes holding it that the Macros typed would move (#395); the domain judges whether they move.
+  // Read only once a Macro's field is typed in, so the name and the Tags cost nothing.
+  const typed = macroTyped ? taggedFoodForm.safeParse(watched) : undefined;
+  const moves =
+    typed?.success && Array.isArray(recipes)
+      ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
+      : [];
   // What is being saved is not there to be discarded.
   const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
   const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
@@ -55,8 +71,7 @@ function EditForm({ food }: { food: Food }) {
       onCancel={() => router.back()}
       fault={formFault({ errors, isSubmitted })}
       line={
-        // Every field but the name is a Macro.
-        FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]) ? (
+        macroTyped ? (
           <Text className="font-language text-label text-ink-mid">
             Food you’ve already logged keeps the figures it was logged with.
           </Text>
@@ -82,6 +97,7 @@ function EditForm({ food }: { food: Food }) {
         </View>
       ))}
       {/* jscpd:ignore-end */}
+      <RecipeMoves moves={moves} />
       <FormTags control={control} />
     </FormPage>
   );
