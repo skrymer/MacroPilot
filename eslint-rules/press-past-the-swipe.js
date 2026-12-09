@@ -26,8 +26,7 @@ module.exports = {
           if (at.type === 'ArrowFunctionExpression') drawing = at;
           if (at.type === 'JSXElement' && at.openingElement.name.name === 'DeletableRow') {
             const handed = drawing?.params[0]?.name;
-            const given = node.value?.expression;
-            if (handed === undefined || given?.type !== 'Identifier' || given.name !== handed) {
+            if (handed === undefined || node.value?.expression?.name !== handed) {
               context.report({ node, messageId: 'own' });
             }
             return;
