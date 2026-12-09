@@ -422,6 +422,8 @@ describe('charters.mjs gates', () => {
     mkdirSync(path.join(root, 'e2e'));
     const flow = path.join(root, 'e2e/new-recipe.yaml');
     writeFileSync(flow, 'appId: x\n---\n# Opens it.\n- launchApp\n');
+    // The evidence is written after the flow: older than the last edit, every gate is refused.
+    writeFileSync(snapshot, '@e2 [group] "Today" [selected]\n');
     const junit = path.join(mkdtempSync(path.join(tmpdir(), 'junit-')), 'flows.xml');
     writeFileSync(
       junit,
