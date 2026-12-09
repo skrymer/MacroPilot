@@ -24,6 +24,20 @@ function TwoFields() {
   );
 }
 
+/** A form of one field made by the hook, as Log weight is. */
+function OneField() {
+  const { control, handleSubmit, fault } = useTrimForm(twoFields.pick({ label: true }), {
+    label: '',
+  });
+  return (
+    <>
+      <FormField control={control} name="label" label="Label" />
+      {fault ? <Text>{fault}</Text> : null}
+      <Text onPress={() => void handleSubmit(() => {})()}>Save</Text>
+    </>
+  );
+}
+
 describe('useTrimForm', () => {
   it('judges a form by its schema', async () => {
     // Given a form of two fields left blank
@@ -56,5 +70,17 @@ describe('useTrimForm', () => {
 
     // Then it says so, since the field at fault can be out of view (DESIGN.md, *Forms*)
     expect(await screen.findByText('Not saved. A field above needs changing.')).toBeOnTheScreen();
+  });
+
+  it('says nothing by its button when a form of one field is refused, its fault beside the field', async () => {
+    // Given a form of one field left blank
+    await render(<OneField />);
+
+    // When it is submitted
+    await userEvent.press(screen.getByText('Save'));
+
+    // Then the fault is said beside the field, and not again by the button
+    expect(await screen.findByText('Enter a label')).toBeOnTheScreen();
+    expect(screen.queryByText('Not saved. A field above needs changing.')).not.toBeOnTheScreen();
   });
 });

@@ -17,5 +17,9 @@ export function useTrimForm<Typed extends FieldValues, Said>(
     resolver: zodResolver(schema),
     defaultValues,
   });
-  return { ...form, fault: formFault(form.formState) };
+  // Read here, so that the form answers to them: the form state is a proxy that never changes.
+  const { errors, isSubmitted } = form.formState;
+  // A form of one field has its fault beside the field, which the keyboard keeps in view.
+  const several = Object.keys(defaultValues).length > 1;
+  return { ...form, fault: several ? formFault({ errors, isSubmitted }) : undefined };
 }
