@@ -140,6 +140,19 @@ describe("probity's rules", () => {
     expect(told).toContain('and whole once the write has been made');
   });
 
+  it('let a new it.each table of one behaviour count as one test', () => {
+    // Given the config's rule
+
+    // When it judges a write
+    const told = prompt();
+
+    // Then a table is one new test where its rows pin one behaviour, and its red is the table's run
+    expect(told).toContain('### A new table of cases');
+    expect(told).toContain('`it.each` or `test.each`');
+    expect(told).toContain('every row pins the same behaviour');
+    expect(told).toContain('the run of the table, failing,');
+  });
+
   it('let a test be made stricter with no record of a decision', () => {
     // Given the config's rule
 
