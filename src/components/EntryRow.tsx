@@ -30,13 +30,16 @@ export function EntryRow({
       ref={ref}
       onDelete={() => void deletion.begin(entry)}
       fault={deletion.faultOn(entry.id)}
+      onPress={() => router.navigate({ pathname: '/correct-entry', params: { id: entry.id } })}
     >
-      <Row
-        name={name}
-        {...entryWords(name, entry)}
-        onPress={() => router.navigate({ pathname: '/correct-entry', params: { id: entry.id } })}
-        onDelete={() => void deletion.begin(entry)}
-      />
+      {(press) => (
+        <Row
+          name={name}
+          {...entryWords(name, entry)}
+          onPress={press}
+          onDelete={() => void deletion.begin(entry)}
+        />
+      )}
     </DeletableRow>
   );
 }
