@@ -2,7 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
+import {
+  foodAsEdited,
+  FOOD_FIELD_NAMES,
+  FOOD_FIELDS,
+  formOfFood,
+  taggedFoodForm,
+} from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
@@ -25,16 +31,16 @@ import { useRecipes } from '@/storage/useRecipes';
 function EditForm({ food }: { food: Food }) {
   const router = useRouter();
   const store = useFoodStore();
-  const form = useTrimForm(taggedFoodForm, {
-    ...formOfFood(food),
-    ...tagFieldsOf(food.tags),
-  });
+  const form = useTrimForm(
+    taggedFoodForm,
+    { ...formOfFood(food), ...tagFieldsOf(food.tags) },
+    FOOD_FIELD_NAMES,
+  );
   const {
     control,
     fault,
     scroll,
     onLayoutOf,
-    onRefused,
     formState: { dirtyFields },
   } = form;
   // Every field but the name is a Macro.
@@ -58,7 +64,6 @@ function EditForm({ food }: { food: Food }) {
       letGo();
       router.back();
     },
-    onRefused,
   });
   return (
     <FormPage

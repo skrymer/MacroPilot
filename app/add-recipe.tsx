@@ -42,7 +42,6 @@ export default function AddRecipe() {
   const { recipes, readAgain, kept } = useKeptRecipe(recipe);
   const store = useRecipeStore();
   // Opened fresh on a kept Recipe, the field takes its name once it is read, while nothing is typed (#393).
-  // By the form's own functions, which last: what the hook gives back is new each render.
   const keptName = kept?.name;
   useEffect(() => {
     if (keptName !== undefined && !getFieldState('name').isDirty) reset({ name: keptName });

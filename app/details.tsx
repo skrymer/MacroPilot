@@ -36,7 +36,7 @@ function DetailsForm({ saved }: { saved?: Profile }) {
         }
       : { sex: undefined, born: '', heightCm: '', countsCalories: true },
   );
-  const { control, fault, scroll, onLayoutOf, onRefused } = form;
+  const { control, fault, scroll, onLayoutOf } = form;
   const letGo = useFormDiscard(form, 'Discard these changes?');
   const leave = () => router.dismissTo('/profile');
   const save = useSave({
@@ -49,7 +49,6 @@ function DetailsForm({ saved }: { saved?: Profile }) {
       letGo();
       leave();
     },
-    onRefused,
   });
   return (
     <FormPage

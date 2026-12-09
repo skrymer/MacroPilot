@@ -7,7 +7,13 @@ import { z } from 'zod';
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
-import { FOOD_FIELDS, foodOf, formOf, taggedFoodForm } from '@/components/foodForm';
+import {
+  FOOD_FIELD_NAMES,
+  FOOD_FIELDS,
+  foodOf,
+  formOf,
+  taggedFoodForm,
+} from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
@@ -44,8 +50,8 @@ export default function AddFood() {
   const scanner = useScanner();
   const products = useProductLookup();
   const router = useRouter();
-  const form = useTrimForm(addFoodForm, BLANK);
-  const { control, resetField, reset, fault, scroll, onLayoutOf, onRefused } = form;
+  const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
+  const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
@@ -63,7 +69,6 @@ export default function AddFood() {
       letGo();
       leave();
     },
-    onRefused,
   });
   const [cameraOff, setCameraOff] = useState(false);
   const [looking, setLooking] = useState(false);

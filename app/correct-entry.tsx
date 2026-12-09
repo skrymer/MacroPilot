@@ -73,7 +73,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
     calories: String(entry.calories),
     protein: entry.protein === undefined ? '' : String(entry.protein),
   });
-  const { control, fault, scroll, onLayoutOf, onRefused } = form;
+  const { control, fault, scroll, onLayoutOf } = form;
   const day = logDayOf(entry.day, useToday());
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day, entry.id);
@@ -81,7 +81,6 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
     form,
     id: entry.id,
     entryOf: (estimate) => estimatedEntry(estimate, entry.day),
-    onRefused,
   });
   return (
     <FormPage

@@ -16,12 +16,11 @@ export function useCorrectEntry<Typed extends FieldValues, Said>({
   form,
   id,
   entryOf,
-  onRefused,
 }: {
-  form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError' | 'formState'>;
+  form: Parameters<typeof useSave<Typed, Said>>[0]['form'] &
+    Pick<UseFormReturn<Typed, unknown, Said>, 'formState'>;
   id: number;
   entryOf: (said: Said) => Entry;
-  onRefused?: Parameters<typeof useSave<Typed, Said>>[0]['onRefused'];
 }) {
   const router = useRouter();
   const store = useEntryStore();
@@ -39,7 +38,6 @@ export function useCorrectEntry<Typed extends FieldValues, Said>({
       letGo();
       router.back();
     },
-    onRefused,
   });
   return { save, cancel: () => router.back() };
 }

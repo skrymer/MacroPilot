@@ -239,9 +239,10 @@ const NO_BARE_FORM = {
  * An absence is never a modal. An unlogged day, a food with no figure, a
  * refused permission: each is a state the screen states in place, quietly
  * (DESIGN.md). `Alert` is the API that makes the other choice.
- * One entry holds both of `app/`'s refusals, since a later one would replace it.
+ * A form not made by the hook is refused here too: one entry holds every import `app/` refuses, since
+ * a later one would replace it.
  */
-const NO_ALERT = {
+const APP_IMPORTS = {
   files: ['app/**/*.{ts,tsx}'],
   rules: {
     'no-restricted-imports': [
@@ -267,7 +268,7 @@ const NO_ALERT = {
  */
 const FORMS_BY_THE_HOOK = {
   files: ['src/**/*.{ts,tsx}'],
-  ignores: ['src/domain/**', 'src/components/useTrimForm.ts', '**/*.test.{ts,tsx}'],
+  ignores: ['src/domain/**', 'src/components/useTrimForm.ts', 'src/components/FormField.test.tsx'],
   rules: {
     'no-restricted-imports': ['error', { paths: [NO_BARE_FORM] }],
   },
@@ -302,7 +303,7 @@ module.exports = defineConfig([
   FIGURES,
   INJECTED_CLOCK,
   SYSTEM_CLOCK,
-  NO_ALERT,
+  APP_IMPORTS,
   FORMS_BY_THE_HOOK,
   prettierConfig,
   {

@@ -16,7 +16,7 @@ import { estimatedEntry } from '@/domain/entry';
 
 export default function LogEstimate() {
   const form = useTrimForm(estimateForm, { label: '', calories: '', protein: '' });
-  const { control, fault, scroll, onLayoutOf, onRefused } = form;
+  const { control, fault, scroll, onLayoutOf } = form;
   const letGo = useFormDiscard(form, 'Discard this estimate?');
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
@@ -24,7 +24,6 @@ export default function LogEstimate() {
     day,
     entryOn: (estimate, day) => ({ name: estimate.label, entry: estimatedEntry(estimate, day) }),
     letGo,
-    onRefused,
   });
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day);

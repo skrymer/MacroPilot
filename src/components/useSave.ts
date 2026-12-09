@@ -47,17 +47,18 @@ export function useWrite<Typed extends FieldValues, Input>({
  * that works is the last, since the page can still be pressed while it goes.
  */
 export function useSave<Typed extends FieldValues, Said>({
-  form: { handleSubmit, setError },
+  form: { handleSubmit, setError, onRefused },
   write,
   failed,
   leave,
-  onRefused,
 }: {
-  form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError'>;
+  /** The form, with what `useTrimForm` does when a save is refused: brings its first fault into view. */
+  form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError'> & {
+    onRefused?: (faults: FieldErrors<Typed>) => void;
+  };
   write: (said: Said) => Promise<unknown>;
   failed: string;
   leave: () => void;
-  onRefused?: (faults: FieldErrors<Typed>) => void;
 }): () => void {
   const saving = useWrite({ setError, write, failed, leave });
   const refuse = (faults: FieldErrors<Typed>) => {

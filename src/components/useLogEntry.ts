@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import type { FieldErrors, FieldValues, UseFormReturn } from 'react-hook-form';
+import type { FieldValues } from 'react-hook-form';
 
 import { dateOf, type LogDay } from '@/domain/day';
 import { useClock } from '@/lifecycle/ClockContext';
@@ -15,14 +15,12 @@ export function useLogEntry<Typed extends FieldValues, Said>({
   day,
   entryOn,
   letGo,
-  onRefused,
 }: {
-  form: Pick<UseFormReturn<Typed, unknown, Said>, 'handleSubmit' | 'setError'>;
+  form: Parameters<typeof useSave<Typed, Said>>[0]['form'];
   day: LogDay;
   entryOn: (said: Said, day: string) => Logged;
   /** What `useDiscard` gives back: the entry is kept, so leaving asks nothing. */
   letGo?: () => void;
-  onRefused?: (faults: FieldErrors<Typed>) => void;
 }) {
   const router = useRouter();
   const clock = useClock();
@@ -42,7 +40,6 @@ export function useLogEntry<Typed extends FieldValues, Said>({
       letGo?.();
       leave();
     },
-    onRefused,
   });
   return { log, leave };
 }

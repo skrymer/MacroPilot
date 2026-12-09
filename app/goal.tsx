@@ -45,7 +45,7 @@ function GoalForm({
       ? { targetKg: String(set.targetKg), rateKgPerWeek: String(set.rateKgPerWeek) }
       : { targetKg: '', rateKgPerWeek: '' },
   );
-  const { control, fault, scroll, onLayoutOf, onRefused } = form;
+  const { control, fault, scroll, onLayoutOf } = form;
   const letGo = useFormDiscard(form, 'Discard this goal?');
   const leave = () => router.dismissTo('/profile');
   const save = useSave({
@@ -62,7 +62,6 @@ function GoalForm({
       letGo();
       leave();
     },
-    onRefused,
   });
   return (
     <FormPage

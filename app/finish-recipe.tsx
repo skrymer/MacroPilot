@@ -27,10 +27,10 @@ function FinishForm({
 }) {
   const router = useRouter();
   const store = useRecipeStore();
-  // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
-  // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009). Weighed before,
-  // its Food's Tags stay chosen, so weighing again keeps them (#394).
-  const form = useTrimForm(tagFields, tagFieldsOf(tags));
+  // The Recipe's Food's Tags, chosen and new, as Add food holds a food's, judged by the domain as they
+  // are added (ADR 0009). Weighed before, its Food's Tags stay chosen, so weighing again keeps them
+  // (#394). Its one field typed in is the New tag's, whose fault stands beside it.
+  const form = useTrimForm(tagFields, tagFieldsOf(tags), ['newTag']);
   const { control, fault } = form;
   // Tags chosen and not saved ask before they go.
   const letGo = useFormDiscard(form, 'Discard changes?');
