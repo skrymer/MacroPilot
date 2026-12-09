@@ -186,6 +186,41 @@ describe('weighedMacros', () => {
     ]);
   });
 
+  it('works out a Recipe holding the Food among others, and puts the bigger move first, not the bigger figure', () => {
+    // Given oats (330 kcal per 100 g) and skyr (60), Skyr bowl of 500 g of skyr and 10 g of oats weighed at 100 g (333 kcal per 100 g), and Oat pot of 100 g of oats weighed at 200 g (165)
+    const skyr: Food = { id: 2, name: 'Skyr', macros: { protein: 11, carbohydrate: 4, fat: 0 } };
+    const recipes = [
+      {
+        id: 1,
+        name: 'Skyr bowl',
+        ingredients: [
+          { food: skyr, grams: 500 },
+          { food: oats(), grams: 10 },
+        ],
+        cookedGrams: 100,
+        foodId: 9,
+      },
+      {
+        id: 2,
+        name: 'Oat pot',
+        ingredients: [{ food: oats(), grams: 100 }],
+        cookedGrams: 200,
+        foodId: 10,
+      },
+    ];
+
+    // When the oats' protein is corrected to 26 g, so 382 kcal per 100 g (#395)
+    const moves = recipeMoves(recipes, oats(), { protein: 26, carbohydrate: 56, fat: 6 });
+
+    // Then Oat pot moves 165 → 191, first, and Skyr bowl 333 → 338.2, its skyr unchanged, after
+    expect(
+      moves.map(({ name, before, after }) => [name, before?.toFixed(1), after?.toFixed(1)]),
+    ).toEqual([
+      ['Oat pot', '165.0', '191.0'],
+      ['Skyr bowl', '333.0', '338.2'],
+    ]);
+  });
+
   it('gives no Recipe when the Macros are the ones the Food has, however they were typed', () => {
     // Given Chilli of 100 g of oats weighed at 250 g
     const recipes = [

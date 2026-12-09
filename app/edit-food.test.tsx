@@ -483,6 +483,27 @@ const openOnOats = (foods: InMemoryFoodStore, recipes: InMemoryRecipeStore) =>
   );
 
 describe('Edit food, a Food in a Recipe', () => {
+  it('lists three Recipes whole, with no Show all', async () => {
+    // Given Oats, and 3 Recipes of 100 g of oats, Pot 1 weighed at 100 g, Pot 2 at 200 g, Pot 3 at 300 g
+    const foods = await skyrAndOats();
+    const recipes = new InMemoryRecipeStore(foods);
+    for (let n = 1; n <= 3; n++) {
+      await recipes.weigh(await recipes.keep(`Pot ${n}`, 2, 100), n * 100, []);
+    }
+    const user = userEvent.setup();
+    await openOnOats(foods, recipes);
+
+    // When the oats' protein is corrected to 26.4 g (#395)
+    const protein = await screen.findByLabelText('Protein per 100 g');
+    await user.clear(protein);
+    await user.type(protein, '26.4');
+
+    // Then all three show, and there is no Show all
+    expect(await screen.findByText('Also updates 3 recipes')).toBeOnTheScreen();
+    expect(screen.getAllByText(/^Pot \d+$/)).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeOnTheScreen();
+  });
+
   it('lists no Recipe when only the name changes', async () => {
     // Given Oats, and Chilli of 100 g of them weighed at 250 g
     const foods = await skyrAndOats();
