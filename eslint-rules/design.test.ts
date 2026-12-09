@@ -177,6 +177,21 @@ describe('design/press-past-the-swipe', () => {
     // Then the rule reports it
     expect(reported).toContain('design/press-past-the-swipe');
   });
+
+  it('accepts the press a DeletableRow hands the row it draws', () => {
+    // Given a row given the press its DeletableRow's function is handed
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <Row name="Oats" onPress={press} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule is silent
+    expect(reported).not.toContain('design/press-past-the-swipe');
+  });
 });
 
 describe('no-irregular-whitespace', () => {

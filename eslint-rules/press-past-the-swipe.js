@@ -21,9 +21,15 @@ module.exports = {
       JSXAttribute(node) {
         if (node.name.name !== 'onPress') return;
         const opening = node.parent;
+        let drawing;
         for (let at = opening.parent?.parent; at; at = at.parent) {
+          if (at.type === 'ArrowFunctionExpression') drawing = at;
           if (at.type === 'JSXElement' && at.openingElement.name.name === 'DeletableRow') {
-            context.report({ node, messageId: 'own' });
+            const handed = drawing?.params[0]?.name;
+            const given = node.value?.expression;
+            if (handed === undefined || given?.type !== 'Identifier' || given.name !== handed) {
+              context.report({ node, messageId: 'own' });
+            }
             return;
           }
         }
