@@ -104,6 +104,10 @@ export class SqliteRecipeStore implements RecipeStore {
 
   async delete(recipeId: number): Promise<void> {
     const db = await withSchema(this.db);
+    await db.runAsync(
+      'UPDATE foods SET retired = 1 WHERE id = (SELECT food_id FROM recipes WHERE id = ?)',
+      [recipeId],
+    );
     await db.runAsync('DELETE FROM recipes WHERE id = ?', [recipeId]);
   }
 
