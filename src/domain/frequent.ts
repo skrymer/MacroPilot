@@ -35,5 +35,11 @@ export function frequentFoods<F extends { id: number }>(
   return rankFrequent(tallies.filter(({ foodId }) => byId.has(foodId))).map((id) => byId.get(id)!);
 }
 
+/**
+ * Nothing was logged by weight in the window. A Food logged and held back since (Retired, a Recipe Not
+ * weighed yet) was still logged, though `frequentFoods` leaves it out: no rotation, and nothing to say.
+ */
+export const nothingLogged = (tallies: readonly Tally[]): boolean => tallies.length === 0;
+
 /** How many frequent foods are kept: a shortlist. */
 export const FREQUENT_KEPT = 10;
