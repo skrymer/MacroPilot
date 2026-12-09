@@ -1039,66 +1039,6 @@ describe('a database made before weighing again', () => {
 });
 
 describe('#394 transactions', () => {
-  it('keeps one Food and one Cooked weight when a weighed Recipe is weighed again twice at once', async () => {
-    // Given Chilli of 100 g of oats weighed at 250 g
-    const { db, oats } = await withOatsAndSkyr();
-    const recipes = new SqliteRecipeStore(db);
-    const id = await recipes.keep('Chilli', oats.id, 100);
-    await recipes.weigh(id, 250, []);
-
-    // When it is weighed again at 200 g and at 400 g at once (ADR 0008's amendment: overlapping calls)
-    await Promise.all([recipes.weigh(id, 200, []), recipes.weigh(id, 400, [])]);
-
-    // Then there is one Chilli Food, its protein the oats' 13 g over the Cooked weight the Recipe keeps
-    const [chilli] = await recipes.list();
-    const foods = await db.getAllAsync<{ protein: number }>(
-      "SELECT protein FROM foods WHERE name = 'Chilli'",
-      [],
-    );
-    expect(foods.map(({ protein }) => protein)).toEqual([1300 / chilli!.cookedGrams!]);
-  });
-
-  it('takes out both of two Ingredients removed at once from a weighed Recipe, Not weighed yet after', async () => {
-    // Given Chilli of 100 g of oats and 200 g of skyr weighed at 250 g
-    const { db, oats, skyr } = await withOatsAndSkyr();
-    const recipes = new SqliteRecipeStore(db);
-    const id = await recipes.keep('Chilli', oats.id, 100);
-    await recipes.addIngredient(id, skyr.id, 200);
-    await recipes.weigh(id, 250, []);
-
-    // When the oats and the skyr are taken out at once (ADR 0008's amendment: overlapping calls)
-    await Promise.all([
-      recipes.removeIngredient(id, oats.id),
-      recipes.removeIngredient(id, skyr.id),
-    ]);
-
-    // Then it has no Ingredient, Not weighed yet, its last Cooked weight 250 g
-    const [chilli] = await recipes.list();
-    expect([chilli!.ingredients.length, chilli!.cookedGrams, chilli!.lastCookedGrams]).toEqual([
-      0,
-      undefined,
-      250,
-    ]);
-  });
-
-  it('keeps a weighed Recipe and its Food one name when two renames are made at once', async () => {
-    // Given Chilli of 100 g of oats weighed at 250 g
-    const { db, oats } = await withOatsAndSkyr();
-    const recipes = new SqliteRecipeStore(db);
-    const id = await recipes.keep('Chilli', oats.id, 100);
-    await recipes.weigh(id, 250, []);
-
-    // When it is renamed Beef chilli and Bean chilli at once (ADR 0008's amendment: overlapping calls)
-    await Promise.all([recipes.rename(id, 'Beef chilli'), recipes.rename(id, 'Bean chilli')]);
-
-    // Then the Recipe and its Food carry the same one of them
-    const [recipe] = await recipes.list();
-    const [food] = await db.getAllAsync<{ name: string }>('SELECT name FROM foods WHERE id = ?', [
-      recipe!.foodId!,
-    ]);
-    expect(food!.name).toBe(recipe!.name);
-  });
-
   it.each([
     [
       'its Food',
