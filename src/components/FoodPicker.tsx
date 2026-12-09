@@ -125,7 +125,9 @@ export function FoodPicker({
                 frequent={frequent}
                 // An empty catalog can have no rotation: its dead end stands alone.
                 unreadable={narrowable && tallies === 'unreadable'}
-                nothingLogged={narrowable && Array.isArray(tallies) && frequent.length === 0}
+                // Foods logged but held back (Retired, a Recipe Not weighed yet) are no rotation to
+                // show, yet were logged: nothing is said of them.
+                nothingLogged={narrowable && Array.isArray(tallies) && tallies.length === 0}
                 onLog={onPick}
                 verb={verb}
                 onRetry={() => void readTalliesAgain()}
