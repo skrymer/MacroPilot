@@ -1,20 +1,17 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { kg, spokenKg } from '@/components/figures';
-import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
 import { goalForm } from '@/components/goalForm';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { useDiscard } from '@/components/useDiscard';
-import { useFirstFault } from '@/components/useFirstFault';
+import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { type Goal, newGoal } from '@/domain/goal';
 import { newReview, reviewFor } from '@/domain/review';
 import { trendWeight } from '@/domain/trend';
@@ -27,9 +24,6 @@ import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
 import { useWeighIns } from '@/storage/useWeighIns';
 import { useWindowEntries } from '@/storage/useWindowEntries';
-
-/** The goal form's fields, in the order a fault among them is shown. */
-const FIELDS = ['targetKg', 'rateKgPerWeek'] as const;
 
 /** The form, from the Trend Weight a Goal starts at. */
 function GoalForm({
@@ -44,25 +38,18 @@ function GoalForm({
   const router = useRouter();
   const reviewing = useReviewingStore();
   const clock = useClock();
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitted, isDirty, isSubmitting },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(goalForm({ trendKg, maintenanceKcal })),
+  const form = useTrimForm(
+    goalForm({ trendKg, maintenanceKcal }),
     // The Goal set before, to be changed, or none.
-    defaultValues: set
+    set
       ? { targetKg: String(set.targetKg), rateKgPerWeek: String(set.rateKgPerWeek) }
       : { targetKg: '', rateKgPerWeek: '' },
-  });
-  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this goal?');
+  );
+  const { control, fault, scroll, onLayoutOf, onRefused } = form;
+  const letGo = useFormDiscard(form, 'Discard this goal?');
   const leave = () => router.dismissTo('/profile');
-  const { scroll, onLayoutOf, show } = useFirstFault(FIELDS);
   const save = useSave({
-    form: { handleSubmit, setError },
+    form,
     write: async (said) => {
       // The day the Goal is set is the day it is pressed, which midnight may have passed since the
       // screen last looked at the clock.
@@ -75,13 +62,13 @@ function GoalForm({
       letGo();
       leave();
     },
-    onRefused: show,
+    onRefused,
   });
   return (
     <FormPage
       title="Set a goal"
       onCancel={leave}
-      fault={formFault({ errors, isSubmitted })}
+      fault={fault}
       action="Set goal"
       onAction={save}
       scroll={scroll}
