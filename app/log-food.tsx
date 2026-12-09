@@ -13,7 +13,7 @@ import { NameHeading } from '@/components/NameHeading';
 import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
-import { useDiscard } from '@/components/useDiscard';
+import { useFormDiscard } from '@/components/useDiscard';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
 import type { LogDay } from '@/domain/day';
@@ -22,18 +22,12 @@ import type { Food } from '@/domain/food';
 import { useFoods } from '@/storage/useFoods';
 
 function GramsForm({ food }: { food: Food }) {
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isDirty, isSubmitting },
-  } = useGramsForm();
-  // Every form asks before what was typed is thrown away (DESIGN.md, *Asking and telling*).
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this entry?');
+  const form = useGramsForm();
+  const { control, fault } = form;
+  const letGo = useFormDiscard(form, 'Discard this entry?');
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
-    form: { handleSubmit, setError },
+    form,
     day,
     entryOn: ({ grams }, day) => ({ name: food.name, entry: weighedEntry(food, grams, day) }),
     letGo,
@@ -48,7 +42,7 @@ function GramsForm({ food }: { food: Food }) {
     <FormPage
       title="Log entry"
       onCancel={leave}
-      fault={errors.root?.message}
+      fault={fault}
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action={day === 'tomorrow' ? 'Log for tomorrow' : 'Log entry'}
       onAction={log}

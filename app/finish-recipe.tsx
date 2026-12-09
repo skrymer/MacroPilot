@@ -1,6 +1,4 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
 
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
@@ -13,6 +11,7 @@ import { tagFields, tagFieldsOf } from '@/components/tagFields';
 import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import type { Tag } from '@/domain/tag';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -29,17 +28,10 @@ function FinishForm({
   const router = useRouter();
   const store = useRecipeStore();
   // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
-  const form = useForm({
-    mode: 'onTouched',
-    // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009).
-    resolver: zodResolver(tagFields),
-    // Weighed before, its Food's Tags stay chosen, so weighing again keeps them (#394).
-    defaultValues: tagFieldsOf(tags),
-  });
-  const {
-    control,
-    formState: { errors },
-  } = form;
+  // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009). Weighed before,
+  // its Food's Tags stay chosen, so weighing again keeps them (#394).
+  const form = useTrimForm(tagFields, tagFieldsOf(tags));
+  const { control, fault } = form;
   // Tags chosen and not saved ask before they go.
   const letGo = useFormDiscard(form, 'Discard changes?');
   const save = useSave({
@@ -56,7 +48,7 @@ function FinishForm({
     <FormPage
       title="Finish recipe"
       onCancel={() => router.back()}
-      fault={errors.root?.message}
+      fault={fault}
       action="Save recipe"
       onAction={save}
     >
