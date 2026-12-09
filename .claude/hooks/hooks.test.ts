@@ -1391,7 +1391,7 @@ describe('gate-pipe-guard.sh', () => {
 
   it.each([
     ['a sed on a doc', "sed -i 's/a/b/' docs/x.md"],
-    ['a read with sed -n', 'sed -n 1,5p src/a.ts'],
+    ['a read with sed -n of a doc', 'sed -n 1,5p docs/x.md'],
     ['a log redirect', 'npx jest src/a.test.ts > /tmp/j.log 2>&1; echo $?'],
     ['a grep of source', 'grep -n kcal src/components/figures.ts'],
   ])('lets %s through', (_, command) => {
@@ -1555,6 +1555,22 @@ describe('gate-pipe-guard.sh', () => {
     expect(stderr).toContain('LEDGER.md');
   });
 
+  it('refuses a post-mortem pull request that leaves out the ledger, opened from another checkout', () => {
+    // Given a post-mortem branch without LEDGER.md in a worktree, and a session in a checkout on main
+    const session = guardedCheckout();
+    const root = branchWith('post-mortem-9', ['.claude/skills/rn-dev/SKILL.md']);
+
+    // When its pull request is about to be opened after a cd into the worktree
+    const { status, stderr } = gateIn(
+      session,
+      `cd ${root} && gh pr create --title x --body-file b.md`,
+    );
+
+    // Then it is refused, naming the ledger
+    expect(status).toBe(2);
+    expect(stderr).toContain('LEDGER.md');
+  });
+
   it.each([
     [
       'a post-mortem that writes its rows',
@@ -1712,6 +1728,51 @@ describe('gate-pipe-guard.sh', () => {
 
     // When a filtered test run is about to run
     const { status } = gateIn(root, 'npx jest src/storage 2>&1 | grep -E "^Tests:|●" | head -4');
+
+    // Then it runs
+    expect(status).toBe(0);
+  });
+  it('refuses a filtered run in a changed worktree the command cds into, from a clean checkout', () => {
+    // Given a clean checkout the session runs from, and a worktree with a file probity judges changed,
+    // as epic 6's bug bash ran from the main checkout into its worktree
+    const session = guardedCheckout();
+    const worktree = changedCheckout('src/a.ts');
+
+    // When a filtered test run is about to run in the worktree
+    const { status, stderr } = gateIn(
+      session,
+      `cd ${worktree} && npx jest src 2>&1 | grep -E "Tests:" | head`,
+    );
+
+    // Then it is refused, as it would be from the worktree itself
+    expect(status).toBe(2);
+    expect(stderr).toContain('probity');
+  });
+
+  it.each([
+    ['a cat of source', 'cat src/storage/RecipeStore.ts'],
+    ['a sed print of a test', 'sed -n 1,66p app/frequent.test.tsx'],
+    ['a head of a lint rule after a cd', 'cd /x && head -40 eslint-rules/a.ts'],
+  ])('refuses %s, which leaves the file unread for Edit', (_, command) => {
+    // Given a read through Bash of a file the session will edit (14 failed Edits in epic 6's bug bash)
+
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused, and told to use Read
+    expect(status).toBe(2);
+    expect(stderr).toContain('Read');
+  });
+
+  it.each([
+    ['a tail of a log', 'tail -5 /tmp/x/metro.log'],
+    ['a search of source', 'grep -n x src/a.ts'],
+    ['a sed over a pipe', 'git diff | sed -n 1,5p'],
+  ])('lets through %s, which reads no file the session edits', (_, command) => {
+    // Given a Bash read that is not of a source, test or flow file
+
+    // When it is about to run
+    const { status } = gate(command);
 
     // Then it runs
     expect(status).toBe(0);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, nine refusals (3 to 9 are below, beside their checks).
+# PreToolUse on Bash, eleven refusals (3 to 11 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -78,7 +78,33 @@ if [[ "$command" =~ (python3?|node)[[:space:]] ]] &&
   exit 2
 fi
 
+# 11. A file the session edits is read with Read, not cat, head, tail or sed -n: the Edit tool counts only
+#     what Read gave it, and refuses the edit after (*File has not been read yet*: 14 failed Edits in epic
+#     6's bug bash, ten in #284, though rn-dev said so).
+if grep -Eq '(^|[;&|(])[[:space:]]*(cat|head|tail|sed[[:space:]]+-n)[^;&|]*[[:space:]](\./)?(src|app|eslint-rules|tests|e2e)/' <<<"$code"; then
+  {
+    echo "This reads a source, test or flow file through Bash, which leaves it unread for the Edit tool."
+    echo "Read it with Read (offset and limit for a part), then edit."
+  } >&2
+  exit 2
+fi
+
 [[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
+
+# The checkout a command runs in: the guarded one it cds into first, as a session in the main checkout
+# runs its worktree's commands (epic 6's bug bash, where refusal 2 read the clean main checkout and never
+# fired), or else the session's own.
+checkout() {
+  local d
+  d="$(perl -ne 'if (/^\s*cd\s+["\x27]?([\/~][^\s"\x27;&|]*)/) { print $1; exit }' <<<"$command")"
+  d="${d/#\~/$HOME}"
+  if [[ -n "$d" && -f "$d/probity.config.ts" ]]; then
+    echo "$d"
+    return
+  fi
+  d="$(jq -r '.cwd // empty' <<<"$input")"
+  echo "${d:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+}
 
 filter='\|&?[[:space:]]*(tail|head|grep)\b'
 
@@ -96,8 +122,7 @@ fi
 # 7. A post-mortem's pull request carries its rows in the ledger (post-mortem, step 5): #313 applied
 #    five lessons and wrote none, so the next epic's post-mortem could not see they came up before.
 if grep -Eq 'gh[[:space:]]+pr[[:space:]]+create' <<<"$code"; then
-  here="$(jq -r '.cwd // empty' <<<"$input")"
-  here="${here:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+  here="$(checkout)"
   branch="$(git -C "$here" rev-parse --abbrev-ref HEAD 2>/dev/null)"
   if [[ "$branch" == post-mortem-* ]] &&
     ! git -C "$here" diff --name-only origin/main...HEAD 2>/dev/null | grep -qx '.claude/skills/post-mortem/LEDGER.md'; then
@@ -188,8 +213,7 @@ fi
 run='(^|[;&|(]|\b(then|do|else))[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*((npx|yarn|pnpm)[[:space:]]+)?((node_modules/\.bin/)?jest|npm[[:space:]]+(test|t|run[[:space:]]+test))\b'
 grep -Eq "${run}[^|;&]*(&>?1?[^|;&]*)?(2>&1[^|;&]*)?${filter}" <<<"$code" || exit 0
 
-dir="$(jq -r '.cwd // empty' <<<"$input")"
-dir="${dir:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+dir="$(checkout)"
 changed="$(git -C "$dir" status --porcelain --untracked-files=all 2>/dev/null |
   sed -E 's/^.. //; s/.* -> //' |
   grep -E '^((src|app)/.*\.tsx?|eslint-rules/.*\.(js|ts)|eslint\.config\.js)$' |

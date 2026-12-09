@@ -933,6 +933,32 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses a code review that leaves a flow-owned criteria line unanswered, and records one that answers it', () => {
+    // Given criteria.md with a line a flow alone backs as Jest cannot, beside a code-review report
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'code-review.md');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- Cancelled, it stays (Jest cannot make the swipe): e2e/x.yaml\n',
+    );
+    const stamp = (body: string) => {
+      writeFileSync(report, body);
+      return run(root, 'gate', '8', 'code-review', '--evidence', report);
+    };
+
+    // When code-review is recorded without an answer to it, then with one
+    const silent = stamp('No findings.\n');
+    const answered = stamp(
+      'No findings.\n- Flow-only: Cancelled, it stays: Jest drives the cancel (app/a.test.tsx)\n',
+    );
+
+    // Then the silent report is refused, naming the line, and the answered one is recorded
+    expect(silent.status).toBe(1);
+    expect(silent.output).toContain('Cancelled, it stays');
+    expect(answered.status).toBe(0);
+  });
+
   it('refuses verify on photographs older than the code they are of', () => {
     // Given a photograph taken, then the code changed
     const { root, shot } = repo();
