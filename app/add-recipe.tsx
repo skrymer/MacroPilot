@@ -162,19 +162,19 @@ export default function AddRecipe() {
             const { food, grams: weight } = line;
             const remove = () => void deletion.begin(food);
             return (
-              <DeletableRow onDelete={remove} fault={deletion.faultOn(food.id)}>
-                <IngredientRow
-                  ingredient={line}
-                  // Its grams, to change or remove (#393). Not `push`, which opens a second page when
-                  // pressed twice.
-                  onPress={() =>
-                    router.navigate({
-                      pathname: '/ingredient-grams',
-                      params: { id: food.id, recipe, grams: weight },
-                    })
-                  }
-                  onDelete={remove}
-                />
+              <DeletableRow
+                onDelete={remove}
+                fault={deletion.faultOn(food.id)}
+                // Its grams, to change or remove (#393). Not `push`, which opens a second page when
+                // pressed twice.
+                onPress={() =>
+                  router.navigate({
+                    pathname: '/ingredient-grams',
+                    params: { id: food.id, recipe, grams: weight },
+                  })
+                }
+              >
+                {(press) => <IngredientRow ingredient={line} onPress={press} onDelete={remove} />}
               </DeletableRow>
             );
           }}
