@@ -609,6 +609,41 @@ describe('Foods', () => {
     expect(await foods.list()).toHaveLength(1);
   });
 
+  it('leaves a Recipe Not weighed yet whose delete fails, and says so in its row', async () => {
+    // Given Foods open on Oats and Chilli kept with 100 g of it, in a database that cannot write Recipes
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    await recipes.keep('Chilli', 1, 100);
+    recipes.unwritable = true;
+    const ask = new ScriptedAsk();
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/(today)/index': () => null,
+        '(tabs)/(foods)/_layout': FoodsStack,
+        '(tabs)/(foods)/foods': Foods,
+        '(tabs)/developer': () => null,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders foods={foods} recipes={recipes} ask={ask}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await deleteFrom('Chilli');
+
+    // When the user says to delete it
+    await act(async () => ask.answer(true));
+
+    // Then the row says it could not, and Chilli is still there
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete recipe');
+    expect(screen.getByText('Chilli')).toBeOnTheScreen();
+  });
+
   it('leaves a food whose delete fails, says so in its row, and deletes it when asked again', async () => {
     // Given Foods open on a food whose delete failed, and now can be written
     const foods = new InMemoryFoodStore();
