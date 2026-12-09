@@ -1,0 +1,58 @@
+# A Recipe Not weighed yet is deleted from its row on Foods by a swipe to the left, which asks the
+# system's question as a Food's row does (DESIGN.md, *A Recipe Not weighed yet…*; #456). Jest cannot
+# make the swipe (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# Chilli is kept with 100 g of oats, and left Not weighed yet.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add recipe'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Recipe name'
+      - eraseText
+      - inputText: 'Chilli'
+- tapOn: 'Add ingredient'
+- tapOn: 'Add Oats, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Oats, 100 grams, 330 calories'
+    timeout: 10000
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible: 'Chilli, Recipe, .*'
+    timeout: 10000
+
+# Swiped open, the system asks; cancelled, the Recipe stays.
+- swipe:
+    from: 'Chilli, Recipe, .*'
+    direction: LEFT
+- assertVisible: 'Delete this recipe?'
+- tapOn: 'Cancel'
+- assertVisible: 'Chilli, Recipe, .*'
+
+# Swiped open again and answered, the Recipe goes and the oats stay.
+- swipe:
+    from: 'Chilli, Recipe, .*'
+    direction: LEFT
+- assertVisible: 'Delete this recipe?'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: 'Chilli, Recipe, .*'
+    timeout: 10000
+- assertVisible: 'Oats, .*'
