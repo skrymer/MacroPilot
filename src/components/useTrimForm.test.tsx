@@ -1,4 +1,6 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ComponentType } from 'react';
 import { z } from 'zod';
 
 import { FormField } from './FormField';
@@ -39,10 +41,13 @@ function OneField() {
   );
 }
 
+/** Opens a form as a screen under the system's header, as every form stands. */
+const open = (Form: ComponentType) => renderRouter({ index: () => <Form /> }, { initialUrl: '/' });
+
 describe('useTrimForm', () => {
   it('judges a form by its schema', async () => {
     // Given a form of two fields left blank
-    await render(<TwoFields />);
+    await open(TwoFields);
 
     // When it is submitted
     await userEvent.press(screen.getByText('Save'));
@@ -53,7 +58,7 @@ describe('useTrimForm', () => {
 
   it('judges a field once it is left, before anything is saved', async () => {
     // Given a form of two fields
-    await render(<TwoFields />);
+    await open(TwoFields);
 
     // When the first is gone into and left blank
     await userEvent.clear(screen.getByLabelText('Label'));
@@ -64,7 +69,7 @@ describe('useTrimForm', () => {
 
   it('says by its button that a field above needs changing, once a save of several fields is refused', async () => {
     // Given a form of two fields left blank
-    await render(<TwoFields />);
+    await open(TwoFields);
 
     // When it is submitted
     await userEvent.press(screen.getByText('Save'));
@@ -75,7 +80,7 @@ describe('useTrimForm', () => {
 
   it('says nothing by its button when a form of one field is refused, its fault beside the field', async () => {
     // Given a form of one field left blank
-    await render(<OneField />);
+    await open(OneField);
 
     // When it is submitted
     await userEvent.press(screen.getByText('Save'));
@@ -87,7 +92,7 @@ describe('useTrimForm', () => {
 
   it('says by the button of a form of one field why its save failed', async () => {
     // Given a form of one field filled in, whose save fails
-    await render(<OneField />);
+    await open(OneField);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Label'), 'Oats');
 
