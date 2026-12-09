@@ -5,7 +5,7 @@ import type { FoodStore } from './FoodStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, type Row } from './SqliteFoodRow';
-import { weighedFood } from './SqliteRecipeRows';
+import { FOOD_KEPT, weighedFood } from './SqliteRecipeRows';
 
 export { foodOfRow, type Row };
 
@@ -88,7 +88,7 @@ async function reworkRecipes(tx: SqlStatements, foodId: number) {
   const holding = await tx.getAllAsync<{ id: number; cooked_grams: number; food_id: number }>(
     `SELECT r.id, r.cooked_grams, r.food_id FROM recipes r
       WHERE r.cooked_grams IS NOT NULL
-        AND r.food_id NOT IN (SELECT id FROM foods WHERE retired = 1)
+        AND ${FOOD_KEPT}
         AND EXISTS (SELECT 1 FROM recipe_ingredients i WHERE i.recipe_id = r.id AND i.food_id = ?)`,
     [foodId],
   );

@@ -35,6 +35,12 @@ export const INGREDIENTS = `SELECT r.id AS recipe_id, r.name AS recipe, r.cooked
   LEFT JOIN foods f ON f.id = i.food_id`;
 
 /**
+ * A Recipe `r` whose Food was not deleted: one whose Food was is gone with it, from every list and every
+ * working out again (ADR 0018, #395). Holds for a Recipe weighed before; one never weighed has no Food.
+ */
+export const FOOD_KEPT = 'r.food_id NOT IN (SELECT id FROM foods WHERE retired = 1)';
+
+/**
  * The Food a Recipe makes at `cookedGrams`, from its Ingredients as they now stand, judged by the domain,
  * and the Food it already is, if weighed before: weighing's and a correction's (#392, #395). One not there
  * rejects; one with no Ingredient left gives none, and `weighedMacros` refuses it.

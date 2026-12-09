@@ -6,7 +6,7 @@ import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
 import { insertFood, readTags, rewriteFood } from './SqliteFoodStore';
-import { INGREDIENTS, ingredientOfRow, weighedFood, type Row } from './SqliteRecipeRows';
+import { FOOD_KEPT, INGREDIENTS, ingredientOfRow, weighedFood, type Row } from './SqliteRecipeRows';
 
 /**
  * The Food, when it is offered: a Retired Food is not written to, and one deleted meanwhile is
@@ -138,7 +138,7 @@ export class SqliteRecipeStore implements RecipeStore {
     // A Recipe whose Food was deleted from Foods is gone with it, as Foods shows (#395).
     const rows = await db.getAllAsync<Row>(
       `${INGREDIENTS}
-        WHERE r.food_id IS NULL OR r.food_id NOT IN (SELECT id FROM foods WHERE retired = 1)
+        WHERE r.food_id IS NULL OR ${FOOD_KEPT}
         ORDER BY r.id, i.id`,
       [],
     );
