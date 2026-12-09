@@ -192,6 +192,21 @@ describe('design/press-past-the-swipe', () => {
     // Then the rule is silent
     expect(reported).not.toContain('design/press-past-the-swipe');
   });
+
+  it('reports a press of another name on a row whose DeletableRow hands one', () => {
+    // Given a row given its own press, though its DeletableRow's function is handed the guarded one
+    const source = `const c = (
+      <DeletableRow onDelete={remove} onPress={open}>
+        {(press) => <Row name="Oats" onPress={open} />}
+      </DeletableRow>
+    );`;
+
+    // When it is linted
+    const reported = lint(source, SCREEN);
+
+    // Then the rule reports it
+    expect(reported).toContain('design/press-past-the-swipe');
+  });
 });
 
 describe('no-irregular-whitespace', () => {
