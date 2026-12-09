@@ -58,23 +58,20 @@ export default function ManageTags() {
       </View>
       <View className="overflow-hidden rounded-card bg-surface">
         <ListHeading title="Tags" icon={HEADING_ICON.tags} />
-        {shown.map((tag) => {
-          const remove = () => void deletion.begin(tag);
-          return (
-            <View key={tag.id}>
-              <Hairline />
-              <DeletableRow
-                onDelete={remove}
-                fault={deletion.faultOn(tag.id)}
-                onPress={() => router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })}
-              >
-                {(press) => (
-                  <TagRow name={tag.name} foods={tag.foods} onPress={press} onDelete={remove} />
-                )}
-              </DeletableRow>
-            </View>
-          );
-        })}
+        {shown.map((tag) => (
+          <View key={tag.id}>
+            <Hairline />
+            <DeletableRow
+              onDelete={() => void deletion.begin(tag)}
+              fault={deletion.faultOn(tag.id)}
+              onPress={() => router.navigate({ pathname: '/rename-tag', params: { id: tag.id } })}
+            >
+              {(press, remove) => (
+                <TagRow name={tag.name} foods={tag.foods} onPress={press} onDelete={remove} />
+              )}
+            </DeletableRow>
+          </View>
+        ))}
         {tags !== 'unread' && shown.length === 0 ? (
           <>
             <Hairline />

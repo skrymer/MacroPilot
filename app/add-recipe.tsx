@@ -160,10 +160,9 @@ export default function AddRecipe() {
           lines={lines}
           row={(line) => {
             const { food, grams: weight } = line;
-            const remove = () => void deletion.begin(food);
             return (
               <DeletableRow
-                onDelete={remove}
+                onDelete={() => void deletion.begin(food)}
                 fault={deletion.faultOn(food.id)}
                 // Its grams, to change or remove (#393). Not `push`, which opens a second page when
                 // pressed twice.
@@ -174,7 +173,9 @@ export default function AddRecipe() {
                   })
                 }
               >
-                {(press) => <IngredientRow ingredient={line} onPress={press} onDelete={remove} />}
+                {(press, remove) => (
+                  <IngredientRow ingredient={line} onPress={press} onDelete={remove} />
+                )}
               </DeletableRow>
             );
           }}

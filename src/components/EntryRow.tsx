@@ -32,13 +32,8 @@ export function EntryRow({
       fault={deletion.faultOn(entry.id)}
       onPress={() => router.navigate({ pathname: '/correct-entry', params: { id: entry.id } })}
     >
-      {(press) => (
-        <Row
-          name={name}
-          {...entryWords(name, entry)}
-          onPress={press}
-          onDelete={() => void deletion.begin(entry)}
-        />
+      {(press, remove) => (
+        <Row name={name} {...entryWords(name, entry)} onPress={press} onDelete={remove} />
       )}
     </DeletableRow>
   );

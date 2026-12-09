@@ -22,6 +22,15 @@ import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useRecipes } from '@/storage/useRecipes';
 
 const FAILED = 'Could not delete food';
+const RECIPE_FAILED = 'Could not delete recipe';
+
+/** The system's question before a Food or a Recipe leaves the catalog, in its own word. */
+const removing =
+  (noun: 'food' | 'recipe') =>
+  ({ name }: { name: string }) => ({
+    title: `Delete this ${noun}?`,
+    message: `${shownName(name)} will be removed from your catalog.`,
+  });
 
 export default function Foods() {
   const router = useRouter();
@@ -42,22 +51,16 @@ export default function Foods() {
       ]),
   );
   const deletion = useDelete<Food>({
-    question: ({ name }) => ({
-      title: 'Delete this food?',
-      message: `${shownName(name)} will be removed from your catalog.`,
-    }),
+    question: removing('food'),
     remove: ({ id }) => store.delete(id),
     failed: FAILED,
     onDeleted: readAgain,
   });
   const recipeStore = useRecipeStore();
   const recipeDeletion = useDelete<Recipe>({
-    question: ({ name }) => ({
-      title: 'Delete this recipe?',
-      message: `${shownName(name)} will be removed from your catalog.`,
-    }),
+    question: removing('recipe'),
     remove: ({ id }) => recipeStore.delete(id),
-    failed: 'Could not delete recipe',
+    failed: RECIPE_FAILED,
     onDeleted: readRecipesAgain,
   });
   const faultInView = useFailedInView(listed, deletion.fault);
@@ -88,14 +91,9 @@ export default function Foods() {
               );
             }}
           >
-            {(press) => (
+            {(press, remove) => (
               <>
-                <FoodRow
-                  food={item}
-                  onOpen={press}
-                  onDelete={() => void deletion.begin(item)}
-                  made={made.get(item.id)}
-                />
+                <FoodRow food={item} onOpen={press} onDelete={remove} made={made.get(item.id)} />
                 <TagPills food={item} />
               </>
             )}
@@ -146,12 +144,8 @@ export default function Foods() {
                     })
                   }
                 >
-                  {(press) => (
-                    <RecipeRow
-                      recipe={recipe}
-                      onWeigh={press}
-                      onDelete={() => void recipeDeletion.begin(recipe)}
-                    />
+                  {(press, remove) => (
+                    <RecipeRow recipe={recipe} onWeigh={press} onDelete={remove} />
                   )}
                 </DeletableRow>
               </Fragment>

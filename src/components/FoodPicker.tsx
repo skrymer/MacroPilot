@@ -16,7 +16,7 @@ import { TagChips } from '@/components/TagChips';
 import { useUnderBar } from '@/components/useUnderBar';
 import type { Food } from '@/domain/food';
 import { logFilter } from '@/domain/foodFilter';
-import { frequentFoods, frequentWindow } from '@/domain/frequent';
+import { frequentFoods, frequentWindow, nothingLogged } from '@/domain/frequent';
 import { tagsCarried } from '@/domain/tag';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
@@ -125,9 +125,7 @@ export function FoodPicker({
                 frequent={frequent}
                 // An empty catalog can have no rotation: its dead end stands alone.
                 unreadable={narrowable && tallies === 'unreadable'}
-                // Foods logged but held back (Retired, a Recipe Not weighed yet) are no rotation to
-                // show, yet were logged: nothing is said of them.
-                nothingLogged={narrowable && Array.isArray(tallies) && tallies.length === 0}
+                nothingLogged={narrowable && Array.isArray(tallies) && nothingLogged(tallies)}
                 onLog={onPick}
                 verb={verb}
                 onRetry={() => void readTalliesAgain()}
