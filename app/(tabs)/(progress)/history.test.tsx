@@ -1,5 +1,5 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -306,5 +306,40 @@ describe('History', () => {
 
     // Then the form holds the 27th's 82.4
     expect(await screen.findByLabelText('Weight (kg)')).toHaveDisplayValue('82.4');
+  });
+
+  it('shows a weight on History though the user went back before it landed', async () => {
+    // Given Log weight opened from History on the 20th, over weigh-ins slow to write
+    const weighIns = new InMemoryWeighInStore();
+    const release = weighIns.holdWrites();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(progress)/_layout': ProgressStack,
+        '(tabs)/(progress)/progress': () => null,
+        '(tabs)/(progress)/history': History,
+        'log-weight': LogWeight,
+      },
+      {
+        initialUrl: '/history',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders weighIns={weighIns} clock={onTheDay()}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+    await userEvent.type(await screen.findByLabelText('Weight (kg)'), '81.5');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // When the user goes back to History at once, picks the 20th, and then the weight lands
+    await act(() => router.back());
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+    await act(async () => release());
+
+    // Then History shows the 20th weighed at 81.5 kg
+    expect(await screen.findByText(/^81\.5\skg$/)).toBeOnTheScreen();
   });
 });
