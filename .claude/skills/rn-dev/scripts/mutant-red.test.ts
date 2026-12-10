@@ -264,6 +264,22 @@ describe('mutant-red.sh, a red on the lines the change adds', () => {
     expect(status).toBe(1);
     expect(stderr).toContain('line 1 of src/a.test.ts');
   });
+
+  it('records a red that fails on the snippet’s own line', () => {
+    // Given a new test in a snippet, and a mutant that fails at the copy's line 3, the snippet's
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(path.join(root, 'new.snippet.ts'), "it('new', () => {});\n");
+    const { env } = failingAt(root, 3);
+
+    // When the script is asked for the new test's red
+    runWith(env, root, [...MUTANT.slice(0, 4), 'new', '--snippet', 'new.snippet.ts']);
+
+    // Then the red is recorded
+    expect(readFileSync(path.join(root, '.git/refactor-window-reds'), 'utf8')).toBe(
+      "src/a.ts\t=== 'left'\n",
+    );
+  });
 });
 
 describe('mutant-red.sh, the red a refactor window reads', () => {
