@@ -529,4 +529,23 @@ describe('Progress’s Your weight', () => {
       }),
     ).toBeOnTheScreen();
   });
+
+  it('reads a today without a weigh-in as no weigh-in, never 0 kg, with the trend carried', async () => {
+    // Given 83 kg on the 26th and 82 kg on the 27th, and none today, the 28th
+    const stores = await afterSetup(REVIEW);
+    stores.weighIns = new InMemoryWeighInStore();
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    await stores.weighIns.save({ day: '2026-11-27', kg: 82 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then today reads no weigh-in, and the trend carried from the 27th, 83 − 0.1 × 1 = 82.9 kg
+    const nbsp = String.fromCharCode(0xa0);
+    expect(
+      await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
 });

@@ -16,9 +16,9 @@ const DAYS_SHOWN = [
   { label: '90 days', value: '90' },
 ] as const;
 
-/** A day read under the chart: the day, its Weigh-in and the trend. */
+/** A day read under the chart: the day, its Weigh-in or *no weigh-in*, and the trend. */
 const readout = ({ day, kg: weight, trend }: TimelineDay) =>
-  `${dayWords(day)} · ${kg(weight as number)} · trend ${kg(trend as number)}`;
+  `${dayWords(day)} · ${weight === undefined ? 'no weigh-in' : kg(weight)} · trend ${kg(trend as number)}`;
 
 /**
  * Progress's *Your weight*: the Weight Timeline (CONTEXT.md), from weigh-ins oldest first, drawn from
