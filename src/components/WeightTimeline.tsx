@@ -45,16 +45,23 @@ export function WeightTimeline({
   const [width, setWidth] = useState(0);
   const [tapped, setTapped] = useState<number>();
   const days = weightTimeline(weighIns, today, Number(daysShown));
+  if (days === undefined) {
+    return (
+      <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
+        <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
+        <Text className="font-language text-body text-ink-mid">
+          Your weight over time appears here after your next weigh-in.
+        </Text>
+      </View>
+    );
+  }
   const plot = timelinePlot(days, { width, height: HEIGHT, inset: INSET });
   const shown = days[tapped ?? days.length - 1] as TimelineDay;
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
-      {weighIns.length < 2 ? (
-        <Text className="font-language text-body text-ink-mid">
-          Your weight over time appears here after your next weigh-in.
-        </Text>
-      ) : (
+      {(
+
         <>
           <Segments
             label="Days shown"
