@@ -41,4 +41,17 @@ describe('timelinePlot', () => {
       { x: 104, y: 96 },
     ]);
   });
+
+  it('runs the trend through every day, on the same scale as the weigh-ins', () => {
+    // Given a trend of 84, 84 and 83.81 kg between 84 and 83 kg weigh-ins
+    const { trend } = timelinePlot(THREE_DAYS, BOX);
+
+    // When the line is read
+
+    // Then it stands at y 4, 4 and 4 + 0.19 × 92 = 21.48, at x 4, 54 and 104
+    expect(trend.map(({ x }) => x)).toEqual([4, 54, 104]);
+    expect(trend[0]?.y).toBe(4);
+    expect(trend[1]?.y).toBe(4);
+    expect(trend[2]?.y).toBeCloseTo(21.48, 10);
+  });
 });
