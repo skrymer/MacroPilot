@@ -19,6 +19,16 @@ describe('timelinePlot', () => {
     expect(nearest(70)).toBe(1);
   });
 
+  it('measures a tap from the first day, not from the box’s edge', () => {
+    // Given three days across 108 dp with 4 dp at each end, so at x 4, 54 and 104
+    const { nearest } = timelinePlot(THREE_DAYS, BOX);
+
+    // When the chart is tapped at x 28, 24 dp from the first day and 26 dp from the second
+
+    // Then it is the first day, index 0
+    expect(nearest(28)).toBe(0);
+  });
+
   it('keeps a tap past either end on the first or the last day', () => {
     // Given three days across 108 dp, the last at x 104
     const { nearest } = timelinePlot(THREE_DAYS, BOX);
