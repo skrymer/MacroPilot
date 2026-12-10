@@ -84,6 +84,11 @@ fi
 if [ -n "$file" ] && [ -f .claude/hooks/design-read.mjs ]; then
   node .claude/hooks/design-read.mjs <<<"$input" || exit 2
 fi
+# A screen or component test waits until component-testing-best-practices was loaded since the last
+# compaction (the user's word, 11 December 2026, #486). The checkout's own check, where it has one.
+if [ -n "$file" ] && [ -f .claude/hooks/testing-skill.mjs ]; then
+  node .claude/hooks/testing-skill.mjs <<<"$input" || exit 2
+fi
 # A new test waits while the branch holds source it added that copies other source (the user's word,
 # 8 December 2026, "port the hook"; #390's post-mortem). The checkout's own gate, where it has one.
 if [ -n "$file" ] && [ -f .claude/hooks/duplication-gate.mjs ]; then
