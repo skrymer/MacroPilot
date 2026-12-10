@@ -550,6 +550,25 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
+  it('reads the day a press on the chart lands on', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const user = userEvent.setup();
+    await openProgress(stores);
+
+    // When the user presses the chart
+    await user.press(await screen.findByLabelText(/^Your weight over 3 days\./));
+
+    // Then it reads the 27th, with no weigh-in and the 26th's trend carried, 83.0 kg: Jest lays
+    // nothing out, so the press lands at x 0 of a box 0 wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1
+    expect(
+      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
   it('is heard as its window and the day it reads', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th
     const stores = await afterSetup(REVIEW);
