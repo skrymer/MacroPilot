@@ -43,4 +43,18 @@ describe('testing-skill.mjs', () => {
     expect(status).toBe(2);
     expect(stderr).toContain('component-testing-best-practices');
   });
+
+  it.each([
+    ['by its own name', 'component-testing-best-practices'],
+    ['by its scoped name', 'projectSettings:component-testing-best-practices'],
+  ])('lets a screen test through once the skill was loaded %s', (_, skill) => {
+    // Given a session that loaded the skill
+    const entries = [loads(skill)];
+
+    // When a screen test is about to be edited
+    const { status } = check('app/frequent.test.tsx', entries);
+
+    // Then it goes through to probity
+    expect(status).toBe(0);
+  });
 });

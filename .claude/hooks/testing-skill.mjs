@@ -10,5 +10,22 @@ const SKILL = 'component-testing-best-practices';
 const call = JSON.parse(readFileSync(0, 'utf8'));
 const relative = path.relative(process.cwd(), call.tool_input.file_path);
 
+const entries = readFileSync(call.transcript_path, 'utf8')
+  .split('\n')
+  .filter(Boolean)
+  .map((line) => JSON.parse(line));
+// By its own name, or scoped as the Skill tool may name it (`projectSettings:<name>`).
+const loaded = entries.some(
+  (entry) =>
+    entry.type === 'assistant' &&
+    (entry.message?.content ?? []).some(
+      (part) =>
+        part.type === 'tool_use' &&
+        part.name === 'Skill' &&
+        String(part.input?.skill).split(':').at(-1) === SKILL,
+    ),
+);
+if (loaded) process.exit(0);
+
 console.error(`${relative} is a screen or component test: load the ${SKILL} skill first.`);
 process.exit(2);
