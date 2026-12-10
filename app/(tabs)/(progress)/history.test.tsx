@@ -190,4 +190,19 @@ describe('History', () => {
     expect(screen).toHavePathname('/log-weight');
     expect(screen).toHaveSearchParams({ day: '2026-11-20' });
   });
+
+  it('opens Log weight for the picked day on Edit', async () => {
+    // Given the 27th picked, weighed at 82.4 kg
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistory(weighIns);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // When the user presses Edit
+    await userEvent.press(screen.getByRole('button', { name: 'Edit weight on Fri 27 Nov' }));
+
+    // Then Log weight opens for 27 November
+    expect(screen).toHavePathname('/log-weight');
+    expect(screen).toHaveSearchParams({ day: '2026-11-27' });
+  });
 });

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { monthWords } from '@/components/dayWords';
+import { dayWords, monthWords } from '@/components/dayWords';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { monthAfter } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
@@ -55,7 +55,14 @@ export default function History() {
       {picked > today ? (
         <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
       ) : pickedKg !== undefined ? (
-        <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
+        <View className="flex-row flex-wrap items-center justify-between">
+          <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
+          <TextAction
+            label="Edit"
+            spoken={`Edit weight on ${dayWords(picked)}`}
+            onPress={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
+          />
+        </View>
       ) : (
         <View className="flex-row flex-wrap items-center justify-between">
           <Text className="font-language text-body text-ink-mid">No weight</Text>
