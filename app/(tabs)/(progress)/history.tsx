@@ -29,6 +29,8 @@ export default function History() {
   if (weighIns === 'unreadable') {
     return <Unreadable words="Couldn’t load your weight" onRetry={() => void readAgain()} />;
   }
+  // Nothing before the first read, which is quick (DESIGN.md, *Asking and telling*).
+  if (weighIns === 'unread') return null;
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView

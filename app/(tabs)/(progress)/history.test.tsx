@@ -286,6 +286,20 @@ describe('History', () => {
     expect(await screen.findByText(/^84\.0\skg$/)).toBeOnTheScreen();
   });
 
+  it('claims no day unweighed before the weigh-ins are read', async () => {
+    // Given weigh-ins slow to read
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.holdReads();
+
+    // When the user opens History
+    await openHistory(weighIns);
+    await screen.findByRole('header', { name: 'History' });
+
+    // Then neither No weight nor Add weight shows while they are read
+    expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add weight' })).not.toBeOnTheScreen();
+  });
+
   it('says No weight on a day not weighed', async () => {
     // Given no weigh-in on 20 November
     await openHistory();
