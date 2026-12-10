@@ -12,6 +12,7 @@ import { Segments } from './Segments';
 import { Text } from './Text';
 import { timelinePlot } from './timelinePlot';
 import { useTint } from './useTint';
+import { useWidth } from './useWidth';
 
 /** The windows *Days shown* offers, in days ending today. */
 const DAYS_SHOWN = [
@@ -26,7 +27,7 @@ const INSET = 4;
 
 /** A day read under the chart: the day, its Weigh-in or *no weigh-in*, and the trend. */
 const readout = ({ day, kg: weight, trend }: TimelineDay) =>
-  `${dayWords(day)} · ${weight === undefined ? 'no weigh-in' : kg(weight)} · trend ${kg(trend as number)}`;
+  `${dayWords(day)} · ${weight === undefined ? 'no weigh-in' : kg(weight)} · trend ${kg(trend)}`;
 
 /**
  * Progress's *Your weight*: the Weight Timeline (CONTEXT.md), from weigh-ins oldest first, drawn from
@@ -42,7 +43,7 @@ export function WeightTimeline({
 }) {
   const tint = useTint();
   const [daysShown, setDaysShown] = useState<'28' | '90'>('28');
-  const [width, setWidth] = useState(0);
+  const [width, onLayout] = useWidth();
   const [tapped, setTapped] = useState<number>();
   const days = weightTimeline(weighIns, today, Number(daysShown));
   if (days === undefined) {
@@ -56,12 +57,13 @@ export function WeightTimeline({
     );
   }
   const plot = timelinePlot(days, { width, height: HEIGHT, inset: INSET });
-  const shown = days[tapped ?? days.length - 1] as TimelineDay;
+  // A timeline holds at least the day of its first weigh-in.
+  const first = days[0] as TimelineDay;
+  const words = readout(days[tapped ?? days.length - 1] as TimelineDay);
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
-      {(
-
+      {
         <>
           <Segments
             label="Days shown"
@@ -75,8 +77,8 @@ export function WeightTimeline({
           <Text className="font-language text-label text-ink-mid">{kg(plot.heaviest)}</Text>
           <Pressable
             accessibilityRole="adjustable"
-            accessibilityLabel={`Your weight over ${days.length} days. ${readout(shown)}`}
-            onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+            accessibilityLabel={`Your weight over ${days.length} days. ${words}`}
+            onLayout={onLayout}
             onPress={(event) => setTapped(plot.nearest(event.nativeEvent.locationX))}
             className="min-h-target min-w-target"
             style={{ height: HEIGHT }}
@@ -85,8 +87,8 @@ export function WeightTimeline({
               <Svg width={width} height={HEIGHT}>
                 {tapped === undefined ? null : (
                   <Line
-                    x1={INSET + (tapped * (width - 2 * INSET)) / (days.length - 1)}
-                    x2={INSET + (tapped * (width - 2 * INSET)) / (days.length - 1)}
+                    x1={plot.x(tapped)}
+                    x2={plot.x(tapped)}
                     y1={0}
                     y2={HEIGHT}
                     stroke={tint.ink}
@@ -113,11 +115,11 @@ export function WeightTimeline({
           </Pressable>
           <View className="flex-row justify-between">
             <Text className="font-language text-label text-ink-mid">
-              {monthDayWords((days[0] as TimelineDay).day)}
+              {monthDayWords(first.day)}
             </Text>
             <Text className="font-language text-label text-ink-mid">{monthDayWords(today)}</Text>
           </View>
-          <Text className="font-language text-label text-ink">{readout(shown)}</Text>
+          <Text className="font-language text-label text-ink">{words}</Text>
           <View className="flex-row flex-wrap gap-x-grid-2">
             <View className="flex-row items-center gap-1">
               <Svg width={16} height={10}>
@@ -133,7 +135,7 @@ export function WeightTimeline({
             </View>
           </View>
         </>
-      )}
+      }
     </View>
   );
 }

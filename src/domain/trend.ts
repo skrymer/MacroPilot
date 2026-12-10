@@ -26,15 +26,21 @@ function smoothed(points: readonly { day: string; value: number }[]): number[] {
     // `held + (1 - kept) × (value - held)` and not `kept × held + (1 - kept) × value`: the same sum,
     // but exact when the value is what is held, so a weight that has not moved moves the trend not
     // at all, and never by a residue that reads as a rate (#222).
-    return [...trend, held + (1 - kept) * (value - held)];
+    trend.push(held + (1 - kept) * (value - held));
+    return trend;
   }, []);
+}
+
+/** The Trend Weight at each weigh-in, oldest first, in kg, unrounded. */
+export function trendSeries(weighIns: readonly WeighIn[]): number[] {
+  return smoothed(weighIns.map(({ day, kg }) => ({ day, value: kg })));
 }
 
 /** The item at an index the caller has found to be there. */
 const at = (values: readonly number[], index: number) => values[index] ?? Number.NaN;
 
 /** The index of the latest weigh-in dated on or before `day`, as `2026-11-24`; -1 with none. */
-const latestOnOrBefore = (weighIns: readonly WeighIn[], day: string) =>
+export const latestOnOrBefore = (weighIns: readonly WeighIn[], day: string) =>
   weighIns.reduce((found, weighIn, i) => (weighIn.day <= day ? i : found), -1);
 
 /**
@@ -42,7 +48,7 @@ const latestOnOrBefore = (weighIns: readonly WeighIn[], day: string) =>
  * Unrounded; none before the first.
  */
 export function trendWeight(weighIns: readonly WeighIn[]): number | undefined {
-  return smoothed(weighIns.map(({ day, kg }) => ({ day, value: kg }))).at(-1);
+  return trendSeries(weighIns).at(-1);
 }
 
 /**
@@ -86,7 +92,7 @@ function movedFrom(weighIns: readonly WeighIn[], anchor: number): { kg: number; 
     return { kg: 0, overDays: 0 };
   const overDays = daysBetween(start.day, end.day);
   if (overDays === 0) return { kg: 0, overDays };
-  const trend = smoothed(weighIns.map(({ day, kg }) => ({ day, value: kg })));
+  const trend = trendSeries(weighIns);
   // A real change of 1 kg a day through the same smoothing on the same days: how much of it shows.
   const ramp = smoothed(weighIns.map(({ day }) => ({ day, value: daysBetween(first.day, day) })));
   const captured = Math.max((at(ramp, last) - at(ramp, anchor)) / overDays, MIN_CAPTURED);

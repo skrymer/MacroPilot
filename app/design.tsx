@@ -45,6 +45,7 @@ import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
 import { WeightTimeline } from '@/components/WeightTimeline';
 import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
+import { daysAfter } from '@/domain/day';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
 import type { Review } from '@/domain/review';
@@ -464,7 +465,7 @@ const REVIEWS = (
 const WEIGH_INS: WeighIn[] = Array.from({ length: 50 }, (_, i) => i)
   .filter((i) => i % 4 !== 3)
   .map((i) => ({
-    day: new Date(Date.UTC(2026, 9, 10 + i)).toISOString().slice(0, 10),
+    day: daysAfter('2026-10-10', i),
     kg: 84 - 0.06 * i + 0.5 * Math.sin(i * 1.7),
   }));
 
