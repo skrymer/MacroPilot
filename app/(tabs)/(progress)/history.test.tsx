@@ -154,4 +154,15 @@ describe('History', () => {
     // Then its weight reads 82.4 kg
     expect(screen.getByText(/^82\.4\skg$/)).toBeOnTheScreen();
   });
+
+  it('says No weight on a day not weighed', async () => {
+    // Given no weigh-in on 20 November
+    await openHistory();
+
+    // When the user picks the 20th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+
+    // Then it says No weight
+    expect(screen.getByText('No weight')).toBeOnTheScreen();
+  });
 });

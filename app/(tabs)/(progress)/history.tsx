@@ -52,7 +52,9 @@ export default function History() {
       />
       {pickedKg !== undefined ? (
         <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
-      ) : null}
+      ) : (
+        <Text className="font-language text-body text-ink-mid">No weight</Text>
+      )}
     </ScrollView>
   );
 }
