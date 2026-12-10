@@ -1,5 +1,7 @@
 import { View } from 'react-native';
 
+import { dateOf } from '@/domain/day';
+
 import { dayWords } from './dayWords';
 import { FIGURE_SET } from './figureSet';
 import { kg, spokenKg } from './figures';
@@ -7,31 +9,29 @@ import { Text } from './Text';
 import { TextAction } from './TextAction';
 
 /** Under a calendar, the picked day's weigh-in: its heading, then its weight and Edit, No weight
- * and Add weight, or, for a day still to come, a note and neither. */
+ * and Add weight, or, for tomorrow, a note and neither. */
 export function DayWeight({
-  heading,
   day,
+  today,
   weightKg,
-  ahead,
   onLog,
 }: {
-  /** Today, Tomorrow, or the day's date. */
-  heading: string;
   /** As `2026-11-24`. */
   day: string;
+  today: string;
   /** Undefined when the day has no weigh-in. */
   weightKg?: number;
-  /** A day a weigh-in waits for. */
-  ahead: boolean;
   /** Opens Log weight on the day. */
   onLog: () => void;
 }) {
+  const tomorrow = dateOf('tomorrow', today);
   return (
     <>
       <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-        {heading}
+        {day === today ? 'Today' : day === tomorrow ? 'Tomorrow' : dayWords(day)}
       </Text>
-      {ahead ? (
+      {/* Tomorrow is the one day after today a calendar reaches; a weigh-in waits for it. */}
+      {day === tomorrow ? (
         <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
       ) : (
         <View className="flex-row flex-wrap items-center justify-between">

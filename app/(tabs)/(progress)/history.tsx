@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { DayWeight } from '@/components/DayWeight';
-import { dayWords } from '@/components/dayWords';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
-import { monthAfter, monthOf } from '@/components/monthGrid';
+import { monthOf } from '@/components/monthGrid';
 import { Unreadable } from '@/components/Unreadable';
 import { dateOf } from '@/domain/day';
 import { weighInOn } from '@/domain/weighIn';
@@ -39,11 +38,7 @@ export default function History() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
-      <MonthHeading
-        month={month}
-        onPrevious={() => setMonth(monthAfter(month, -1))}
-        onNext={month < monthOf(tomorrow) ? () => setMonth(monthAfter(month, 1)) : undefined}
-      />
+      <MonthHeading month={month} last={tomorrow} onPage={setMonth} />
       <MonthCalendar
         month={month}
         picked={picked}
@@ -52,11 +47,9 @@ export default function History() {
         onPick={setPicked}
       />
       <DayWeight
-        heading={picked === today ? 'Today' : picked === tomorrow ? 'Tomorrow' : dayWords(picked)}
         day={picked}
+        today={today}
         weightKg={weighInOn(weighIns, picked)?.kg}
-        // Tomorrow is the one day after today the calendar reaches; a weigh-in waits for it.
-        ahead={picked === tomorrow}
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
       />
     </ScrollView>
