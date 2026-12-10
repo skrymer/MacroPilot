@@ -124,6 +124,19 @@ describe('intakeBreakdown', () => {
     expect(shares.map(({ name, percent }) => [name, percent])).toEqual([['Water', undefined]]);
   });
 
+  it('gives no length in a window whose Entries sum to 0 kcal, so no bar is drawn', () => {
+    // Given only water, weighed at 0 kcal
+    const entries = [
+      { day: '2026-12-10', foodId: 3, grams: 500, calories: 0, protein: 0, name: 'Water' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then Water's length is Not stated rather than 0 ÷ 0
+    expect(shares.map(({ ofLargest }) => ofLargest)).toEqual([undefined]);
+  });
+
   it('gives each share’s length against the largest share', () => {
     // Given *Curry* at 600 kcal, Oats at 150 and Water at 0
     const entries = [
