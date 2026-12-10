@@ -270,6 +270,22 @@ describe('History', () => {
     expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
   });
 
+  it('reads the weigh-ins again on Retry, and shows the day’s weight', async () => {
+    // Given 84 kg today, in weigh-ins that cannot be read, on History
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 84 });
+    weighIns.unreadable = true;
+    await openHistory(weighIns);
+    await screen.findByText('Couldn’t load your weight');
+
+    // When the weigh-ins can be read again, and the user retries
+    weighIns.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then today's 84.0 kg shows
+    expect(await screen.findByText(/^84\.0\skg$/)).toBeOnTheScreen();
+  });
+
   it('says No weight on a day not weighed', async () => {
     // Given no weigh-in on 20 November
     await openHistory();
