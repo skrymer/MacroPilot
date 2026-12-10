@@ -62,12 +62,40 @@ function treeNow() {
 }
 
 const SCRIPT = /\.(m|c)?(j|t)sx?$/;
-const printer = ts.createPrinter({ removeComments: true });
+/** Tokens the tree's shape already says: a statement's end and a list's separators. */
+const SEPARATORS = new Set([ts.SyntaxKind.SemicolonToken, ts.SyntaxKind.CommaToken]);
+const isDoc = (node) =>
+  node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode;
 
-/** A script as it runs: its comments and its layout left out, since neither changes what it does. */
+/**
+ * A script as it runs: its parse tree, each node by kind around its children, so its comments and its
+ * layout are left out, since neither changes what it does. The printer kept an array's line breaks and
+ * its trailing comma, so Prettier wrapping one counted as a change. Parentheses the tree already
+ * implies, a quote's style and a separator are left out too, and JSX text is read with each run of
+ * white space as one, as Prettier reflows it.
+ */
 function asItRuns(file, text) {
   const kind = /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  return printer.printFile(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind));
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind);
+  const out = [];
+  const walk = (node) => {
+    if (isDoc(node)) return;
+    if (ts.isParenthesizedExpression(node)) return walk(node.expression);
+    const children = node.getChildren(source);
+    if (children.length > 0) {
+      out.push(`${ts.SyntaxKind[node.kind]}(`);
+      children.forEach(walk);
+      out.push(')');
+    } else if (ts.isJsxText(node)) {
+      const said = node.text.replace(/\s+/g, ' ').trim();
+      if (said) out.push(said);
+    } else if (ts.isStringLiteral(node)) out.push(JSON.stringify(node.text));
+    else if (!SEPARATORS.has(node.kind) && node.kind !== ts.SyntaxKind.EndOfFileToken) {
+      out.push(node.getText(source));
+    }
+  };
+  walk(source);
+  return out.join(' ');
 }
 
 const FLOW = /^e2e\/.*\.ya?ml$/;

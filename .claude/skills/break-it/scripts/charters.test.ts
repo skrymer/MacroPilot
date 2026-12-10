@@ -438,6 +438,24 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('keeps every gate when an array is wrapped over lines, as Prettier wraps one', () => {
+    // Given an array on one line and five gates recorded over it, then the array wrapped one item a line
+    const { root, snapshot } = repo();
+    writeFileSync(path.join(root, 'a.ts'), "export const a = ['one', 'two', 'three'];\n");
+    // The evidence is written after the code: older than the last edit, every gate is refused.
+    writeFileSync(snapshot, '@e2 [group] "Today" [selected]\n');
+    for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
+    const wrapped = "export const a = [\n  'one',\n  'two',\n  'three',\n];\n";
+    writeFileSync(path.join(root, 'a.ts'), wrapped);
+
+    // When its gates are checked
+    const { status, output } = run(root, 'gates', '8');
+
+    // Then every gate still stands: layout changes nothing the code does (the user's word, 27 November 2026)
+    expect(output).toContain('5 gates, every one on this code');
+    expect(status).toBe(0);
+  });
+
   it('keeps every gate on a change to a flow’s comments alone, and drops them on a change to a step', () => {
     // Given a flow, five gates recorded over it, then its comment reworded and its layout changed
     const { root, snapshot } = repo();
