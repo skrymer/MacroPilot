@@ -3,8 +3,8 @@ import { isEstimated, type Entry } from './entry';
 /** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
 type Summed = { name: string; calories: number; protein?: number; estimated: boolean };
 
-/** `percent` is of the window's Calories, unrounded. */
-export type Share = Summed & { percent: number };
+/** `percent` is of the window's Calories, unrounded; Not stated where they are 0. */
+export type Share = Summed & { percent?: number };
 
 /** Two figures summed, Not stated where either is. */
 const stated = (a?: number, b?: number) => (a === undefined || b === undefined ? undefined : a + b);
@@ -29,7 +29,10 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
   const summed = [...byKey.values()].sort((a, b) => b.calories - a.calories);
   const calories = summed.reduce((sum, share) => sum + share.calories, 0);
   return {
-    shares: summed.map((share) => ({ ...share, percent: (share.calories / calories) * 100 })),
+    shares: summed.map((share) => ({
+      ...share,
+      percent: calories === 0 ? undefined : (share.calories / calories) * 100,
+    })),
     calories,
   };
 }

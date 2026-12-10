@@ -110,4 +110,17 @@ describe('intakeBreakdown', () => {
     // Then Curry is 600 ÷ 800 = 75% and Oats 25%
     expect(shares.map(({ percent }) => percent)).toEqual([75, 25]);
   });
+
+  it('gives no percent in a window whose Entries sum to 0 kcal', () => {
+    // Given only water, weighed at 0 kcal
+    const entries = [
+      { day: '2026-12-10', foodId: 3, grams: 500, calories: 0, protein: 0, name: 'Water' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then Water is listed, with its percent Not stated rather than 0 ÷ 0
+    expect(shares.map(({ name, percent }) => [name, percent])).toEqual([['Water', undefined]]);
+  });
 });
