@@ -1,14 +1,18 @@
-import { ScrollView } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { monthWords } from '@/components/dayWords';
 import { MonthCalendar } from '@/components/MonthCalendar';
+import { monthAfter } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
+import { TextAction } from '@/components/TextAction';
 import { useToday } from '@/lifecycle/useToday';
 import { useWeighIns } from '@/storage/useWeighIns';
 
 /** History: a calendar of the user's days, and the picked day's weight. */
 export default function History() {
   const today = useToday();
+  const [month, setMonth] = useState(today.slice(0, 7));
   const { weighIns } = useWeighIns();
   const weighed = Array.isArray(weighIns) ? weighIns.map(({ day }) => day) : [];
   return (
@@ -17,8 +21,15 @@ export default function History() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
-      <Text className="font-language-bold text-body text-ink">{monthWords(today)}</Text>
-      <MonthCalendar picked={today} weighed={weighed} />
+      <View className="flex-row items-center justify-between">
+        <TextAction
+          label="‹"
+          spoken="Previous month"
+          onPress={() => setMonth(monthAfter(month, -1))}
+        />
+        <Text className="font-language-bold text-body text-ink">{monthWords(`${month}-01`)}</Text>
+      </View>
+      <MonthCalendar month={month} picked={today} weighed={weighed} />
     </ScrollView>
   );
 }

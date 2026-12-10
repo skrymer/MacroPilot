@@ -1,5 +1,12 @@
 import { DAYS_A_WEEK, daysAfter, daysBefore } from '@/domain/day';
 
+/** The month `by` months after `month`, as `2026-11`; before it for a `by` under 0. */
+export function monthAfter(month: string, by: number): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + by);
+  return date.toISOString().slice(0, 7);
+}
+
 /**
  * The six weeks, Monday first, that a month's calendar shows, as `2026-11-30`, for `month` as
  * `2026-12`.

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { screen, userEvent } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -80,5 +80,18 @@ describe('History', () => {
     // Then the 27th is heard as weighed, and the 26th as its date alone
     expect(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
+  });
+
+  it('goes back a month on Previous month', async () => {
+    // Given History open on November 2026
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // When the user presses Previous month
+    await userEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+
+    // Then the calendar shows October 2026, from Monday 28 September
+    expect(await screen.findByText('October 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
   });
 });

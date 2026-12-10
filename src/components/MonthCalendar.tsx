@@ -7,11 +7,19 @@ import { monthGrid } from './monthGrid';
 import { Text } from './Text';
 
 /**
- * A month's calendar, Monday first: the six weeks holding the month of `picked`, as `2026-11-28`,
- * each day a button heard by its date, the picked one marked, and each `weighed` day heard so.
+ * A month's calendar, Monday first: the six weeks holding `month`, as `2026-11`, each day a button
+ * heard by its date, the `picked` one, as `2026-11-28`, marked, and each `weighed` day heard so.
  */
-export function MonthCalendar({ picked, weighed }: { picked: string; weighed: readonly string[] }) {
-  const days = monthGrid(picked.slice(0, 7));
+export function MonthCalendar({
+  month,
+  picked,
+  weighed,
+}: {
+  month: string;
+  picked: string;
+  weighed: readonly string[];
+}) {
+  const days = monthGrid(month);
   return (
     <View>
       {[0, 1, 2, 3, 4, 5].map((week) => (
