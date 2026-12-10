@@ -451,4 +451,16 @@ describe('SqliteReviewingStore', () => {
     expect(await new SqliteWeighInStore(db).list()).toContainEqual({ day: '2026-11-29', kg: 90 });
     expect(await new SqliteReviewStore(db).list()).toEqual(before);
   });
+
+  it('marks the Goal reached today, not on the weigh-in’s day, when a past weigh-in reaches it', async () => {
+    // Given Setup complete at 82 kg on the 28th, and a Goal for 81.95 kg
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+
+    // When, on 1 December, 81 kg is added for the 29th: a trend of 81.9 kg today
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 81 }, '2026-12-01');
+
+    // Then the Goal is reached on 1 December
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-12-01');
+  });
 });
