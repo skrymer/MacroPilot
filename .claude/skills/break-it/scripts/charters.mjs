@@ -70,11 +70,26 @@ const SEPARATORS = new Set([
 ]);
 
 /**
+ * JSX text as the screen shows it: white space that holds a line break goes, lines are joined by one
+ * space, and white space within a line stays, so Prettier's reflow is no change and a space taken out
+ * of "100 g" is one.
+ */
+function jsxSays(text) {
+  const lines = text.split(/\r\n|\n|\r/);
+  return lines
+    .map((line, at) => {
+      const start = at === 0 ? line : line.replace(/^[ \t]+/, '');
+      return at === lines.length - 1 ? start : start.replace(/[ \t]+$/, '');
+    })
+    .filter((line) => line !== '')
+    .join(' ');
+}
+
+/**
  * A script as it runs: its parse tree, each node by kind around its children, so its comments and its
  * layout are left out, since neither changes what it does. The printer kept an array's line breaks and
  * its trailing comma, so Prettier wrapping one counted as a change. Parentheses the tree already
- * implies, a quote's style and a separator are left out too, and JSX text is read with each run of
- * white space as one, as Prettier reflows it.
+ * implies, a quote's style and a separator are left out too, and JSX text is read as JSX renders it.
  */
 function asItRuns(file, text) {
   const kind = /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -89,8 +104,8 @@ function asItRuns(file, text) {
       children.forEach(walk);
       out.push(')');
     } else if (ts.isJsxText(node)) {
-      const said = node.text.replace(/\s+/g, ' ').trim();
-      if (said) out.push(said);
+      const said = jsxSays(node.text);
+      if (said) out.push(JSON.stringify(said));
     } else if (ts.isStringLiteral(node)) {
       out.push(JSON.stringify(node.text));
     } else if (!SEPARATORS.has(node.kind)) {

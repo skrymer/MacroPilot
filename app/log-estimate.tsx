@@ -16,10 +16,12 @@ import { estimatedEntry } from '@/domain/entry';
 export default function LogEstimate() {
   const form = useTrimForm(estimateForm, { label: '', calories: '', protein: '' });
   const { control, fault, scroll, onLayoutOf } = form;
+  // jscpd:ignore-start: Log food calls useLogEntry alike; each page hands its own entry and words.
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form,
     day,
+    // jscpd:ignore-end
     entryOn: (estimate, day) => ({ name: estimate.label, entry: estimatedEntry(estimate, day) }),
     discard: 'Discard this estimate?',
   });

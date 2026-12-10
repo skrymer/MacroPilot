@@ -45,10 +45,12 @@ function GoalForm({
       : { targetKg: '', rateKgPerWeek: '' },
   );
   const { control, fault, scroll, onLayoutOf } = form;
+  // jscpd:ignore-start: Your details calls useFormSave alike; each page hands its own words and write.
   const leave = () => router.dismissTo('/profile');
   const save = useFormSave({
     form,
     discard: 'Discard this goal?',
+    // jscpd:ignore-end
     write: async (said) => {
       // The day the Goal is set is the day it is pressed, which midnight may have passed since the
       // screen last looked at the clock.

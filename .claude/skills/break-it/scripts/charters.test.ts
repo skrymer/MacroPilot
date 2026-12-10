@@ -461,6 +461,23 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('drops every gate when a space inside a line of JSX text is taken out, which the screen shows', () => {
+    // Given a figure and its unit a space apart in JSX text, five gates recorded over it, then the space
+    // taken out
+    const { root, snapshot } = repo();
+    writeFileSync(path.join(root, 'b.tsx'), 'export const B = () => <Text>{grams} g</Text>;\n');
+    writeFileSync(snapshot, EVIDENCE);
+    for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
+    writeFileSync(path.join(root, 'b.tsx'), 'export const B = () => <Text>{grams}g</Text>;\n');
+
+    // When its gates are checked
+    const { status, output } = run(root, 'gates', '8');
+
+    // Then the screen says "100g" where it said "100 g", so every gate is to run again
+    expect(output).toContain('simplify stale');
+    expect(status).toBe(1);
+  });
+
   it('keeps every gate on a change to a flow’s comments alone, and drops them on a change to a step', () => {
     // Given a flow, five gates recorded over it, then its comment reworded and its layout changed
     const { root, snapshot } = repo();
