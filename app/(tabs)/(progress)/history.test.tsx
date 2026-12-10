@@ -68,4 +68,17 @@ describe('History', () => {
     expect(days[6]).toHaveAccessibleName('Sun 1 Nov');
     expect(days[0]).not.toBeSelected();
   });
+
+  it('marks each weighed day, heard as weighed', async () => {
+    // Given a weigh-in on 27 November and none on the 26th
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+
+    // When the user opens History
+    await openHistory(weighIns);
+
+    // Then the 27th is heard as weighed, and the 26th as its date alone
+    expect(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
+  });
 });

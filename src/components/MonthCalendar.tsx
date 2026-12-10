@@ -8,9 +8,9 @@ import { Text } from './Text';
 
 /**
  * A month's calendar, Monday first: the six weeks holding the month of `picked`, as `2026-11-28`,
- * each day a button heard by its date, the picked one marked.
+ * each day a button heard by its date, the picked one marked, and each `weighed` day heard so.
  */
-export function MonthCalendar({ picked }: { picked: string }) {
+export function MonthCalendar({ picked, weighed }: { picked: string; weighed: readonly string[] }) {
   const days = monthGrid(picked.slice(0, 7));
   return (
     <View>
@@ -20,7 +20,9 @@ export function MonthCalendar({ picked }: { picked: string }) {
             <Pressable
               key={day}
               accessibilityRole="button"
-              accessibilityLabel={dayWords(day)}
+              accessibilityLabel={
+                weighed.includes(day) ? `${dayWords(day)}, weighed` : dayWords(day)
+              }
               accessibilityState={{ selected: day === picked }}
               className="min-h-target min-w-target flex-1 items-center justify-center"
             >
