@@ -104,9 +104,12 @@ export function WeightTimeline({
               </Svg>
             ) : null}
           </Pressable>
-          <Text className="font-language text-label text-ink-mid">
-            {monthDayWords((days[0] as TimelineDay).day)}
-          </Text>
+          <View className="flex-row justify-between">
+            <Text className="font-language text-label text-ink-mid">
+              {monthDayWords((days[0] as TimelineDay).day)}
+            </Text>
+            <Text className="font-language text-label text-ink-mid">{monthDayWords(today)}</Text>
+          </View>
           <Text className="font-language text-label text-ink">{readout(shown)}</Text>
           <View className="flex-row flex-wrap gap-x-grid-2">
             <Text className="font-language text-label text-ink-mid">Trend</Text>

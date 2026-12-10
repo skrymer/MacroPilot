@@ -624,4 +624,16 @@ describe('Progress’s Your weight', () => {
     // Then the chart starts on 25 Nov
     expect(await screen.findByText('25 Nov')).toBeOnTheScreen();
   });
+
+  it('dates the chart to today', async () => {
+    // Given a first Weigh-in on the 25th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-25', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart ends on 28 Nov, beside Weekly reviews' chart, which ends on the review of the 28th
+    expect(await screen.findAllByText('28 Nov')).toHaveLength(2);
+  });
 });
