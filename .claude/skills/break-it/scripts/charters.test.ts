@@ -6,10 +6,40 @@ import path from 'node:path';
 const SCRIPT = path.join(__dirname, 'charters.mjs');
 const CHARTER = 'explore the log form with a double tap to discover a duplicate entry';
 
-/** The environment without git's own variables, which a git hook sets and git obeys over the cwd. */
-const ISOLATED = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
-);
+/** Where reviewers' transcripts are found, kept as Claude Code keeps them: <project>/<session>/subagents. */
+const TRANSCRIPTS = mkdtempSync(path.join(tmpdir(), 'transcripts-'));
+
+/**
+ * The environment without git's own variables, which a git hook sets and git obeys over the cwd, and
+ * with the reviewers' transcripts here.
+ */
+const ISOLATED = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))),
+  CHARTERS_TRANSCRIPTS: TRANSCRIPTS,
+};
+
+let reviewers = 0;
+/** A simplify-reviewer's transcript for each angle given, and the report's line that names them. */
+const reviewersFor = (angles: string[]) => {
+  const subagents = path.join(TRANSCRIPTS, 'project', 'session', 'subagents');
+  mkdirSync(subagents, { recursive: true });
+  const ids = angles.map((angle) => {
+    const id = `a${String(reviewers++).padStart(16, '0')}`;
+    writeFileSync(
+      path.join(subagents, `agent-${id}.meta.json`),
+      JSON.stringify({ agentType: 'simplify-reviewer' }),
+    );
+    writeFileSync(
+      path.join(subagents, `agent-${id}.jsonl`),
+      `${JSON.stringify({ type: 'user', message: { role: 'user', content: `Angle: ${angle}. Review the diff.` } })}\n`,
+    );
+    return id;
+  });
+  return `Reviewers: ${ids.join(' ')}\n`;
+};
+
+/** Four reviewers, one an angle, as simplify's report names them. */
+const REVIEWERS = reviewersFor(['reuse', 'simplification', 'efficiency', 'altitude']);
 
 /** A snapshot that shows a screen, as a gate's evidence. */
 const EVIDENCE = '@e2 [group] "Today" [selected]\n';
@@ -379,7 +409,7 @@ describe('charters.mjs gates', () => {
   const simplifyReport = () => {
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- New recipe opens (happy path): e2e/new-recipe.yaml\n',
@@ -562,7 +592,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
 
     // When simplify is recorded on it, each time
     const without = run(root, 'gate', '8', 'simplify', '--evidence', report);
@@ -583,7 +613,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '# #8 criteria\n\nThe torch is filled in accent when on: looked at\n',
@@ -603,7 +633,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- Weigh it opens step 2: not built, filed #392\n',
@@ -660,7 +690,7 @@ describe('charters.mjs gates', () => {
     run(root, 'flows', '8', '--junit', junit);
     const ran = run(root, 'gate', '8', 'simplify', '--evidence', report);
     writeFileSync(flow, '- launchApp\n- assertVisible: Foods\n');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     const edited = run(root, 'gate', '8', 'simplify', '--evidence', report);
 
     // Then the first is recorded, and the edited flow is owed a run again
@@ -785,7 +815,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- The torch is filled in accent when on: look323/torch-on.png\n- A scan alone asks nothing on leaving: app/add-food.test.tsx\n',
@@ -805,7 +835,7 @@ describe('charters.mjs gates', () => {
     const report = path.join(gates, 'simplify.md');
     const criteria = path.join(gates, 'criteria.md');
     const stamp = (line: string) => {
-      writeFileSync(report, '# /simplify\nNothing to clean.\n');
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
       writeFileSync(criteria, `${line}\n`);
       return run(root, 'gate', '8', 'simplify', '--evidence', report);
     };
@@ -829,7 +859,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- CONTEXT.md (Lookup): an outage on the barcode filled from keeps the fill: app/add-food.test.tsx\n',
@@ -869,7 +899,7 @@ describe('charters.mjs gates', () => {
     writeFileSync(path.join(root, 'app/add.tsx'), source);
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(path.join(gates, 'criteria.md'), criteria);
 
     // When simplify is recorded on it
@@ -889,7 +919,7 @@ describe('charters.mjs gates', () => {
     );
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- A Recipe is weighed: src/storage/store.test.ts\n',
@@ -916,7 +946,7 @@ describe('charters.mjs gates', () => {
     writeFileSync(path.join(root, 'app/edit.tsx'), "useFormDiscard(form, 'Discard changes?');\n");
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(path.join(gates, 'criteria.md'), '- It saves: app/edit.test.tsx\n');
 
     // When simplify is recorded on it, then again after a Discard: line names the screen test
@@ -943,7 +973,7 @@ describe('charters.mjs gates', () => {
     );
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- A scan fills the barcode: app/add.test.tsx\n',
@@ -974,7 +1004,7 @@ describe('charters.mjs gates', () => {
       const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
       const report = path.join(gates, 'simplify.md');
       writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
-      writeFileSync(report, '# /simplify\nNothing to clean.\n');
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
       run(root, 'gate', '8', 'simplify', '--evidence', report);
       writeFileSync(path.join(root, file), content);
       utimesSync(
@@ -982,7 +1012,10 @@ describe('charters.mjs gates', () => {
         new Date(Date.now() - 60_000),
         new Date(Date.now() - 60_000),
       );
-      writeFileSync(report, '# /simplify\nNothing to clean.\n\n## Re-read by hand\nNothing new.\n');
+      writeFileSync(
+        report,
+        `# /simplify\nNothing to clean.\n${REVIEWERS}\n## Re-read by hand\nNothing new.\n`,
+      );
 
       // When simplify is recorded on the re-read
       const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
@@ -998,7 +1031,10 @@ describe('charters.mjs gates', () => {
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
     writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n\n## Re-read by hand\nNothing new.\n');
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${REVIEWERS}\n## Re-read by hand\nNothing new.\n`,
+    );
 
     // When simplify is recorded
     const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
@@ -1012,7 +1048,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- A figure is rounded in figures.ts alone; CONTEXT.md names no rule for it: eslint-rules/figures.test.ts\n',
@@ -1030,7 +1066,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- The domain imports none of src/device (ADR 0002): docs/adr/0002-x.md, look375/design-notes.txt\n',
@@ -1055,7 +1091,7 @@ describe('charters.mjs gates', () => {
     const { root } = repo();
     const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
     const report = path.join(gates, 'simplify.md');
-    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
     writeFileSync(
       path.join(gates, 'criteria.md'),
       '- Both notes wrap at double text: look327/double-notknown.png (at verify)\n',
