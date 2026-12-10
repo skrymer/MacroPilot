@@ -38,6 +38,26 @@ const openHistory = (weighIns = new InMemoryWeighInStore(), clock = onTheDay()) 
     },
   );
 
+/** Opens the app on History in the Progress tab, with the real Log weight over it. */
+const openHistoryOverLogWeight = (weighIns = new InMemoryWeighInStore()) =>
+  renderRouter(
+    {
+      _layout: () => <Stack />,
+      '(tabs)/(progress)/_layout': ProgressStack,
+      '(tabs)/(progress)/progress': () => null,
+      '(tabs)/(progress)/history': History,
+      'log-weight': LogWeight,
+    },
+    {
+      initialUrl: '/history',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders weighIns={weighIns} clock={onTheDay()}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
 describe('History', () => {
   it('opens on today’s month', async () => {
     // Given 28 November 2026
@@ -277,21 +297,7 @@ describe('History', () => {
 
   it('comes back to History with the weight saved on the picked day', async () => {
     // Given the 20th picked, with no weigh-in, and Log weight opened on it
-    await renderRouter(
-      {
-        _layout: () => <Stack />,
-        '(tabs)/(progress)/_layout': ProgressStack,
-        '(tabs)/(progress)/progress': () => null,
-        '(tabs)/(progress)/history': History,
-        'log-weight': LogWeight,
-      },
-      {
-        initialUrl: '/history',
-        wrapper: ({ children }: { children: ReactNode }) => (
-          <TestProviders clock={onTheDay()}>{children}</TestProviders>
-        ),
-      },
-    );
+    await openHistoryOverLogWeight();
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
     await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
 
@@ -310,23 +316,7 @@ describe('History', () => {
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
     await weighIns.save({ day: '2026-11-28', kg: 83 });
-    await renderRouter(
-      {
-        _layout: () => <Stack />,
-        '(tabs)/(progress)/_layout': ProgressStack,
-        '(tabs)/(progress)/progress': () => null,
-        '(tabs)/(progress)/history': History,
-        'log-weight': LogWeight,
-      },
-      {
-        initialUrl: '/history',
-        wrapper: ({ children }: { children: ReactNode }) => (
-          <TestProviders weighIns={weighIns} clock={onTheDay()}>
-            {children}
-          </TestProviders>
-        ),
-      },
-    );
+    await openHistoryOverLogWeight(weighIns);
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
 
     // When the user presses Edit
@@ -340,23 +330,7 @@ describe('History', () => {
     // Given Log weight opened from History on the 20th, over weigh-ins slow to write
     const weighIns = new InMemoryWeighInStore();
     const release = weighIns.holdWrites();
-    await renderRouter(
-      {
-        _layout: () => <Stack />,
-        '(tabs)/(progress)/_layout': ProgressStack,
-        '(tabs)/(progress)/progress': () => null,
-        '(tabs)/(progress)/history': History,
-        'log-weight': LogWeight,
-      },
-      {
-        initialUrl: '/history',
-        wrapper: ({ children }: { children: ReactNode }) => (
-          <TestProviders weighIns={weighIns} clock={onTheDay()}>
-            {children}
-          </TestProviders>
-        ),
-      },
-    );
+    await openHistoryOverLogWeight(weighIns);
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
     await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
     await userEvent.type(await screen.findByLabelText('Weight (kg)'), '81.5');
