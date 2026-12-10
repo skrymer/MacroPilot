@@ -55,9 +55,20 @@ export function MonthCalendar({
               onPress={() => onPick(day)}
               className="min-h-target min-w-target flex-1 items-center justify-center"
             >
-              <Text className="font-language text-label text-ink">
-                {String(Number(day.slice(8)))}
-              </Text>
+              <View
+                className={`h-9 w-9 items-center justify-center rounded-full ${day === picked ? 'bg-ink' : ''}`}
+              >
+                <Text
+                  className={`font-language text-label ${day === picked ? 'text-ground' : 'text-ink'}`}
+                >
+                  {String(Number(day.slice(8)))}
+                </Text>
+              </View>
+              <View className="h-2 flex-row items-center">
+                {weighed.includes(day) ? (
+                  <View className="h-1.5 w-1.5 rounded-full border border-accent-edge" />
+                ) : null}
+              </View>
             </Pressable>
           ))}
         </View>
