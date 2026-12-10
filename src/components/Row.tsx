@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 
 import { deleteAction } from './deleteAction';
 import { FIGURE_SET } from './figureSet';
+import { NameAndDetail } from './NameAndDetail';
 import { Text } from './Text';
 import { useRipple } from './useRipple';
 
@@ -32,10 +33,7 @@ export function Row({
   const deletable = deleteAction(onDelete);
   const said = (
     <>
-      <View className="min-w-name flex-1">
-        <Text className="font-language text-body text-ink">{name}</Text>
-        <Text className="font-language text-label text-ink-mid">{detail}</Text>
-      </View>
+      <NameAndDetail name={name} detail={detail} />
       <Text className={`text-body ${FIGURE_SET[estimated ? 'estimated' : 'weighed']}`}>
         {figure}
       </Text>
