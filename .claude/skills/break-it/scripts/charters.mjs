@@ -28,7 +28,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -550,6 +550,46 @@ function flowsRun(issue) {
   }
 }
 
+const ANGLES = ['reuse', 'simplification', 'efficiency', 'altitude'];
+/** Where Claude Code keeps each session's subagents: `<project>/<session>/subagents/agent-<id>.*`. */
+const TRANSCRIPTS = process.env.CHARTERS_TRANSCRIPTS ?? path.join(homedir(), '.claude', 'projects');
+
+/** The one angle a simplify-reviewer was sent, from its first prompt; none for another agent or several. */
+function angleOf(id) {
+  for (const project of readdirSync(TRANSCRIPTS)) {
+    for (const session of readdirSync(path.join(TRANSCRIPTS, project))) {
+      const base = path.join(TRANSCRIPTS, project, session, 'subagents', `agent-${id}`);
+      if (!existsSync(`${base}.meta.json`)) continue;
+      if (JSON.parse(readFileSync(`${base}.meta.json`, 'utf8')).agentType !== 'simplify-reviewer') {
+        return undefined;
+      }
+      const [first] = readFileSync(`${base}.jsonl`, 'utf8').split('\n');
+      const prompt = JSON.parse(first).message?.content;
+      const text = typeof prompt === 'string' ? prompt : (prompt?.[0]?.text ?? '');
+      return new RegExp(`^Angle: (${ANGLES.join('|')})\\.`).exec(text)?.[1];
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Refuses simplify unless each round named four simplify-reviewer agents, one an angle (the user's
+ * word, 6 and 10 December 2026: on #467 three rounds sent one reviewer every angle).
+ */
+function fourReviewers(file) {
+  const named = [...readFileSync(file, 'utf8').matchAll(/^Reviewers:(.*)$/gm)];
+  const rounds = named.length > 0 ? named : [[undefined, '']];
+  for (const [, ids] of rounds) {
+    const taken = new Set(ids.trim().split(/\s+/).filter(Boolean).map(angleOf));
+    const untaken = ANGLES.filter((angle) => !taken.has(angle));
+    if (untaken.length > 0) {
+      throw new Stop(
+        `a simplify round names four simplify-reviewer agents, one an angle, as \`Reviewers: <id> <id> <id> <id>\`; no reviewer of its own took: ${untaken.join(', ')}`,
+      );
+    }
+  }
+}
+
 const PRETTIER = createRequire(import.meta.url).resolve('prettier/bin/prettier.cjs');
 
 /**
@@ -645,6 +685,7 @@ function gate(issue, name, { photos, evidence: report }) {
       criteriaMapped(file);
       flowsRun(issue);
       formatted();
+      fourReviewers(file);
     }
     reReadOverProse(issue, name, file);
   }
