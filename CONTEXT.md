@@ -76,7 +76,7 @@ _Avoid_: draft, unfinished
 ### Log
 
 **Entry**:
-One occasion of eating, on one day: a **Weighed Entry** or an **Estimated Entry**. Its figures are taken when it is logged and do not change when its Food does. An Entry of today or tomorrow can be corrected, as it can be deleted: a **Weighed Entry**'s grams, an **Estimated Entry**'s label, calories and protein; never its day, which is a delete and a new Entry, so a **Weekly Review** that has counted a day is never rewritten (the user's decision of 7 December 2026; the reference only deletes). A Weighed Entry's corrected grams scale the figures it was logged with, never its Food's figures now, so a grams fix brings in no later correction of the Food (the user's word of 7 December 2026).
+One occasion of eating, on one day: a **Weighed Entry** or an **Estimated Entry**. Its figures are taken when it is logged and do not change when its Food does. An Entry of a day before today is shown and never changed, nor is one added to that day: a meal forgotten yesterday is logged today, which moves it a day inside the **Adaptive Window** and so leaves maintenance all but unchanged (the user's decision of 10 December 2026, epic 7's grilling). An Entry of today or tomorrow can be corrected, as it can be deleted: a **Weighed Entry**'s grams, an **Estimated Entry**'s label, calories and protein; never its day, which is a delete and a new Entry, so a **Weekly Review** that has counted a day is never rewritten (the user's decision of 7 December 2026; the reference only deletes). A Weighed Entry's corrected grams scale the figures it was logged with, never its Food's figures now, so a grams fix brings in no later correction of the Food (the user's word of 7 December 2026).
 _Avoid_: log (the verb is fine), record, meal
 
 **Weighed Entry**:
@@ -93,6 +93,10 @@ What the user knows an Entry by: its Food's name now, or its own label.
 One day's Entries and what they total.
 _Avoid_: diary, journal
 
+**Intake Breakdown**:
+What a window's **Calories** came from: one share per **Food**, its **Entries** in the window summed, a **Recipe** one Food and a **Retired** Food kept under its name, and one per **Estimated Entry** label, labels that differ only in case being one. Each share is of the Calories eaten in the window, never of the **Calorie Budget**, biggest first. The windows are today, and the seven days ending today. It is by Food and not by **Macros**, since an Estimated Entry states no carbohydrate or fat (the user's decision of 10 December 2026, epic 7's grilling).
+_Avoid_: pie, split
+
 **Known protein**:
 The protein of the day's Entries that state it, with whether every Entry did. Where one did not it is *at least* that much; where none did it is **Not stated**; a day with no Entries has 0 g.
 _Avoid_: total protein
@@ -104,7 +108,7 @@ What the targets are worked out from: sex, birth date and height in cm, and whet
 _Avoid_: account, settings, user details
 
 **Weigh-in**:
-The user's weight on one day, 20 to 400 kg. A day has at most one; weighing in again that day replaces it.
+The user's weight on one day, 20 to 400 kg. A day has at most one; weighing in again that day replaces it. One on any day up to today can be added, corrected or removed, except that the last one left is never removed, only corrected, so **Setup** once complete stays complete (the user's decision of 10 December 2026, epic 7's grilling; the reference removes it, and falls back to the days before Setup). A change on a past day moves the **Trend Weight** from that day on, so what reads the trend now (**Goal Progress**, the next **Weekly Review**) reads the new one; it never rewrites a Weekly Review already held, and runs none dated before today: at most today's, where a review held for *no weigh-in* waits for one (the user's decision of 10 December 2026, epic 7's grilling; the reference runs none).
 _Avoid_: measurement, reading
 
 **Trend Weight**:
@@ -116,11 +120,18 @@ A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05
 _Avoid_: target (alone), plan
 
 **Reached**:
-A **Goal** is reached once the **Trend Weight** is at or below its target, judged when a **Weigh-in** is saved or replaced. Reached on a day, it is judged again when that day's Weigh-in is replaced, and cleared if the trend is back above the target, so a mistyped weight does not stand (the user's decision of 1 December 2026, #251; the reference latches it). From the next day it stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
+A **Goal** is reached once the **Trend Weight** is at or below its target, judged on the trend as it stands today whenever a **Weigh-in** on any day is added, corrected or removed, and dated today, never the Weigh-in's own day. Reached today, it is judged again at each such change that day, and cleared if the trend is back above the target, so a mistyped weight does not stand (the user's decisions of 1 December 2026, #251, and 10 December 2026, epic 7's grilling, for past days; the reference latches it). From the next day it stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
 
 **Maintenance Mode**:
 No **Goal** running: the **Calorie Budget** is maintenance, which keeps adapting, and the **Protein Floor** is unchanged. Entered by switching to it once a Goal is **Reached**, left by setting a Goal.
 _Avoid_: maintaining phase, hold mode
+
+**Weight Timeline**:
+What the user's weight did over a window of days ending today: each **Weigh-in** in it, and the **Trend Weight** through them, carried across days without one. It is drawn once there are two Weigh-ins, since a line needs two points, whatever days they fall on (the user's decision of 10 December 2026, epic 7's grilling; the reference waits for 14). With a **Goal** running it draws the **Planned Weight** from the day the Goal was set; where the user counts calories it draws each day's **Calories** against the **Calorie Budget** of the **Weekly Review** that held the day. Both, where both hold (the user's decision of 10 December 2026; the reference draws the plan only for one who does not count).
+
+**Planned Weight**:
+Where a running **Goal** plans the **Trend Weight** to be on a day: its start weight less its rate for each week since it was set, never under its target. None before the day it was set, and none for a past Goal or in **Maintenance Mode**. It is the plan as set, so it is not the planned finish of **Goal Progress**, which runs from today.
+_Avoid_: weight chart, weight graph
 
 **Observed Rate**:
 How fast the **Trend Weight** is actually falling, in kg a week: its move, the smoothing's lag undone, from the latest **Weigh-in** on or before 28 days ago (or the first) to the newest, over the days from that one to today. None until the first **Weigh-in** is 14 days old. A gain is a rate under 0.
