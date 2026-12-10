@@ -44,7 +44,8 @@ export function WeightTimeline({
   const tint = useTint();
   const [daysShown, setDaysShown] = useState<'28' | '90'>('28');
   const [width, onLayout] = useWidth();
-  const [tapped, setTapped] = useState<number>();
+  // The tapped day by its date, so a midnight that moves the window on still reads it.
+  const [tapped, setTapped] = useState<string>();
   const days = weightTimeline(weighIns, today, Number(daysShown));
   if (days === undefined) {
     return (
@@ -57,8 +58,10 @@ export function WeightTimeline({
   }
   const plot = timelinePlot(days, { width, height: HEIGHT, inset: INSET });
   const [first] = days;
-  // A tap is clamped to the days there are.
-  const words = readout(days[tapped ?? days.length - 1] as TimelineDay);
+  // Today until a tap, and once the tapped day has left the window.
+  const tappedAt = days.findIndex(({ day }) => day === tapped);
+  const shown = tappedAt < 0 ? days.length - 1 : tappedAt;
+  const words = readout(days[shown] as TimelineDay);
   return (
     <Card>
       {
@@ -77,7 +80,7 @@ export function WeightTimeline({
             accessibilityRole="adjustable"
             accessibilityLabel={`Your weight over ${days.length} days. ${words}`}
             onLayout={onLayout}
-            onPress={(event) => setTapped(plot.nearest(event.nativeEvent.locationX))}
+            onPress={(event) => setTapped(days[plot.nearest(event.nativeEvent.locationX)]?.day)}
             className="min-h-target min-w-target"
             style={{ height: HEIGHT }}
           >
@@ -85,8 +88,8 @@ export function WeightTimeline({
               <Svg width={width} height={HEIGHT}>
                 {tapped === undefined ? null : (
                   <Line
-                    x1={plot.x(tapped)}
-                    x2={plot.x(tapped)}
+                    x1={plot.x(shown)}
+                    x2={plot.x(shown)}
                     y1={0}
                     y2={HEIGHT}
                     stroke={tint.ink}

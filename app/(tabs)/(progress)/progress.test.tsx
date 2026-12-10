@@ -621,6 +621,27 @@ describe('Progress’s Your weight', () => {
     expect(await screen.findByText(today, { normalizer: (text) => text })).toBeOnTheScreen();
   });
 
+  it('keeps reading the pressed day when midnight passes with Progress open', async () => {
+    // Given a first weigh-in of 90 kg on 1 July and 82 kg today, the 28th, and the chart pressed on
+    // 15 November: Jest lays nothing out, so the press lands at x 0 of a box 0 wide,
+    // (0 − 4) ÷ ((0 − 8) ÷ 27) = 13.5, day 14 of the 28 from 1 November
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
+    const clock = onTheDay();
+    const user = userEvent.setup();
+    await openProgress(stores, clock);
+    await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
+    const pressed = `Sun 15 Nov · no weigh-in · trend 90.0${nbsp}kg`;
+    expect(await screen.findByText(pressed, { normalizer: (text) => text })).toBeOnTheScreen();
+
+    // When midnight passes, and the window moves on a day
+    await act(async () => clock.advance(12 * 60 * 60_000));
+
+    // Then it still reads 15 November, with no weigh-in and July's 90 kg as its trend
+    expect(await screen.findByText('29 Nov')).toBeOnTheScreen();
+    expect(screen.getByText(pressed, { normalizer: (text) => text })).toBeOnTheScreen();
+  });
+
   it('keys its line as Trend and its points as Weigh-ins', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th
     const stores = await afterSetup(REVIEW);
