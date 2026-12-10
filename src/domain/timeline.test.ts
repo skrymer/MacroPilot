@@ -30,4 +30,21 @@ describe('weightTimeline', () => {
     // Then 8 and 10 December carry their weights, and 9 December none
     expect(days.slice(-3).map(({ kg }) => kg)).toEqual([84, undefined, 83]);
   });
+
+  it('gives each day the trend over the weigh-ins on or before it, carried across a day without one', () => {
+    // Given 84 kg on 8 December and 83 kg on 10 December
+    const weighIns = [
+      { day: '2026-12-08', kg: 84 },
+      { day: '2026-12-10', kg: 83 },
+    ];
+
+    // When the timeline is taken over 28 days ending 10 December
+    const days = weightTimeline(weighIns, '2026-12-10', 28);
+
+    // Then the trend is 84 on the 8th, still 84 on the 9th, and 84 − (1 − 0.9²) × 1 = 83.81 on the 10th
+    const trends = days.slice(-3).map(({ trend }) => trend);
+    expect(trends[0]).toBe(84);
+    expect(trends[1]).toBe(84);
+    expect(trends[2]).toBeCloseTo(83.81, 10);
+  });
 });
