@@ -24,6 +24,9 @@ const onTheDay = () => {
 
 const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
 
+/** The no-break space a figure is joined to its unit by. */
+const nbsp = String.fromCharCode(0xa0);
+
 /** Opens the app on Progress, over the stores given. */
 const openProgress = (
   stores: {
@@ -472,9 +475,6 @@ describe('Progress’s Run review now', () => {
 });
 
 describe('Progress’s Your weight', () => {
-  /** The no-break space a figure is joined to its unit by. */
-  const nbsp = String.fromCharCode(0xa0);
-
   it('says the chart appears after the next weigh-in while there is only one', async () => {
     // Given Setup complete, with its one weigh-in
     const stores = await afterSetup(REVIEW);
