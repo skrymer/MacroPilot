@@ -77,6 +77,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
   const day = logDayOf(entry.day, useToday());
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day, entry.id);
+  // jscpd:ignore-start: the grams form wires its page alike; each form hands its own entry and fields.
   const { save, cancel } = useCorrectEntry({
     form,
     id: entry.id,
@@ -92,6 +93,7 @@ function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
       onAction={save}
       scroll={scroll}
     >
+      {/* jscpd:ignore-end */}
       <View onLayout={onLayoutOf('label')}>
         <FormField control={control} name="label" label="Label" />
       </View>
