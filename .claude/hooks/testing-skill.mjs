@@ -9,6 +9,8 @@ const SKILL = 'component-testing-best-practices';
 
 const call = JSON.parse(readFileSync(0, 'utf8'));
 const relative = path.relative(process.cwd(), call.tool_input.file_path);
+// A screen or component test only: a domain test renders nothing, and tooling tests sit elsewhere.
+if (!/^(app|src)\/.*\.test\.tsx$/.test(relative)) process.exit(0);
 
 const entries = readFileSync(call.transcript_path, 'utf8')
   .split('\n')

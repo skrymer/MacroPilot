@@ -72,4 +72,18 @@ describe('testing-skill.mjs', () => {
     // Then it is refused, until the skill is loaded again
     expect(status).toBe(2);
   });
+
+  it.each([
+    ['a domain test, which renders nothing', 'src/domain/timeline.test.ts'],
+    ['a screen', 'app/frequent.tsx'],
+    ['a tooling test', 'tests/rootWiring.test.ts'],
+  ])('lets %s through with the skill unloaded', (_, file) => {
+    // Given a session that never loaded the skill
+
+    // When the file is about to be edited
+    const { status } = check(file, []);
+
+    // Then it goes through: only a screen or component test asks for the skill
+    expect(status).toBe(0);
+  });
 });
