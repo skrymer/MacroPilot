@@ -114,7 +114,7 @@ function asItRuns(file, text) {
       if (said) out.push(JSON.stringify(said));
     } else if (ts.isStringLiteral(node)) {
       out.push(JSON.stringify(node.text));
-    } else if (!SEPARATORS.has(node.kind) || (parent && ts.isForStatement(parent))) {
+    } else if (!SEPARATORS.has(node.kind) || ts.isForStatement(parent)) {
       out.push(node.getText(source));
     }
   };
