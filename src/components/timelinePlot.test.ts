@@ -18,4 +18,14 @@ describe('timelinePlot', () => {
     // Then it is the second day, index 1
     expect(nearest(70)).toBe(1);
   });
+
+  it('keeps a tap past either end on the first or the last day', () => {
+    // Given three days across 108 dp, the last at x 104
+    const { nearest } = timelinePlot(THREE_DAYS, BOX);
+
+    // When the chart is tapped at x −40, a day's width before the first, and at x 160, one after the last
+
+    // Then they are the first and the last day
+    expect([nearest(-40), nearest(160)]).toEqual([0, 2]);
+  });
 });

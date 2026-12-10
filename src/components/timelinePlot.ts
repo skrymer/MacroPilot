@@ -11,5 +11,6 @@ export function timelinePlot(
   { width, inset }: { width: number; height: number; inset: number },
 ): { nearest: (x: number) => number } {
   const step = (width - 2 * inset) / (days.length - 1);
-  return { nearest: (x) => whole((x - inset) / step) };
+  const last = days.length - 1;
+  return { nearest: (x) => Math.min(Math.max(whole((x - inset) / step), 0), last) };
 }
