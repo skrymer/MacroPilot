@@ -9,12 +9,12 @@ describe('weightTimeline', () => {
     ];
 
     // When the timeline is taken over 28 days
-    const days = weightTimeline(weighIns, '2026-12-10', 28).map(({ day }) => day);
+    const days = weightTimeline(weighIns, '2026-12-10', 28)?.map(({ day }) => day);
 
     // Then it runs from 13 November to 10 December, 28 days
     expect(days).toHaveLength(28);
-    expect(days[0]).toBe('2026-11-13');
-    expect(days.at(-1)).toBe('2026-12-10');
+    expect(days?.[0]).toBe('2026-11-13');
+    expect(days?.at(-1)).toBe('2026-12-10');
   });
 
   it('gives a day its weigh-in, and a day without one none, never 0 kg', () => {
@@ -28,7 +28,7 @@ describe('weightTimeline', () => {
     const days = weightTimeline(weighIns, '2026-12-10', 28);
 
     // Then 8 and 10 December carry their weights, and 9 December none
-    expect(days.slice(-3).map(({ kg }) => kg)).toEqual([84, undefined, 83]);
+    expect(days?.slice(-3).map(({ kg }) => kg)).toEqual([84, undefined, 83]);
   });
 
   it('gives each day the trend over the weigh-ins on or before it, carried across a day without one', () => {
@@ -42,10 +42,10 @@ describe('weightTimeline', () => {
     const days = weightTimeline(weighIns, '2026-12-10', 28);
 
     // Then the trend is 84 on the 8th, still 84 on the 9th, and 84 − (1 − 0.9²) × 1 = 83.81 on the 10th
-    const trends = days.slice(-3).map(({ trend }) => trend);
-    expect(trends[0]).toBe(84);
-    expect(trends[1]).toBe(84);
-    expect(trends[2]).toBeCloseTo(83.81, 10);
+    const trends = days?.slice(-3).map(({ trend }) => trend);
+    expect(trends?.[0]).toBe(84);
+    expect(trends?.[1]).toBe(84);
+    expect(trends?.[2]).toBeCloseTo(83.81, 10);
   });
 
   it('starts at the first weigh-in when the window opens before it', () => {
@@ -56,7 +56,7 @@ describe('weightTimeline', () => {
     ];
 
     // When the timeline is taken over 28 days ending 10 December
-    const days = weightTimeline(weighIns, '2026-12-10', 28).map(({ day }) => day);
+    const days = weightTimeline(weighIns, '2026-12-10', 28)?.map(({ day }) => day);
 
     // Then it runs 8, 9 and 10 December
     expect(days).toEqual(['2026-12-08', '2026-12-09', '2026-12-10']);
