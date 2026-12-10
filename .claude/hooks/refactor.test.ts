@@ -215,6 +215,27 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('No refactor window');
   });
 
+  it('rolls back when a test related to a changed file fails, though the named tests pass', () => {
+    // Given an open window over src/a.test.ts in which src/b.ts was changed, and a Jest that fails the
+    // tests related to src/b.ts
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/b.ts'), REFACTORED);
+    standIn(
+      root,
+      'jest',
+      'echo "jest ran with $*" >&2\n[[ "$*" == *--findRelatedTests*src/b.ts* ]] && exit 1\nexit 0',
+    );
+
+    // When the window is closed
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it is red, naming the related tests, and src/b.ts is back as it was
+    expect(stderr).toContain('related');
+    expect(read(root, 'src/b.ts')).toBe(ORIGINAL);
+    expect(status).not.toBe(0);
+  });
+
   it('prints what the window changed line by line, so a green close is read and not trusted', () => {
     // Given an open window in which src/a.ts was refactored and src/c.ts created
     const root = checkout();

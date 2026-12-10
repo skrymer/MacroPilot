@@ -616,6 +616,22 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses simplify while a file the change touched is not as Prettier writes it', () => {
+    // Given a checkout that keeps a Prettier config, a change whose one file Prettier would rewrite, and
+    // simplify's report with its criteria mapped
+    const { root } = repo();
+    writeFileSync(path.join(root, '.prettierrc'), '{}\n');
+    writeFileSync(path.join(root, 'a.ts'), 'export const a  =  2\n');
+    const report = simplifyReport();
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the file: formatted after the gates, it would void every stamp
+    expect(output).toContain('a.ts');
+    expect(status).toBe(1);
+  });
+
   it('refuses simplify while a flow the change adds has no passing run over its content (#390)', () => {
     // Given a change that adds a flow, never run, and simplify's report with its criteria mapped
     const { root } = repo();
