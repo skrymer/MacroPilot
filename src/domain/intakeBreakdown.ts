@@ -1,7 +1,10 @@
 import { isEstimated, type Entry } from './entry';
 
 /** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
-export type Share = { name: string; calories: number; protein?: number; estimated: boolean };
+type Summed = { name: string; calories: number; protein?: number; estimated: boolean };
+
+/** `percent` is of the window's Calories, unrounded. */
+export type Share = Summed & { percent: number };
 
 /** Two figures summed, Not stated where either is. */
 const stated = (a?: number, b?: number) => (a === undefined || b === undefined ? undefined : a + b);
@@ -10,7 +13,7 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
   shares: Share[];
   calories: number;
 } {
-  const byKey = new Map<string, Share>();
+  const byKey = new Map<string, Summed>();
   for (const entry of entries) {
     // An estimate is one with its label, case aside; a weighed entry one with its Food.
     const estimated = isEstimated(entry);
@@ -23,6 +26,10 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
       estimated,
     });
   }
-  const shares = [...byKey.values()].sort((a, b) => b.calories - a.calories);
-  return { shares, calories: shares.reduce((sum, share) => sum + share.calories, 0) };
+  const summed = [...byKey.values()].sort((a, b) => b.calories - a.calories);
+  const calories = summed.reduce((sum, share) => sum + share.calories, 0);
+  return {
+    shares: summed.map((share) => ({ ...share, percent: (share.calories / calories) * 100 })),
+    calories,
+  };
 }
