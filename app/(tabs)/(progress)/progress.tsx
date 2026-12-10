@@ -6,8 +6,8 @@ import { Button } from '@/components/Button';
 import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
 import { Notice } from '@/components/Notice';
+import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
-import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
@@ -77,6 +77,7 @@ function NoReviews() {
 }
 
 export default function Progress() {
+  const router = useRouter();
   const { reviews, readAgain } = useReviews();
   const today = useToday();
   const { goal } = useGoal();
@@ -100,7 +101,11 @@ export default function Progress() {
             <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
           <View className="overflow-hidden rounded-card bg-surface">
-            <Text className="font-language text-body text-ink">History</Text>
+            <PageRow
+              name="History"
+              detail="Every day’s weight"
+              onPress={() => router.navigate('/history')}
+            />
           </View>
           <ReviewLedger reviews={reviews} />
           <RunReview />
