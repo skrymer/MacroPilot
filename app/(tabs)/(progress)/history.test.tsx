@@ -45,4 +45,14 @@ describe('History', () => {
     // Then the calendar shows November 2026
     expect(await screen.findByText('November 2026')).toBeOnTheScreen();
   });
+
+  it('opens with today picked', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then Saturday 28 November is the picked day
+    expect(await screen.findByRole('button', { name: 'Sat 28 Nov' })).toBeSelected();
+  });
 });

@@ -1,6 +1,7 @@
 import { ScrollView } from 'react-native';
 
 import { monthWords } from '@/components/dayWords';
+import { MonthCalendar } from '@/components/MonthCalendar';
 import { Text } from '@/components/Text';
 import { useToday } from '@/lifecycle/useToday';
 
@@ -14,6 +15,7 @@ export default function History() {
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
       <Text className="font-language-bold text-body text-ink">{monthWords(today)}</Text>
+      <MonthCalendar picked={today} />
     </ScrollView>
   );
 }
