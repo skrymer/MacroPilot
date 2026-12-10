@@ -82,6 +82,21 @@ describe('History', () => {
     expect(days[0]).not.toBeSelected();
   });
 
+  it('heads the columns with the weekdays’ letters, Monday first, unread', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // Then M T W T F S S stand over the columns, hidden from a screen reader, which hears each date
+    expect(screen.queryByText('M')).not.toBeOnTheScreen();
+    const letters = screen.getAllByText(/^[MTWFS]$/, { includeHiddenElements: true });
+    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((letter, n) =>
+      expect(letters[n]).toHaveTextContent(letter, { exact: true }),
+    );
+  });
+
   it('marks each weighed day, heard as weighed', async () => {
     // Given a weigh-in on 27 November and none on the 26th
     const weighIns = new InMemoryWeighInStore();

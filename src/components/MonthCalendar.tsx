@@ -6,6 +6,8 @@ import { dayWords } from './dayWords';
 import { monthGrid } from './monthGrid';
 import { Text } from './Text';
 
+const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
 /**
  * A month's calendar, Monday first: the six weeks holding `month`, as `2026-11`, each day a button
  * heard by its date, the `picked` one, as `2026-11-28`, marked, each `weighed` day heard so, and
@@ -27,6 +29,18 @@ export function MonthCalendar({
   const days = monthGrid(month);
   return (
     <View>
+      {/* Each day is heard by its whole date, so the letters over the columns are not read. */}
+      <View
+        className="flex-row"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        {WEEKDAY_LETTERS.map((letter, n) => (
+          <Text key={n} className="flex-1 text-center font-language text-label text-ink-mid">
+            {letter}
+          </Text>
+        ))}
+      </View>
       {[0, 1, 2, 3, 4, 5].map((week) => (
         <View key={week} className="flex-row">
           {days.slice(week * DAYS_A_WEEK, (week + 1) * DAYS_A_WEEK).map((day) => (
