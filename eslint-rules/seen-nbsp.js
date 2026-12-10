@@ -46,7 +46,7 @@ module.exports = {
             query.expressions.some(
               (part) => part.type === 'Identifier' && spaces.has(part.name),
             )) ||
-          (query?.type === 'Literal' && String(query.value).includes(' '));
+          (query?.type === 'Literal' && String(query.value).includes(String.fromCharCode(0xa0)));
         if (!normalised && space) {
           context.report({ node, messageId: 'folded' });
         }
