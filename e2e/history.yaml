@@ -2,7 +2,8 @@
 # the app's own stores. Progress's History row opens the month with today picked and weighed; Edit
 # opens Log weight on today's weight, and its save comes back to History with the new one. Last
 # month's 1st, weighed never, says No weight; Add weight saves it on that day and comes back to
-# History with it. The round trip through the form and the stack Jest cannot drive (ADR 0011).
+# History with it. The happy path on the device: the native tab opening on Progress, and the native
+# stack's back from the form; Jest drives the same round trips (history.test.tsx).
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
@@ -12,10 +13,10 @@ appId: com.skrymer.macropilot
     timeout: 10000
 - tapOn: 'Progress'
 - tapOn: 'History, Every day.s weight'
+# Edit is History's alone, and names the picked day: Today's tab label is always on the screen.
 - extendedWaitUntil:
-    visible: 'Today'
+    visible: 'Edit weight on .*'
     timeout: 10000
-# The figure and its unit are joined by a no-break space (figures.ts), so the pattern takes any.
 - assertVisible: '84\.0.kg'
 - tapOn: 'Edit weight on .*'
 - extendedWaitUntil:
@@ -25,9 +26,9 @@ appId: com.skrymer.macropilot
 - inputText: '83.5'
 - tapOn: 'Save weight'
 - extendedWaitUntil:
-    visible: '83\.5.kg'
+    visible: 'Edit weight on .*'
     timeout: 10000
-- assertVisible: 'Today'
+- assertVisible: '83\.5.kg'
 - tapOn: 'Previous month'
 - tapOn:
     text: '[A-Z][a-z]{2} 1 [A-Z][a-z]+'
@@ -40,6 +41,7 @@ appId: com.skrymer.macropilot
 - inputText: '86'
 - tapOn: 'Save weight'
 - extendedWaitUntil:
-    visible: '86\.0.kg'
+    visible: 'Edit weight on .*'
     timeout: 10000
+- assertVisible: '86\.0.kg'
 - assertNotVisible: 'No weight'
