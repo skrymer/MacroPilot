@@ -43,7 +43,10 @@ export default function History() {
             spoken="Next month"
             onPress={() => setMonth(monthAfter(month, 1))}
           />
-        ) : null}
+        ) : (
+          // The space › keeps on other months, so the heading stays centred.
+          <View className="min-w-target" />
+        )}
       </View>
       <MonthCalendar
         month={month}
