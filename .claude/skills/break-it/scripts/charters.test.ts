@@ -583,6 +583,40 @@ describe('charters.mjs gates', () => {
     expect(edited.output).toContain('e2e/new-recipe.yaml');
   });
 
+  it('records simplify once a passing flow runs an added step, which has no run of its own', () => {
+    // Given a change that adds a flow and the two steps it runs, by a bare name and by file with env,
+    // a JUnit report of the flow's passing run, and simplify's report
+    const { root } = repo();
+    mkdirSync(path.join(root, 'e2e/steps'), { recursive: true });
+    const flow = path.join(root, 'e2e/new-recipe.yaml');
+    writeFileSync(
+      flow,
+      "appId: x\n---\n- runFlow: steps/start.yaml\n- runFlow:\n    file: steps/new-tag.yaml\n    env:\n      TAG: 'Lunch'\n",
+    );
+    writeFileSync(path.join(root, 'e2e/steps/start.yaml'), '- launchApp\n');
+    writeFileSync(path.join(root, 'e2e/steps/new-tag.yaml'), '- tapOn: Add\n');
+    const junit = path.join(mkdtempSync(path.join(tmpdir(), 'junit-')), 'flows.xml');
+    writeFileSync(
+      junit,
+      `<testsuites><testsuite><testcase name="new-recipe.yaml" file="${flow}"><system-out>status: passed</system-out></testcase></testsuite></testsuites>\n`,
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, '# /simplify\nNothing to clean.\n');
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- New recipe opens (happy path): e2e/new-recipe.yaml\n',
+    );
+
+    // When the run is recorded and simplify stamped
+    run(root, 'flows', '8', '--junit', junit);
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then simplify is recorded: each step ran, as it stands, inside the flow that passed
+    expect(output).not.toContain('e2e/steps/');
+    expect(status).toBe(0);
+  });
+
   it('records no flow a JUnit report says failed', () => {
     // Given a change that adds a flow, and a JUnit report of its failing run
     const { root } = repo();

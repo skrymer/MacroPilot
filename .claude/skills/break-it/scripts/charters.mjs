@@ -477,7 +477,23 @@ function flowsRun(issue) {
   }
 }
 
-/** Records each flow a JUnit report says passed, by its content as it stands. */
+/**
+ * The steps a flow runs (`runFlow: steps/x.yaml`, or `file:` under it), and the steps those run. A step
+ * has no testcase of its own: it ran, as it stands, inside the flow that passed.
+ */
+function stepsOf(flow, seen = new Set()) {
+  for (const [, step] of readFileSync(flow, 'utf8').matchAll(
+    /runFlow:\s*(?:\n\s+file:\s*)?['"]?([^\s'"#]+\.ya?ml)/g,
+  )) {
+    const file = path.resolve(path.dirname(flow), step);
+    if (seen.has(file) || !existsSync(file)) continue;
+    seen.add(file);
+    stepsOf(file, seen);
+  }
+  return seen;
+}
+
+/** Records each flow a JUnit report says passed, and each step it ran, by its content as it stands. */
 function flows(issue, { junit }) {
   if (!junit) throw new Stop('flows is recorded from the suite run: --junit <report>');
   const top = git(['rev-parse', '--show-toplevel']);
@@ -489,7 +505,7 @@ function flows(issue, { junit }) {
   )) {
     const file = /\bfile="([^"]+)"/.exec(attributes)?.[1];
     if (!file || /<(failure|error)\b/.test(body)) continue;
-    passed[path.relative(top, file)] = contentOf(file);
+    for (const ran of [file, ...stepsOf(file)]) passed[path.relative(top, ran)] = contentOf(ran);
   }
   mkdirSync(dirOf(issue), { recursive: true });
   writeFileSync(flowsFile(issue), JSON.stringify(passed, null, 2));
