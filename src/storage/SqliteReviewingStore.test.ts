@@ -411,6 +411,28 @@ describe('SqliteReviewingStore', () => {
     expect(await new SqliteReviewStore(db).list()).toEqual(before);
   });
 
+  it('keeps no weigh-in and runs no review when the Goal cannot be marked reached, rejecting with its fault', async () => {
+    // Given Setup complete at 82 kg, a Goal for 81.95 kg, and a goals table that refuses a change
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON goals BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When 81 kg is saved for the 29th, a trend of 81.9 kg that reaches it
+    const saving = new SqliteReviewingStore(db).saveWeighIn(
+      { day: '2026-11-29', kg: 81 },
+      '2026-11-29',
+    );
+
+    // Then it fails with that fault, the Goal is not reached, and 82 kg and its review stand
+    await expect(saving).rejects.toThrow('refused');
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
   it('marks no Goal reached and keeps no weigh-in when the reaching save’s review cannot be written', async () => {
     // Given Setup complete at 82 kg, a Goal for 81.95 kg, and a reviews table that refuses a new row
     const db = await setUp();
