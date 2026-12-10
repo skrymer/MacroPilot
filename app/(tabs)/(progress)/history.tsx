@@ -28,6 +28,7 @@ export default function History() {
           onPress={() => setMonth(monthAfter(month, -1))}
         />
         <Text className="font-language-bold text-body text-ink">{monthWords(`${month}-01`)}</Text>
+        <TextAction label="›" spoken="Next month" onPress={() => setMonth(monthAfter(month, 1))} />
       </View>
       <MonthCalendar month={month} picked={today} weighed={weighed} />
     </ScrollView>

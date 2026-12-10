@@ -94,4 +94,17 @@ describe('History', () => {
     expect(await screen.findByText('October 2026')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
   });
+
+  it('goes forward a month on Next month, back to today’s', async () => {
+    // Given History moved back to October 2026
+    await openHistory();
+    await userEvent.press(await screen.findByRole('button', { name: 'Previous month' }));
+    await screen.findByText('October 2026');
+
+    // When the user presses Next month
+    await userEvent.press(screen.getByRole('button', { name: 'Next month' }));
+
+    // Then the calendar shows November 2026 again
+    expect(await screen.findByText('November 2026')).toBeOnTheScreen();
+  });
 });
