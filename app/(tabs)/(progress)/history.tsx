@@ -14,6 +14,7 @@ import { useWeighIns } from '@/storage/useWeighIns';
 export default function History() {
   const today = useToday();
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [picked, setPicked] = useState(today);
   const { weighIns } = useWeighIns();
   const weighed = Array.isArray(weighIns) ? weighIns.map(({ day }) => day) : [];
   return (
@@ -37,7 +38,13 @@ export default function History() {
           />
         ) : null}
       </View>
-      <MonthCalendar month={month} picked={today} weighed={weighed} last={daysAfter(today, 1)} />
+      <MonthCalendar
+        month={month}
+        picked={picked}
+        weighed={weighed}
+        last={daysAfter(today, 1)}
+        onPick={setPicked}
+      />
     </ScrollView>
   );
 }

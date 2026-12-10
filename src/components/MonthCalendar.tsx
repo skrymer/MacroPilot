@@ -9,18 +9,20 @@ import { Text } from './Text';
 /**
  * A month's calendar, Monday first: the six weeks holding `month`, as `2026-11`, each day a button
  * heard by its date, the `picked` one, as `2026-11-28`, marked, each `weighed` day heard so, and
- * every day after `last` disabled.
+ * every day after `last` disabled; a day pressed is handed to `onPick`.
  */
 export function MonthCalendar({
   month,
   picked,
   weighed,
   last,
+  onPick,
 }: {
   month: string;
   picked: string;
   weighed: readonly string[];
   last: string;
+  onPick: (day: string) => void;
 }) {
   const days = monthGrid(month);
   return (
@@ -36,6 +38,7 @@ export function MonthCalendar({
               }
               accessibilityState={{ selected: day === picked, disabled: day > last }}
               disabled={day > last}
+              onPress={() => onPick(day)}
               className="min-h-target min-w-target flex-1 items-center justify-center"
             >
               <Text className="font-language text-label text-ink">

@@ -129,4 +129,16 @@ describe('History', () => {
     expect(await screen.findByRole('button', { name: 'Sun 29 Nov' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
   });
+
+  it('picks a day pressed', async () => {
+    // Given History open on 28 November 2026
+    await openHistory();
+
+    // When the user presses the 20th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+
+    // Then the 20th is picked, and today no longer is
+    expect(screen.getByRole('button', { name: 'Fri 20 Nov' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Sat 28 Nov' })).not.toBeSelected();
+  });
 });
