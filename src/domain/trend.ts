@@ -32,7 +32,7 @@ function smoothed(points: readonly { day: string; value: number }[]): number[] {
 }
 
 /** The Trend Weight at each weigh-in, oldest first, in kg, unrounded. */
-export function trendSeries(weighIns: readonly WeighIn[]): number[] {
+function trendSeries(weighIns: readonly WeighIn[]): number[] {
   return smoothed(weighIns.map(({ day, kg }) => ({ day, value: kg })));
 }
 
