@@ -489,8 +489,8 @@ function runFlowsIn(node, found = []) {
   if (Array.isArray(node)) node.forEach((item) => runFlowsIn(item, found));
   else if (node && typeof node === 'object') {
     for (const [key, value] of Object.entries(node)) {
-      const named = typeof value === 'string' ? value : value?.when ? undefined : value?.file;
-      if (key === 'runFlow' && typeof named === 'string') found.push(named);
+      const named = typeof value === 'string' ? value : value?.file;
+      if (key === 'runFlow' && typeof named === 'string' && !value?.when) found.push(named);
       runFlowsIn(value, found);
     }
   }
