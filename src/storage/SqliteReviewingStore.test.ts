@@ -391,6 +391,26 @@ describe('SqliteReviewingStore', () => {
     expect(await new SqliteReviewStore(db).list()).toEqual(before);
   });
 
+  it('keeps no weigh-in and runs no review when the weigh-in cannot be written, rejecting with its fault', async () => {
+    // Given Setup complete at 82 kg on the 28th, and a weigh-ins table that refuses a row
+    const db = await setUp();
+    const before = await new SqliteReviewStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON weigh_ins BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When 81 kg is saved for the 27th, on the 28th
+    const saving = new SqliteReviewingStore(db).saveWeighIn(
+      { day: '2026-11-27', kg: 81 },
+      '2026-11-28',
+    );
+
+    // Then it fails with that fault, and 82 kg and its review stand
+    await expect(saving).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
+  });
+
   it('marks no Goal reached and keeps no weigh-in when the reaching save’s review cannot be written', async () => {
     // Given Setup complete at 82 kg, a Goal for 81.95 kg, and a reviews table that refuses a new row
     const db = await setUp();
