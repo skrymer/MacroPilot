@@ -28,4 +28,17 @@ describe('timelinePlot', () => {
     // Then they are the first and the last day
     expect([nearest(-40), nearest(160)]).toEqual([0, 2]);
   });
+
+  it('puts each weigh-in at its day, the heaviest at the top and the lightest at the foot', () => {
+    // Given 84 kg on the first of three days and 83 kg on the last, the trend between them
+    const { weighIns } = timelinePlot(THREE_DAYS, BOX);
+
+    // When the points are read
+
+    // Then 84 kg stands at x 4, y 4 and 83 kg at x 104, y 100 − 4 = 96; the day without one has none
+    expect(weighIns).toEqual([
+      { x: 4, y: 4 },
+      { x: 104, y: 96 },
+    ]);
+  });
 });
