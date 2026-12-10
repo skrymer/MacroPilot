@@ -171,3 +171,16 @@ describe('testing/awaited-render', () => {
     expect(reported).not.toContain('testing/awaited-render');
   });
 });
+
+describe('testing/seen-nbsp', () => {
+  it('reports a no-break space queried by text with the default normalizer, as on #486', () => {
+    // Given a query for a figure joined to its unit by a no-break space, normalised as a space
+    const source = `const nbsp = String.fromCharCode(0xa0);\nscreen.getByText(\`82.0\${nbsp}kg\`);`;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule reports it
+    expect(reported).toContain('testing/seen-nbsp');
+  });
+});
