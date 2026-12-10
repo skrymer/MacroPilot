@@ -9,7 +9,9 @@ import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { Hairline } from '@/components/Hairline';
+import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
+import { MonthHeading } from '@/components/MonthHeading';
 import { PageRow } from '@/components/PageRow';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
@@ -562,6 +564,8 @@ export default function Design() {
         <Card>
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
         </Card>
+        {/* The month with tomorrow in it: no › to page to, its space kept. */}
+        <MonthHeading month="2026-12" onPrevious={() => {}} />
         <MonthCalendar
           month="2026-12"
           picked="2026-12-10"
@@ -569,6 +573,11 @@ export default function Design() {
           last="2026-12-11"
           onPick={() => {}}
         />
+        <DayWeight heading="Today" day="2026-12-10" weightKg={84} ahead={false} onLog={() => {}} />
+        {/* An earlier month, paged to by ‹: › leads on. */}
+        <MonthHeading month="2026-11" onPrevious={() => {}} onNext={() => {}} />
+        <DayWeight heading="Tue 24 Nov" day="2026-11-24" ahead={false} onLog={() => {}} />
+        <DayWeight heading="Tomorrow" day="2026-12-11" ahead onLog={() => {}} />
       </Section>
 
       <Section
