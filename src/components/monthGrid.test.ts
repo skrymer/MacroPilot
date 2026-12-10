@@ -10,4 +10,15 @@ describe('monthGrid', () => {
     // Then it starts on Monday 30 November
     expect(days[0]).toBe('2026-11-30');
   });
+
+  it('holds six weeks, the last ending on a Sunday', () => {
+    // Given December 2026, whose grid starts on Monday 30 November
+
+    // When its grid is laid out
+    const days = monthGrid('2026-12');
+
+    // Then it holds 42 days, to Sunday 10 January 2027
+    expect(days).toHaveLength(42);
+    expect(days[41]).toBe('2027-01-10');
+  });
 });
