@@ -43,10 +43,12 @@ import { toggled } from '@/components/toggled';
 import { Text } from '@/components/Text';
 import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
+import { WeightTimeline } from '@/components/WeightTimeline';
 import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
 import type { Review } from '@/domain/review';
+import type { WeighIn } from '@/domain/weighIn';
 
 /**
  * Trim, the living design reference. Every token and treatment in DESIGN.md renders here; if the
@@ -455,6 +457,17 @@ const REVIEWS = (
   proteinFloorG: 164,
 }));
 
+/**
+ * Fifty days of weighing most mornings from 84 kg, easing by about 0.06 kg a day, with the scale's
+ * swing of half a kilo either way; every fourth day missed, so the trend is carried across gaps.
+ */
+const WEIGH_INS: WeighIn[] = Array.from({ length: 50 }, (_, i) => i)
+  .filter((i) => i % 4 !== 3)
+  .map((i) => ({
+    day: new Date(Date.UTC(2026, 9, 10 + i)).toISOString().slice(0, 10),
+    kg: 84 - 0.06 * i + 0.5 * Math.sin(i * 1.7),
+  }));
+
 /** From 90 kg to 80 at 0.5 kg a week. */
 const SPECIMEN_GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
 
@@ -729,6 +742,16 @@ export default function Design() {
         note="The budget charted across every review, the newest in full, four on a line each that open in place, then Show all. A change is ▲ or ▼ in ink-mid, never green or red; the basis a quiet pill."
       >
         <ReviewLedger reviews={REVIEWS} />
+      </Section>
+
+      <Section
+        title="Your weight"
+        note="The Weight Timeline over 28 or 90 days: the trend a line in accent-edge, each weigh-in a dot in ink-dim, the heaviest figure at the top and the dates at the ends. A tap reads that day under the chart; before one, today. With one weigh-in, a line saying the chart comes after the next."
+      >
+        <View className="gap-3">
+          <WeightTimeline weighIns={WEIGH_INS} today="2026-11-28" />
+          <WeightTimeline weighIns={WEIGH_INS.slice(0, 1)} today="2026-10-10" />
+        </View>
       </Section>
 
       <Section
