@@ -238,4 +238,35 @@ describe('History', () => {
     expect(screen).toHavePathname('/history');
     expect(screen.getByRole('button', { name: 'Fri 20 Nov, weighed' })).toBeSelected();
   });
+
+  it('fills Log weight with the picked day’s weigh-in on Edit', async () => {
+    // Given 82.4 kg on the 27th, and 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(progress)/_layout': ProgressStack,
+        '(tabs)/(progress)/progress': () => null,
+        '(tabs)/(progress)/history': History,
+        'log-weight': LogWeight,
+      },
+      {
+        initialUrl: '/history',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders weighIns={weighIns} clock={onTheDay()}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // When the user presses Edit
+    await userEvent.press(screen.getByRole('button', { name: 'Edit weight on Fri 27 Nov' }));
+
+    // Then the form holds the 27th's 82.4
+    expect(await screen.findByLabelText('Weight (kg)')).toHaveDisplayValue('82.4');
+  });
 });

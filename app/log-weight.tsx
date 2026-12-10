@@ -68,5 +68,7 @@ export default function LogWeight() {
   }
   // Nothing before the first read, which is quick (DESIGN.md, *Asking and telling*).
   if (weighIns === 'unread') return null;
-  return <WeightForm key={day} today={today} day={day} kg={weighInOn(weighIns, today)?.kg} />;
+  return (
+    <WeightForm key={day} today={today} day={day} kg={weighInOn(weighIns, day ?? today)?.kg} />
+  );
 }
