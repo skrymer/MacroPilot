@@ -16,8 +16,7 @@ import { RecipeMoves } from '@/components/RecipeMoves';
 import { tagFieldsOf } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
-import { useFormDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 // jscpd:ignore-start: two pages of Foods import alike; nothing to share.
 import type { Food } from '@/domain/food';
@@ -54,16 +53,12 @@ function EditForm({ food }: { food: Food }) {
     typed?.success && Array.isArray(recipes)
       ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
       : [];
-  const letGo = useFormDiscard(form, 'Discard changes?');
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard changes?',
     write: (said) => store.update(food.id, foodAsEdited(said, food), said.chosen),
     failed: 'Could not save food. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      router.back();
-    },
+    leave: () => router.back(),
   });
   return (
     <FormPage

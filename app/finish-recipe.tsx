@@ -9,8 +9,7 @@ import { RecipeStep } from '@/components/RecipeStep';
 import { recipeCounts } from '@/components/recipeWords';
 import { tagFields, tagFieldsOf } from '@/components/tagFields';
 import { Text } from '@/components/Text';
-import { useFormDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import type { Tag } from '@/domain/tag';
@@ -32,17 +31,13 @@ function FinishForm({
   // (#394). Its one field typed in is the New tag's, whose fault stands beside it.
   const form = useTrimForm(tagFields, tagFieldsOf(tags), ['newTag']);
   const { control, fault } = form;
-  // Tags chosen and not saved ask before they go.
-  const letGo = useFormDiscard(form, 'Discard changes?');
-  const save = useSave({
+  const save = useFormSave({
     form,
+    // Tags chosen and not saved ask before they go.
+    discard: 'Discard changes?',
     write: ({ chosen }) => store.weigh(recipe.id, cooked, chosen),
     failed: 'Could not save the recipe. It is kept as it was.',
-    // Saved: nothing chosen is lost, so nothing asks.
-    leave: () => {
-      letGo();
-      router.dismissTo('/foods');
-    },
+    leave: () => router.dismissTo('/foods'),
   });
   return (
     <FormPage

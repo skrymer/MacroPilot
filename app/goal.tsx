@@ -9,8 +9,7 @@ import { FormPage } from '@/components/FormPage';
 import { goalForm } from '@/components/goalForm';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
-import { useFormDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 import { type Goal, newGoal } from '@/domain/goal';
 import { newReview, reviewFor } from '@/domain/review';
@@ -45,25 +44,19 @@ function GoalForm({
       ? { targetKg: String(set.targetKg), rateKgPerWeek: String(set.rateKgPerWeek) }
       : { targetKg: '', rateKgPerWeek: '' },
   );
-  // jscpd:ignore-start: Change details wires its form alike; each page writes its own record.
   const { control, fault, scroll, onLayoutOf } = form;
-  const letGo = useFormDiscard(form, 'Discard this goal?');
   const leave = () => router.dismissTo('/profile');
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard this goal?',
     write: async (said) => {
-      // jscpd:ignore-end
       // The day the Goal is set is the day it is pressed, which midnight may have passed since the
       // screen last looked at the clock.
       const today = dayAt(clock, clock.now());
       await reviewing.saveGoal(newGoal(said, { trendKg, maintenanceKcal }, today));
     },
     failed: 'Could not set goal. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave,
   });
   return (
     <FormPage

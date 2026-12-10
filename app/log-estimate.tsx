@@ -7,7 +7,6 @@ import { estimateForm } from '@/components/estimateForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { OverLine } from '@/components/OverLine';
-import { useFormDiscard } from '@/components/useDiscard';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
 import { useTrimForm } from '@/components/useTrimForm';
@@ -17,13 +16,12 @@ import { estimatedEntry } from '@/domain/entry';
 export default function LogEstimate() {
   const form = useTrimForm(estimateForm, { label: '', calories: '', protein: '' });
   const { control, fault, scroll, onLayoutOf } = form;
-  const letGo = useFormDiscard(form, 'Discard this estimate?');
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form,
     day,
     entryOn: (estimate, day) => ({ name: estimate.label, entry: estimatedEntry(estimate, day) }),
-    letGo,
+    discard: 'Discard this estimate?',
   });
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day);

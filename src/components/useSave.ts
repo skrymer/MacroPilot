@@ -2,6 +2,8 @@ import { useNavigation } from 'expo-router';
 import { useRef } from 'react';
 import type { FieldErrors, FieldValues, UseFormReturn, UseFormSetError } from 'react-hook-form';
 
+import { useFormDiscard } from './useDiscard';
+
 /**
  * A write made one at a time. One that fails says `failed` on the form and lets the next be made; one
  * that works is the last, and leaves, unless the page was left while it went.
@@ -68,4 +70,26 @@ export function useSave<Typed extends FieldValues, Said>({
   return () => {
     if (saving.begin()) void handleSubmit(saving.run, refuse)();
   };
+}
+
+/**
+ * `useSave` for a form that asks `discard` before what was typed is left. A save that worked keeps what
+ * was typed, so it leaves without asking.
+ */
+export function useFormSave<Typed extends FieldValues, Said>({
+  discard,
+  leave,
+  ...save
+}: Parameters<typeof useSave<Typed, Said>>[0] & {
+  form: Pick<UseFormReturn<Typed, unknown, Said>, 'formState'>;
+  discard: string;
+}): () => void {
+  const letGo = useFormDiscard(save.form, discard);
+  return useSave({
+    ...save,
+    leave: () => {
+      letGo();
+      leave();
+    },
+  });
 }

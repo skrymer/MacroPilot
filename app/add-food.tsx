@@ -17,11 +17,10 @@ import {
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
-import { useFormDiscard } from '@/components/useDiscard';
 import { FormTags } from '@/components/FormTags';
 import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
@@ -55,20 +54,16 @@ export default function AddFood() {
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  const letGo = useFormDiscard(form, 'Discard this food?');
   // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods.
   const { then } = useLocalSearchParams<{ then?: string }>();
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard this food?',
     write: (said) =>
       store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
     failed: 'Could not add food. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave,
   });
   const [cameraOff, setCameraOff] = useState(false);
   const [looking, setLooking] = useState(false);

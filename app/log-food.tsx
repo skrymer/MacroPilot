@@ -13,7 +13,6 @@ import { NameHeading } from '@/components/NameHeading';
 import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
-import { useFormDiscard } from '@/components/useDiscard';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
 import type { LogDay } from '@/domain/day';
@@ -23,17 +22,14 @@ import { useFoods } from '@/storage/useFoods';
 
 function GramsForm({ food }: { food: Food }) {
   const form = useGramsForm();
-  // jscpd:ignore-start: Log an estimate wires its form alike; each page makes its own entry.
   const { control, fault } = form;
-  const letGo = useFormDiscard(form, 'Discard this entry?');
   const [day, setDay] = useState<LogDay>('today');
   const { log, leave } = useLogEntry({
     form,
     day,
     entryOn: ({ grams }, day) => ({ name: food.name, entry: weighedEntry(food, grams, day) }),
-    letGo,
+    discard: 'Discard this entry?',
   });
-  // jscpd:ignore-end
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(
     (on) => (typed.success ? weighedEntry(food, typed.data.grams, on).calories : undefined),

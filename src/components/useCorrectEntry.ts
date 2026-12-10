@@ -5,8 +5,7 @@ import type { Entry } from '@/domain/entry';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 
 import { useCorrected } from './LoggedContext';
-import { useFormDiscard } from './useDiscard';
-import { useSave } from './useSave';
+import { useFormSave, type useSave } from './useSave';
 
 /**
  * Corrects the entry `id` to what a form says, and leaves the page: asks before a changed form is
@@ -25,19 +24,15 @@ export function useCorrectEntry<Typed extends FieldValues, Said>({
   const router = useRouter();
   const store = useEntryStore();
   const [, corrected] = useCorrected();
-  const letGo = useFormDiscard(form, 'Discard changes?');
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard changes?',
     write: async (said) => {
       await store.update(id, entryOf(said));
       corrected();
     },
     failed: 'Could not save entry. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      router.back();
-    },
+    leave: () => router.back(),
   });
   return { save, cancel: () => router.back() };
 }

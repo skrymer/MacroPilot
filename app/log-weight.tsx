@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { UnreadablePage } from '@/components/UnreadablePage';
-import { useFormDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 import { weightForm } from '@/components/weightForm';
 import { newWeighIn, weighInOn } from '@/domain/weighIn';
@@ -19,19 +18,15 @@ function WeightForm({ today, kg }: { today: string; kg?: number }) {
   const router = useRouter();
   const form = useTrimForm(weightForm, { kg: kg === undefined ? '' : String(kg) });
   const { control, fault } = form;
-  const letGo = useFormDiscard(form, 'Discard this weight?');
   const leave = () => router.dismissTo('/');
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard this weight?',
     write: async (said) => {
       await reviewing.saveWeighIn(newWeighIn({ day: today, kg: said.kg }, today));
     },
     failed: 'Could not save weight. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave,
   });
   return (
     <FormPage

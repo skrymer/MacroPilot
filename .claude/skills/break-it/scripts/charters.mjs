@@ -62,10 +62,12 @@ function treeNow() {
 }
 
 const SCRIPT = /\.(m|c)?(j|t)sx?$/;
-/** Tokens the tree's shape already says: a statement's end and a list's separators. */
-const SEPARATORS = new Set([ts.SyntaxKind.SemicolonToken, ts.SyntaxKind.CommaToken]);
-const isDoc = (node) =>
-  node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode;
+/** Tokens the tree's shape already says: a statement's end, a list's separators, the file's end. */
+const SEPARATORS = new Set([
+  ts.SyntaxKind.SemicolonToken,
+  ts.SyntaxKind.CommaToken,
+  ts.SyntaxKind.EndOfFileToken,
+]);
 
 /**
  * A script as it runs: its parse tree, each node by kind around its children, so its comments and its
@@ -79,7 +81,7 @@ function asItRuns(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind);
   const out = [];
   const walk = (node) => {
-    if (isDoc(node)) return;
+    if (ts.isJSDoc(node)) return;
     if (ts.isParenthesizedExpression(node)) return walk(node.expression);
     const children = node.getChildren(source);
     if (children.length > 0) {
@@ -89,8 +91,9 @@ function asItRuns(file, text) {
     } else if (ts.isJsxText(node)) {
       const said = node.text.replace(/\s+/g, ' ').trim();
       if (said) out.push(said);
-    } else if (ts.isStringLiteral(node)) out.push(JSON.stringify(node.text));
-    else if (!SEPARATORS.has(node.kind) && node.kind !== ts.SyntaxKind.EndOfFileToken) {
+    } else if (ts.isStringLiteral(node)) {
+      out.push(JSON.stringify(node.text));
+    } else if (!SEPARATORS.has(node.kind)) {
       out.push(node.getText(source));
     }
   };
@@ -106,11 +109,20 @@ const FLOW = /^e2e\/.*\.ya?ml$/;
  */
 const flowAsItRuns = (text) => JSON.stringify(yaml.loadAll(text));
 
+const hashed = new Map();
+
+/** `hashOf`, once a run for each set of paths: the working copy does not change under one command. */
+function codeNow(paths = [':/']) {
+  const key = paths.join('\0');
+  if (!hashed.has(key)) hashed.set(key, hashOf(paths));
+  return hashed.get(key);
+}
+
 /**
  * The working copy as it stands, untracked files included, as one hash: every file read whole, and a
  * script as it runs, so that a change to comments alone leaves it as it was.
  */
-function codeNow(paths = [':/']) {
+function hashOf(paths) {
   const top = git(['rev-parse', '--show-toplevel']);
   const files = git([
     '-C',

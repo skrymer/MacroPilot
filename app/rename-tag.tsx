@@ -7,8 +7,7 @@ import { UnreadablePage } from '@/components/UnreadablePage';
 import { tagForm } from '@/components/tagForm';
 import { mergeWarning } from '@/components/tagWords';
 import { Text } from '@/components/Text';
-import { useFormDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 import { mergeTarget } from '@/domain/tag';
 import type { CountedTag } from '@/storage/TagStore';
@@ -22,17 +21,13 @@ function RenameForm({ tag, tags }: { tag: CountedTag; tags: CountedTag[] }) {
   const form = useTrimForm(tagForm, { name: tag.name });
   const { control, fault } = form;
   const into = mergeTarget(tags, tag.id, useWatch({ control, name: 'name' }));
-  const letGo = useFormDiscard(form, 'Discard changes?');
   const leave = () => router.back();
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard changes?',
     write: async ({ name }) => store.rename(tag.id, name),
     failed: 'Could not rename tag',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave,
   });
   return (
     <FormPage

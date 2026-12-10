@@ -9,9 +9,8 @@ import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
 import { SEXES, TRACKING } from '@/components/profileWords';
 import { Segments } from '@/components/Segments';
-import { useFormDiscard } from '@/components/useDiscard';
 import { Unreadable } from '@/components/Unreadable';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
 import { useTrimForm } from '@/components/useTrimForm';
 import { yearsBefore } from '@/domain/day';
 import { MAX_AGE_YEARS, newProfile, type Profile } from '@/domain/profile';
@@ -37,18 +36,15 @@ function DetailsForm({ saved }: { saved?: Profile }) {
       : { sex: undefined, born: '', heightCm: '', countsCalories: true },
   );
   const { control, fault, scroll, onLayoutOf } = form;
-  const letGo = useFormDiscard(form, 'Discard these changes?');
   const leave = () => router.dismissTo('/profile');
-  const save = useSave({
+  const save = useFormSave({
     form,
+    discard: 'Discard these changes?',
     write: async (said) => {
       await reviewing.saveProfile(newProfile(said, today), today);
     },
     failed: 'Could not save profile. What you gave is still here.',
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave,
   });
   return (
     <FormPage
