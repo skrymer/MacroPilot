@@ -6,6 +6,8 @@ import { MonthCalendar } from '@/components/MonthCalendar';
 import { monthAfter } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
+import { FIGURE_SET } from '@/components/figureSet';
+import { kg } from '@/components/figures';
 import { daysAfter } from '@/domain/day';
 import { useToday } from '@/lifecycle/useToday';
 import { useWeighIns } from '@/storage/useWeighIns';
@@ -17,6 +19,9 @@ export default function History() {
   const [picked, setPicked] = useState(today);
   const { weighIns } = useWeighIns();
   const weighed = Array.isArray(weighIns) ? weighIns.map(({ day }) => day) : [];
+  const pickedKg = Array.isArray(weighIns)
+    ? weighIns.find(({ day }) => day === picked)?.kg
+    : undefined;
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -45,6 +50,9 @@ export default function History() {
         last={daysAfter(today, 1)}
         onPick={setPicked}
       />
+      {pickedKg !== undefined ? (
+        <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
+      ) : null}
     </ScrollView>
   );
 }
