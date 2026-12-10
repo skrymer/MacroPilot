@@ -113,7 +113,8 @@ const ran = new Map();
 
 /**
  * A file as it runs, read once a command, since the working copy does not change under one: a script's
- * parse costs most of a hash, and a command may hash the code more than once.
+ * parse costs most of a hash, and a command hashes the code over more than one set of paths, and a flow
+ * for its run.
  */
 function asItRunsNow(top, file) {
   if (!ran.has(file)) {
@@ -126,11 +127,20 @@ function asItRunsNow(top, file) {
   return ran.get(file);
 }
 
+const hashed = new Map();
+
+/** `hashOf`, once a command for each set of paths. */
+function codeNow(paths = [':/']) {
+  const key = paths.join('\0');
+  if (!hashed.has(key)) hashed.set(key, hashOf(paths));
+  return hashed.get(key);
+}
+
 /**
  * The working copy as it stands, untracked files included, as one hash: every file read whole, and a
  * script as it runs, so that a change to comments alone leaves it as it was.
  */
-function codeNow(paths = [':/']) {
+function hashOf(paths) {
   const top = git(['rev-parse', '--show-toplevel']);
   const files = git([
     '-C',
@@ -490,10 +500,7 @@ function addsAColumn() {
 
 const flowsFile = (issue) => path.join(dirOf(issue), 'flows.json');
 /** A flow or a step by what it runs, so a run stands over a change to its comments alone. */
-const contentOf = (file) =>
-  createHash('sha256')
-    .update(flowAsItRuns(readFileSync(file, 'utf8')))
-    .digest('hex');
+const contentOf = (top, file) => createHash('sha256').update(asItRunsNow(top, file)).digest('hex');
 
 /** The flows the change adds or edits, from the checkout's top, each still there. */
 function flowsChanged() {
@@ -513,7 +520,7 @@ function flowsRun(issue) {
   const passed = existsSync(flowsFile(issue))
     ? JSON.parse(readFileSync(flowsFile(issue), 'utf8'))
     : {};
-  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(path.join(top, file)));
+  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(top, file));
   if (unrun.length > 0) {
     throw new Stop(
       `no passing run over these flows as they stand: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
@@ -563,7 +570,10 @@ function flows(issue, { junit }) {
   )) {
     const file = /\bfile="([^"]+)"/.exec(attributes)?.[1];
     if (!file || /<(failure|error)\b/.test(body)) continue;
-    for (const ran of [file, ...stepsOf(file)]) passed[path.relative(top, ran)] = contentOf(ran);
+    for (const ran of [file, ...stepsOf(file)]) {
+      const relative = path.relative(top, ran);
+      passed[relative] = contentOf(top, relative);
+    }
   }
   mkdirSync(dirOf(issue), { recursive: true });
   writeFileSync(flowsFile(issue), JSON.stringify(passed, null, 2));
