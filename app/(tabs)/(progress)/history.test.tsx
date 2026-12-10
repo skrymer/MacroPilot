@@ -155,6 +155,20 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Sat 28 Nov' })).not.toBeSelected();
   });
 
+  it('heads the picked day’s weight with its name', async () => {
+    // Given History open on 28 November 2026, today picked
+    await openHistory();
+    expect(await screen.findByRole('header', { name: 'Today' })).toBeOnTheScreen();
+
+    // When the user picks the 20th, then tomorrow
+    await userEvent.press(screen.getByRole('button', { name: 'Fri 20 Nov' }));
+    expect(screen.getByRole('header', { name: 'Fri 20 Nov' })).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole('button', { name: 'Sun 29 Nov' }));
+
+    // Then each is headed by its name: Today, its date, Tomorrow
+    expect(screen.getByRole('header', { name: 'Tomorrow' })).toBeOnTheScreen();
+  });
+
   it('shows the picked day’s weight', async () => {
     // Given a weigh-in of 82.4 kg on 27 November
     const weighIns = new InMemoryWeighInStore();

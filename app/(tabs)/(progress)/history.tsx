@@ -52,6 +52,9 @@ export default function History() {
         last={daysAfter(today, 1)}
         onPick={setPicked}
       />
+      <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
+        {picked === today ? 'Today' : picked > today ? 'Tomorrow' : dayWords(picked)}
+      </Text>
       {picked > today ? (
         <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
       ) : pickedKg !== undefined ? (
