@@ -64,4 +64,21 @@ describe('intakeBreakdown', () => {
     // Then its protein is Not stated, never the 30 g that is only part of it
     expect(shares[0]?.protein).toBeUndefined();
   });
+
+  it('marks a share of estimates as estimated, and a Food’s as not', () => {
+    // Given *Curry* estimated at 600 kcal, and Oats weighed at 150
+    const entries = [
+      { day: '2026-12-10', label: 'Curry', calories: 600, name: 'Curry' },
+      { day: '2026-12-10', foodId: 1, grams: 40, calories: 150, protein: 5, name: 'Oats' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then Curry is estimated and Oats is not
+    expect(shares.map(({ name, estimated }) => [name, estimated])).toEqual([
+      ['Curry', true],
+      ['Oats', false],
+    ]);
+  });
 });
