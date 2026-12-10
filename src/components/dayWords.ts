@@ -22,9 +22,9 @@ const MONTH_NAMES = [
   'December',
 ];
 
-/** The month of a day as it is kept, `2026-11-24`, as a calendar heads it: `November 2026`. */
-export function monthWords(day: string): string {
-  return `${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+/** A month, `2026-11`, as a calendar heads it: `November 2026`. */
+export function monthWords(month: string): string {
+  return `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 }
 
 /** A day as it is kept, `2026-11-21`, as `21 Nov`, where the weekday and year go without saying. */

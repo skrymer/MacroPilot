@@ -4,26 +4,27 @@ import { ScrollView, View } from 'react-native';
 
 import { dayWords, monthWords } from '@/components/dayWords';
 import { MonthCalendar } from '@/components/MonthCalendar';
-import { monthAfter } from '@/components/monthGrid';
+import { monthAfter, monthOf } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { FIGURE_SET } from '@/components/figureSet';
 import { kg, spokenKg } from '@/components/figures';
-import { daysAfter } from '@/domain/day';
+import { dateOf } from '@/domain/day';
+import { weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import { useWeighIns } from '@/storage/useWeighIns';
 
 /** History: a calendar of the user's days, and the picked day's weight. */
 export default function History() {
   const today = useToday();
+  const tomorrow = dateOf('tomorrow', today);
   const router = useRouter();
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useState(monthOf(today));
   const [picked, setPicked] = useState(today);
   const { weighIns } = useWeighIns();
-  const weighed = Array.isArray(weighIns) ? weighIns.map(({ day }) => day) : [];
-  const pickedKg = Array.isArray(weighIns)
-    ? weighIns.find(({ day }) => day === picked)?.kg
-    : undefined;
+  const known = Array.isArray(weighIns) ? weighIns : [];
+  const pickedKg = weighInOn(known, picked)?.kg;
+  const openLogWeight = () => router.navigate({ pathname: '/log-weight', params: { day: picked } });
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -36,8 +37,8 @@ export default function History() {
           spoken="Previous month"
           onPress={() => setMonth(monthAfter(month, -1))}
         />
-        <Text className="font-language-bold text-body text-ink">{monthWords(`${month}-01`)}</Text>
-        {month < daysAfter(today, 1).slice(0, 7) ? (
+        <Text className="font-language-bold text-body text-ink">{monthWords(month)}</Text>
+        {month < monthOf(tomorrow) ? (
           <TextAction
             label="›"
             spoken="Next month"
@@ -51,36 +52,38 @@ export default function History() {
       <MonthCalendar
         month={month}
         picked={picked}
-        weighed={weighed}
-        last={daysAfter(today, 1)}
+        weighed={known.map(({ day }) => day)}
+        last={tomorrow}
         onPick={setPicked}
       />
       <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
-        {picked === today ? 'Today' : picked > today ? 'Tomorrow' : dayWords(picked)}
+        {picked === today ? 'Today' : picked === tomorrow ? 'Tomorrow' : dayWords(picked)}
       </Text>
-      {picked > today ? (
+      {/* Tomorrow is the one day after today the calendar reaches; a weigh-in waits for it. */}
+      {picked === tomorrow ? (
         <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
-      ) : pickedKg !== undefined ? (
-        <View className="flex-row flex-wrap items-center justify-between">
-          <Text
-            accessibilityLabel={spokenKg(pickedKg)}
-            className={`text-body ${FIGURE_SET.weighed}`}
-          >
-            {kg(pickedKg)}
-          </Text>
-          <TextAction
-            label="Edit"
-            spoken={`Edit weight on ${dayWords(picked)}`}
-            onPress={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
-          />
-        </View>
       ) : (
         <View className="flex-row flex-wrap items-center justify-between">
-          <Text className="font-language text-body text-ink-mid">No weight</Text>
-          <TextAction
-            label="Add weight"
-            onPress={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
-          />
+          {pickedKg !== undefined ? (
+            <>
+              <Text
+                accessibilityLabel={spokenKg(pickedKg)}
+                className={`text-body ${FIGURE_SET.weighed}`}
+              >
+                {kg(pickedKg)}
+              </Text>
+              <TextAction
+                label="Edit"
+                spoken={`Edit weight on ${dayWords(picked)}`}
+                onPress={openLogWeight}
+              />
+            </>
+          ) : (
+            <>
+              <Text className="font-language text-body text-ink-mid">No weight</Text>
+              <TextAction label="Add weight" onPress={openLogWeight} />
+            </>
+          )}
         </View>
       )}
     </ScrollView>
