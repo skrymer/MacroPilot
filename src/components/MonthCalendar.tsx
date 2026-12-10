@@ -56,7 +56,7 @@ export function MonthCalendar({
               className="min-h-target min-w-target flex-1 items-center justify-center"
             >
               <View
-                className={`h-9 w-9 items-center justify-center rounded-full ${day === picked ? 'bg-ink' : ''}`}
+                className={`min-h-9 min-w-9 items-center justify-center rounded-full px-1 ${day === picked ? 'bg-ink' : ''}`}
               >
                 <Text
                   className={`font-language text-label ${day === picked ? 'text-ground' : 'text-ink'}`}
