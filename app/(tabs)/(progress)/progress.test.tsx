@@ -603,6 +603,24 @@ describe('Progress’s Your weight', () => {
     expect(screen.getByRole('radio', { name: '28 days' })).not.toBeChecked();
   });
 
+  it('reads today again once another window is chosen after a press', async () => {
+    // Given a first weigh-in on 1 July and 82 kg today, the 28th, and the chart pressed off today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
+    const user = userEvent.setup();
+    await openProgress(stores);
+    const today = `Sat 28 Nov · 82.0${nbsp}kg · trend 82.0${nbsp}kg`;
+    await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
+    expect(screen.queryByText(today, { normalizer: (text) => text })).not.toBeOnTheScreen();
+
+    // When the user chooses 90 days
+    await user.press(screen.getByRole('radio', { name: '90 days' }));
+
+    // Then today is read again: its 82 kg, and a trend 150 days on from 90 kg, 90 − (1 − 0.9¹⁵⁰) × 8,
+    // which reads 82.0 kg
+    expect(await screen.findByText(today, { normalizer: (text) => text })).toBeOnTheScreen();
+  });
+
   it('keys its line as Trend and its points as Weigh-ins', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th
     const stores = await afterSetup(REVIEW);
