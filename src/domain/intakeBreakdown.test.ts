@@ -81,4 +81,19 @@ describe('intakeBreakdown', () => {
       ['Oats', false],
     ]);
   });
+
+  it('gives the window’s Calories, every share summed', () => {
+    // Given *Curry* at 600 kcal, and Oats at 150.5 and 120
+    const entries = [
+      { day: '2026-12-10', label: 'Curry', calories: 600, name: 'Curry' },
+      { day: '2026-12-10', foodId: 1, grams: 40, calories: 150.5, protein: 5, name: 'Oats' },
+      { day: '2026-12-11', foodId: 1, grams: 32, calories: 120, protein: 4, name: 'Oats' },
+    ];
+
+    // When the breakdown is given
+    const { calories } = intakeBreakdown(entries);
+
+    // Then the window's Calories are 870.5, unrounded
+    expect(calories).toBe(870.5);
+  });
 });

@@ -8,6 +8,7 @@ const stated = (a?: number, b?: number) => (a === undefined || b === undefined ?
 
 export function intakeBreakdown(entries: readonly (Entry & { name: string })[]): {
   shares: Share[];
+  calories: number;
 } {
   const byKey = new Map<string, Share>();
   for (const entry of entries) {
@@ -22,5 +23,6 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
       estimated,
     });
   }
-  return { shares: [...byKey.values()].sort((a, b) => b.calories - a.calories) };
+  const shares = [...byKey.values()].sort((a, b) => b.calories - a.calories);
+  return { shares, calories: shares.reduce((sum, share) => sum + share.calories, 0) };
 }
