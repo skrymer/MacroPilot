@@ -495,4 +495,17 @@ describe('Progress’s Your weight', () => {
     // Then the card is headed Your weight
     expect(await screen.findByRole('header', { name: 'Your weight' })).toBeOnTheScreen();
   });
+
+  it('offers Days shown, 28 days or 90, with 28 chosen, once there are two weigh-ins', async () => {
+    // Given Setup's 82 kg on the 28th, and 83 kg two days before
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then Days shown offers 28 days, chosen, and 90 days
+    expect(await screen.findByRole('radio', { name: '28 days' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '90 days' })).not.toBeChecked();
+  });
 });
