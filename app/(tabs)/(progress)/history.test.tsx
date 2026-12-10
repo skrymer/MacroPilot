@@ -49,6 +49,16 @@ describe('History', () => {
     expect(await screen.findByText('November 2026')).toBeOnTheScreen();
   });
 
+  it('is titled History', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then its bar says History
+    expect(await screen.findByRole('header', { name: 'History' })).toBeOnTheScreen();
+  });
+
   it('opens with today picked', async () => {
     // Given 28 November 2026
 
