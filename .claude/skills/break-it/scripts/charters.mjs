@@ -449,7 +449,11 @@ function addsAColumn() {
 }
 
 const flowsFile = (issue) => path.join(dirOf(issue), 'flows.json');
-const contentOf = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+/** A flow or a step by what it runs, so a run stands over a change to its comments alone. */
+const contentOf = (file) =>
+  createHash('sha256')
+    .update(flowAsItRuns(readFileSync(file, 'utf8')))
+    .digest('hex');
 
 /** The flows the change adds or edits, from the checkout's top, each still there. */
 function flowsChanged() {
