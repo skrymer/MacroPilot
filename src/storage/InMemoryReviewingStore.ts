@@ -39,10 +39,9 @@ export class InMemoryReviewingStore implements ReviewingStore {
     const weighIns = [...before.filter(({ day }) => day !== weighIn.day), weighIn].sort((a, b) =>
       a.day.localeCompare(b.day),
     );
-    // As the SQL store's: only today's own weigh-in is today's review's to run again.
     const due = await this.due(today, {
       weighIns,
-      weighedIn: weighIn.day === today ? weighingIn(before, weighIn.day) : 'first',
+      weighedIn: weighingIn(before, weighIn.day, today),
       catchUp: true,
     });
     // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
