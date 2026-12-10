@@ -50,4 +50,18 @@ describe('intakeBreakdown', () => {
     // Then Oats has 9 g of protein
     expect(shares[0]?.protein).toBe(9);
   });
+
+  it('leaves a share’s protein Not stated where one of its Entries states none', () => {
+    // Given *Curry* estimated twice, once with 30 g of protein and once with none stated
+    const entries = [
+      { day: '2026-12-10', label: 'Curry', calories: 600, protein: 30, name: 'Curry' },
+      { day: '2026-12-11', label: 'Curry', calories: 500, name: 'Curry' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then its protein is Not stated, never the 30 g that is only part of it
+    expect(shares[0]?.protein).toBeUndefined();
+  });
 });
