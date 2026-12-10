@@ -481,14 +481,25 @@ function flowsRun(issue) {
   }
 }
 
+/** Every `runFlow` file named anywhere in a flow's parsed documents: a bare name, or a map's `file`. */
+function runFlowsIn(node, found = []) {
+  if (Array.isArray(node)) node.forEach((item) => runFlowsIn(item, found));
+  else if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node)) {
+      const named = typeof value === 'string' ? value : value?.file;
+      if (key === 'runFlow' && typeof named === 'string') found.push(named);
+      runFlowsIn(value, found);
+    }
+  }
+  return found;
+}
+
 /**
- * The steps a flow runs (`runFlow: steps/x.yaml`, or `file:` under it), and the steps those run. A step
- * has no testcase of its own: it ran, as it stands, inside the flow that passed.
+ * The steps a flow runs, and the steps those run. A step has no testcase of its own: it ran, as it
+ * stands, inside the flow that passed.
  */
 function stepsOf(flow, seen = new Set()) {
-  for (const [, step] of readFileSync(flow, 'utf8').matchAll(
-    /runFlow:\s*(?:\n\s+file:\s*)?['"]?([^\s'"#]+\.ya?ml)/g,
-  )) {
+  for (const step of runFlowsIn(yaml.loadAll(readFileSync(flow, 'utf8')))) {
     const file = path.resolve(path.dirname(flow), step);
     if (seen.has(file) || !existsSync(file)) continue;
     seen.add(file);
