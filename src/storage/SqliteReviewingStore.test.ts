@@ -525,4 +525,23 @@ describe('SqliteReviewingStore', () => {
     // Then the Goal is still reached on the 30th
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-30');
   });
+
+  it('keeps no past weigh-in when today’s catch-up review cannot be written, rejecting with its fault', async () => {
+    // Given Setup complete on 28 November, and a reviews table that refuses a new row
+    const db = await setUp();
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on 6 December, a weigh-in is added for 1 December, which catches up today's review
+    const saving = new SqliteReviewingStore(db).saveWeighIn(
+      { day: '2026-12-01', kg: 80 },
+      '2026-12-06',
+    );
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(saving).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
 });
