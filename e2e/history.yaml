@@ -1,0 +1,45 @@
+# A Setup completed a week ago (85 kg) and a weigh-in today (84 kg), put in by the seed link through
+# the app's own stores. Progress's History row opens the month with today picked and weighed; Edit
+# opens Log weight on today's weight, and its save comes back to History with the new one. Last
+# month's 1st, weighed never, says No weight; Add weight saves it on that day and comes back to
+# History with it. The round trip through the form and the stack Jest cannot drive (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=85&weighToday=84'
+- extendedWaitUntil:
+    visible: 'Weight today, 84.0 kilograms'
+    timeout: 10000
+- tapOn: 'Progress'
+- tapOn: 'History, Every day.s weight'
+- extendedWaitUntil:
+    visible: 'Today'
+    timeout: 10000
+# The figure and its unit are joined by a no-break space (figures.ts), so the pattern takes any.
+- assertVisible: '84\.0.kg'
+- tapOn: 'Edit weight on .*'
+- extendedWaitUntil:
+    visible: 'Weight \(kg\)'
+    timeout: 10000
+- eraseText
+- inputText: '83.5'
+- tapOn: 'Save weight'
+- extendedWaitUntil:
+    visible: '83\.5.kg'
+    timeout: 10000
+- assertVisible: 'Today'
+- tapOn: 'Previous month'
+- tapOn:
+    text: '[A-Z][a-z]{2} 1 [A-Z][a-z]+'
+    index: 0
+- assertVisible: 'No weight'
+- tapOn: 'Add weight'
+- extendedWaitUntil:
+    visible: 'Weight \(kg\)'
+    timeout: 10000
+- inputText: '86'
+- tapOn: 'Save weight'
+- extendedWaitUntil:
+    visible: '86\.0.kg'
+    timeout: 10000
+- assertNotVisible: 'No weight'
