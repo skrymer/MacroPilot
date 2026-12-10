@@ -9,6 +9,8 @@ import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { Hairline } from '@/components/Hairline';
+import { MonthCalendar } from '@/components/MonthCalendar';
+import { PageRow } from '@/components/PageRow';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
@@ -551,6 +553,22 @@ export default function Design() {
             <PastGoals goals={SPECIMEN_PAST} />
           </GoalFrame>
         </View>
+      </Section>
+
+      <Section
+        title="History"
+        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, No weight and Add weight, or for tomorrow, Weigh in on the day itself."
+      >
+        <Card>
+          <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
+        </Card>
+        <MonthCalendar
+          month="2026-12"
+          picked="2026-12-10"
+          weighed={['2026-12-03', '2026-12-10']}
+          last="2026-12-11"
+          onPick={() => {}}
+        />
       </Section>
 
       <Section
