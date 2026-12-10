@@ -492,6 +492,20 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(1);
   });
 
+  it('drops every gate when parentheses that end an optional chain are taken out', () => {
+    // Given a chain whose parentheses make `.c` throw on a null `a`, five gates recorded over it, then
+    // the parentheses taken out, so it gives undefined instead
+    const { root } = gated('export const d = (a?.b).c;\n');
+    writeFileSync(path.join(root, 'a.ts'), 'export const d = a?.b.c;\n');
+
+    // When its gates are checked
+    const { status, output } = run(root, 'gates', '8');
+
+    // Then every gate is to run again
+    expect(output).toContain('simplify stale');
+    expect(status).toBe(1);
+  });
+
   it('keeps every gate on a change to a flow’s comments alone, and drops them on a change to a step', () => {
     // Given a flow, five gates recorded over it, then its comment reworded and its layout changed
     const { root, snapshot } = repo();

@@ -100,7 +100,10 @@ function asItRuns(file, text) {
   const out = [];
   const walk = (node, parent) => {
     if (ts.isJSDoc(node)) return;
-    if (ts.isParenthesizedExpression(node)) return walk(node.expression, parent);
+    // Parentheses round an optional chain end it, which the tree holds only in a flag.
+    if (ts.isParenthesizedExpression(node) && !ts.isOptionalChain(node.expression)) {
+      return walk(node.expression, parent);
+    }
     const children = node.getChildren(source);
     if (children.length > 0) {
       out.push(`${ts.SyntaxKind[node.kind]}(`);
