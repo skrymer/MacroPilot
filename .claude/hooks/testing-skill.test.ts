@@ -103,4 +103,23 @@ describe('testing-skill.mjs', () => {
     // Then it goes through to probity, which judges it as before
     expect(status).toBe(0);
   });
+
+  it('lets a screen test through once the user typed the skill as a command', () => {
+    // Given a session where the user ran /component-testing-best-practices
+    const entries = [
+      {
+        type: 'user',
+        message: {
+          content:
+            '<command-name>/component-testing-best-practices</command-name>\n<command-args></command-args>',
+        },
+      },
+    ];
+
+    // When a screen test is about to be edited
+    const { status } = check('app/frequent.test.tsx', entries);
+
+    // Then it goes through to probity
+    expect(status).toBe(0);
+  });
 });
