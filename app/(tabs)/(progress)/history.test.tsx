@@ -307,6 +307,33 @@ describe('History', () => {
     expect(screen).toHaveSearchParams({ day: '2026-11-27' });
   });
 
+  it('goes back from History to Progress when opened straight on History', async () => {
+    // Given History opened by its link in the Progress tab, with nothing under it
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        // The layout's module whole, so the router reads its unstable_settings.
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        '(tabs)/(progress)/_layout': require('./_layout'),
+        '(tabs)/(progress)/progress': () => null,
+        '(tabs)/(progress)/history': History,
+      },
+      {
+        initialUrl: '/history',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={onTheDay()}>{children}</TestProviders>
+        ),
+      },
+    );
+    await screen.findByText('November 2026');
+
+    // When the user goes back
+    await act(() => router.back());
+
+    // Then Progress is under it, the tab's first page
+    expect(screen).toHavePathname('/progress');
+  });
+
   it('comes back to History with the weight saved on the picked day', async () => {
     // Given the 20th picked, with no weigh-in, and Log weight opened on it
     await openHistoryOverLogWeight();
