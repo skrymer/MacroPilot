@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { weightTimeline, type TimelineDay } from '@/domain/timeline';
 import type { WeighIn } from '@/domain/weighIn';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
+import { dayWords } from './dayWords';
+import { kg } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
 
@@ -13,12 +16,23 @@ const DAYS_SHOWN = [
   { label: '90 days', value: '90' },
 ] as const;
 
+/** A day read under the chart: the day, its Weigh-in and the trend. */
+const readout = ({ day, kg: weight, trend }: TimelineDay) =>
+  `${dayWords(day)} · ${kg(weight as number)} · trend ${kg(trend as number)}`;
+
 /**
  * Progress's *Your weight*: the Weight Timeline (CONTEXT.md), from weigh-ins oldest first, drawn from
  * the second Weigh-in.
  */
-export function WeightTimeline({ weighIns }: { weighIns: readonly WeighIn[]; today: string }) {
+export function WeightTimeline({
+  weighIns,
+  today,
+}: {
+  weighIns: readonly WeighIn[];
+  today: string;
+}) {
   const [daysShown, setDaysShown] = useState<'28' | '90'>('28');
+  const days = weightTimeline(weighIns, today, Number(daysShown));
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
@@ -27,12 +41,17 @@ export function WeightTimeline({ weighIns }: { weighIns: readonly WeighIn[]; tod
           Your weight over time appears here after your next weigh-in.
         </Text>
       ) : (
-        <Segments
-          label="Days shown"
-          options={DAYS_SHOWN}
-          value={daysShown}
-          onChange={setDaysShown}
-        />
+        <>
+          <Segments
+            label="Days shown"
+            options={DAYS_SHOWN}
+            value={daysShown}
+            onChange={setDaysShown}
+          />
+          <Text className="font-language text-label text-ink">
+            {readout(days[days.length - 1] as TimelineDay)}
+          </Text>
+        </>
       )}
     </View>
   );

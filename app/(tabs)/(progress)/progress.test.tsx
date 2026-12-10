@@ -512,4 +512,21 @@ describe('Progress’s Your weight', () => {
       screen.queryByText('Your weight over time appears here after your next weigh-in.'),
     ).not.toBeOnTheScreen();
   });
+
+  it('reads today under the chart before it is tapped', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg
+    const nbsp = String.fromCharCode(0xa0);
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
 });
