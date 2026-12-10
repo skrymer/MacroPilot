@@ -81,7 +81,9 @@ describe('Today’s goal row', () => {
 
     // Then the row's two lines read so, the figure joined to its unit
     const nbsp = String.fromCharCode(0xa0);
-    expect(await screen.findByText(`Goal · 4.5${nbsp}kg to go`)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(`Goal · 4.5${nbsp}kg to go`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('55%')).toBeOnTheScreen();
   });
 

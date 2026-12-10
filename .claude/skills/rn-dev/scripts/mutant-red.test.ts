@@ -213,6 +213,75 @@ describe('mutant-red.sh, a new test red before it enters the file', () => {
   });
 });
 
+describe('mutant-red.sh, a red on the lines the change adds', () => {
+  /** A Jest whose third run, the mutant's, fails at `line` of the throwaway copy. */
+  const failingAt = (root: string, line: number) =>
+    jestStandIn(
+      root,
+      `[ "$(wc -l <"${root}/calls.log")" -ge 3 ] && { echo "    at Object.<anonymous> (${root}/src/zzmutant.test.ts:${line}:5)"; exit 1; } || exit 0`,
+    );
+
+  it('refuses a red that fails on a line the new test did not add, and records none', () => {
+    // Given a new test in a snippet, and a mutant that fails at the copy's line 2, the file's own test
+    // (line 1 is the copy's jest.mock, line 3 the snippet): on #486 a red failed on the line before the
+    // new assertion, and was nearly taken for its red
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(path.join(root, 'new.snippet.ts'), "it('new', () => {});\n");
+    const { env } = failingAt(root, 2);
+
+    // When the script is asked for the new test's red
+    const { status, stderr } = runWith(env, root, [
+      ...MUTANT.slice(0, 4),
+      'new',
+      '--snippet',
+      'new.snippet.ts',
+    ]);
+
+    // Then it refuses, naming the line, and no red is recorded
+    expect(status).toBe(1);
+    expect(stderr).toContain('line 1 of src/a.test.ts');
+    expect(existsSync(path.join(root, '.git/refactor-window-reds'))).toBe(false);
+  });
+
+  it('refuses a red on an existing test made stricter that fails on a line it kept', () => {
+    // Given a committed test given a new assertion on its line 2, and a mutant that fails at the
+    // copy's line 2, the test's kept line 1, as #486's first red of a stricter test did
+    const root = checkout();
+    writeFileSync(path.join(root, 'src/a.test.ts'), "it('x', () => {\n});\n");
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'], { cwd: root });
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 's'], {
+      cwd: root,
+    });
+    writeFileSync(path.join(root, 'src/a.test.ts'), "it('x', () => {\n  expect(1).toBe(1);\n});\n");
+    const { env } = failingAt(root, 2);
+
+    // When the script is asked for the test's red
+    const { status, stderr } = runWith(env, root, MUTANT);
+
+    // Then it refuses, naming the line
+    expect(status).toBe(1);
+    expect(stderr).toContain('line 1 of src/a.test.ts');
+  });
+
+  it('records a red that fails on the snippet’s own line', () => {
+    // Given a new test in a snippet, and a mutant that fails at the copy's line 3, the snippet's
+    const root = checkout();
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(path.join(root, 'new.snippet.ts'), "it('new', () => {});\n");
+    const { env } = failingAt(root, 3);
+
+    // When the script is asked for the new test's red
+    runWith(env, root, [...MUTANT.slice(0, 4), 'new', '--snippet', 'new.snippet.ts']);
+
+    // Then the red is recorded
+    expect(readFileSync(path.join(root, '.git/refactor-window-reds'), 'utf8')).toBe(
+      "src/a.ts\t=== 'left'\n",
+    );
+  });
+});
+
 describe('mutant-red.sh, the red a refactor window reads', () => {
   it('records a mutant that fails its test, as its source and the text mutated, in the git dir', () => {
     // Given a git checkout whose test passes its controls and fails against the mutant (the third run)

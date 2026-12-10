@@ -391,6 +391,25 @@ describe('probity.sh', () => {
     expect(stderr).not.toContain('probity ran');
   });
 
+  it('refuses a screen test before probity is asked while the testing skill is unloaded', () => {
+    // Given a checkout whose testing-skill check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/testing-skill.mjs'),
+      'console.error("load the testing skill first"); process.exit(2);\n',
+    );
+
+    // When the hook runs on a write there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.test.tsx'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('load the testing skill first');
+    expect(stderr).not.toContain('probity ran');
+  });
+
   /**
    * A transcript whose one message made two edits, `first` and `second`, each line one content block as
    * Claude Code writes it, and a checkout whose probity refuses `src/a.ts` alone.
