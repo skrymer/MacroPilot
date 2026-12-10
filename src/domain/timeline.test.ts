@@ -1,4 +1,4 @@
-import { weightTimeline } from './timeline';
+import { weightSpan, weightTimeline } from './timeline';
 
 describe('weightTimeline', () => {
   it('has one day for each calendar day of the window, ending today', () => {
@@ -71,5 +71,22 @@ describe('weightTimeline', () => {
 
     // Then there is none
     expect(days).toBeUndefined();
+  });
+});
+
+describe('weightSpan', () => {
+  it('runs from the lightest to the heaviest of the weigh-ins and the trend', () => {
+    // Given days of 84 kg, a day without a weigh-in, and 82.6 kg under a trend of 83.7 kg
+    const days = [
+      { day: '2026-12-08', kg: 84, trend: 84 },
+      { day: '2026-12-09', trend: 84 },
+      { day: '2026-12-10', kg: 82.6, trend: 83.7 },
+    ];
+
+    // When their span is taken
+    const span = weightSpan(days);
+
+    // Then it runs from 82.6 kg to 84 kg, the day without a weigh-in counting for nothing
+    expect(span).toEqual({ lightestKg: 82.6, heaviestKg: 84 });
   });
 });

@@ -8,6 +8,15 @@ import type { WeighIn } from './weighIn';
  */
 export type TimelineDay = { day: string; kg?: number; trend?: number };
 
+/** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
+export function weightSpan(days: readonly TimelineDay[]): {
+  lightestKg: number;
+  heaviestKg: number;
+} {
+  const kgs = days.flatMap(({ kg, trend }) => [kg, trend]).filter((v) => v !== undefined);
+  return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
+}
+
 /**
  * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
  * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it. None before the
