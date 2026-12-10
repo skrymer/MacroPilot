@@ -508,7 +508,7 @@ function flowsChanged() {
   return [
     ...git(['diff', '--name-only', branchPoint(), '--', ':/e2e']).split('\n'),
     ...git(['ls-files', '--others', '--exclude-standard', '--', ':/e2e']).split('\n'),
-  ].filter((file) => /\.ya?ml$/.test(file) && existsSync(path.join(top, file)));
+  ].filter((file) => FLOW.test(file) && existsSync(path.join(top, file)));
 }
 
 /**
@@ -570,8 +570,8 @@ function flows(issue, { junit }) {
   )) {
     const file = /\bfile="([^"]+)"/.exec(attributes)?.[1];
     if (!file || /<(failure|error)\b/.test(body)) continue;
-    for (const ran of [file, ...stepsOf(file)]) {
-      const relative = path.relative(top, ran);
+    for (const step of [file, ...stepsOf(file)]) {
+      const relative = path.relative(top, step);
       passed[relative] = contentOf(top, relative);
     }
   }
