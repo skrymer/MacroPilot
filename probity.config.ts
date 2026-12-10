@@ -189,6 +189,30 @@ Its observed failure is the run of the table, failing, before the production wri
 whose rows pin different behaviours is that many new tests, judged as such.`;
 
 /**
+ * The defaults ask that a test fail before its green, never that it pin what it says. On #486 four
+ * screen tests passed that bar and pinned less: a name's label no assertion read, a state asserted
+ * with its alternative left unasserted, and a no-break space the default normalizer folded away (that
+ * last is `testing/seen-nbsp`'s; the user's word, 11 December 2026: "make sure that tests are relevant
+ * and test what they are meant to").
+ */
+const PINS_WHAT_IT_CLAIMS_RULE = `### A test that pins what it claims
+
+For a write that adds a test, or adds an assertion to one, refuse it, saying which of these it shows:
+
+  - Its assertions pin less than its name or its then comment says: a label, a word, a figure or a
+    state the name or the comment claims that no assertion reads.
+  - It asserts one state of a screen or component whose source, read in the session or in the file's
+    own content, shows that state as one branch of a condition with others (a placeholder or the
+    thing it stands for, one count or another), and asserts none of the others absent. Asserting
+    the alternatives absent (\`queryBy…\` and \`.not.toBeOnTheScreen()\`) answers it. Where no such
+    source is in the session, this is not judged.
+  - Its expected value is worked out the way the code under test works it out (a helper or a
+    formula it shares), never a literal from a hand calculation or the reference, written in the
+    then comment.
+
+Anything else in the write is judged by the rules above.`;
+
+/**
  * The defaults let a test be deleted or restructured freely, so on their own they would pass an
  * assertion loosened or removed to turn a failing run green. test-guard.sh hands every change to a
  * committed test in these files here, and this is the rule that judges it: a test follows a decided
@@ -244,6 +268,7 @@ function testFirstRules(changeToTests: string) {
       FLOW_RULE,
       REFACTOR_RULE,
       TABLE_RULE,
+      PINS_WHAT_IT_CLAIMS_RULE,
       changeToTests,
     ].join('\n\n');
 }

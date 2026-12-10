@@ -167,6 +167,20 @@ describe("probity's rules", () => {
     expect(told).toContain('nothing in the write drops, widens or skips an assertion');
   });
 
+  it('hold a new test to pinning what it claims', () => {
+    // Given the config's rule
+
+    // When it judges a write
+    const told = prompt();
+
+    // Then a test is refused whose assertions pin less than its name, which leaves a branch's other
+    // state unasserted, or whose figure is the code's own sum, each as #486's were written
+    expect(told).toContain('### A test that pins what it claims');
+    expect(told).toContain('pin less than its name or its then comment says');
+    expect(told).toContain('asserts none of the others absent');
+    expect(told).toContain('worked out the way the code under test works it out');
+  });
+
   it('leave a test not yet committed to its author, judged by the defaults alone', () => {
     // Given a test file whose committed test stands, beside a test added since and not committed
     const file = repo();
