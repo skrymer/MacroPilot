@@ -1,10 +1,13 @@
 import { screen, userEvent } from '@testing-library/react-native';
+import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import { TestProviders } from '@/components/TestProviders';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
+
+import LogWeight from '../../log-weight';
 
 import ProgressStack from './_layout';
 import History from './history';
@@ -204,5 +207,35 @@ describe('History', () => {
     // Then Log weight opens for 27 November
     expect(screen).toHavePathname('/log-weight');
     expect(screen).toHaveSearchParams({ day: '2026-11-27' });
+  });
+
+  it('comes back to History with the weight saved on the picked day', async () => {
+    // Given the 20th picked, with no weigh-in, and Log weight opened on it
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(progress)/_layout': ProgressStack,
+        '(tabs)/(progress)/progress': () => null,
+        '(tabs)/(progress)/history': History,
+        'log-weight': LogWeight,
+      },
+      {
+        initialUrl: '/history',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={onTheDay()}>{children}</TestProviders>
+        ),
+      },
+    );
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+
+    // When the user saves 81.5 kg
+    await userEvent.type(await screen.findByLabelText('Weight (kg)'), '81.5');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then History shows the 20th weighed at 81.5 kg
+    expect(await screen.findByText(/^81\.5\skg$/)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/history');
+    expect(screen.getByRole('button', { name: 'Fri 20 Nov, weighed' })).toBeSelected();
   });
 });
