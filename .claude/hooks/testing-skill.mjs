@@ -14,17 +14,23 @@ const entries = readFileSync(call.transcript_path, 'utf8')
   .split('\n')
   .filter(Boolean)
   .map((line) => JSON.parse(line));
-// By its own name, or scoped as the Skill tool may name it (`projectSettings:<name>`).
-const loaded = entries.some(
-  (entry) =>
-    entry.type === 'assistant' &&
-    (entry.message?.content ?? []).some(
-      (part) =>
-        part.type === 'tool_use' &&
-        part.name === 'Skill' &&
-        String(part.input?.skill).split(':').at(-1) === SKILL,
-    ),
+// A compaction keeps only a summary of the skill, so a load before the last one counts for nothing.
+const boundary = entries.findLastIndex(
+  (entry) => entry.type === 'system' && entry.subtype === 'compact_boundary',
 );
+// By its own name, or scoped as the Skill tool may name it (`projectSettings:<name>`).
+const loaded = entries
+  .slice(boundary + 1)
+  .some(
+    (entry) =>
+      entry.type === 'assistant' &&
+      (entry.message?.content ?? []).some(
+        (part) =>
+          part.type === 'tool_use' &&
+          part.name === 'Skill' &&
+          String(part.input?.skill).split(':').at(-1) === SKILL,
+      ),
+  );
 if (loaded) process.exit(0);
 
 console.error(`${relative} is a screen or component test: load the ${SKILL} skill first.`);

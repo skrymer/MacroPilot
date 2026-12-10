@@ -57,4 +57,19 @@ describe('testing-skill.mjs', () => {
     // Then it goes through to probity
     expect(status).toBe(0);
   });
+
+  it('refuses a component test when the skill was loaded only before the conversation was compacted', () => {
+    // Given a session that loaded the skill, then was compacted, which leaves only a summary of it
+    const entries = [
+      loads('component-testing-best-practices'),
+      { type: 'system', subtype: 'compact_boundary' },
+      { type: 'user', isCompactSummary: true, message: { content: 'Summary' } },
+    ];
+
+    // When a component test is about to be edited
+    const { status } = check('src/components/GoalCard.test.tsx', entries);
+
+    // Then it is refused, until the skill is loaded again
+    expect(status).toBe(2);
+  });
 });
