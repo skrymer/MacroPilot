@@ -49,9 +49,9 @@ export class SqliteReviewingStore implements ReviewingStore {
   async saveWeighIn(weighIn: WeighIn, today: string): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      // Only today's own weigh-in is today's review's to run again.
+      // Only today's own weigh-in is today's review's to run again; a past one is new to today's.
       const weighedIn =
-        weighIn.day === today ? weighingIn(await listWeighIns(tx), weighIn.day) : undefined;
+        weighIn.day === today ? weighingIn(await listWeighIns(tx), weighIn.day) : 'first';
       await writeWeighIn(tx, weighIn);
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
       const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);

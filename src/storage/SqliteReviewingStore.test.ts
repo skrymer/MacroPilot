@@ -463,4 +463,26 @@ describe('SqliteReviewingStore', () => {
     // Then the Goal is reached on 1 December
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-12-01');
   });
+
+  it('runs today’s review on a past weigh-in when the review standing was held for no weigh-in', async () => {
+    // Given Setup complete on the 28th, and a review on 5 December held for no weigh-in
+    const db = await setUp();
+    await writeReview(db, {
+      day: '2026-12-05',
+      basis: 'held',
+      heldReason: 'no weigh-in',
+      trendKg: 82,
+      maintenanceKcal: 2528.5,
+      budgetKcal: 2528.5,
+      proteinFloorG: 164,
+    });
+
+    // When, on 6 December, a weigh-in of 80 kg is added for 4 December
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-12-04', kg: 80 }, '2026-12-06');
+
+    // Then a review dated 6 December is run, from a trend moved toward 80 kg, and none for the 4th
+    const days = (await new SqliteReviewStore(db).list()).map(({ day }) => day);
+    expect(days).toEqual(['2026-11-28', '2026-12-05', '2026-12-06']);
+    expect((await new SqliteReviewStore(db).list()).at(-1)?.trendKg).toBeLessThan(82);
+  });
 });
