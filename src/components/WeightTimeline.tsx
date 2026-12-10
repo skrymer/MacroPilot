@@ -65,6 +65,7 @@ export function WeightTimeline({
               setTapped(undefined);
             }}
           />
+          <Text className="font-language text-label text-ink-mid">{kg(plot.heaviest)}</Text>
           <Pressable
             accessibilityRole="adjustable"
             accessibilityLabel={`Your weight over ${days.length} days. ${readout(shown)}`}

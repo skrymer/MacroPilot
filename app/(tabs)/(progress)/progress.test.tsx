@@ -596,4 +596,20 @@ describe('Progress’s Your weight', () => {
     expect(await screen.findByText('Trend')).toBeOnTheScreen();
     expect(screen.getByText('Weigh-ins')).toBeOnTheScreen();
   });
+
+  it('labels the top of the chart with the heaviest weight it draws', async () => {
+    // Given 83.4 kg on the 26th and 82 kg today, the 28th: the trend starts at 83.4 kg and falls, so
+    // nothing drawn is heavier than 83.4 kg
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83.4 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart's top reads 83.4 kg
+    const nbsp = String.fromCharCode(0xa0);
+    expect(
+      await screen.findByText(`83.4${nbsp}kg`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+  });
 });

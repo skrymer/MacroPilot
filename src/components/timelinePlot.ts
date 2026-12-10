@@ -13,7 +13,7 @@ type Point = { x: number; y: number };
 export function timelinePlot(
   days: readonly TimelineDay[],
   { width, height, inset }: { width: number; height: number; inset: number },
-): { weighIns: Point[]; trend: Point[]; nearest: (x: number) => number } {
+): { weighIns: Point[]; trend: Point[]; heaviest: number; nearest: (x: number) => number } {
   const step = (width - 2 * inset) / (days.length - 1);
   const last = days.length - 1;
   const kgs = days.flatMap(({ kg, trend }) => [kg, trend]).filter((v) => v !== undefined);
@@ -28,6 +28,7 @@ export function timelinePlot(
   return {
     weighIns: days.flatMap(({ kg }, i) => (kg === undefined ? [] : [{ x: x(i), y: y(kg) }])),
     trend: days.flatMap(({ trend }, i) => (trend === undefined ? [] : [{ x: x(i), y: y(trend) }])),
+    heaviest,
     nearest: (tap) => Math.min(Math.max(whole((tap - inset) / step), 0), last),
   };
 }
