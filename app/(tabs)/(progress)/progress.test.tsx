@@ -566,4 +566,21 @@ describe('Progress’s Your weight', () => {
       ),
     ).toBeOnTheScreen();
   });
+
+  it('draws the last 90 days once 90 days is chosen', async () => {
+    // Given a first weigh-in on 1 July, long before both windows, and today's 82 kg
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
+    const user = userEvent.setup();
+    await openProgress(stores);
+    expect(await screen.findByLabelText(/^Your weight over 28 days\./)).toBeOnTheScreen();
+
+    // When the user chooses 90 days
+    await user.press(screen.getByRole('radio', { name: '90 days' }));
+
+    // Then the chart is heard over 90 days, and 28 is no longer chosen
+    expect(await screen.findByLabelText(/^Your weight over 90 days\./)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Your weight over 28 days\./)).not.toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '28 days' })).not.toBeChecked();
+  });
 });
