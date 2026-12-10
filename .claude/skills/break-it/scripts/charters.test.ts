@@ -478,6 +478,20 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(1);
   });
 
+  it('drops every gate when a loop’s condition moves into its step, which the semicolons alone say', () => {
+    // Given a loop with a condition and no step, five gates recorded over it, then the condition moved
+    // into the step, so the loop never ends
+    const { root } = gated('for (let i = 0; i < 3; ) i++;\n');
+    writeFileSync(path.join(root, 'a.ts'), 'for (let i = 0; ; i < 3) i++;\n');
+
+    // When its gates are checked
+    const { status, output } = run(root, 'gates', '8');
+
+    // Then every gate is to run again
+    expect(output).toContain('simplify stale');
+    expect(status).toBe(1);
+  });
+
   it('keeps every gate on a change to a flow’s comments alone, and drops them on a change to a step', () => {
     // Given a flow, five gates recorded over it, then its comment reworded and its layout changed
     const { root, snapshot } = repo();

@@ -62,7 +62,10 @@ function treeNow() {
 }
 
 const SCRIPT = /\.(m|c)?(j|t)sx?$/;
-/** Tokens the tree's shape already says: a statement's end, a list's separators, the file's end. */
+/**
+ * Tokens the tree's shape already says: a statement's end, a list's separators, the file's end. A
+ * `for` header's semicolons are kept: a part left out has no node, and only they say which it was.
+ */
 const SEPARATORS = new Set([
   ts.SyntaxKind.SemicolonToken,
   ts.SyntaxKind.CommaToken,
@@ -95,20 +98,20 @@ function asItRuns(file, text) {
   const kind = /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind);
   const out = [];
-  const walk = (node) => {
+  const walk = (node, parent) => {
     if (ts.isJSDoc(node)) return;
-    if (ts.isParenthesizedExpression(node)) return walk(node.expression);
+    if (ts.isParenthesizedExpression(node)) return walk(node.expression, parent);
     const children = node.getChildren(source);
     if (children.length > 0) {
       out.push(`${ts.SyntaxKind[node.kind]}(`);
-      children.forEach(walk);
+      children.forEach((child) => walk(child, node));
       out.push(')');
     } else if (ts.isJsxText(node)) {
       const said = jsxSays(node.text);
       if (said) out.push(JSON.stringify(said));
     } else if (ts.isStringLiteral(node)) {
       out.push(JSON.stringify(node.text));
-    } else if (!SEPARATORS.has(node.kind)) {
+    } else if (!SEPARATORS.has(node.kind) || (parent && ts.isForStatement(parent))) {
       out.push(node.getText(source));
     }
   };
