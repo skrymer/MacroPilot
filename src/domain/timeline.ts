@@ -1,4 +1,4 @@
-import { daysBefore } from './day';
+import { daysBefore, daysBetween } from './day';
 import { trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
 
@@ -8,14 +8,19 @@ import type { WeighIn } from './weighIn';
  */
 export type TimelineDay = { day: string; kg?: number; trend?: number };
 
-/** The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10` (CONTEXT.md). */
+/**
+ * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
+ * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it.
+ */
 export function weightTimeline(
   weighIns: readonly WeighIn[],
   today: string,
   daysShown: number,
 ): TimelineDay[] {
-  return Array.from({ length: daysShown }, (_, i) => {
-    const day = daysBefore(today, daysShown - 1 - i);
+  const first = weighIns[0]?.day ?? today;
+  const length = Math.min(daysShown, daysBetween(first, today) + 1);
+  return Array.from({ length }, (_, i) => {
+    const day = daysBefore(today, length - 1 - i);
     return {
       day,
       kg: weighIns.find((weighIn) => weighIn.day === day)?.kg,

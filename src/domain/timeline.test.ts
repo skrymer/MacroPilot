@@ -47,4 +47,18 @@ describe('weightTimeline', () => {
     expect(trends[1]).toBe(84);
     expect(trends[2]).toBeCloseTo(83.81, 10);
   });
+
+  it('starts at the first weigh-in when the window opens before it', () => {
+    // Given a first weigh-in on 8 December
+    const weighIns = [
+      { day: '2026-12-08', kg: 84 },
+      { day: '2026-12-10', kg: 83 },
+    ];
+
+    // When the timeline is taken over 28 days ending 10 December
+    const days = weightTimeline(weighIns, '2026-12-10', 28).map(({ day }) => day);
+
+    // Then it runs 8, 9 and 10 December
+    expect(days).toEqual(['2026-12-08', '2026-12-09', '2026-12-10']);
+  });
 });
