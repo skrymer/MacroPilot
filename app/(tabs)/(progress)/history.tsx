@@ -7,6 +7,7 @@ import { MonthCalendar } from '@/components/MonthCalendar';
 import { monthAfter, monthOf } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
+import { Unreadable } from '@/components/Unreadable';
 import { FIGURE_SET } from '@/components/figureSet';
 import { kg, spokenKg } from '@/components/figures';
 import { dateOf } from '@/domain/day';
@@ -21,10 +22,13 @@ export default function History() {
   const router = useRouter();
   const [month, setMonth] = useState(monthOf(today));
   const [picked, setPicked] = useState(today);
-  const { weighIns } = useWeighIns();
+  const { weighIns, readAgain } = useWeighIns();
   const known = Array.isArray(weighIns) ? weighIns : [];
   const pickedKg = weighInOn(known, picked)?.kg;
   const openLogWeight = () => router.navigate({ pathname: '/log-weight', params: { day: picked } });
+  if (weighIns === 'unreadable') {
+    return <Unreadable words="Couldn’t load your weight" onRetry={() => void readAgain()} />;
+  }
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView

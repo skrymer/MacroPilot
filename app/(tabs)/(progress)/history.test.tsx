@@ -257,6 +257,19 @@ describe('History', () => {
     expect(screen.getByLabelText('82.4 kilograms')).toBeOnTheScreen();
   });
 
+  it('says the weigh-ins could not be read, never No weight, when they cannot be', async () => {
+    // Given weigh-ins that cannot be read
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.unreadable = true;
+
+    // When the user opens History
+    await openHistory(weighIns);
+
+    // Then it says so, and claims no day unweighed
+    expect(await screen.findByText('Couldn’t load your weight')).toBeOnTheScreen();
+    expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
+  });
+
   it('says No weight on a day not weighed', async () => {
     // Given no weigh-in on 20 November
     await openHistory();
