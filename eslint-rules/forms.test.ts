@@ -175,7 +175,11 @@ describe('forms/useTrimForm only', () => {
   it.each([
     ['the hook itself', IMPORT, 'src/components/useTrimForm.ts'],
     ['a field’s own test, which hosts it in a form', IMPORT, 'src/components/FormField.test.tsx'],
-    ['the rest of react-hook-form', `import { useWatch } from 'react-hook-form';`, 'app/add-food.tsx'],
+    [
+      'the rest of react-hook-form',
+      `import { useWatch } from 'react-hook-form';`,
+      'app/add-food.tsx',
+    ],
   ])('accepts %s', (_, source, filePath) => {
     // Given useForm where the forms are made, or another part of react-hook-form
 
