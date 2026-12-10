@@ -21,4 +21,14 @@ describe('monthGrid', () => {
     expect(days).toHaveLength(42);
     expect(days[41]).toBe('2027-01-10');
   });
+
+  it('starts six days back when the month’s first day is a Sunday', () => {
+    // Given November 2026, whose 1st is a Sunday
+
+    // When its grid is laid out
+    const days = monthGrid('2026-11');
+
+    // Then it starts on Monday 26 October
+    expect(days[0]).toBe('2026-10-26');
+  });
 });
