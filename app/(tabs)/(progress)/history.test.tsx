@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -141,6 +141,20 @@ describe('History', () => {
     // Then tomorrow, the 29th, can be picked, and the 30th cannot
     expect(await screen.findByRole('button', { name: 'Sun 29 Nov' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
+  });
+
+  it('moves tomorrow on at midnight with History open', async () => {
+    // Given History open at 23:59:50 on 28 November 2026, with the 30th out of reach
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    await openHistory(undefined, clock);
+    expect(await screen.findByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
+
+    // When midnight passes, and History looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then the 30th, now tomorrow, can be picked
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mon 30 Nov' })).toBeEnabled());
   });
 
   it('picks a day pressed', async () => {
