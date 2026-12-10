@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -15,6 +16,7 @@ import { useWeighIns } from '@/storage/useWeighIns';
 /** History: a calendar of the user's days, and the picked day's weight. */
 export default function History() {
   const today = useToday();
+  const router = useRouter();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [picked, setPicked] = useState(today);
   const { weighIns } = useWeighIns();
@@ -55,7 +57,13 @@ export default function History() {
       ) : pickedKg !== undefined ? (
         <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
       ) : (
-        <Text className="font-language text-body text-ink-mid">No weight</Text>
+        <View className="flex-row flex-wrap items-center justify-between">
+          <Text className="font-language text-body text-ink-mid">No weight</Text>
+          <TextAction
+            label="Add weight"
+            onPress={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
+          />
+        </View>
       )}
     </ScrollView>
   );

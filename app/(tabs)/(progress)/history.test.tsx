@@ -177,4 +177,17 @@ describe('History', () => {
     expect(screen.getByText('Weigh in on the day itself.')).toBeOnTheScreen();
     expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
   });
+
+  it('opens Log weight for the picked day on Add weight', async () => {
+    // Given the 20th picked, with no weigh-in
+    await openHistory();
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+
+    // When the user presses Add weight
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+
+    // Then Log weight opens for 20 November
+    expect(screen).toHavePathname('/log-weight');
+    expect(screen).toHaveSearchParams({ day: '2026-11-20' });
+  });
 });
