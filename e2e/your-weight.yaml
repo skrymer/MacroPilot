@@ -1,8 +1,8 @@
 # Progress's Your weight, drawn from a second weigh-in: Setup a week ago at 82 kg and 81 kg today, put
 # in by the seed link (a flow cannot move the phone's clock), make an 8-day Weight Timeline. Days
 # shown offers 28 days and 90. Before a tap the readout is today's; a tap in the chart's middle reads
-# the day under it, a day without a weigh-in, its trend still Setup's 82 kg. Jest cannot tap a point
-# (ADR 0011).
+# the day under it, a day without a weigh-in, its trend still Setup's 82 kg, until another window
+# clears it. Jest cannot tap a point (ADR 0011).
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
@@ -21,3 +21,8 @@ appId: com.skrymer.macropilot
 - assertVisible: '.* · 81\.0.kg · trend .*'
 - tapOn: 'Your weight over 8 days\..*'
 - assertVisible: '.* · no weigh-in · trend 82\.0.kg'
+
+# Another window drawn, the tap is cleared and today is read again.
+- tapOn: '90 days'
+- assertVisible: '.* · 81\.0.kg · trend .*'
+- assertNotVisible: '.* · no weigh-in · .*'

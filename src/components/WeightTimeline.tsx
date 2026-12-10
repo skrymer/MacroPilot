@@ -60,7 +60,10 @@ export function WeightTimeline({
             label="Days shown"
             options={DAYS_SHOWN}
             value={daysShown}
-            onChange={setDaysShown}
+            onChange={(value) => {
+              setDaysShown(value);
+              setTapped(undefined);
+            }}
           />
           <Pressable
             accessibilityRole="adjustable"
