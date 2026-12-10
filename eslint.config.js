@@ -22,18 +22,6 @@ const keyedByRoute = require('./eslint-rules/keyed-by-route');
 const formPage = require('./eslint-rules/form-page');
 
 /**
- * A form is made by `useTrimForm`, which judges each field once left and then as typed, by its schema,
- * and brings the first fault into view (DESIGN.md, *Forms*; ADR 0009). A form made by `useForm` itself
- * gets none of that, and nothing a test can see says so.
- */
-const NO_BARE_FORM = {
-  name: 'react-hook-form',
-  importNames: ['useForm'],
-  message:
-    'A form is made by useTrimForm (src/components/useTrimForm.ts), which sets how it is judged and shows its first fault (DESIGN.md, Forms).',
-};
-
-/**
  * The domain core is framework-free, and this rule is what enforces it — see
  * docs/adr/0002. Removing it to unblock something is reversing that decision,
  * and should be argued as such.
@@ -44,8 +32,6 @@ const FRAMEWORK_FREE_DOMAIN = {
     'no-restricted-imports': [
       'error',
       {
-        // A form is made by the hook here too; this entry is the domain's one list of imports.
-        paths: [NO_BARE_FORM],
         patterns: [
           {
             group: [
@@ -54,6 +40,8 @@ const FRAMEWORK_FREE_DOMAIN = {
               'react-native',
               'react-native/**',
               'react-native-*',
+              'react-hook-form',
+              '@hookform/**',
               'expo',
               'expo-*',
               '@expo/**',
@@ -238,11 +226,23 @@ const SYSTEM_CLOCK = {
 };
 
 /**
+ * A form is made by `useTrimForm`, which judges each field once left and then as typed, by its schema,
+ * and brings the first fault into view (DESIGN.md, *Forms*; ADR 0009). A form made by `useForm` itself
+ * gets none of that, and nothing a test can see says so. A later `no-restricted-imports` entry replaces
+ * an earlier one's list for the files both reach, so each entry below carries it in its own list.
+ */
+const NO_BARE_FORM = {
+  name: 'react-hook-form',
+  importNames: ['useForm'],
+  message:
+    'A form is made by useTrimForm (src/components/useTrimForm.ts), which sets how it is judged and shows its first fault (DESIGN.md, Forms).',
+};
+
+/**
  * An absence is never a modal. An unlogged day, a food with no figure, a
  * refused permission: each is a state the screen states in place, quietly
- * (DESIGN.md). `Alert` is the API that makes the other choice.
- * A form not made by the hook is refused here too: one entry holds every import `app/` refuses, since
- * a later one would replace it.
+ * (DESIGN.md). `Alert` is the API that makes the other choice. A form not made by the hook is refused
+ * here too.
  */
 const APP_IMPORTS = {
   files: ['app/**/*.{ts,tsx}'],
@@ -265,9 +265,8 @@ const APP_IMPORTS = {
 };
 
 /**
- * The same refusal of `useForm` beyond `app/`: the domain's own list carries it, since a later entry
- * would replace that list, and a field's own test hosts it in a form of its own, which is not one of
- * the app's.
+ * The same refusal of `useForm` beyond `app/`. The domain refuses all of react-hook-form in its own
+ * list (ADR 0002), and a field's own test hosts it in a form of its own, which is not one of the app's.
  */
 const FORMS_BY_THE_HOOK = {
   files: ['src/**/*.{ts,tsx}'],
