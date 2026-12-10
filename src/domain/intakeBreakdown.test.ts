@@ -18,4 +18,22 @@ describe('intakeBreakdown', () => {
       ['Skyr', 200],
     ]);
   });
+
+  it('makes one share of estimates whose labels differ only in case, under the first spelling', () => {
+    // Given *Pizza slice* at 300 kcal, then *pizza Slice* at 280, and Oats at 150
+    const entries = [
+      { day: '2026-12-10', label: 'Pizza slice', calories: 300, name: 'Pizza slice' },
+      { day: '2026-12-10', foodId: 1, grams: 40, calories: 150, protein: 5, name: 'Oats' },
+      { day: '2026-12-11', label: 'pizza Slice', calories: 280, name: 'pizza Slice' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then *Pizza slice* is one share of 580 kcal, ahead of Oats
+    expect(shares.map(({ name, calories }) => [name, calories])).toEqual([
+      ['Pizza slice', 580],
+      ['Oats', 150],
+    ]);
+  });
 });

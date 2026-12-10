@@ -1,14 +1,20 @@
-import type { WeighedEntry } from './entry';
+import { isEstimated, type Entry } from './entry';
 
 /** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
 export type Share = { name: string; calories: number };
 
-export function intakeBreakdown(entries: readonly (WeighedEntry & { name: string })[]): {
+export function intakeBreakdown(entries: readonly (Entry & { name: string })[]): {
   shares: Share[];
 } {
-  const byFood = new Map<number, Share>();
-  for (const { foodId, name, calories } of entries) {
-    byFood.set(foodId, { name, calories: (byFood.get(foodId)?.calories ?? 0) + calories });
+  const byKey = new Map<string, Share>();
+  for (const entry of entries) {
+    // An estimate is one with its label, case aside; a weighed entry one with its Food.
+    const key = isEstimated(entry) ? `label ${entry.label.toLowerCase()}` : `food ${entry.foodId}`;
+    const had = byKey.get(key);
+    byKey.set(key, {
+      name: had?.name ?? entry.name,
+      calories: (had?.calories ?? 0) + entry.calories,
+    });
   }
-  return { shares: [...byFood.values()].sort((a, b) => b.calories - a.calories) };
+  return { shares: [...byKey.values()].sort((a, b) => b.calories - a.calories) };
 }
