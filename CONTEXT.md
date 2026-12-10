@@ -94,7 +94,7 @@ One day's Entries and what they total.
 _Avoid_: diary, journal
 
 **Intake Breakdown**:
-What a window's **Calories** came from: one share per **Food**, its **Entries** in the window summed, a **Recipe** one Food and a **Retired** Food kept under its name, and one per **Estimated Entry** label, labels that differ only in case being one. Each share is of the Calories eaten in the window, never of the **Calorie Budget**, biggest first. The windows are today, and the seven days ending today. It is by Food and not by **Macros**, since an Estimated Entry states no carbohydrate or fat (the user's decision of 10 December 2026, epic 7's grilling).
+What a window's **Calories** came from: one share per **Food**, its **Entries** in the window summed, a **Recipe** one Food and a **Retired** Food kept under its name, and one per **Estimated Entry** label, labels that differ only in case being one, under the first spelling logged. Each share is of the Calories eaten in the window, never of the **Calorie Budget**, biggest first. A share's protein is its Entries' summed, and **Not stated** where any of its Entries did not state it, since a sum of only some would read as the whole. The windows are today, and the seven days ending today. It is by Food and not by **Macros**, since an Estimated Entry states no carbohydrate or fat (the user's decision of 10 December 2026, epic 7's grilling).
 _Avoid_: pie, split
 
 **Known protein**:
