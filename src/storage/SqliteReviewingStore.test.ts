@@ -485,4 +485,16 @@ describe('SqliteReviewingStore', () => {
     expect(days).toEqual(['2026-11-28', '2026-12-05', '2026-12-06']);
     expect((await new SqliteReviewStore(db).list()).at(-1)?.trendKg).toBeLessThan(82);
   });
+
+  it('catches up with a review dated today on a past weigh-in once the latest is a week old', async () => {
+    // Given Setup complete on 28 November, with that day's review
+    const db = await setUp();
+
+    // When, on 6 December, eight days on, a weigh-in of 80 kg is added for 1 December
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-12-01', kg: 80 }, '2026-12-06');
+
+    // Then a review dated 6 December is run, and none for the 1st
+    const days = (await new SqliteReviewStore(db).list()).map(({ day }) => day);
+    expect(days).toEqual(['2026-11-28', '2026-12-06']);
+  });
 });

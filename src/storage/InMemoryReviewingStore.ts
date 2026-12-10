@@ -43,6 +43,7 @@ export class InMemoryReviewingStore implements ReviewingStore {
     const due = await this.due(today, {
       weighIns,
       weighedIn: weighIn.day === today ? weighingIn(before, weighIn.day) : 'first',
+      catchUp: true,
     });
     // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
     const change = reachedChange(await this.stores.goals.read(), weighIns, today);

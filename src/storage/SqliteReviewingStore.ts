@@ -56,7 +56,8 @@ export class SqliteReviewingStore implements ReviewingStore {
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
       const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
       if (change) await markReached(tx, change.reachedOn);
-      await runReview(tx, today, { weighedIn });
+      // Saving is using the app, so a week-old review catches up here as on any other use.
+      await runReview(tx, today, { weighedIn, catchUp: true });
     });
   }
 
