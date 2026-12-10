@@ -379,6 +379,26 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Fri 20 Nov, weighed' })).toBeSelected();
   });
 
+  it('comes back to History with an edited weight replacing the picked day’s', async () => {
+    // Given 82.4 kg on the 27th, picked, and Log weight opened on it by Edit
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistoryOverLogWeight(weighIns);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Edit weight on Fri 27 Nov' }));
+
+    // When the user replaces it with 81.5 kg and saves
+    const field = await screen.findByLabelText('Weight (kg)');
+    await userEvent.clear(field);
+    await userEvent.type(field, '81.5');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then History shows the 27th at 81.5 kg, the 82.4 gone
+    expect(await screen.findByText(/^81\.5\skg$/)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/history');
+    expect(screen.queryByText(/^82\.4\skg$/)).not.toBeOnTheScreen();
+  });
+
   it('fills Log weight with the picked day’s weigh-in on Edit', async () => {
     // Given 82.4 kg on the 27th, and 83.0 kg today
     const weighIns = new InMemoryWeighInStore();
