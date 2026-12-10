@@ -1,0 +1,46 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const SCRIPT = path.join(__dirname, 'testing-skill.mjs');
+const ROOT = path.join(__dirname, '../..');
+
+/** A transcript of the given entries, one JSON object a line, as Claude Code writes it. */
+const transcript = (entries: object[]) => {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'transcript-')), 'session.jsonl');
+  writeFileSync(file, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  return file;
+};
+
+/** An assistant entry that loads the skill named. */
+const loads = (skill: string) => ({
+  type: 'assistant',
+  message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill } }] },
+});
+
+/** Runs the check on an Edit of `file`, as probity.sh hands it one, from this checkout. */
+const check = (file: string, entries: object[]) =>
+  spawnSync('node', [SCRIPT], {
+    cwd: ROOT,
+    input: JSON.stringify({
+      tool_name: 'Edit',
+      transcript_path: transcript(entries),
+      tool_input: { file_path: path.join(ROOT, file), old_string: 'a', new_string: 'b' },
+    }),
+    encoding: 'utf8',
+  });
+
+describe('testing-skill.mjs', () => {
+  it('refuses a screen test while component-testing-best-practices was not loaded this session', () => {
+    // Given a session that loaded another skill only
+    const entries = [loads('rn-dev')];
+
+    // When a screen test is about to be edited
+    const { status, stderr } = check('app/(tabs)/(progress)/progress.test.tsx', entries);
+
+    // Then it is refused, and told which skill to load
+    expect(status).toBe(2);
+    expect(stderr).toContain('component-testing-best-practices');
+  });
+});
