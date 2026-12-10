@@ -583,4 +583,17 @@ describe('Progress’s Your weight', () => {
     expect(screen.queryByLabelText(/^Your weight over 28 days\./)).not.toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: '28 days' })).not.toBeChecked();
   });
+
+  it('keys its line as Trend and its points as Weigh-ins', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the key names both
+    expect(await screen.findByText('Trend')).toBeOnTheScreen();
+    expect(screen.getByText('Weigh-ins')).toBeOnTheScreen();
+  });
 });

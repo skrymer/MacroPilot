@@ -55,6 +55,10 @@ export function WeightTimeline({
           <Text className="font-language text-label text-ink">
             {readout(days[days.length - 1] as TimelineDay)}
           </Text>
+          <View className="flex-row flex-wrap gap-x-grid-2">
+            <Text className="font-language text-label text-ink-mid">Trend</Text>
+            <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
+          </View>
         </>
       )}
     </View>
