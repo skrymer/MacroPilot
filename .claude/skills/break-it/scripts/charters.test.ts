@@ -342,9 +342,17 @@ describe('charters.mjs', () => {
 
 describe('charters.mjs gates', () => {
   const ALL = ['simplify', 'mutation-test', 'code-review', 'check-adrs', 'verify'];
-  /** A repo whose five gates were each recorded on the code as it stands, on a report of each run. */
-  const gated = () => {
+  /**
+   * A repo whose five gates were each recorded on the code as it stands, on a report of each run; its
+   * one file holds `code` when given.
+   */
+  const gated = (code?: string) => {
     const made = repo();
+    if (code !== undefined) {
+      writeFileSync(path.join(made.root, 'a.ts'), code);
+      // The evidence is written after the code: older than the last edit, every gate is refused.
+      writeFileSync(made.snapshot, '@e2 [group] "Today" [selected]\n');
+    }
     for (const gate of ALL) run(made.root, 'gate', '8', gate, '--evidence', made.snapshot);
     return made;
   };
@@ -440,11 +448,7 @@ describe('charters.mjs gates', () => {
 
   it('keeps every gate when an array is wrapped over lines, as Prettier wraps one', () => {
     // Given an array on one line and five gates recorded over it, then the array wrapped one item a line
-    const { root, snapshot } = repo();
-    writeFileSync(path.join(root, 'a.ts'), "export const a = ['one', 'two', 'three'];\n");
-    // The evidence is written after the code: older than the last edit, every gate is refused.
-    writeFileSync(snapshot, '@e2 [group] "Today" [selected]\n');
-    for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
+    const { root } = gated("export const a = ['one', 'two', 'three'];\n");
     const wrapped = "export const a = [\n  'one',\n  'two',\n  'three',\n];\n";
     writeFileSync(path.join(root, 'a.ts'), wrapped);
 
