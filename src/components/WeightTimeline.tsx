@@ -112,8 +112,18 @@ export function WeightTimeline({
           </View>
           <Text className="font-language text-label text-ink">{readout(shown)}</Text>
           <View className="flex-row flex-wrap gap-x-grid-2">
-            <Text className="font-language text-label text-ink-mid">Trend</Text>
-            <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
+            <View className="flex-row items-center gap-1">
+              <Svg width={16} height={10}>
+                <Line x1={0} x2={16} y1={5} y2={5} stroke={tint['accent-edge']} strokeWidth={3} />
+              </Svg>
+              <Text className="font-language text-label text-ink-mid">Trend</Text>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <Svg width={16} height={10}>
+                <Circle cx={8} cy={5} r={3} fill={tint['ink-dim']} />
+              </Svg>
+              <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
+            </View>
           </View>
         </>
       )}
