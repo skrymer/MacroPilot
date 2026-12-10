@@ -26,8 +26,8 @@ export function ReviewingStoreProvider({
         await store.saveGoal(goal);
         landed();
       },
-      saveWeighIn: async (weighIn) => {
-        await store.saveWeighIn(weighIn);
+      saveWeighIn: async (weighIn, today) => {
+        await store.saveWeighIn(weighIn, today);
         landed();
       },
       saveProfile: async (profile, today) => {

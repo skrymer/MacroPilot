@@ -34,14 +34,15 @@ export class InMemoryReviewingStore implements ReviewingStore {
     await this.keep(due, () => this.stores.goals.save(goal));
   }
 
-  async saveWeighIn(weighIn: WeighIn): Promise<void> {
+  async saveWeighIn(weighIn: WeighIn, today: string): Promise<void> {
     const before = await this.stores.weighIns.list();
     const weighIns = [...before.filter(({ day }) => day !== weighIn.day), weighIn].sort((a, b) =>
       a.day.localeCompare(b.day),
     );
-    const due = await this.due(weighIn.day, {
+    // As the SQL store's: only today's own weigh-in is today's review's to run again.
+    const due = await this.due(today, {
       weighIns,
-      weighedIn: weighingIn(before, weighIn.day),
+      weighedIn: weighIn.day === today ? weighingIn(before, weighIn.day) : undefined,
     });
     // As the SQL store's: the weigh-in is the moment a Goal can be Reached.
     const change = reachedChange(await this.stores.goals.read(), weighIns, weighIn.day);

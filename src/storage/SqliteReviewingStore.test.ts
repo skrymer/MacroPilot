@@ -86,7 +86,7 @@ describe('SqliteReviewingStore', () => {
     const db = await setUp();
 
     // When today's weigh-in is saved again at 90 kg
-    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 });
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 }, '2026-11-28');
 
     // Then it is kept, and today's review is re-seeded at 90 kg: 2640.75 kcal
     expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 90 }]);
@@ -104,7 +104,10 @@ describe('SqliteReviewingStore', () => {
     );
 
     // When today's weigh-in is saved again at 90 kg
-    const saving = new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 });
+    const saving = new SqliteReviewingStore(db).saveWeighIn(
+      { day: '2026-11-28', kg: 90 },
+      '2026-11-28',
+    );
 
     // Then it fails with that fault, and 82 kg and its review stand
     await expect(saving).rejects.toThrow('refused');
@@ -146,7 +149,7 @@ describe('SqliteReviewingStore', () => {
     const before = await new SqliteReviewStore(db).list();
 
     // When a weigh-in of 90 kg is saved for the 29th
-    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 90 });
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 90 }, '2026-11-29');
 
     // Then it is kept, and the review stands as it was
     expect((await new SqliteWeighInStore(db).list()).map(({ day }) => day)).toEqual([
@@ -170,7 +173,7 @@ describe('SqliteReviewingStore', () => {
     });
 
     // When the first weigh-in of 6 December is saved, at 80 kg
-    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-12-06', kg: 80 });
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-12-06', kg: 80 }, '2026-12-06');
 
     // Then a review dated that day is run, from a trend moved toward 80 kg
     const latest = (await new SqliteReviewStore(db).list()).at(-1);
@@ -184,7 +187,7 @@ describe('SqliteReviewingStore', () => {
     await writeWeighIn(db, { day: '2026-11-27', kg: 82 });
 
     // When today's weigh-in is saved again at 90 kg
-    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 });
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 90 }, '2026-11-28');
 
     // Then today's review is run again, from a trend moved toward 90 kg
     const [today] = await new SqliteReviewStore(db).list();
@@ -398,7 +401,10 @@ describe('SqliteReviewingStore', () => {
     );
 
     // When today's 82 kg is replaced with 81 kg, which would reach it and runs today's review again
-    const saving = new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-28', kg: 81 });
+    const saving = new SqliteReviewingStore(db).saveWeighIn(
+      { day: '2026-11-28', kg: 81 },
+      '2026-11-28',
+    );
 
     // Then it fails with that fault, the Goal is not reached, and the weigh-ins are as they were
     await expect(saving).rejects.toThrow('refused');
@@ -411,10 +417,10 @@ describe('SqliteReviewingStore', () => {
     const db = await setUp();
     await writeGoal(db, { ...GOAL, targetKg: 81.95 });
     const store = new SqliteReviewingStore(db);
-    await store.saveWeighIn({ day: '2026-11-28', kg: 71 });
+    await store.saveWeighIn({ day: '2026-11-28', kg: 71 }, '2026-11-28');
 
     // When today's weigh-in is fixed to 82 kg
-    await store.saveWeighIn({ day: '2026-11-28', kg: 82 });
+    await store.saveWeighIn({ day: '2026-11-28', kg: 82 }, '2026-11-28');
 
     // Then the Goal is no longer reached
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
@@ -426,9 +432,23 @@ describe('SqliteReviewingStore', () => {
     await writeGoal(db, { ...GOAL, targetKg: 81.95 });
 
     // When 81 kg is saved for the 29th: a trend of 81.9 kg
-    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 81 });
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 81 }, '2026-11-29');
 
     // Then the Goal is reached on the 29th
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-29');
+  });
+
+  it('runs no review dated before today when a past day’s weigh-in is corrected', async () => {
+    // Given Setup complete on the 28th with that day's review, and 82 kg on the 29th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 82 });
+    const before = await new SqliteReviewStore(db).list();
+
+    // When, on 1 December, the 29th is corrected to 90 kg
+    await new SqliteReviewingStore(db).saveWeighIn({ day: '2026-11-29', kg: 90 }, '2026-12-01');
+
+    // Then it is kept, and the reviews stand as they were: none dated the 29th
+    expect(await new SqliteWeighInStore(db).list()).toContainEqual({ day: '2026-11-29', kg: 90 });
+    expect(await new SqliteReviewStore(db).list()).toEqual(before);
   });
 });

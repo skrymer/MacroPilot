@@ -23,7 +23,7 @@ function WeightForm({ today, kg }: { today: string; kg?: number }) {
     form,
     discard: 'Discard this weight?',
     write: async (said) => {
-      await reviewing.saveWeighIn(newWeighIn({ day: today, kg: said.kg }, today));
+      await reviewing.saveWeighIn(newWeighIn({ day: today, kg: said.kg }, today), today);
     },
     failed: 'Could not save weight. What you typed is still here.',
     leave,

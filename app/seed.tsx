@@ -64,17 +64,17 @@ export default function Seed() {
         }
         const setUpOn = daysBefore(today, 21);
         await reviewing.saveProfile(DETAILS, setUpOn);
-        await reviewing.saveWeighIn({ day: setUpOn, kg: Number(heldForWeighIn) });
+        await reviewing.saveWeighIn({ day: setUpOn, kg: Number(heldForWeighIn) }, setUpOn);
       }
       if (setupWeekAgo !== undefined) {
         // Today's weigh-in first: a Today already open catches up as soon as the first review is
         // kept, and one caught up before today's weigh-in tells no change (#452).
         if (weighToday !== undefined) {
-          await reviewing.saveWeighIn({ day: today, kg: Number(weighToday) });
+          await reviewing.saveWeighIn({ day: today, kg: Number(weighToday) }, today);
         }
         const weekAgo = daysBefore(today, 7);
         await reviewing.saveProfile(DETAILS, weekAgo);
-        await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) });
+        await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) }, weekAgo);
       }
       router.dismissTo('/');
     })();
