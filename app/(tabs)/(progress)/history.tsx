@@ -24,7 +24,14 @@ export default function History() {
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
   if (weighIns === 'unreadable') {
-    return <Unreadable words="Couldn’t load your weight" onRetry={() => void readAgain()} />;
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="px-page py-grid-2"
+      >
+        <Unreadable words="Couldn’t load your weight" onRetry={() => void readAgain()} />
+      </ScrollView>
+    );
   }
   // Nothing before the first read, which is quick (DESIGN.md, *Asking and telling*).
   if (weighIns === 'unread') return null;
