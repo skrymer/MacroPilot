@@ -50,7 +50,8 @@ export function MonthCalendar({
               accessibilityLabel={
                 weighed.includes(day) ? `${dayWords(day)}, weighed` : dayWords(day)
               }
-              accessibilityState={{ selected: day === picked, disabled: day > last }}
+              // Pressable's own `disabled` is heard as disabled too.
+              accessibilityState={{ selected: day === picked }}
               disabled={day > last}
               onPress={() => onPick(day)}
               className="min-h-target min-w-target flex-1 items-center justify-center"
