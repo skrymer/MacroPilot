@@ -470,3 +470,16 @@ describe('Progress’s Run review now', () => {
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
   });
 });
+
+describe('Progress’s History row', () => {
+  it('shows History once there is a review', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then a History row stands on the page
+    expect(await screen.findByText('History')).toBeOnTheScreen();
+  });
+});

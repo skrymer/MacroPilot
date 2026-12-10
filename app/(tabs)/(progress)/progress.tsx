@@ -7,6 +7,7 @@ import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
 import { Notice } from '@/components/Notice';
 import { ReviewLedger } from '@/components/ReviewLedger';
+import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
@@ -98,6 +99,9 @@ export default function Progress() {
           {running && progress && nowKg !== undefined ? (
             <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
+          <View className="overflow-hidden rounded-card bg-surface">
+            <Text className="font-language text-body text-ink">History</Text>
+          </View>
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>
