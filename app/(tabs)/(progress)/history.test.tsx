@@ -118,4 +118,15 @@ describe('History', () => {
     // Then there is no month ahead to go to
     expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeOnTheScreen();
   });
+
+  it('holds the days after tomorrow out of reach', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then tomorrow, the 29th, can be picked, and the 30th cannot
+    expect(await screen.findByRole('button', { name: 'Sun 29 Nov' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
+  });
 });

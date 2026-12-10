@@ -8,16 +8,19 @@ import { Text } from './Text';
 
 /**
  * A month's calendar, Monday first: the six weeks holding `month`, as `2026-11`, each day a button
- * heard by its date, the `picked` one, as `2026-11-28`, marked, and each `weighed` day heard so.
+ * heard by its date, the `picked` one, as `2026-11-28`, marked, each `weighed` day heard so, and
+ * every day after `last` disabled.
  */
 export function MonthCalendar({
   month,
   picked,
   weighed,
+  last,
 }: {
   month: string;
   picked: string;
   weighed: readonly string[];
+  last: string;
 }) {
   const days = monthGrid(month);
   return (
@@ -31,7 +34,8 @@ export function MonthCalendar({
               accessibilityLabel={
                 weighed.includes(day) ? `${dayWords(day)}, weighed` : dayWords(day)
               }
-              accessibilityState={{ selected: day === picked }}
+              accessibilityState={{ selected: day === picked, disabled: day > last }}
+              disabled={day > last}
               className="min-h-target min-w-target flex-1 items-center justify-center"
             >
               <Text className="font-language text-label text-ink">

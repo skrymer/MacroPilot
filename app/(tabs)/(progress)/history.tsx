@@ -37,7 +37,7 @@ export default function History() {
           />
         ) : null}
       </View>
-      <MonthCalendar month={month} picked={today} weighed={weighed} />
+      <MonthCalendar month={month} picked={today} weighed={weighed} last={daysAfter(today, 1)} />
     </ScrollView>
   );
 }
