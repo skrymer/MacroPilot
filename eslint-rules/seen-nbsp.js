@@ -36,8 +36,12 @@ module.exports = {
         const { callee } = node;
         const name = callee.type === 'MemberExpression' ? callee.property.name : callee.name;
         if (!/By(Text|LabelText)$/.test(name ?? '')) return;
-        const [query] = node.arguments;
+        const [query, options] = node.arguments;
+        const normalised =
+          options?.type === 'ObjectExpression' &&
+          options.properties.some((property) => property.key?.name === 'normalizer');
         if (
+          !normalised &&
           query?.type === 'TemplateLiteral' &&
           query.expressions.some((part) => part.type === 'Identifier' && spaces.has(part.name))
         ) {
