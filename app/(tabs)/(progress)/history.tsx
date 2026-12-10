@@ -23,14 +23,13 @@ export default function History() {
   const [month, setMonth] = useState(monthOf(today));
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
-  const known = Array.isArray(weighIns) ? weighIns : [];
-  const pickedKg = weighInOn(known, picked)?.kg;
-  const openLogWeight = () => router.navigate({ pathname: '/log-weight', params: { day: picked } });
   if (weighIns === 'unreadable') {
     return <Unreadable words="Couldn’t load your weight" onRetry={() => void readAgain()} />;
   }
   // Nothing before the first read, which is quick (DESIGN.md, *Asking and telling*).
   if (weighIns === 'unread') return null;
+  const pickedKg = weighInOn(weighIns, picked)?.kg;
+  const openLogWeight = () => router.navigate({ pathname: '/log-weight', params: { day: picked } });
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -58,7 +57,7 @@ export default function History() {
       <MonthCalendar
         month={month}
         picked={picked}
-        weighed={known.map(({ day }) => day)}
+        weighed={weighIns.map(({ day }) => day)}
         last={tomorrow}
         onPick={setPicked}
       />
