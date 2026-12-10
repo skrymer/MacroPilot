@@ -125,7 +125,7 @@ if grep -Eq 'gh[[:space:]]+pr[[:space:]]+create' <<<"$code"; then
   here="$(checkout)"
   branch="$(git -C "$here" rev-parse --abbrev-ref HEAD 2>/dev/null)"
   if [[ "$branch" == post-mortem-* ]] &&
-    ! git -C "$here" diff --name-only origin/main...HEAD 2>/dev/null | grep -qx '.claude/skills/post-mortem/LEDGER.md'; then
+    ! git -C "$here" diff --name-only origin/main...HEAD 2>/dev/null | grep -x '.claude/skills/post-mortem/LEDGER.md' >/dev/null; then
     {
       echo "This post-mortem's branch leaves out .claude/skills/post-mortem/LEDGER.md."
       echo "Add a row for each lesson, applied or not, before opening its pull request (post-mortem, step 5)."
