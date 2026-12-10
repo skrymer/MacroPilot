@@ -211,6 +211,19 @@ describe('History', () => {
     expect(screen.getByText(/^82\.4\skg$/)).toBeOnTheScreen();
   });
 
+  it('speaks the picked day’s weight in kilograms', async () => {
+    // Given a weigh-in of 82.4 kg on 27 November
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistory(weighIns);
+
+    // When the user picks the 27th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // Then a screen reader hears 82.4 kilograms, as Today's weight is heard
+    expect(screen.getByLabelText('82.4 kilograms')).toBeOnTheScreen();
+  });
+
   it('says No weight on a day not weighed', async () => {
     // Given no weigh-in on 20 November
     await openHistory();

@@ -8,7 +8,7 @@ import { monthAfter } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
 import { FIGURE_SET } from '@/components/figureSet';
-import { kg } from '@/components/figures';
+import { kg, spokenKg } from '@/components/figures';
 import { daysAfter } from '@/domain/day';
 import { useToday } from '@/lifecycle/useToday';
 import { useWeighIns } from '@/storage/useWeighIns';
@@ -62,7 +62,12 @@ export default function History() {
         <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
       ) : pickedKg !== undefined ? (
         <View className="flex-row flex-wrap items-center justify-between">
-          <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
+          <Text
+            accessibilityLabel={spokenKg(pickedKg)}
+            className={`text-body ${FIGURE_SET.weighed}`}
+          >
+            {kg(pickedKg)}
+          </Text>
           <TextAction
             label="Edit"
             spoken={`Edit weight on ${dayWords(picked)}`}
