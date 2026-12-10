@@ -1,13 +1,11 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { UnreadablePage } from '@/components/UnreadablePage';
-import { useDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { weightForm } from '@/components/weightForm';
 import { newWeighIn, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
@@ -18,36 +16,23 @@ import { useWeighIns } from '@/storage/useWeighIns';
 function WeightForm({ today, kg }: { today: string; kg?: number }) {
   const reviewing = useReviewingStore();
   const router = useRouter();
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isDirty, isSubmitting },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(weightForm),
-    defaultValues: { kg: kg === undefined ? '' : String(kg) },
-  });
-  // Every form asks before what was typed is thrown away; what is being saved is not there to be.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this weight?');
+  const form = useTrimForm(weightForm, { kg: kg === undefined ? '' : String(kg) });
+  const { control, fault } = form;
   const leave = () => router.dismissTo('/');
-  const save = useSave({
-    form: { handleSubmit, setError },
+  const save = useFormSave({
+    form,
+    discard: 'Discard this weight?',
     write: async (said) => {
       await reviewing.saveWeighIn(newWeighIn({ day: today, kg: said.kg }, today));
     },
     failed: 'Could not save weight. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      leave();
-    },
+    leave,
   });
   return (
     <FormPage
       title="Log weight"
       onCancel={leave}
-      fault={errors.root?.message}
+      fault={fault}
       action="Save weight"
       onAction={save}
     >

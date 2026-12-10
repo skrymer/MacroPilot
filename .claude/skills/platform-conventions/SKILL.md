@@ -15,9 +15,9 @@ Each decision is carried by a component in `src/components/`, so a screen gets i
 | --- | --- | --- | --- |
 | A tab's page and its title | `PageStack`, its options from `barHeader` | Review; a route's fixed options go in `app/_layout.tsx` (rn-dev, *Gotchas*) | [*Pages*](../../../DESIGN.md#pages) |
 | A form: its presentation, X, title, card, and button above the keyboard | `FormPage`; `useFormPresentation` on the route in `app/_layout.tsx`, `FormHeader` for the title and X | `forms/form-page` (the card and the keyboard); the presentation and header by review | [*Forms*](../../../DESIGN.md#forms) |
-| A field, at fault in `fault` or right in `valid`, each with its sign | `FormField` (`fieldLook`, `signs.ts`), judged `onTouched` | `forms/form-page`, `forms/on-touched` | [*Forms*](../../../DESIGN.md#forms) |
-| A refused form's first fault in view, and its words above the button | `useFirstFault`, `formFault` | `forms/first-fault-shown` | [*Forms*](../../../DESIGN.md#forms) |
-| Leaving a form with something typed | `useDiscard` | Screen test | [*Asking and telling*](../../../DESIGN.md#asking-and-telling) |
+| A field, at fault in `fault` or right in `valid`, each with its sign | `FormField` (`fieldLook`, `signs.ts`) | `forms/form-page` | [*Forms*](../../../DESIGN.md#forms) |
+| A form judged `onTouched` by its schema, its first fault brought into view when refused, and its words above the button | `useTrimForm`, handing `FormPage` its `fault` and `scroll` | `no-restricted-imports` (`useForm`); the hook's own test | [*Forms*](../../../DESIGN.md#forms) |
+| Leaving a form with something typed | `useFormSave`, which asks through `useFormDiscard` and lets a saved form go (`useFormDiscard` alone where the page lets go on another path; `useDiscard` where what counts as typed is the page's own) | Screen test | [*Asking and telling*](../../../DESIGN.md#asking-and-telling) |
 | A button, with the platform's press | `Button` (`useRipple`) | `design/no-bare-pressable`, `a11y/*` | [*Controls*](../../../DESIGN.md#controls) |
 | A list in one card | `CardSlice` per row, `Hairline` between, `Row` | Review | [*Pages*](../../../DESIGN.md#pages), [*Lists and rows*](../../../DESIGN.md#lists-and-rows) |
 | A section's heading, as its card's first row | `CardHeading` | Review | [*Pages*](../../../DESIGN.md#pages) |
@@ -48,10 +48,8 @@ In `eslint-rules/`, wired in `eslint.config.js`. A `PostToolUse` hook lints each
 | `forms/no-coerced-number` | `z.coerce.number()`, which makes a blank 0 | `optionalFigure` in `src/components/figureText.ts` ([`0009`](../../../docs/adr/0009-forms-are-react-hook-form-with-zod-and-the-domain-still-judges.md)) |
 | `forms/no-watch` | A form's `watch()`, stale under the React Compiler | `useWatch` |
 | `forms/form-page` | A `FormField` outside `FormPage`; a `KeyboardAvoidingView` anywhere but `FormPage` | `FormPage`, which keeps the button above the keyboard and the fields clear of iOS's bar (DESIGN.md, *Forms*) |
-| `forms/on-touched` | A `useForm` without `mode: 'onTouched'` | `mode: 'onTouched'` (DESIGN.md, *Forms*) |
-| `forms/first-fault-shown` | A form of several fields without `useFirstFault` and `formFault` | Both (DESIGN.md, *Forms*) |
 | `testing/perceivable-only` | Props, styles, snapshots, test IDs in a `*.test.tsx` | Text, role or label |
-| `no-restricted-imports` | `Alert` under `app/`; frameworks, ports and adapters in the domain | State the condition in place; pass plain values |
+| `no-restricted-imports` | `Alert` under `app/`; react-hook-form's `useForm` outside `useTrimForm.ts`; frameworks, ports and adapters in the domain | State the condition in place; `useTrimForm` ([`0009`](../../../docs/adr/0009-forms-are-react-hook-form-with-zod-and-the-domain-still-judges.md), amended); pass plain values |
 | `no-restricted-properties` / `-syntax` | `Date.now()`, `performance.now()`, bare `new Date()` | The `Clock` port |
 
 ## Enforced by tests

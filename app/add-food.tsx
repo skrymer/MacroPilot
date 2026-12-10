@@ -1,24 +1,27 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { useController, useForm } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import { View } from 'react-native';
 import { z } from 'zod';
 
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
-import { FOOD_FIELDS, foodOf, formOf, taggedFoodForm } from '@/components/foodForm';
-import { formFault } from '@/components/formFault';
+import {
+  FOOD_FIELD_NAMES,
+  FOOD_FIELDS,
+  foodOf,
+  formOf,
+  taggedFoodForm,
+} from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
-import { useDiscard } from '@/components/useDiscard';
-import { useFirstFault } from '@/components/useFirstFault';
 import { FormTags } from '@/components/FormTags';
 import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
@@ -46,38 +49,21 @@ export default function AddFood() {
   const scanner = useScanner();
   const products = useProductLookup();
   const router = useRouter();
-  const {
-    control,
-    handleSubmit,
-    setError,
-    resetField,
-    reset,
-    formState: { errors, isDirty, isSubmitting, isSubmitted },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(addFoodForm),
-    defaultValues: BLANK,
-  });
+  const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
+  const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard this food?');
   // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods.
   const { then } = useLocalSearchParams<{ then?: string }>();
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
-  const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
-  const save = useSave({
-    form: { handleSubmit, setError },
+  const save = useFormSave({
+    form,
+    discard: 'Discard this food?',
     write: (said) =>
       store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
     failed: 'Could not add food. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      leave();
-    },
-    onRefused: show,
+    leave,
   });
   const [cameraOff, setCameraOff] = useState(false);
   const [looking, setLooking] = useState(false);
@@ -135,7 +121,7 @@ export default function AddFood() {
     <FormPage
       title="Add food"
       onCancel={leave}
-      fault={formFault({ errors, isSubmitted })}
+      fault={fault}
       action="Save food"
       onAction={save}
       scroll={scroll}

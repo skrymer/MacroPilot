@@ -21,10 +21,10 @@ const breakfastAndDinner = async () => {
   return foods;
 };
 
-/** Opens Rename tag on the Tag `id`, over `foods`. */
+/** Opens Rename tag on the Tag `id`, over `foods`, a page of the root Stack as in the app. */
 const openRenameTag = (foods: InMemoryFoodStore, id: number) =>
   renderRouter(
-    { index: () => null, 'rename-tag': RenameTag },
+    { _layout: () => <Stack />, index: () => null, 'rename-tag': RenameTag },
     {
       initialUrl: `/rename-tag?id=${id}`,
       wrapper: ({ children }: { children: ReactNode }) => (

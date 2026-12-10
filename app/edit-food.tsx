@@ -1,10 +1,14 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { foodAsEdited, FOOD_FIELDS, formOfFood, taggedFoodForm } from '@/components/foodForm';
-import { formFault } from '@/components/formFault';
+import {
+  foodAsEdited,
+  FOOD_FIELD_NAMES,
+  FOOD_FIELDS,
+  formOfFood,
+  taggedFoodForm,
+} from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
@@ -12,9 +16,8 @@ import { RecipeMoves } from '@/components/RecipeMoves';
 import { tagFieldsOf } from '@/components/tagFields';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { Text } from '@/components/Text';
-import { useDiscard } from '@/components/useDiscard';
-import { useFirstFault } from '@/components/useFirstFault';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 // jscpd:ignore-start: two pages of Foods import alike; nothing to share.
 import type { Food } from '@/domain/food';
 import { recipeMoves } from '@/domain/recipe';
@@ -27,19 +30,18 @@ import { useRecipes } from '@/storage/useRecipes';
 function EditForm({ food }: { food: Food }) {
   const router = useRouter();
   const store = useFoodStore();
+  const form = useTrimForm(
+    taggedFoodForm,
+    { ...formOfFood(food), ...tagFieldsOf(food.tags) },
+    FOOD_FIELD_NAMES,
+  );
   const {
     control,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitted, isDirty, isSubmitting, dirtyFields },
-  } = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(taggedFoodForm),
-    defaultValues: {
-      ...formOfFood(food),
-      ...tagFieldsOf(food.tags),
-    },
-  });
+    fault,
+    scroll,
+    onLayoutOf,
+    formState: { dirtyFields },
+  } = form;
   // Every field but the name is a Macro.
   const macroTyped = FOOD_FIELDS.slice(1).some(([name]) => dirtyFields[name]);
   const watched = useWatch({ control });
@@ -51,25 +53,18 @@ function EditForm({ food }: { food: Food }) {
     typed?.success && Array.isArray(recipes)
       ? recipeMoves(recipes, food, foodAsEdited(typed.data, food).macros)
       : [];
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard changes?');
-  const { scroll, onLayoutOf, show } = useFirstFault(FOOD_FIELDS.map(([name]) => name));
-  const save = useSave({
-    form: { handleSubmit, setError },
+  const save = useFormSave({
+    form,
+    discard: 'Discard changes?',
     write: (said) => store.update(food.id, foodAsEdited(said, food), said.chosen),
     failed: 'Could not save food. What you typed is still here.',
-    // Saved: what was typed is kept, so nothing asks.
-    leave: () => {
-      letGo();
-      router.back();
-    },
-    onRefused: show,
+    leave: () => router.back(),
   });
   return (
     <FormPage
       title="Edit food"
       onCancel={() => router.back()}
-      fault={formFault({ errors, isSubmitted })}
+      fault={fault}
       line={
         macroTyped ? (
           <Text className="font-language text-label text-ink-mid">
@@ -84,8 +79,8 @@ function EditForm({ food }: { food: Food }) {
       {food.barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${food.barcode}`}</Text>
       ) : null}
-      {/* jscpd:ignore-start: Add food's fields too; forms/form-page and forms/first-fault-shown keep
-          a page's fields where its FormPage and useFirstFault are, so neither page hands them out. */}
+      {/* jscpd:ignore-start: Add food's fields too; forms/form-page keeps a page's fields where its
+          FormPage is, so neither page hands them out. */}
       {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField

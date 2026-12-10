@@ -1,0 +1,13 @@
+# A New tag added on the form that is open, by its name, TAG.
+appId: com.skrymer.macropilot
+---
+- scrollUntilVisible:
+    element: 'New tag'
+    direction: DOWN
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'New tag'
+      - eraseText
+      - inputText: '${TAG}'
+- tapOn: 'Add'

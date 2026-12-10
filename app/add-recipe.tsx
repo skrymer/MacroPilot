@@ -1,7 +1,6 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/Button';
 import { DeletableRow } from '@/components/DeletableRow';
@@ -16,6 +15,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { useDelete } from '@/components/useDelete';
 import { useDiscard } from '@/components/useDiscard';
 import { useSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { isWeighable, rawTotal, recipeStage } from '@/domain/recipe';
 import { shownName } from '@/domain/shownName';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -30,14 +30,13 @@ export default function AddRecipe() {
   const { recipe } = useLocalSearchParams<{ recipe?: string }>();
   // Kept is what the route says, not what a reading found: one that could not be read is kept still.
   const keptByRoute = recipe !== undefined;
-  const form = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(recipeForm),
-    defaultValues: { name: '' },
-  });
+  const form = useTrimForm(recipeForm, { name: '' });
   const {
     control,
-    formState: { isDirty, errors, isSubmitting },
+    fault,
+    reset,
+    getFieldState,
+    formState: { isDirty, isSubmitting },
   } = form;
   const name = useWatch({ control, name: 'name' });
   const { recipes, readAgain, kept } = useKeptRecipe(recipe);
@@ -45,9 +44,8 @@ export default function AddRecipe() {
   // Opened fresh on a kept Recipe, the field takes its name once it is read, while nothing is typed (#393).
   const keptName = kept?.name;
   useEffect(() => {
-    if (keptName !== undefined && !form.getFieldState('name').isDirty)
-      form.reset({ name: keptName });
-  }, [form, keptName]);
+    if (keptName !== undefined && !getFieldState('name').isDirty) reset({ name: keptName });
+  }, [reset, getFieldState, keptName]);
   // A kept Recipe loses only a name typed and not yet saved (one unread counts as typed); one with a
   // name and no Ingredient loses itself.
   const changed = keptByRoute ? isDirty && name !== kept?.name : isDirty;
@@ -143,7 +141,7 @@ export default function AddRecipe() {
     <FormPage
       title={stage === 'new' ? 'New recipe' : 'Edit recipe'}
       onCancel={() => router.back()}
-      fault={errors.root?.message}
+      fault={fault}
       {...ending}
     >
       <FormField control={control} name="name" label="Recipe name" />

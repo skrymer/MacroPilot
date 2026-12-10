@@ -34,6 +34,9 @@ export const FOOD_FIELDS = [
   ['abv', 'Alcohol % volume, optional'],
 ] as const;
 
+/** Their names, in that order: the order a refused food form's first fault is found in. */
+export const FOOD_FIELD_NAMES = FOOD_FIELDS.map(([name]) => name);
+
 /** The food form with its Tags: the chosen, the New tags and the New tag's text are the form's. */
 export const taggedFoodForm = foodForm.extend(tagFields.shape);
 

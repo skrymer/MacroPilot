@@ -131,6 +131,7 @@ describe('Correct entry', () => {
     const user = userEvent.setup();
     await renderRouter(
       {
+        _layout: () => <Stack />,
         '(tabs)/(today)/_layout': TodayStack,
         '(tabs)/(today)/index': Today,
         log: () => null,
@@ -169,6 +170,7 @@ describe('Correct entry', () => {
     const user = userEvent.setup();
     await renderRouter(
       {
+        _layout: () => <Stack />,
         '(tabs)/(today)/_layout': TodayStack,
         '(tabs)/(today)/index': Today,
         log: () => null,
@@ -307,7 +309,7 @@ describe('Correct entry', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'correct-entry': CorrectEntry },
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
       {
         initialUrl: '/',
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -367,7 +369,7 @@ describe('Correct entry', () => {
     const ask = new ScriptedAsk();
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'correct-entry': CorrectEntry },
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
       {
         initialUrl: '/',
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -452,7 +454,7 @@ describe('Correct entry', () => {
     });
     const user = userEvent.setup();
     await renderRouter(
-      { index: () => null, 'correct-entry': CorrectEntry },
+      { _layout: () => <Stack />, index: () => null, 'correct-entry': CorrectEntry },
       {
         initialUrl: '/correct-entry?id=2',
         wrapper: ({ children }: { children: ReactNode }) => (

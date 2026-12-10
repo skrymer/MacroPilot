@@ -1,10 +1,9 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { isPortion } from '@/domain/entry';
 
 import { optionalFigure } from './figureText';
+import { useTrimForm } from './useTrimForm';
 
 /** The grams eaten of a food, as they are typed. */
 export const gramsForm = z.object({
@@ -14,8 +13,7 @@ export const gramsForm = z.object({
 });
 
 /**
- * A form of one weight in grams, judged once left and then as typed (DESIGN.md, *Forms*), opening on
- * `grams` as its field shows them, an Ingredient's to be changed, or empty.
+ * A form of one weight in grams, opening on `grams` as its field shows them, an Ingredient's to be
+ * changed, or empty.
  */
-export const useGramsForm = (grams = '') =>
-  useForm({ mode: 'onTouched', resolver: zodResolver(gramsForm), defaultValues: { grams } });
+export const useGramsForm = (grams = '') => useTrimForm(gramsForm, { grams });

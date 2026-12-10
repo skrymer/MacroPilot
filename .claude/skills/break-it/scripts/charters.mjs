@@ -62,12 +62,64 @@ function treeNow() {
 }
 
 const SCRIPT = /\.(m|c)?(j|t)sx?$/;
-const printer = ts.createPrinter({ removeComments: true });
+/**
+ * Tokens the tree's shape already says: a statement's end, a list's separators, the file's end. A
+ * `for` header's semicolons are kept: a part left out has no node, and only they say which it was.
+ */
+const SEPARATORS = new Set([
+  ts.SyntaxKind.SemicolonToken,
+  ts.SyntaxKind.CommaToken,
+  ts.SyntaxKind.EndOfFileToken,
+]);
 
-/** A script as it runs: its comments and its layout left out, since neither changes what it does. */
+/**
+ * JSX text as the screen shows it: white space that holds a line break goes, lines are joined by one
+ * space, and white space within a line stays, so text reflowed over lines is no change and a space
+ * taken out of "100 g" is one. Prettier's `{" "}` for a space it moves to a line's end still counts.
+ */
+function jsxSays(text) {
+  const lines = text.split(/\r\n|\n|\r/);
+  return lines
+    .map((line, at) => {
+      const start = at === 0 ? line : line.replace(/^[ \t]+/, '');
+      return at === lines.length - 1 ? start : start.replace(/[ \t]+$/, '');
+    })
+    .filter((line) => line !== '')
+    .join(' ');
+}
+
+/**
+ * A script as it runs: its parse tree, each node by kind around its children, so its comments and its
+ * layout are left out, since neither changes what it does. The printer kept an array's line breaks and
+ * its trailing comma, so Prettier wrapping one counted as a change. Parentheses the tree already
+ * implies, a quote's style and a separator are left out too, and JSX text is read as JSX renders it.
+ */
 function asItRuns(file, text) {
   const kind = /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  return printer.printFile(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind));
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, kind);
+  const out = [];
+  const walk = (node, parent) => {
+    if (ts.isJSDoc(node)) return;
+    // Parentheses round an optional chain end it, which the tree holds only in a flag.
+    if (ts.isParenthesizedExpression(node) && !ts.isOptionalChain(node.expression)) {
+      return walk(node.expression, parent);
+    }
+    const children = node.getChildren(source);
+    if (children.length > 0) {
+      out.push(`${ts.SyntaxKind[node.kind]}(`);
+      children.forEach((child) => walk(child, node));
+      out.push(')');
+    } else if (ts.isJsxText(node)) {
+      const said = jsxSays(node.text);
+      if (said) out.push(JSON.stringify(said));
+    } else if (ts.isStringLiteral(node)) {
+      out.push(JSON.stringify(node.text));
+    } else if (!SEPARATORS.has(node.kind) || ts.isForStatement(parent)) {
+      out.push(node.getText(source));
+    }
+  };
+  walk(source);
+  return out.join(' ');
 }
 
 const FLOW = /^e2e\/.*\.ya?ml$/;
@@ -78,11 +130,38 @@ const FLOW = /^e2e\/.*\.ya?ml$/;
  */
 const flowAsItRuns = (text) => JSON.stringify(yaml.loadAll(text));
 
+const ran = new Map();
+
+/**
+ * A file as it runs, read once a command, since the working copy does not change under one: a script's
+ * parse costs most of a hash, and a command hashes the code over more than one set of paths, and a flow
+ * for its run.
+ */
+function asItRunsNow(top, file) {
+  if (!ran.has(file)) {
+    const text = readFileSync(path.join(top, file), 'utf8');
+    ran.set(
+      file,
+      SCRIPT.test(file) ? asItRuns(file, text) : FLOW.test(file) ? flowAsItRuns(text) : text,
+    );
+  }
+  return ran.get(file);
+}
+
+const hashed = new Map();
+
+/** `hashOf`, once a command for each set of paths. */
+function codeNow(paths = [':/']) {
+  const key = paths.join('\0');
+  if (!hashed.has(key)) hashed.set(key, hashOf(paths));
+  return hashed.get(key);
+}
+
 /**
  * The working copy as it stands, untracked files included, as one hash: every file read whole, and a
  * script as it runs, so that a change to comments alone leaves it as it was.
  */
-function codeNow(paths = [':/']) {
+function hashOf(paths) {
   const top = git(['rev-parse', '--show-toplevel']);
   const files = git([
     '-C',
@@ -98,15 +177,7 @@ function codeNow(paths = [':/']) {
     .filter((file) => file && existsSync(path.join(top, file)))
     .sort();
   const hash = createHash('sha256');
-  for (const file of files) {
-    const text = readFileSync(path.join(top, file), 'utf8');
-    const runs = SCRIPT.test(file)
-      ? asItRuns(file, text)
-      : FLOW.test(file)
-        ? flowAsItRuns(text)
-        : text;
-    hash.update(`${file}\0${runs}\0`);
-  }
+  for (const file of files) hash.update(`${file}\0${asItRunsNow(top, file)}\0`);
   return hash.digest('hex');
 }
 
@@ -449,7 +520,8 @@ function addsAColumn() {
 }
 
 const flowsFile = (issue) => path.join(dirOf(issue), 'flows.json');
-const contentOf = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+/** A flow or a step by what it runs, so a run stands over a change to its comments alone. */
+const contentOf = (top, file) => createHash('sha256').update(asItRunsNow(top, file)).digest('hex');
 
 /** The flows the change adds or edits, from the checkout's top, each still there. */
 function flowsChanged() {
@@ -457,7 +529,7 @@ function flowsChanged() {
   return [
     ...git(['diff', '--name-only', branchPoint(), '--', ':/e2e']).split('\n'),
     ...git(['ls-files', '--others', '--exclude-standard', '--', ':/e2e']).split('\n'),
-  ].filter((file) => /\.ya?ml$/.test(file) && existsSync(path.join(top, file)));
+  ].filter((file) => FLOW.test(file) && existsSync(path.join(top, file)));
 }
 
 /**
@@ -469,7 +541,7 @@ function flowsRun(issue) {
   const passed = existsSync(flowsFile(issue))
     ? JSON.parse(readFileSync(flowsFile(issue), 'utf8'))
     : {};
-  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(path.join(top, file)));
+  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(top, file));
   if (unrun.length > 0) {
     throw new Stop(
       `no passing run over these flows as they stand: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
@@ -477,7 +549,37 @@ function flowsRun(issue) {
   }
 }
 
-/** Records each flow a JUnit report says passed, by its content as it stands. */
+/**
+ * Every `runFlow` file named anywhere in a flow's parsed documents: a bare name, or a map's `file`. One
+ * behind a `when` is left out: the flow may have passed without running it.
+ */
+function runFlowsIn(node, found = []) {
+  if (Array.isArray(node)) node.forEach((item) => runFlowsIn(item, found));
+  else if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node)) {
+      const named = typeof value === 'string' ? value : value?.file;
+      if (key === 'runFlow' && typeof named === 'string' && !value?.when) found.push(named);
+      runFlowsIn(value, found);
+    }
+  }
+  return found;
+}
+
+/**
+ * The steps a flow runs, and the steps those run. A step has no testcase of its own: it ran, as it
+ * stands, inside the flow that passed.
+ */
+function stepsOf(flow, seen = new Set()) {
+  for (const step of runFlowsIn(yaml.loadAll(readFileSync(flow, 'utf8')))) {
+    const file = path.resolve(path.dirname(flow), step);
+    if (seen.has(file) || !existsSync(file)) continue;
+    seen.add(file);
+    stepsOf(file, seen);
+  }
+  return seen;
+}
+
+/** Records each flow a JUnit report says passed, and each step it ran, by its content as it stands. */
 function flows(issue, { junit }) {
   if (!junit) throw new Stop('flows is recorded from the suite run: --junit <report>');
   const top = git(['rev-parse', '--show-toplevel']);
@@ -489,7 +591,10 @@ function flows(issue, { junit }) {
   )) {
     const file = /\bfile="([^"]+)"/.exec(attributes)?.[1];
     if (!file || /<(failure|error)\b/.test(body)) continue;
-    passed[path.relative(top, file)] = contentOf(file);
+    for (const step of [file, ...stepsOf(file)]) {
+      const relative = path.relative(top, step);
+      passed[relative] = contentOf(top, relative);
+    }
   }
   mkdirSync(dirOf(issue), { recursive: true });
   writeFileSync(flowsFile(issue), JSON.stringify(passed, null, 2));

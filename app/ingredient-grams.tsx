@@ -56,10 +56,7 @@ function GramsForm({ food }: { food: Food }) {
   const words = editing ? EDITING : ADDING;
   const store = useRecipeStore();
   const form = useGramsForm(held);
-  const {
-    control,
-    formState: { errors },
-  } = form;
+  const { control, fault } = form;
   // Every form asks before what was typed is thrown away.
   const letGo = useFormDiscard(form, words.discard);
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
@@ -95,7 +92,7 @@ function GramsForm({ food }: { food: Food }) {
     <FormPage
       title={words.title}
       onCancel={() => router.back()}
-      fault={errors.root?.message}
+      fault={fault}
       line={
         editing ? (
           <Button

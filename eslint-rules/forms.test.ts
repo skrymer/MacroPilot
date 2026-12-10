@@ -97,52 +97,6 @@ describe('forms/no-coerced-number', () => {
   });
 });
 
-describe('forms/first-fault-shown', () => {
-  it('reports a form of several fields that neither brings its first fault into view nor says so', () => {
-    // Given a form of more than one field, which can put a fault out of view
-    const source = `const c = <><FormField name="label" /><FormField name="calories" /></>;`;
-
-    // When it is linted
-    const reported = lint(source, SCREEN);
-
-    // Then the rule reports it
-    expect(reported).toContain('forms/first-fault-shown');
-  });
-
-  it('accepts a form of several fields that does both', () => {
-    // Given a form that brings its first fault into view and says so by its button
-    const source = `const s = useFirstFault(['label']); const f = formFault(errors); const c = <><FormField name="label" /><FormField name="calories" /></>;`;
-
-    // When it is linted
-    const reported = lint(source, SCREEN);
-
-    // Then the rule is silent
-    expect(reported).not.toContain('forms/first-fault-shown');
-  });
-
-  it('counts a field drawn through a Controller, as a choice or a date is', () => {
-    // Given a form of one text field and a choice, which can put a fault out of view as two fields do
-    const source = `const c = <><Controller name="sex" render={() => null} /><FormField name="height" /></>;`;
-
-    // When it is linted
-    const reported = lint(source, SCREEN);
-
-    // Then the rule reports it
-    expect(reported).toContain('forms/first-fault-shown');
-  });
-
-  it('reports fields mapped from a list, which are several though written once', () => {
-    // Given fields made from a list, as Add food makes its six
-    const source = `const c = F.map((n) => <FormField key={n} name={n} />);`;
-
-    // When it is linted
-    const reported = lint(source, SCREEN);
-
-    // Then the rule reports it
-    expect(reported).toContain('forms/first-fault-shown');
-  });
-});
-
 describe('forms/form-page', () => {
   it('reports a form whose fields stand outside FormPage', () => {
     // Given a screen with a field and no FormPage, which keeps the keyboard off its button
@@ -200,41 +154,39 @@ describe('forms/form-page', () => {
   });
 });
 
-describe('forms/has-resolver', () => {
-  it('reports a form with no schema, and accepts one joined to its schema', () => {
-    // Given a form with no resolver (Finish recipe on #392, found by check-adrs, ADR 0009), and one with
-    const without = `const form = useForm({ mode: 'onTouched', defaultValues });`;
-    const joined = `const form = useForm({ mode: 'onTouched', resolver: zodResolver(schema), defaultValues });`;
+describe('forms/useTrimForm only', () => {
+  const IMPORT = `import { useForm } from 'react-hook-form';`;
 
-    // When each is linted
-    const reported = [lint(without, SCREEN), lint(joined, SCREEN)];
-
-    // Then the first is reported and the second is not
-    expect(reported[0]).toContain('forms/has-resolver');
-    expect(reported[1]).not.toContain('forms/has-resolver');
-  });
-});
-
-describe('forms/on-touched', () => {
-  it('reports a form judged only when it is sent', () => {
-    // Given a form with React Hook Form's default mode, which shows a fault only after a refused save
-    const source = `const form = useForm({ resolver, defaultValues });`;
+  it.each([
+    ['a screen', 'app/add-food.tsx'],
+    ['a shared component', 'src/components/gramsForm.ts'],
+    ['the domain', 'src/domain/goal.ts'],
+  ])('reports useForm imported by %s', (_, filePath) => {
+    // Given a form made by react-hook-form's useForm, not by useTrimForm
+    const source = IMPORT;
 
     // When it is linted
-    const reported = lint(source, SCREEN);
+    const reported = lint(source, filePath);
 
-    // Then the rule reports it
-    expect(reported).toContain('forms/on-touched');
+    // Then the import is refused
+    expect(reported).toContain('no-restricted-imports');
   });
 
-  it('accepts a form judged once a field is left', () => {
-    // Given a form judged as each field is left, then as it is typed
-    const source = `const form = useForm({ mode: 'onTouched', resolver, defaultValues });`;
+  it.each([
+    ['the hook itself', IMPORT, 'src/components/useTrimForm.ts'],
+    ['a field’s own test, which hosts it in a form', IMPORT, 'src/components/FormField.test.tsx'],
+    [
+      'the rest of react-hook-form',
+      `import { useWatch } from 'react-hook-form';`,
+      'app/add-food.tsx',
+    ],
+  ])('accepts %s', (_, source, filePath) => {
+    // Given useForm where the forms are made, or another part of react-hook-form
 
     // When it is linted
-    const reported = lint(source, SCREEN);
+    const reported = lint(source, filePath);
 
-    // Then the rule is silent
-    expect(reported).not.toContain('forms/on-touched');
+    // Then nothing is refused
+    expect(reported).not.toContain('no-restricted-imports');
   });
 });

@@ -1,71 +1,56 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
 import { View } from 'react-native';
-import type { z } from 'zod';
 
 import { DateField } from '@/components/DateField';
 import { detailsForm } from '@/components/detailsForm';
-import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
 import { SEXES, TRACKING } from '@/components/profileWords';
 import { Segments } from '@/components/Segments';
-import { useDiscard } from '@/components/useDiscard';
-import { useFirstFault } from '@/components/useFirstFault';
 import { Unreadable } from '@/components/Unreadable';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { yearsBefore } from '@/domain/day';
 import { MAX_AGE_YEARS, newProfile, type Profile } from '@/domain/profile';
 import { useToday } from '@/lifecycle/useToday';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useProfile } from '@/storage/useProfile';
 
-type Typed = z.input<ReturnType<typeof detailsForm>>;
-
-/** From the top: the ones that can be at fault. */
-const FIELDS = ['sex', 'born', 'heightCm'] as const;
-
 /** The form, given the details saved before, to be changed, or none. */
 function DetailsForm({ saved }: { saved?: Profile }) {
   const reviewing = useReviewingStore();
   const router = useRouter();
   const today = useToday();
-  const {
-    control,
-    handleSubmit,
-    setError,
-    formState: { errors, isDirty, isSubmitting, isSubmitted },
-  } = useForm<Typed, unknown, Profile>({
-    mode: 'onTouched',
-    resolver: zodResolver(detailsForm(today)),
-    // Calorie tracking is on unless the user says otherwise.
-    defaultValues: saved
-      ? { ...saved, heightCm: String(saved.heightCm) }
+  const form = useTrimForm(
+    detailsForm(today),
+    // From the top, as the form shows them. Calorie tracking is on unless the user says otherwise.
+    saved
+      ? {
+          sex: saved.sex,
+          born: saved.born,
+          heightCm: String(saved.heightCm),
+          countsCalories: saved.countsCalories,
+        }
       : { sex: undefined, born: '', heightCm: '', countsCalories: true },
-  });
-  // What is being saved is not there to be discarded.
-  const letGo = useDiscard(isDirty && !isSubmitting, 'Discard these changes?');
+  );
+  const { control, fault, scroll, onLayoutOf } = form;
   const leave = () => router.dismissTo('/profile');
-  const { scroll, onLayoutOf, show } = useFirstFault(FIELDS);
-  const save = useSave({
-    form: { handleSubmit, setError },
+  const save = useFormSave({
+    form,
+    discard: 'Discard these changes?',
     write: async (said) => {
       await reviewing.saveProfile(newProfile(said, today), today);
     },
     failed: 'Could not save profile. What you gave is still here.',
-    leave: () => {
-      letGo();
-      leave();
-    },
-    onRefused: show,
+    leave,
   });
   return (
     <FormPage
       title={saved ? 'Change details' : 'Add your details'}
       onCancel={leave}
-      fault={formFault({ errors, isSubmitted })}
+      fault={fault}
       action="Save profile"
       onAction={save}
       scroll={scroll}

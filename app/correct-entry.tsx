@@ -1,11 +1,9 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { estimateForm } from '@/components/estimateForm';
-import { formFault } from '@/components/formFault';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
 import { gramsForm } from '@/components/gramsForm';
@@ -14,7 +12,7 @@ import { Text } from '@/components/Text';
 import { UnreadablePage } from '@/components/UnreadablePage';
 import { useOverLine } from '@/components/useOverLine';
 import { useCorrectEntry } from '@/components/useCorrectEntry';
-import { useFirstFault } from '@/components/useFirstFault';
+import { useTrimForm } from '@/components/useTrimForm';
 import { dateOf, logDayOf } from '@/domain/day';
 import { shownName } from '@/domain/shownName';
 import {
@@ -30,12 +28,8 @@ import { useReading } from '@/storage/useReading';
 
 /** The form of a Weighed Entry, given the entry. */
 function GramsForm({ entry }: { entry: WeighedEntry & { id: number; name: string } }) {
-  const form = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(gramsForm),
-    defaultValues: { grams: String(entry.grams) },
-  });
-  const { control, formState } = form;
+  const form = useTrimForm(gramsForm, { grams: String(entry.grams) });
+  const { control, fault } = form;
   const day = logDayOf(entry.day, useToday());
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(
@@ -52,7 +46,7 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number; name: string
     <FormPage
       title="Correct entry"
       onCancel={cancel}
-      fault={formFault(formState)}
+      fault={fault}
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action="Save changes"
       onAction={save}
@@ -74,36 +68,32 @@ function GramsForm({ entry }: { entry: WeighedEntry & { id: number; name: string
 
 /** The form of an Estimated Entry, given the entry. */
 function EstimateForm({ entry }: { entry: EstimatedEntry & { id: number } }) {
-  const form = useForm({
-    mode: 'onTouched',
-    resolver: zodResolver(estimateForm),
-    defaultValues: {
-      label: entry.label,
-      calories: String(entry.calories),
-      protein: entry.protein === undefined ? '' : String(entry.protein),
-    },
+  const form = useTrimForm(estimateForm, {
+    label: entry.label,
+    calories: String(entry.calories),
+    protein: entry.protein === undefined ? '' : String(entry.protein),
   });
-  const { control, formState } = form;
+  const { control, fault, scroll, onLayoutOf } = form;
   const day = logDayOf(entry.day, useToday());
   const typed = estimateForm.shape.calories.safeParse(useWatch({ control, name: 'calories' }));
   const line = useOverLine(() => (typed.success ? typed.data : undefined), day, entry.id);
-  const { scroll, onLayoutOf, show } = useFirstFault(['label', 'calories', 'protein']);
+  // jscpd:ignore-start: the grams form wires its page alike; each form hands its own entry and fields.
   const { save, cancel } = useCorrectEntry({
     form,
     id: entry.id,
     entryOf: (estimate) => estimatedEntry(estimate, entry.day),
-    onRefused: show,
   });
   return (
     <FormPage
       title="Correct entry"
       onCancel={cancel}
-      fault={formFault(formState)}
+      fault={fault}
       line={line ? <OverLine {...line} day={day} /> : undefined}
       action="Save changes"
       onAction={save}
       scroll={scroll}
     >
+      {/* jscpd:ignore-end */}
       <View onLayout={onLayoutOf('label')}>
         <FormField control={control} name="label" label="Label" />
       </View>

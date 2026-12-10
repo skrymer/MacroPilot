@@ -1,6 +1,4 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useForm } from 'react-hook-form';
 
 import { FormPage } from '@/components/FormPage';
 import { FormTags } from '@/components/FormTags';
@@ -11,8 +9,8 @@ import { RecipeStep } from '@/components/RecipeStep';
 import { recipeCounts } from '@/components/recipeWords';
 import { tagFields, tagFieldsOf } from '@/components/tagFields';
 import { Text } from '@/components/Text';
-import { useFormDiscard } from '@/components/useDiscard';
-import { useSave } from '@/components/useSave';
+import { useFormSave } from '@/components/useSave';
+import { useTrimForm } from '@/components/useTrimForm';
 import { rawTotal, type Recipe } from '@/domain/recipe';
 import type { Tag } from '@/domain/tag';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -28,35 +26,24 @@ function FinishForm({
 }) {
   const router = useRouter();
   const store = useRecipeStore();
-  // The Recipe's Food's Tags, chosen and new, as Add food holds a food's.
-  const form = useForm({
-    mode: 'onTouched',
-    // Its Tags as a form holds them, judged by the domain as they are added (ADR 0009).
-    resolver: zodResolver(tagFields),
-    // Weighed before, its Food's Tags stay chosen, so weighing again keeps them (#394).
-    defaultValues: tagFieldsOf(tags),
-  });
-  const {
-    control,
-    formState: { errors },
-  } = form;
-  // Tags chosen and not saved ask before they go.
-  const letGo = useFormDiscard(form, 'Discard changes?');
-  const save = useSave({
+  // The Recipe's Food's Tags, chosen and new, as Add food holds a food's, judged by the domain as they
+  // are added (ADR 0009). Weighed before, its Food's Tags stay chosen, so weighing again keeps them
+  // (#394). Its one field typed in is the New tag's, whose fault stands beside it.
+  const form = useTrimForm(tagFields, tagFieldsOf(tags), ['newTag']);
+  const { control, fault } = form;
+  const save = useFormSave({
     form,
+    // Tags chosen and not saved ask before they go.
+    discard: 'Discard changes?',
     write: ({ chosen }) => store.weigh(recipe.id, cooked, chosen),
     failed: 'Could not save the recipe. It is kept as it was.',
-    // Saved: nothing chosen is lost, so nothing asks.
-    leave: () => {
-      letGo();
-      router.dismissTo('/foods');
-    },
+    leave: () => router.dismissTo('/foods'),
   });
   return (
     <FormPage
       title="Finish recipe"
       onCancel={() => router.back()}
-      fault={errors.root?.message}
+      fault={fault}
       action="Save recipe"
       onAction={save}
     >

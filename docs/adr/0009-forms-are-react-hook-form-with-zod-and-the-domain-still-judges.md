@@ -26,3 +26,11 @@ The app is mostly forms: a food's macros, grams, a weight, a goal. Each field is
 
 - A new figure field uses the shared translation, or it has reopened the blank-or-zero question.
 - The two lint rules are written, test-first, with the first form. A third, `forms/first-fault-shown`, came with the second form of several fields, which was built without bringing its first fault into view (26 November 2026).
+
+## Amended: one hook makes every form (#467, 10 December 2026)
+
+Three lint rules (`forms/on-touched`, `forms/has-resolver` and `forms/first-fault-shown`) made every screen write the same setup again: `mode: 'onTouched'`, a `zodResolver`, and for a form of several fields `useFirstFault` and `formFault` wired by hand. A lint rule forces code no test can see red, so probity refused what lint demanded. On #389, #390 and #392 this blocked two branches for about 90 minutes, put `onTouched` in unpinned twice, and merged the first fault's wiring with no test that could fail.
+
+**`useTrimForm(schema, defaults, fields)` in `src/components/` makes every form.** It sets `onTouched` and the resolver. For a form of several fields it wires the first fault, so a refused form scrolls its first field at fault into view and says *Not saved…* above its button. It is tested once, and its first fault's red was seen on the device (`e2e/first-fault-in-view.yaml`, at both text sizes). `fields` names the fields typed into, from the top, since their order decides which fault comes first and their count whether the form is one of several fields. It defaults to the keys of `defaults`, listed from the top; a page passes it when its values hold more than it draws as fields: Add food and Edit food pass the food fields they draw, and Finish recipe passes its New tag alone, since its chosen Tags are values the chips hold, never at fault on their own.
+
+**One `no-restricted-imports` entry refuses react-hook-form's `useForm` outside the hook's file**; the domain, framework-free (0002), refuses all of react-hook-form in its own list. It replaces the three rules: a form not made by the hook is refused outright, rather than checked for each piece of setup. A field's own test is exempt, since it hosts the field in a form of its own.

@@ -18,9 +18,6 @@ const noDashPlaceholder = require('./eslint-rules/no-dash-placeholder');
 const noBarePressable = require('./eslint-rules/no-bare-pressable');
 const pressPastTheSwipe = require('./eslint-rules/press-past-the-swipe');
 const tokensOnly = require('./eslint-rules/tokens-only');
-const firstFaultShown = require('./eslint-rules/first-fault-shown');
-const onTouched = require('./eslint-rules/on-touched');
-const hasResolver = require('./eslint-rules/has-resolver');
 const keyedByRoute = require('./eslint-rules/keyed-by-route');
 const formPage = require('./eslint-rules/form-page');
 
@@ -43,6 +40,8 @@ const FRAMEWORK_FREE_DOMAIN = {
               'react-native',
               'react-native/**',
               'react-native-*',
+              'react-hook-form',
+              '@hookform/**',
               'expo',
               'expo-*',
               '@expo/**',
@@ -148,13 +147,10 @@ const A11Y = {
 /** How a form may not be written (ADR 0009). */
 const formsPlugin = {
   rules: {
-    'first-fault-shown': firstFaultShown,
     'form-page': formPage,
-    'has-resolver': hasResolver,
     'keyed-by-route': keyedByRoute,
     'no-coerced-number': noCoercedNumber,
     'no-watch': noWatch,
-    'on-touched': onTouched,
   },
 };
 
@@ -230,11 +226,25 @@ const SYSTEM_CLOCK = {
 };
 
 /**
+ * A form is made by `useTrimForm`, which judges each field once left and then as typed, by its schema,
+ * and brings the first fault into view (DESIGN.md, *Forms*; ADR 0009). A form made by `useForm` itself
+ * gets none of that, and nothing a test can see says so. A later `no-restricted-imports` entry replaces
+ * an earlier one's list for the files both reach, so each entry below carries it in its own list.
+ */
+const NO_BARE_FORM = {
+  name: 'react-hook-form',
+  importNames: ['useForm'],
+  message:
+    'A form is made by useTrimForm (src/components/useTrimForm.ts), which sets how it is judged and shows its first fault (DESIGN.md, Forms).',
+};
+
+/**
  * An absence is never a modal. An unlogged day, a food with no figure, a
  * refused permission: each is a state the screen states in place, quietly
- * (DESIGN.md). `Alert` is the API that makes the other choice.
+ * (DESIGN.md). `Alert` is the API that makes the other choice. A form not made by the hook is refused
+ * here too.
  */
-const NO_ALERT = {
+const APP_IMPORTS = {
   files: ['app/**/*.{ts,tsx}'],
   rules: {
     'no-restricted-imports': [
@@ -247,9 +257,22 @@ const NO_ALERT = {
             message:
               'An absence is never a modal (DESIGN.md). State it on the screen, in place, in the words for that state.',
           },
+          NO_BARE_FORM,
         ],
       },
     ],
+  },
+};
+
+/**
+ * The same refusal of `useForm` beyond `app/`. The domain refuses all of react-hook-form in its own
+ * list (ADR 0002), and a field's own test hosts it in a form of its own, which is not one of the app's.
+ */
+const FORMS_BY_THE_HOOK = {
+  files: ['src/**/*.{ts,tsx}'],
+  ignores: ['src/domain/**', 'src/components/useTrimForm.ts', 'src/components/FormField.test.tsx'],
+  rules: {
+    'no-restricted-imports': ['error', { paths: [NO_BARE_FORM] }],
   },
 };
 
@@ -282,7 +305,8 @@ module.exports = defineConfig([
   FIGURES,
   INJECTED_CLOCK,
   SYSTEM_CLOCK,
-  NO_ALERT,
+  APP_IMPORTS,
+  FORMS_BY_THE_HOOK,
   prettierConfig,
   {
     ignores: ['dist/*', '.expo/*'],
