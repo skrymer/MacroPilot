@@ -48,6 +48,10 @@ export function WeightTimeline({
             value={daysShown}
             onChange={setDaysShown}
           />
+          <View
+            accessible
+            accessibilityLabel={`Your weight over ${days.length} days. ${readout(days[days.length - 1] as TimelineDay)}`}
+          />
           <Text className="font-language text-label text-ink">
             {readout(days[days.length - 1] as TimelineDay)}
           </Text>

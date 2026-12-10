@@ -548,4 +548,22 @@ describe('Progress’s Your weight', () => {
       }),
     ).toBeOnTheScreen();
   });
+
+  it('is heard as its window and the day it reads', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart is heard over its 3 days, from the first weigh-in, with today's readout
+    const nbsp = String.fromCharCode(0xa0);
+    expect(
+      await screen.findByLabelText(
+        `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
 });
