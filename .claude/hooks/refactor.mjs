@@ -7,8 +7,9 @@
 //   node .claude/hooks/refactor.mjs open <test path>...   the named tests must pass, with no test
 //                                                         file changed since HEAD; the guarded
 //                                                         files are snapshotted
-//   node .claude/hooks/refactor.mjs close                 the same tests, `tsc --noEmit -p .` and
-//                                                         ESLint on the changed files; any failure
+//   node .claude/hooks/refactor.mjs close                 the same tests, Jest's tests related to
+//                                                         the changed sources, `tsc --noEmit -p .`
+//                                                         and ESLint on the changed files; any failure
 //                                                         restores the snapshot. Green, it still
 //                                                         refuses, the window left open, while a
 //                                                         condition the window put in has no red
@@ -233,8 +234,14 @@ const close = (args) => {
     return;
   }
   const linted = changed.filter((p) => existsSync(path.join(root, p)));
+  // The named tests are the author's choice: on #467 a shared hook's window ran some of its callers'
+  // tests, and four others, red, were found one at a time after.
+  const sources = linted.filter((p) => !TEST.test(p));
   const failed = [
     jest(state.tests) ? undefined : `the tests (${state.tests.join(' ')})`,
+    sources.length === 0 || run('jest', ['--findRelatedTests', ...sources, '--passWithNoTests'])
+      ? undefined
+      : `the tests related to ${sources.join(' ')}`,
     run('tsc', ['--noEmit', '-p', '.']) ? undefined : 'the type check',
     linted.length === 0 || run('eslint', linted) ? undefined : `ESLint on ${linted.join(' ')}`,
   ].filter(Boolean);

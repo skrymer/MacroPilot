@@ -15,7 +15,7 @@
 //                                           records each flow the suite's report says passed, by its
 //                                           content; simplify is refused while a flow the change adds
 //                                           or edits has no such run over its content as it stands
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -27,6 +27,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -549,6 +550,32 @@ function flowsRun(issue) {
   }
 }
 
+const PRETTIER = createRequire(import.meta.url).resolve('prettier/bin/prettier.cjs');
+
+/**
+ * Refuses simplify while a file the change touched is not as Prettier writes it: formatted after the
+ * gates, it voids every stamp (#467, at verify). A checkout that keeps no Prettier config holds no format.
+ */
+function formatted() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  if (!existsSync(path.join(top, '.prettierrc'))) return;
+  const touched = [
+    ...git(['diff', '--name-only', branchPoint()]).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard']).split('\n'),
+  ].filter((file) => file && existsSync(path.join(top, file)));
+  if (touched.length === 0) return;
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    [PRETTIER, '--list-different', '--ignore-unknown', ...touched],
+    { cwd: top, encoding: 'utf8' },
+  );
+  if (status !== 0) {
+    throw new Stop(
+      `not as Prettier writes them, so format them before any gate: ${(stdout + stderr).trim().split('\n').join(', ')}`,
+    );
+  }
+}
+
 /**
  * Every `runFlow` file named anywhere in a flow's parsed documents: a bare name, or a map's `file`. One
  * behind a `when` is left out: the flow may have passed without running it.
@@ -617,6 +644,7 @@ function gate(issue, name, { photos, evidence: report }) {
     if (name === 'simplify') {
       criteriaMapped(file);
       flowsRun(issue);
+      formatted();
     }
     reReadOverProse(issue, name, file);
   }
