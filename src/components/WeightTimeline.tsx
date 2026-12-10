@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
@@ -48,21 +48,19 @@ export function WeightTimeline({
   const days = weightTimeline(weighIns, today, Number(daysShown));
   if (days === undefined) {
     return (
-      <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
-        <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
+      <Card>
         <Text className="font-language text-body text-ink-mid">
           Your weight over time appears here after your next weigh-in.
         </Text>
-      </View>
+      </Card>
     );
   }
   const plot = timelinePlot(days, { width, height: HEIGHT, inset: INSET });
-  // A timeline holds at least the day of its first weigh-in.
-  const first = days[0] as TimelineDay;
+  const [first] = days;
+  // A tap is clamped to the days there are.
   const words = readout(days[tapped ?? days.length - 1] as TimelineDay);
   return (
-    <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
-      <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
+    <Card>
       {
         <>
           <Segments
@@ -136,6 +134,16 @@ export function WeightTimeline({
           </View>
         </>
       }
+    </Card>
+  );
+}
+
+/** The card Your weight stands in, under its heading. */
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
+      <CardHeading title="Your weight" icon={HEADING_ICON.weight} />
+      {children}
     </View>
   );
 }

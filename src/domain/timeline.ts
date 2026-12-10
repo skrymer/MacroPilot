@@ -1,5 +1,5 @@
 import { daysBefore, daysBetween } from './day';
-import { latestOnOrBefore, trendSeries } from './trend';
+import { trendByDay } from './trend';
 import type { WeighIn } from './weighIn';
 
 /**
@@ -26,18 +26,16 @@ export function weightTimeline(
   weighIns: readonly WeighIn[],
   today: string,
   daysShown: number,
-): TimelineDay[] | undefined {
+): [TimelineDay, ...TimelineDay[]] | undefined {
   if (weighIns.length < 2) return undefined;
-  const first = weighIns[0]?.day ?? today;
-  const length = Math.min(daysShown, daysBetween(first, today) + 1);
-  const trend = trendSeries(weighIns);
+  // There are two weigh-ins, so there is a first.
+  const first = weighIns[0] as WeighIn;
+  const length = Math.min(daysShown, daysBetween(first.day, today) + 1);
+  const trendOn = trendByDay(weighIns);
+  // At least the first weigh-in's day; the window starts there at the earliest, so each day has a
+  // weigh-in on or before it.
   return Array.from({ length }, (_, i) => {
     const day = daysBefore(today, length - 1 - i);
-    return {
-      day,
-      kg: weighIns.find((weighIn) => weighIn.day === day)?.kg,
-      // The window starts at the first weigh-in at the earliest, so each day has one on or before it.
-      trend: trend[latestOnOrBefore(weighIns, day)] ?? Number.NaN,
-    };
-  });
+    return { day, kg: weighIns.find((weighIn) => weighIn.day === day)?.kg, trend: trendOn(day) };
+  }) as [TimelineDay, ...TimelineDay[]];
 }

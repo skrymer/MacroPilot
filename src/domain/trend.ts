@@ -40,8 +40,17 @@ export function trendSeries(weighIns: readonly WeighIn[]): number[] {
 const at = (values: readonly number[], index: number) => values[index] ?? Number.NaN;
 
 /** The index of the latest weigh-in dated on or before `day`, as `2026-11-24`; -1 with none. */
-export const latestOnOrBefore = (weighIns: readonly WeighIn[], day: string) =>
+const latestOnOrBefore = (weighIns: readonly WeighIn[], day: string) =>
   weighIns.reduce((found, weighIn, i) => (weighIn.day <= day ? i : found), -1);
+
+/**
+ * The Trend Weight on a day, as `2026-11-24`, from weigh-ins oldest first, smoothed once: for a day
+ * the caller knows has a weigh-in on or before it.
+ */
+export function trendByDay(weighIns: readonly WeighIn[]): (day: string) => number {
+  const series = trendSeries(weighIns);
+  return (day) => at(series, latestOnOrBefore(weighIns, day));
+}
 
 /**
  * The user's weight with the day-to-day noise smoothed out, in kg, from weigh-ins oldest first.
