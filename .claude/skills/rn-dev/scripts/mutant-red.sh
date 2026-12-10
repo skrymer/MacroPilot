@@ -105,7 +105,13 @@ clean <"$root/$mutant.out"
 # a mutation gap adds none, and is not asked.
 if [ "$red" = 1 ]; then
   lines="$(wc -l <"$test")"
-  added="$( [ -z "$snippet" ] || seq $((lines + 1)) $((lines + $(wc -l <"$snippet"))) )"
+  added="$(
+    [ -z "$snippet" ] || seq $((lines + 1)) $((lines + $(wc -l <"$snippet")))
+    # Each hunk's added lines, from `+start,count` (a count of 1 left out).
+    git diff -U0 HEAD -- "$test" 2>/dev/null | sed -nE 's/^@@ [^+]*\+([0-9]+)(,([0-9]+))? @@.*/\1 \3/p' |
+      while read -r start count; do [ "${count:-1}" = 0 ] || seq "$start" $((start + ${count:-1} - 1)); done ||
+      true # a checkout with no HEAD yet
+  )"
   failed="$(grep -oE "$(basename "$scratch"):[0-9]+:" "$root/$mutant.out" | head -1 | cut -d: -f2 || true)"
   if [ -n "$added" ] && ! grep -qx "$((${failed:-1} - 1))" <<<"$added"; then
     echo "mutant-red.sh: the mutant fails at line $((${failed:-1} - 1)) of $test, which the change did not add: the new assertion was not seen red. Find a mutant that fails on it." >&2
