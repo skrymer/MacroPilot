@@ -481,12 +481,15 @@ function flowsRun(issue) {
   }
 }
 
-/** Every `runFlow` file named anywhere in a flow's parsed documents: a bare name, or a map's `file`. */
+/**
+ * Every `runFlow` file named anywhere in a flow's parsed documents: a bare name, or a map's `file`. One
+ * behind a `when` is left out: the flow may have passed without running it.
+ */
 function runFlowsIn(node, found = []) {
   if (Array.isArray(node)) node.forEach((item) => runFlowsIn(item, found));
   else if (node && typeof node === 'object') {
     for (const [key, value] of Object.entries(node)) {
-      const named = typeof value === 'string' ? value : value?.file;
+      const named = typeof value === 'string' ? value : value?.when ? undefined : value?.file;
       if (key === 'runFlow' && typeof named === 'string') found.push(named);
       runFlowsIn(value, found);
     }

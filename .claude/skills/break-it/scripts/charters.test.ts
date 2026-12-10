@@ -631,15 +631,15 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
-  it('records simplify once a passing flow runs a step named after another key, or in a flow-style map', () => {
-    // Given a flow running one step by a map whose `when:` comes before `file:`, and one by a
+  it('records simplify once a passing flow runs a step named after its env, or in a flow-style map', () => {
+    // Given a flow running one step by a map whose `env:` comes before `file:`, and one by a
     // flow-style map, and a JUnit report of the flow's passing run
     const { root } = repo();
     mkdirSync(path.join(root, 'e2e/steps'), { recursive: true });
     const flow = path.join(root, 'e2e/new-recipe.yaml');
     writeFileSync(
       flow,
-      '- runFlow:\n    when:\n      platform: Android\n    file: steps/start.yaml\n- runFlow: { file: steps/new-tag.yaml }\n',
+      '- runFlow:\n    env:\n      TAG: Lunch\n    file: steps/start.yaml\n- runFlow: { file: steps/new-tag.yaml }\n',
     );
     writeFileSync(path.join(root, 'e2e/steps/start.yaml'), '- launchApp\n');
     writeFileSync(path.join(root, 'e2e/steps/new-tag.yaml'), '- tapOn: Add\n');
@@ -652,6 +652,27 @@ describe('charters.mjs gates', () => {
     // Then it is recorded: both steps ran inside the flow that passed
     expect(output).not.toContain('e2e/steps/');
     expect(status).toBe(0);
+  });
+
+  it('keeps a step behind a when owed a run, since the flow may have passed without it', () => {
+    // Given a flow running a step only on iOS, and a JUnit report of the flow's passing run on Android
+    const { root } = repo();
+    mkdirSync(path.join(root, 'e2e/steps'), { recursive: true });
+    const flow = path.join(root, 'e2e/new-recipe.yaml');
+    writeFileSync(
+      flow,
+      '- launchApp\n- runFlow:\n    when:\n      platform: iOS\n    file: steps/ios-only.yaml\n',
+    );
+    writeFileSync(path.join(root, 'e2e/steps/ios-only.yaml'), '- tapOn: Allow\n');
+    run(root, 'flows', '8', '--junit', passingJunit(flow));
+    const report = simplifyReport();
+
+    // When simplify is stamped
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the step: nothing shows it ran
+    expect(status).toBe(1);
+    expect(output).toContain('e2e/steps/ios-only.yaml');
   });
 
   it('records no flow a JUnit report says failed', () => {
