@@ -160,6 +160,7 @@ describe('forms/useTrimForm only', () => {
   it.each([
     ['a screen', 'app/add-food.tsx'],
     ['a shared component', 'src/components/gramsForm.ts'],
+    ['the domain', 'src/domain/goal.ts'],
   ])('reports useForm imported by %s', (_, filePath) => {
     // Given a form made by react-hook-form's useForm, not by useTrimForm
     const source = IMPORT;
