@@ -484,4 +484,15 @@ describe('Progress’s Your weight', () => {
       await screen.findByText('Your weight over time appears here after your next weigh-in.'),
     ).toBeOnTheScreen();
   });
+
+  it('heads its card Your weight', async () => {
+    // Given Setup complete, with its one weigh-in
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the card is headed Your weight
+    expect(await screen.findByRole('header', { name: 'Your weight' })).toBeOnTheScreen();
+  });
 });
