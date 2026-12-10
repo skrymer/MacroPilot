@@ -20,8 +20,11 @@ export function timelinePlot(
   const heaviest = Math.max(...kgs);
   const lightest = Math.min(...kgs);
   const x = (i: number) => inset + i * step;
+  // A weight that has not moved stands in the middle rather than on an edge.
   const y = (kg: number) =>
-    inset + ((heaviest - kg) / (heaviest - lightest)) * (height - 2 * inset);
+    heaviest === lightest
+      ? height / 2
+      : inset + ((heaviest - kg) / (heaviest - lightest)) * (height - 2 * inset);
   return {
     weighIns: days.flatMap(({ kg }, i) => (kg === undefined ? [] : [{ x: x(i), y: y(kg) }])),
     trend: days.flatMap(({ trend }, i) => (trend === undefined ? [] : [{ x: x(i), y: y(trend) }])),

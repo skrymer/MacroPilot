@@ -54,4 +54,20 @@ describe('timelinePlot', () => {
     expect(trend[1]?.y).toBe(4);
     expect(trend[2]?.y).toBeCloseTo(21.48, 10);
   });
+
+  it('stands a weight that has not moved in the middle, never off the chart', () => {
+    // Given 84 kg on two days, so the trend is 84 kg throughout
+    const { weighIns } = timelinePlot(
+      [
+        { day: '2026-12-09', kg: 84, trend: 84 },
+        { day: '2026-12-10', kg: 84, trend: 84 },
+      ],
+      BOX,
+    );
+
+    // When the points are read
+
+    // Then both stand at y 100 ÷ 2 = 50
+    expect(weighIns.map(({ y }) => y)).toEqual([50, 50]);
+  });
 });
