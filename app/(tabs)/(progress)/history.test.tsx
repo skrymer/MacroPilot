@@ -102,6 +102,18 @@ describe('History', () => {
     expect(days[0]).not.toBeSelected();
   });
 
+  it('shows each day by its date in the month', async () => {
+    // Given 28 November 2026, whose calendar runs from Monday 26 October to Sunday 6 December
+
+    // When the user opens History
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // Then 28 stands twice, for 28 October and 28 November, and 1 twice, for 1 November and 1 December
+    expect(screen.getAllByText('28')).toHaveLength(2);
+    expect(screen.getAllByText('1')).toHaveLength(2);
+  });
+
   it('heads the columns with the weekdays’ letters, Monday first, unread', async () => {
     // Given 28 November 2026
 
