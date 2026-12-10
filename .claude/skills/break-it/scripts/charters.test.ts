@@ -11,6 +11,9 @@ const ISOLATED = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
 );
 
+/** A snapshot that shows a screen, as a gate's evidence. */
+const EVIDENCE = '@e2 [group] "Today" [selected]\n';
+
 /** A git repo holding one committed file, and evidence of each kind outside it. */
 const repo = () => {
   const root = mkdtempSync(path.join(tmpdir(), 'charters-'));
@@ -22,7 +25,7 @@ const repo = () => {
   const shot = path.join(mkdtempSync(path.join(tmpdir(), 'shot-')), 'shot.png');
   writeFileSync(shot, 'png');
   const snapshot = path.join(path.dirname(shot), 'snapshot.txt');
-  writeFileSync(snapshot, '@e2 [group] "Today" [selected]\n');
+  writeFileSync(snapshot, EVIDENCE);
   const empty = path.join(path.dirname(shot), 'empty.txt');
   writeFileSync(empty, '');
   return { root, shot, snapshot, empty };
@@ -348,11 +351,9 @@ describe('charters.mjs gates', () => {
    */
   const gated = (code?: string) => {
     const made = repo();
-    if (code !== undefined) {
-      writeFileSync(path.join(made.root, 'a.ts'), code);
-      // The evidence is written after the code: older than the last edit, every gate is refused.
-      writeFileSync(made.snapshot, '@e2 [group] "Today" [selected]\n');
-    }
+    if (code !== undefined) writeFileSync(path.join(made.root, 'a.ts'), code);
+    // The evidence is written after the code: older than the last edit, every gate is refused.
+    writeFileSync(made.snapshot, EVIDENCE);
     for (const gate of ALL) run(made.root, 'gate', '8', gate, '--evidence', made.snapshot);
     return made;
   };
@@ -467,7 +468,7 @@ describe('charters.mjs gates', () => {
     const flow = path.join(root, 'e2e/new-recipe.yaml');
     writeFileSync(flow, 'appId: x\n---\n# Opens it.\n- launchApp\n');
     // The evidence is written after the flow: older than the last edit, every gate is refused.
-    writeFileSync(snapshot, '@e2 [group] "Today" [selected]\n');
+    writeFileSync(snapshot, EVIDENCE);
     const junit = passingJunit(flow);
     run(root, 'flows', '8', '--junit', junit);
     for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
