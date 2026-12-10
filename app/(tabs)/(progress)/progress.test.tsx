@@ -472,6 +472,9 @@ describe('Progress’s Run review now', () => {
 });
 
 describe('Progress’s Your weight', () => {
+  /** The no-break space a figure is joined to its unit by. */
+  const nbsp = String.fromCharCode(0xa0);
+
   it('says the chart appears after the next weigh-in while there is only one', async () => {
     // Given Setup complete, with its one weigh-in
     const stores = await afterSetup(REVIEW);
@@ -522,7 +525,6 @@ describe('Progress’s Your weight', () => {
     await openProgress(stores);
 
     // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg
-    const nbsp = String.fromCharCode(0xa0);
     expect(
       await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
         normalizer: (text) => text,
@@ -541,7 +543,6 @@ describe('Progress’s Your weight', () => {
     await openProgress(stores);
 
     // Then today reads no weigh-in, and the trend carried from the 27th, 83 − 0.1 × 1 = 82.9 kg
-    const nbsp = String.fromCharCode(0xa0);
     expect(
       await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg`, {
         normalizer: (text) => text,
@@ -558,7 +559,6 @@ describe('Progress’s Your weight', () => {
     await openProgress(stores);
 
     // Then the chart is heard over its 3 days, from the first weigh-in, with today's readout
-    const nbsp = String.fromCharCode(0xa0);
     expect(
       await screen.findByLabelText(
         `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`,
@@ -607,7 +607,6 @@ describe('Progress’s Your weight', () => {
     await openProgress(stores);
 
     // Then the chart's top reads 83.4 kg
-    const nbsp = String.fromCharCode(0xa0);
     expect(
       await screen.findByText(`83.4${nbsp}kg`, { normalizer: (text) => text }),
     ).toBeOnTheScreen();
