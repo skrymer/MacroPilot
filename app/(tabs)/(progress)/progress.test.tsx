@@ -505,8 +505,11 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress(stores);
 
-    // Then Days shown offers 28 days, chosen, and 90 days
+    // Then Days shown offers 28 days, chosen, and 90 days, and the wait for a weigh-in is gone
     expect(await screen.findByRole('radio', { name: '28 days' })).toBeChecked();
     expect(screen.getByRole('radio', { name: '90 days' })).not.toBeChecked();
+    expect(
+      screen.queryByText('Your weight over time appears here after your next weigh-in.'),
+    ).not.toBeOnTheScreen();
   });
 });
