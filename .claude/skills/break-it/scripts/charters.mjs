@@ -74,8 +74,8 @@ const SEPARATORS = new Set([
 
 /**
  * JSX text as the screen shows it: white space that holds a line break goes, lines are joined by one
- * space, and white space within a line stays, so Prettier's reflow is no change and a space taken out
- * of "100 g" is one.
+ * space, and white space within a line stays, so text reflowed over lines is no change and a space
+ * taken out of "100 g" is one. Prettier's `{" "}` for a space it moves to a line's end still counts.
  */
 function jsxSays(text) {
   const lines = text.split(/\r\n|\n|\r/);
