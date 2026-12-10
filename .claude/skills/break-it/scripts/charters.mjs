@@ -109,20 +109,28 @@ const FLOW = /^e2e\/.*\.ya?ml$/;
  */
 const flowAsItRuns = (text) => JSON.stringify(yaml.loadAll(text));
 
-const hashed = new Map();
+const ran = new Map();
 
-/** `hashOf`, once a run for each set of paths: the working copy does not change under one command. */
-function codeNow(paths = [':/']) {
-  const key = paths.join('\0');
-  if (!hashed.has(key)) hashed.set(key, hashOf(paths));
-  return hashed.get(key);
+/**
+ * A file as it runs, read once a command, since the working copy does not change under one: a script's
+ * parse costs most of a hash, and a command may hash the code more than once.
+ */
+function asItRunsNow(top, file) {
+  if (!ran.has(file)) {
+    const text = readFileSync(path.join(top, file), 'utf8');
+    ran.set(
+      file,
+      SCRIPT.test(file) ? asItRuns(file, text) : FLOW.test(file) ? flowAsItRuns(text) : text,
+    );
+  }
+  return ran.get(file);
 }
 
 /**
  * The working copy as it stands, untracked files included, as one hash: every file read whole, and a
  * script as it runs, so that a change to comments alone leaves it as it was.
  */
-function hashOf(paths) {
+function codeNow(paths = [':/']) {
   const top = git(['rev-parse', '--show-toplevel']);
   const files = git([
     '-C',
@@ -138,15 +146,7 @@ function hashOf(paths) {
     .filter((file) => file && existsSync(path.join(top, file)))
     .sort();
   const hash = createHash('sha256');
-  for (const file of files) {
-    const text = readFileSync(path.join(top, file), 'utf8');
-    const runs = SCRIPT.test(file)
-      ? asItRuns(file, text)
-      : FLOW.test(file)
-        ? flowAsItRuns(text)
-        : text;
-    hash.update(`${file}\0${runs}\0`);
-  }
+  for (const file of files) hash.update(`${file}\0${asItRunsNow(top, file)}\0`);
   return hash.digest('hex');
 }
 

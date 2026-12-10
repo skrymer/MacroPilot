@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
-import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import type { FieldValues } from 'react-hook-form';
 
 import type { Entry } from '@/domain/entry';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 
 import { useCorrected } from './LoggedContext';
-import { useFormSave, type useSave } from './useSave';
+import { useFormSave } from './useSave';
 
 /**
  * Corrects the entry `id` to what a form says, and leaves the page: asks before a changed form is
@@ -16,14 +16,14 @@ export function useCorrectEntry<Typed extends FieldValues, Said>({
   id,
   entryOf,
 }: {
-  form: Parameters<typeof useSave<Typed, Said>>[0]['form'] &
-    Pick<UseFormReturn<Typed, unknown, Said>, 'formState'>;
+  form: Parameters<typeof useFormSave<Typed, Said>>[0]['form'];
   id: number;
   entryOf: (said: Said) => Entry;
 }) {
   const router = useRouter();
   const store = useEntryStore();
   const [, corrected] = useCorrected();
+  const leave = () => router.back();
   const save = useFormSave({
     form,
     discard: 'Discard changes?',
@@ -32,7 +32,7 @@ export function useCorrectEntry<Typed extends FieldValues, Said>({
       corrected();
     },
     failed: 'Could not save entry. What you typed is still here.',
-    leave: () => router.back(),
+    leave,
   });
-  return { save, cancel: () => router.back() };
+  return { save, cancel: leave };
 }
