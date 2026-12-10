@@ -165,4 +165,16 @@ describe('History', () => {
     // Then it says No weight
     expect(screen.getByText('No weight')).toBeOnTheScreen();
   });
+
+  it('asks for tomorrow’s weight on the day itself', async () => {
+    // Given 28 November 2026
+    await openHistory();
+
+    // When the user picks tomorrow, the 29th
+    await userEvent.press(await screen.findByRole('button', { name: 'Sun 29 Nov' }));
+
+    // Then it says to weigh in on the day, and offers no weight to add
+    expect(screen.getByText('Weigh in on the day itself.')).toBeOnTheScreen();
+    expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
+  });
 });

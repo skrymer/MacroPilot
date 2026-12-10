@@ -50,7 +50,9 @@ export default function History() {
         last={daysAfter(today, 1)}
         onPick={setPicked}
       />
-      {pickedKg !== undefined ? (
+      {picked > today ? (
+        <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
+      ) : pickedKg !== undefined ? (
         <Text className={`text-body ${FIGURE_SET.weighed}`}>{kg(pickedKg)}</Text>
       ) : (
         <Text className="font-language text-body text-ink-mid">No weight</Text>
