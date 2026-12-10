@@ -479,10 +479,11 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress(stores);
 
-    // Then Your weight says the chart comes with the next weigh-in
+    // Then Your weight says the chart comes with the next weigh-in, and offers no Days shown
     expect(
       await screen.findByText('Your weight over time appears here after your next weigh-in.'),
     ).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: '28 days' })).not.toBeOnTheScreen();
   });
 
   it('heads its card Your weight', async () => {
