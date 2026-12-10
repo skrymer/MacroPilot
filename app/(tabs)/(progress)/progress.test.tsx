@@ -470,3 +470,18 @@ describe('Progress’s Run review now', () => {
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
   });
 });
+
+describe('Progress’s Your weight', () => {
+  it('says the chart appears after the next weigh-in while there is only one', async () => {
+    // Given Setup complete, with its one weigh-in
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then Your weight says the chart comes with the next weigh-in
+    expect(
+      await screen.findByText('Your weight over time appears here after your next weigh-in.'),
+    ).toBeOnTheScreen();
+  });
+});

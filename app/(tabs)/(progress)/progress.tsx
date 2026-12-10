@@ -8,6 +8,7 @@ import { GoalCard } from '@/components/GoalCard';
 import { Notice } from '@/components/Notice';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
+import { WeightTimeline } from '@/components/WeightTimeline';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
 import { trendWeight } from '@/domain/trend';
@@ -98,6 +99,7 @@ export default function Progress() {
           {running && progress && nowKg !== undefined ? (
             <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
+          {Array.isArray(weighIns) ? <WeightTimeline weighIns={weighIns} today={today} /> : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>
