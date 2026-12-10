@@ -22,8 +22,12 @@ appId: com.skrymer.macropilot
 - extendedWaitUntil:
     visible: 'Weight \(kg\)'
     timeout: 10000
-- eraseText
-- inputText: '83.5'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(kg\)'
+      - eraseText: 10
+      - inputText: '83.5'
 - tapOn: 'Save weight'
 - extendedWaitUntil:
     visible: 'Edit weight on .*'
@@ -38,7 +42,12 @@ appId: com.skrymer.macropilot
 - extendedWaitUntil:
     visible: 'Weight \(kg\)'
     timeout: 10000
-- inputText: '86'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(kg\)'
+      - eraseText: 10
+      - inputText: '86'
 - tapOn: 'Save weight'
 - extendedWaitUntil:
     visible: 'Edit weight on .*'
