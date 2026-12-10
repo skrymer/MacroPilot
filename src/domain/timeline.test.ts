@@ -16,4 +16,18 @@ describe('weightTimeline', () => {
     expect(days[0]).toBe('2026-11-13');
     expect(days.at(-1)).toBe('2026-12-10');
   });
+
+  it('gives a day its weigh-in, and a day without one none, never 0 kg', () => {
+    // Given 84 kg on 8 December and 83 kg on 10 December
+    const weighIns = [
+      { day: '2026-12-08', kg: 84 },
+      { day: '2026-12-10', kg: 83 },
+    ];
+
+    // When the timeline is taken over 28 days ending 10 December
+    const days = weightTimeline(weighIns, '2026-12-10', 28);
+
+    // Then 8 and 10 December carry their weights, and 9 December none
+    expect(days.slice(-3).map(({ kg }) => kg)).toEqual([84, undefined, 83]);
+  });
 });
