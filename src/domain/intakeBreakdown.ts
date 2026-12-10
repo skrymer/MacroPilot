@@ -15,6 +15,7 @@ const stated = (a?: number, b?: number) => (a === undefined || b === undefined ?
 export function intakeBreakdown(entries: readonly (Entry & { name: string })[]): {
   shares: Share[];
   calories: number;
+  daysLogged: number;
 } {
   const byKey = new Map<string, Summed>();
   for (const entry of entries) {
@@ -39,5 +40,6 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
       ofLargest: largest === 0 ? undefined : share.calories / largest,
     })),
     calories,
+    daysLogged: new Set(entries.map(({ day }) => day)).size,
   };
 }

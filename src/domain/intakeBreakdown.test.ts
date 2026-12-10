@@ -97,6 +97,21 @@ describe('intakeBreakdown', () => {
     expect(calories).toBe(870.5);
   });
 
+  it('counts the days with an Entry', () => {
+    // Given two Entries on the 10th and one on the 11th
+    const entries = [
+      { day: '2026-12-10', label: 'Curry', calories: 600, name: 'Curry' },
+      { day: '2026-12-10', foodId: 1, grams: 40, calories: 150, protein: 5, name: 'Oats' },
+      { day: '2026-12-11', foodId: 1, grams: 32, calories: 120, protein: 4, name: 'Oats' },
+    ];
+
+    // When the breakdown is given
+    const { daysLogged } = intakeBreakdown(entries);
+
+    // Then two days are logged
+    expect(daysLogged).toBe(2);
+  });
+
   it('gives each share’s percent of the window’s Calories, unrounded', () => {
     // Given *Curry* at 600 kcal and Oats at 200
     const entries = [
