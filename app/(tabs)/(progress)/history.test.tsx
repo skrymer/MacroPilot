@@ -9,7 +9,8 @@ import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
 import LogWeight from '../../log-weight';
 
-import ProgressStack from './_layout';
+// The layout's module whole, so the router reads its unstable_settings as the app's does.
+import * as progressLayout from './_layout';
 import History from './history';
 
 /** Noon on 28 November 2026, on a phone in UTC. */
@@ -23,7 +24,7 @@ const onTheDay = () => {
 const openHistory = (weighIns = new InMemoryWeighInStore(), clock = onTheDay()) =>
   renderRouter(
     {
-      '(progress)/_layout': ProgressStack,
+      '(progress)/_layout': progressLayout,
       '(progress)/progress': () => null,
       '(progress)/history': History,
       'log-weight': () => null,
@@ -43,7 +44,7 @@ const openHistoryOverLogWeight = (weighIns = new InMemoryWeighInStore()) =>
   renderRouter(
     {
       _layout: () => <Stack />,
-      '(tabs)/(progress)/_layout': ProgressStack,
+      '(tabs)/(progress)/_layout': progressLayout,
       '(tabs)/(progress)/progress': () => null,
       '(tabs)/(progress)/history': History,
       'log-weight': LogWeight,
@@ -309,22 +310,7 @@ describe('History', () => {
 
   it('goes back from History to Progress when opened straight on History', async () => {
     // Given History opened by its link in the Progress tab, with nothing under it
-    await renderRouter(
-      {
-        _layout: () => <Stack />,
-        // The layout's module whole, so the router reads its unstable_settings.
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        '(tabs)/(progress)/_layout': require('./_layout'),
-        '(tabs)/(progress)/progress': () => null,
-        '(tabs)/(progress)/history': History,
-      },
-      {
-        initialUrl: '/history',
-        wrapper: ({ children }: { children: ReactNode }) => (
-          <TestProviders clock={onTheDay()}>{children}</TestProviders>
-        ),
-      },
-    );
+    await openHistoryOverLogWeight();
     await screen.findByText('November 2026');
 
     // When the user goes back
