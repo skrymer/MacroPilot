@@ -1,23 +1,36 @@
 import { Pressable, View } from 'react-native';
 
+import { DAYS_A_WEEK } from '@/domain/day';
+
 import { dayWords } from './dayWords';
+import { monthGrid } from './monthGrid';
 import { Text } from './Text';
 
 /**
- * A month's calendar: its days, each a button heard by its date, the `picked` one, as `2026-11-28`,
- * marked.
+ * A month's calendar, Monday first: the six weeks holding the month of `picked`, as `2026-11-28`,
+ * each day a button heard by its date, the picked one marked.
  */
 export function MonthCalendar({ picked }: { picked: string }) {
+  const days = monthGrid(picked.slice(0, 7));
   return (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={dayWords(picked)}
-        accessibilityState={{ selected: true }}
-        className="min-h-target min-w-target flex-1 items-center justify-center"
-      >
-        <Text className="font-language text-label text-ink">{String(Number(picked.slice(8)))}</Text>
-      </Pressable>
+      {[0, 1, 2, 3, 4, 5].map((week) => (
+        <View key={week} className="flex-row">
+          {days.slice(week * DAYS_A_WEEK, (week + 1) * DAYS_A_WEEK).map((day) => (
+            <Pressable
+              key={day}
+              accessibilityRole="button"
+              accessibilityLabel={dayWords(day)}
+              accessibilityState={{ selected: day === picked }}
+              className="min-h-target min-w-target flex-1 items-center justify-center"
+            >
+              <Text className="font-language text-label text-ink">
+                {String(Number(day.slice(8)))}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }

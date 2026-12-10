@@ -55,4 +55,17 @@ describe('History', () => {
     // Then Saturday 28 November is the picked day
     expect(await screen.findByRole('button', { name: 'Sat 28 Nov' })).toBeSelected();
   });
+
+  it('lays the month out in weeks that start on Monday', async () => {
+    // Given 28 November 2026, a month whose 1st is a Sunday
+
+    // When the user opens History
+    await openHistory();
+
+    // Then its first day stands at the week's end, after Monday 26 October, which is not picked
+    const days = await screen.findAllByRole('button', { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) / });
+    expect(days[0]).toHaveAccessibleName('Mon 26 Oct');
+    expect(days[6]).toHaveAccessibleName('Sun 1 Nov');
+    expect(days[0]).not.toBeSelected();
+  });
 });
