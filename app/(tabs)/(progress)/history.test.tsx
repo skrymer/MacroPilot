@@ -107,4 +107,15 @@ describe('History', () => {
     // Then the calendar shows November 2026 again
     expect(await screen.findByText('November 2026')).toBeOnTheScreen();
   });
+
+  it('offers no Next month past tomorrow’s month', async () => {
+    // Given 28 November 2026, whose tomorrow is in November too
+
+    // When the user opens History
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // Then there is no month ahead to go to
+    expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeOnTheScreen();
+  });
 });

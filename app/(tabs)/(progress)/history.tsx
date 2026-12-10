@@ -6,6 +6,7 @@ import { MonthCalendar } from '@/components/MonthCalendar';
 import { monthAfter } from '@/components/monthGrid';
 import { Text } from '@/components/Text';
 import { TextAction } from '@/components/TextAction';
+import { daysAfter } from '@/domain/day';
 import { useToday } from '@/lifecycle/useToday';
 import { useWeighIns } from '@/storage/useWeighIns';
 
@@ -28,7 +29,13 @@ export default function History() {
           onPress={() => setMonth(monthAfter(month, -1))}
         />
         <Text className="font-language-bold text-body text-ink">{monthWords(`${month}-01`)}</Text>
-        <TextAction label="›" spoken="Next month" onPress={() => setMonth(monthAfter(month, 1))} />
+        {month < daysAfter(today, 1).slice(0, 7) ? (
+          <TextAction
+            label="›"
+            spoken="Next month"
+            onPress={() => setMonth(monthAfter(month, 1))}
+          />
+        ) : null}
       </View>
       <MonthCalendar month={month} picked={today} weighed={weighed} />
     </ScrollView>
