@@ -2,7 +2,7 @@
 // the session has loaded component-testing-best-practices. On #486 four screen tests were written
 // without it, and each broke a rule it states (the user's word, 11 December 2026: "load the skill
 // before every screen test"). Run from the file's checkout; tool call on stdin.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const SKILL = 'component-testing-best-practices';
@@ -11,6 +11,9 @@ const call = JSON.parse(readFileSync(0, 'utf8'));
 const relative = path.relative(process.cwd(), call.tool_input.file_path);
 // A screen or component test only: a domain test renders nothing, and tooling tests sit elsewhere.
 if (!/^(app|src)\/.*\.test\.tsx$/.test(relative)) process.exit(0);
+
+// With no transcript to read (a hook run by hand) it stands aside, and probity judges the write as before.
+if (!call.transcript_path || !existsSync(call.transcript_path)) process.exit(0);
 
 const entries = readFileSync(call.transcript_path, 'utf8')
   .split('\n')

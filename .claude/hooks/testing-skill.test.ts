@@ -86,4 +86,21 @@ describe('testing-skill.mjs', () => {
     // Then it goes through: only a screen or component test asks for the skill
     expect(status).toBe(0);
   });
+
+  it('stands aside when the call names no transcript', () => {
+    // Given a tool call with no transcript, as a hook run by hand hands one
+
+    // When a screen test is about to be edited
+    const { status } = spawnSync('node', [SCRIPT], {
+      cwd: ROOT,
+      input: JSON.stringify({
+        tool_name: 'Edit',
+        tool_input: { file_path: path.join(ROOT, 'app/frequent.test.tsx') },
+      }),
+      encoding: 'utf8',
+    });
+
+    // Then it goes through to probity, which judges it as before
+    expect(status).toBe(0);
+  });
 });
