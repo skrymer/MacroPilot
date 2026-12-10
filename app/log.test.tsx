@@ -417,7 +417,9 @@ describe('Log', () => {
 
     // Then its grams are said with a comma, and its calories without
     expect(
-      await screen.findByText('1,500\u00a0g, 4410\u00a0kcal, 195\u00a0g protein'),
+      await screen.findByText('1,500\u00a0g, 4410\u00a0kcal, 195\u00a0g protein', {
+        normalizer: (text) => text,
+      }),
     ).toBeOnTheScreen();
   });
 
