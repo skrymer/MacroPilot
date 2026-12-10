@@ -79,10 +79,12 @@ export default function History() {
               />
             </>
           ) : (
+            // jscpd:ignore-start: the look-back prototype drew this row; it is retired with epic 7.
             <>
               <Text className="font-language text-body text-ink-mid">No weight</Text>
               <TextAction label="Add weight" onPress={openLogWeight} />
             </>
+            // jscpd:ignore-end
           )}
         </View>
       )}
