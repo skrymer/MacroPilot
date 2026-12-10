@@ -10,13 +10,15 @@ export type TimelineDay = { day: string; kg?: number; trend?: number };
 
 /**
  * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
- * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it.
+ * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it. None before the
+ * second Weigh-in, since a line needs two points.
  */
 export function weightTimeline(
   weighIns: readonly WeighIn[],
   today: string,
   daysShown: number,
-): TimelineDay[] {
+): TimelineDay[] | undefined {
+  if (weighIns.length < 2) return undefined;
   const first = weighIns[0]?.day ?? today;
   const length = Math.min(daysShown, daysBetween(first, today) + 1);
   return Array.from({ length }, (_, i) => {

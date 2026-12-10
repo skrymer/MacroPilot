@@ -61,4 +61,15 @@ describe('weightTimeline', () => {
     // Then it runs 8, 9 and 10 December
     expect(days).toEqual(['2026-12-08', '2026-12-09', '2026-12-10']);
   });
+
+  it('is not drawn before the second weigh-in, since a line needs two points', () => {
+    // Given one weigh-in, on 8 December
+    const weighIns = [{ day: '2026-12-08', kg: 84 }];
+
+    // When the timeline is taken over 28 days ending 10 December
+    const days = weightTimeline(weighIns, '2026-12-10', 28);
+
+    // Then there is none
+    expect(days).toBeUndefined();
+  });
 });
