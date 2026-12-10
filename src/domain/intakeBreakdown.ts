@@ -1,7 +1,7 @@
 import { isEstimated, type Entry } from './entry';
 
 /** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
-export type Share = { name: string; calories: number };
+export type Share = { name: string; calories: number; protein?: number };
 
 export function intakeBreakdown(entries: readonly (Entry & { name: string })[]): {
   shares: Share[];
@@ -14,6 +14,7 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
     byKey.set(key, {
       name: had?.name ?? entry.name,
       calories: (had?.calories ?? 0) + entry.calories,
+      protein: (had?.protein ?? 0) + (entry.protein ?? 0),
     });
   }
   return { shares: [...byKey.values()].sort((a, b) => b.calories - a.calories) };
