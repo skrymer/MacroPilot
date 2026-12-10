@@ -40,11 +40,14 @@ module.exports = {
         const normalised =
           options?.type === 'ObjectExpression' &&
           options.properties.some((property) => property.key?.name === 'normalizer');
-        if (
-          !normalised &&
-          query?.type === 'TemplateLiteral' &&
-          query.expressions.some((part) => part.type === 'Identifier' && spaces.has(part.name))
-        ) {
+        // Bound to a name and put in a template, or written into the string as an escape.
+        const space =
+          (query?.type === 'TemplateLiteral' &&
+            query.expressions.some(
+              (part) => part.type === 'Identifier' && spaces.has(part.name),
+            )) ||
+          (query?.type === 'Literal' && String(query.value).includes(' '));
+        if (!normalised && space) {
           context.report({ node, messageId: 'folded' });
         }
       },

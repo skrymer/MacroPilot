@@ -194,4 +194,15 @@ describe('testing/seen-nbsp', () => {
     // Then the rule is silent
     expect(reported).not.toContain('testing/seen-nbsp');
   });
+
+  it('reports a no-break space written into the query’s string as an escape', () => {
+    // Given a query whose string holds the escape, as #486's first readout test did
+    const source = `screen.getByText('82.0\\u00a0kg');`;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule reports it
+    expect(reported).toContain('testing/seen-nbsp');
+  });
 });
