@@ -383,7 +383,7 @@ describe('charters.mjs gates', () => {
     const made = repo();
     if (code !== undefined) writeFileSync(path.join(made.root, 'a.ts'), code);
     // The evidence is written after the code: older than the last edit, every gate is refused.
-    writeFileSync(made.snapshot, EVIDENCE);
+    writeFileSync(made.snapshot, `${EVIDENCE}${REVIEWERS}`);
     for (const gate of ALL) run(made.root, 'gate', '8', gate, '--evidence', made.snapshot);
     return made;
   };
@@ -496,7 +496,7 @@ describe('charters.mjs gates', () => {
     // taken out
     const { root, snapshot } = repo();
     writeFileSync(path.join(root, 'b.tsx'), 'export const B = () => <Text>{grams} g</Text>;\n');
-    writeFileSync(snapshot, EVIDENCE);
+    writeFileSync(snapshot, `${EVIDENCE}${REVIEWERS}`);
     for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
     writeFileSync(path.join(root, 'b.tsx'), 'export const B = () => <Text>{grams}g</Text>;\n');
 
@@ -543,7 +543,7 @@ describe('charters.mjs gates', () => {
     const flow = path.join(root, 'e2e/new-recipe.yaml');
     writeFileSync(flow, 'appId: x\n---\n# Opens it.\n- launchApp\n');
     // The evidence is written after the flow: older than the last edit, every gate is refused.
-    writeFileSync(snapshot, EVIDENCE);
+    writeFileSync(snapshot, `${EVIDENCE}${REVIEWERS}`);
     const junit = passingJunit(flow);
     run(root, 'flows', '8', '--junit', junit);
     for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
@@ -644,6 +644,23 @@ describe('charters.mjs gates', () => {
 
     // Then it is recorded
     expect(status).toBe(0);
+  });
+
+  it('refuses simplify whose round had one reviewer for all four angles, not four, one an angle', () => {
+    // Given simplify's report naming one reviewer sent every angle (the user's word, 10 December 2026)
+    const { root } = repo();
+    const report = simplifyReport();
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${reviewersFor(['reuse, simplification, efficiency and altitude'])}`,
+    );
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the angles no reviewer of their own took
+    expect(output).toContain('altitude');
+    expect(status).toBe(1);
   });
 
   it('refuses simplify while a file the change touched is not as Prettier writes it', () => {
