@@ -612,4 +612,16 @@ describe('Progress’s Your weight', () => {
       await screen.findByText(`83.4${nbsp}kg`, { normalizer: (text) => text }),
     ).toBeOnTheScreen();
   });
+
+  it('dates the chart from its first day', async () => {
+    // Given a first Weigh-in on the 25th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-25', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart starts on 25 Nov
+    expect(await screen.findByText('25 Nov')).toBeOnTheScreen();
+  });
 });

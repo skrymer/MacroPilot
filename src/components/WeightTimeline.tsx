@@ -6,7 +6,7 @@ import { weightTimeline, type TimelineDay } from '@/domain/timeline';
 import type { WeighIn } from '@/domain/weighIn';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
-import { dayWords } from './dayWords';
+import { dayWords, monthDayWords } from './dayWords';
 import { kg } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
@@ -104,6 +104,9 @@ export function WeightTimeline({
               </Svg>
             ) : null}
           </Pressable>
+          <Text className="font-language text-label text-ink-mid">
+            {monthDayWords((days[0] as TimelineDay).day)}
+          </Text>
           <Text className="font-language text-label text-ink">{readout(shown)}</Text>
           <View className="flex-row flex-wrap gap-x-grid-2">
             <Text className="font-language text-label text-ink-mid">Trend</Text>
