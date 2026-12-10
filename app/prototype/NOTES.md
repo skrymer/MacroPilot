@@ -17,8 +17,6 @@ Tap the timeline to read a day. ‹ and › page months, and the month heading o
 
 **Settled while grilling (10 December 2026):** Weigh-in (any past day can be added, corrected or removed, except the last one), Reached, Entry (past days are read-only), Weight Timeline (from the second Weigh-in), Planned Weight, Intake Breakdown (CONTEXT.md). The calendar has no lower limit, runs to tomorrow, and opens on today. Tomorrow takes no Weigh-in.
 
-**Open, shown for judging:** a past day whose protein fell short reads *Protein short* where today would read *In progress*.
-
-**Verdict (<date>):**
+**Verdict (10 December 2026):** the user's selections, judged on the iPhone in dark. **B**: History is a page of its own, opened by a row on Progress. The timeline is **layered**, with the intake bars under the weight in one chart, as the reference has it. The calendar marks are **weight + logged**: a ring for a weighed day, a dot for a logged one, with no verdict colour on the grid (the reference's; I recommended the verdict colour). The picked day's panel keeps its Day's verdict (CONTEXT.md, Entry). The breakdown is **bars** in ink. A past day short of protein reads *Protein short*, and one with no Entries *Nothing logged* (CONTEXT.md, Day's verdict).
 
 **Teardown:** `app/prototype/look-back.tsx`, this file and `app/prototype/` with `exempt.sh off`, and the *Look back prototype* link in `app/design.tsx`.
