@@ -26,6 +26,7 @@ export default function History() {
   const { weighIns, readAgain } = useWeighIns();
   const ask = useAsk();
   const reviewing = useReviewingStore();
+  const [fault, setFault] = useState<string>();
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -57,6 +58,7 @@ export default function History() {
         day={picked}
         today={today}
         weightKg={weighIn?.kg}
+        fault={fault}
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
         onDelete={
           weighIn && isRemovable(weighIns)
@@ -66,7 +68,12 @@ export default function History() {
                   message: `${kg(weighIn.kg)} on ${dayWords(picked)} will be removed, and your trend re-derives without it.`,
                   loses: 'Delete',
                 });
-                if (goesOn) await reviewing.removeWeighIn(picked, today);
+                if (!goesOn) return;
+                try {
+                  await reviewing.removeWeighIn(picked, today);
+                } catch {
+                  setFault('Could not delete weigh-in');
+                }
               }
             : undefined
         }

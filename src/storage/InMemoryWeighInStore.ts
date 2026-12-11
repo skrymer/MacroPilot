@@ -39,6 +39,7 @@ export class InMemoryWeighInStore implements WeighInStore {
 
   async remove(day: string): Promise<void> {
     await this.writable;
+    if (this.unwritable) throw new Error('The weigh-ins cannot be written');
     this.weighIns.delete(day);
   }
 }

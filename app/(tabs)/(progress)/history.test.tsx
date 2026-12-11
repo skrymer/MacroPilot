@@ -444,6 +444,25 @@ describe('History', () => {
     expect(await weighIns.list()).toHaveLength(2);
   });
 
+  it('says the weigh-in could not be deleted, and keeps it, when the delete fails', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today, in weigh-ins that cannot be written
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    weighIns.unwritable = true;
+    const ask = new ScriptedAsk();
+    await openHistory(weighIns, undefined, ask);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // When the user answers Delete
+    await act(async () => ask.answer(true));
+
+    // Then it says so, and the 27th still reads 82.4 kg
+    expect(await screen.findByText('Could not delete weigh-in')).toBeOnTheScreen();
+    expect(screen.getByText(/^82\.4\skg$/)).toBeOnTheScreen();
+  });
+
   it('goes back from History to Progress when opened straight on History', async () => {
     // Given History opened by its link in the Progress tab, with nothing under it
     await openHistoryOverLogWeight();
