@@ -84,7 +84,7 @@ export function verdictOn(
   targets: { budgetKcal: number; proteinFloorG: number },
 ): DayStanding {
   const verdict = dayVerdict(totals, targets);
-  return verdict === 'in progress' ? 'protein short' : verdict;
+  return verdict === 'in progress' && day < today ? 'protein short' : verdict;
 }
 
 /** Judges a day's totals against the targets of the review it is held to. */

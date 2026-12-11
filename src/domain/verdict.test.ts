@@ -88,6 +88,20 @@ describe('verdictOn', () => {
     // Then the 10th is on target, and the 9th past the budget's tenth (2200) is over budget
     expect(judged).toEqual(['on target', 'over budget']);
   });
+
+  it('keeps today and tomorrow in progress, neither of them over', () => {
+    // Given a budget of 2000 kcal and a floor of 150 g, and today the 11th
+    const today = '2026-12-11';
+
+    // When today and tomorrow, each 1500 kcal and 90 g, are judged
+    const judged = [
+      verdictOn(today, today, day(1500, 90), 2, TARGETS),
+      verdictOn('2026-12-12', today, day(1500, 90), 2, TARGETS),
+    ];
+
+    // Then both are in progress, as Today reads its day
+    expect(judged).toEqual(['in progress', 'in progress']);
+  });
 });
 
 describe('overLine', () => {
