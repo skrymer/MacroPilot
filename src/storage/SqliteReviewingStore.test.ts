@@ -626,6 +626,21 @@ describe('SqliteReviewingStore', () => {
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
   });
 
+  it('keeps a Goal reached before today reached when a removed weigh-in puts the trend back above', async () => {
+    // Given Setup complete at 82 kg on the 28th, 71 kg on the 29th, and a Goal for 81.95 kg reached
+    // on the 30th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 71 });
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    await markReached(db, '2026-11-30');
+
+    // When, on 1 December, the 29th's is removed: a trend of 82 kg, above the target
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then the Goal is still reached on the 30th
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-30');
+  });
+
   it('runs no review and changes none held when a weigh-in is removed', async () => {
     // Given Setup complete at 82 kg on the 28th, with its review, and 80 kg on the 29th
     const db = await setUp();
