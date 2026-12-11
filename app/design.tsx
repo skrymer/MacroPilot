@@ -29,6 +29,7 @@ import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { IngredientCard } from '@/components/IngredientCard';
+import { BreakdownCard } from '@/components/IntakeBreakdown';
 import { IngredientRow } from '@/components/IngredientRow';
 import { Link } from '@/components/Link';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
@@ -76,6 +77,35 @@ const Card = ({ children }: { children: ReactNode }) => (
 
 /** The no-break space between a figure and its unit (DESIGN.md, *Figures*). */
 const NBSP = String.fromCharCode(0xa0);
+
+/** A week eaten, today the 28th: oats weighed each morning, two dinners estimated, one stating no protein. */
+const EATEN = [
+  ...['2026-11-24', '2026-11-26', '2026-11-28'].map((day) => ({
+    day,
+    foodId: 1,
+    grams: 80,
+    calories: 303,
+    protein: 10.6,
+    name: 'Oats',
+  })),
+  { day: '2026-11-26', label: 'Curry', calories: 850, protein: 38, name: 'Curry' },
+  { day: '2026-11-28', label: 'Pizza', calories: 1100, name: 'Pizza' },
+];
+
+/** What you're eating over a specimen week, with its own window, as Progress has it. */
+function Breakdown() {
+  const [window, setWindow] = useState<'today' | 'week'>('week');
+  const entries = window === 'week' ? EATEN : EATEN.filter(({ day }) => day === '2026-11-28');
+  return (
+    <BreakdownCard
+      entries={entries}
+      window={window}
+      days={window === 'week' ? 7 : 1}
+      onWindow={setWindow}
+      onRetry={() => undefined}
+    />
+  );
+}
 
 /** What failed, where it failed: the app's own `Failure`, `fault` with the warning sign. */
 const Failed = ({ words }: { words: string }) => (
@@ -756,6 +786,13 @@ export default function Design() {
         note="The budget charted across every review, the newest in full, four on a line each that open in place, then Show all. A change is ▲ or ▼ in ink-mid, never green or red; the basis a quiet pill."
       >
         <ReviewLedger reviews={REVIEWS} />
+      </Section>
+
+      <Section
+        title="What you’re eating"
+        note="On Progress, for a user who counts calories: the window's Calories, Today or Last 7 days, then each share largest first, its percent of what was eaten, a bar in ink as long as its share of the largest, its kcal and its protein where stated. Eight, then Show all."
+      >
+        <Breakdown />
       </Section>
 
       <Section
