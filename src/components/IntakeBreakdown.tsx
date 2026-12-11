@@ -8,6 +8,7 @@ import { useEntriesBetween } from '@/storage/useEntriesBetween';
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { FIGURE_SET } from './figureSet';
 import { Segments } from './Segments';
+import { ShowAll } from './ShowAll';
 import { grams, percent, spokenGrams, spokenKcal, spokenPercent, talliedKcal } from './figures';
 import { Text } from './Text';
 import { Unreadable } from './Unreadable';
@@ -44,6 +45,9 @@ function ShareRow({ share }: { share: Share }) {
   );
 }
 
+/** The shares shown before *Show all*. */
+const SHOWN = 8;
+
 const WINDOWS = [
   { label: 'Today', value: 'today' },
   { label: 'Last 7 days', value: 'week' },
@@ -78,9 +82,16 @@ export function IntakeBreakdown() {
       {breakdown?.shares.length === 0 ? (
         <Text className="font-language text-body text-ink-mid">Nothing logged yet</Text>
       ) : null}
-      {breakdown?.shares.map((share) => (
+      {breakdown?.shares.slice(0, SHOWN).map((share) => (
         <ShareRow key={share.name} share={share} />
       ))}
+      {breakdown !== undefined && breakdown.shares.length > SHOWN ? (
+        <ShowAll
+          label={`Show all ${breakdown.shares.length}`}
+          opens="down"
+          onPress={() => undefined}
+        />
+      ) : null}
     </View>
   );
 }

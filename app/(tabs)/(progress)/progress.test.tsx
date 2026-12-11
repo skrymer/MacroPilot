@@ -603,6 +603,22 @@ describe('Progress’s What you’re eating', () => {
     expect(screen.queryByText(/days? logged$/)).not.toBeOnTheScreen();
   });
 
+  it('shows the eight biggest shares and offers the rest', async () => {
+    // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900
+    const entries = new InMemoryEntryStore();
+    for (let n = 1; n <= 9; n++) {
+      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
+    }
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then Food 9 to Food 2 show, Food 1 does not, and Show all 9 is offered
+    expect(await screen.findByText('Food 2')).toBeOnTheScreen();
+    expect(screen.queryByText('Food 1')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show all 9' })).toBeOnTheScreen();
+  });
+
   it('reads Nothing logged yet over a window with no Entries', async () => {
     // Given Setup complete, and nothing logged
     // When the user opens Progress
