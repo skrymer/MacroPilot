@@ -586,4 +586,16 @@ describe('SqliteReviewingStore', () => {
     await expect(saving).rejects.toThrow('refused');
     expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
   });
+
+  it('removes a past day’s weigh-in, keeping the others', async () => {
+    // Given Setup complete at 82 kg on the 28th, and 80 kg on the 29th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
+
+    // When, on 1 December, the 29th's is removed
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then only the 28th's is left
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+  });
 });

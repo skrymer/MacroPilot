@@ -10,7 +10,7 @@ import { listCaloriesFrom } from './SqliteEntryStore';
 import { endGoal, markReached, readGoal, writeGoal } from './SqliteGoalStore';
 import { readProfile, writeProfile } from './SqliteProfileStore';
 import { listReviews, writeReview } from './SqliteReviewStore';
-import { listWeighIns, writeWeighIn } from './SqliteWeighInStore';
+import { deleteWeighIn, listWeighIns, writeWeighIn } from './SqliteWeighInStore';
 import { withSchema } from './schema';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
@@ -57,6 +57,10 @@ export class SqliteReviewingStore implements ReviewingStore {
       // Saving is using the app, so a week-old review catches up here as on any other use.
       await runReview(tx, today, { weighedIn, catchUp: true });
     });
+  }
+
+  async removeWeighIn(day: string, _today: string): Promise<void> {
+    await deleteWeighIn(await withSchema(this.db), day);
   }
 
   async saveProfile(profile: Profile, today: string): Promise<void> {

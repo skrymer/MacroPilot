@@ -24,6 +24,12 @@ export class InMemoryWeighInStore implements WeighInStore {
     this.weighIns.set(weighIn.day, weighIn);
   }
 
+  async remove(day: string): Promise<void> {
+    await this.writable;
+    if (this.unwritable) throw new Error('The weigh-ins cannot be written');
+    this.weighIns.delete(day);
+  }
+
   /** Every read waits from here until what this gives back is called. */
   holdReads(): () => void {
     const { until, release } = held();

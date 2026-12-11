@@ -52,6 +52,10 @@ export class InMemoryReviewingStore implements ReviewingStore {
     });
   }
 
+  async removeWeighIn(day: string, _today: string): Promise<void> {
+    await this.stores.weighIns.remove(day);
+  }
+
   async saveProfile(profile: Profile, today: string): Promise<void> {
     const due = await this.due(today, { profile });
     await this.keep(due, () => this.stores.profile.save(profile));
