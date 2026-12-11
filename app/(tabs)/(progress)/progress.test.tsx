@@ -558,6 +558,24 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('says what was eaten could not be read, claiming no figure, and reads it again on Retry', async () => {
+    // Given a curry estimated today, in entries that cannot be read
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    entries.unreadable = true;
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load what you’ve eaten');
+    const nothing = `0${String.fromCharCode(0xa0)}kcal`;
+    expect(screen.queryByText(nothing, { normalizer: (text) => text })).not.toBeOnTheScreen();
+
+    // When the entries can be read again, and the user retries
+    entries.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the curry is there
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+
   it('gives the window’s Calories as its figure, a share’s and the whole in thousands', async () => {
     // Given a curry estimated today at 1200 kcal and toast at 800.4
     const entries = new InMemoryEntryStore();

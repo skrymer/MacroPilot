@@ -8,6 +8,7 @@ import { CardHeading, HEADING_ICON } from './CardHeading';
 import { FIGURE_SET } from './figureSet';
 import { grams, percent, spokenGrams, spokenKcal, spokenPercent, talliedKcal } from './figures';
 import { Text } from './Text';
+import { Unreadable } from './Unreadable';
 
 /** A share's name and percent, then its kcal, its protein where stated, and whether it is estimated. */
 function ShareRow({ share }: { share: Share }) {
@@ -44,15 +45,23 @@ function ShareRow({ share }: { share: Share }) {
 /** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
 export function IntakeBreakdown() {
   const { from, to } = intakeWindow(useToday(), 'week');
-  const { entries } = useEntriesBetween(from, to);
-  const { shares, calories } = intakeBreakdown(Array.isArray(entries) ? entries : []);
+  const { entries, readAgain } = useEntriesBetween(from, to);
+  // Unread or unreadable claims nothing: no figure, and no share.
+  const breakdown = Array.isArray(entries) ? intakeBreakdown(entries) : undefined;
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
         <CardHeading title="What you’re eating" icon={HEADING_ICON.breakdown} />
-        <Text className={`text-body ${FIGURE_SET.weighed}`}>{talliedKcal(calories)}</Text>
+        {breakdown === undefined ? null : (
+          <Text className={`text-body ${FIGURE_SET.weighed}`}>
+            {talliedKcal(breakdown.calories)}
+          </Text>
+        )}
       </View>
-      {shares.map((share) => (
+      {entries === 'unreadable' ? (
+        <Unreadable words="Couldn’t load what you’ve eaten" onRetry={() => void readAgain()} />
+      ) : null}
+      {breakdown?.shares.map((share) => (
         <ShareRow key={share.name} share={share} />
       ))}
     </View>
