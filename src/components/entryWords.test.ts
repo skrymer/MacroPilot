@@ -122,6 +122,25 @@ describe('heldTotalsWords', () => {
     expect(words).toBe(`1,000${NBSP}kcal of 1,840${NBSP}kcal · 100${NBSP}g protein of 124${NBSP}g`);
   });
 
+  it('reads protein as the ring does, its float noise left out', () => {
+    // Given 25.2 g, 29.9 g and 5.9 g of protein, which a float sums to 60.99999999999999, and an
+    // estimate stating none
+    const totals = totalsOf([
+      { calories: 100, protein: 25.2 },
+      { calories: 100, protein: 29.9 },
+      { calories: 100, protein: 5.9 },
+      { label: 'Snack', calories: 300 },
+    ]);
+
+    // When it is put in words against a review of 1840 kcal and a floor of 164 g
+    const words = heldTotalsWords(totals, { budgetKcal: 1840, proteinFloorG: 164 });
+
+    // Then what is known reads at least 61 g, as Today's ring reads it, never 60 g
+    expect(words).toBe(
+      `600${NBSP}kcal of 1,840${NBSP}kcal · at least 61${NBSP}g protein of 164${NBSP}g`,
+    );
+  });
+
   it('never reads calories past their budget as within it', () => {
     // Given 1840.4 kcal, past a budget of 1840.3 kcal, with 25 g of protein
     const totals = totalsOf([{ calories: 1840.4, protein: 25 }]);

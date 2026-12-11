@@ -63,7 +63,7 @@ export function heldTotalsWords(
   // it never reads as reached.
   const met = againstFloor(totals, held.proteinFloorG).standing === 'met';
   const atLeast = totals.proteinStated === 'some' ? 'at least ' : '';
-  const known = grams(met ? totals.protein : wholeDown(totals.protein));
+  const known = grams(met ? totals.protein : wholeDown(keptGrams(totals.protein)));
   const floor = grams(met ? held.proteinFloorG : wholeUp(keptGrams(held.proteinFloorG)));
   return `${ofBudget} · ${atLeast}${known} protein of ${floor}`;
 }
