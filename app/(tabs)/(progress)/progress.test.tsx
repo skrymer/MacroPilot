@@ -707,4 +707,15 @@ describe('Progress’s History row', () => {
     // Then a History row stands on the page
     expect(await screen.findByText('History')).toBeOnTheScreen();
   });
+
+  it('opens the History page when its row is pressed', async () => {
+    // Given Progress after Setup, with its first review
+    await openProgress(await afterSetup(REVIEW));
+
+    // When the user presses the History row
+    await userEvent.press(await screen.findByRole('button', { name: /^History/ }));
+
+    // Then the History page opens
+    expect(screen).toHavePathname('/history');
+  });
 });
