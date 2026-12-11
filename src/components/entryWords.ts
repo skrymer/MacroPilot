@@ -1,5 +1,6 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
+import { againstFloor } from '@/domain/verdict';
 
 import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
 
@@ -53,10 +54,13 @@ export function heldTotalsWords(
   const { protein: stated } = totalsWords(totals);
   const ofBudget = held ? ` of ${talliedKcal(held.budgetKcal)}` : '';
   if (!held || totals.protein === undefined) return `${shown}${ofBudget} · ${stated}`;
-  // What is known down and the floor up: a floor not yet met never reads as reached.
+  // A floor met reads to the nearest gram; one not yet met, what is known down and the floor up, so
+  // it never reads as reached.
+  const met = againstFloor(totals, held.proteinFloorG).standing === 'met';
   const atLeast = totals.proteinStated === 'some' ? 'at least ' : '';
-  const known = grams(wholeDown(totals.protein));
-  return `${shown}${ofBudget} · ${atLeast}${known} protein of ${grams(wholeUp(held.proteinFloorG))}`;
+  const known = grams(met ? totals.protein : wholeDown(totals.protein));
+  const floor = grams(met ? held.proteinFloorG : wholeUp(held.proteinFloorG));
+  return `${shown}${ofBudget} · ${atLeast}${known} protein of ${floor}`;
 }
 
 /** An entry's figures in a line: an estimate's without the protein it does not state. */
