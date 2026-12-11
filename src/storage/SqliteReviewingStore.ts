@@ -3,7 +3,7 @@ import { daysBefore } from '@/domain/day';
 import { reachedChange, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { reviewDue } from '@/domain/review';
-import { type WeighIn, weighingIn } from '@/domain/weighIn';
+import { isRemovable, type WeighIn, weighingIn } from '@/domain/weighIn';
 
 import type { ReviewingStore } from './ReviewingStore';
 import { listCaloriesFrom } from './SqliteEntryStore';
@@ -60,7 +60,11 @@ export class SqliteReviewingStore implements ReviewingStore {
   }
 
   async removeWeighIn(day: string, _today: string): Promise<void> {
-    await deleteWeighIn(await withSchema(this.db), day);
+    const db = await withSchema(this.db);
+    if (!isRemovable(await listWeighIns(db))) {
+      throw new Error('The last weigh-in is corrected, never removed');
+    }
+    await deleteWeighIn(db, day);
   }
 
   async saveProfile(profile: Profile, today: string): Promise<void> {

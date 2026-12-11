@@ -598,4 +598,16 @@ describe('SqliteReviewingStore', () => {
     // Then only the 28th's is left
     expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
   });
+
+  it('refuses to remove the last weigh-in, which is kept', async () => {
+    // Given Setup complete with its one weigh-in, 82 kg on the 28th
+    const db = await setUp();
+
+    // When, on 1 December, it is removed
+    const removing = new SqliteReviewingStore(db).removeWeighIn('2026-11-28', '2026-12-01');
+
+    // Then it is refused, and kept: Setup once complete stays complete (CONTEXT.md, *Weigh-in*)
+    await expect(removing).rejects.toThrow('The last weigh-in is corrected, never removed');
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+  });
 });
