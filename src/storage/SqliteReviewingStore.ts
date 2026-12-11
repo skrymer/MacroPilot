@@ -61,13 +61,15 @@ export class SqliteReviewingStore implements ReviewingStore {
 
   async removeWeighIn(day: string, today: string): Promise<void> {
     const db = await withSchema(this.db);
-    if (!isRemovable(await listWeighIns(db))) {
-      throw new Error('The last weigh-in is corrected, never removed');
-    }
-    await deleteWeighIn(db, day);
-    // The trend moves as a correction moves it, so Reached is judged again on today's.
-    const change = reachedChange(await readGoal(db), await listWeighIns(db), today);
-    if (change) await markReached(db, change.reachedOn);
+    await db.withTransactionAsync(async (tx) => {
+      if (!isRemovable(await listWeighIns(tx))) {
+        throw new Error('The last weigh-in is corrected, never removed');
+      }
+      await deleteWeighIn(tx, day);
+      // The trend moves as a correction moves it, so Reached is judged again on today's.
+      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
+      if (change) await markReached(tx, change.reachedOn);
+    });
   }
 
   async saveProfile(profile: Profile, today: string): Promise<void> {

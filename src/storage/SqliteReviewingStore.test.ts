@@ -638,4 +638,24 @@ describe('SqliteReviewingStore', () => {
     // Then the reviews are as they were: none dated before today, none rewritten (CONTEXT.md, *Weigh-in*)
     expect(await new SqliteReviewStore(db).list()).toEqual(reviews);
   });
+
+  it('keeps the weigh-in when Reached cannot be cleared, rejecting with its fault', async () => {
+    // Given a Goal for 81.95 kg reached on 1 December by 71 kg for the 29th, and a goals table that
+    // refuses a change
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const store = new SqliteReviewingStore(db);
+    await store.saveWeighIn({ day: '2026-11-29', kg: 71 }, '2026-12-01');
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON goals BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on 1 December, the 29th's is removed, which would clear Reached
+    const removing = store.removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(removing).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
 });
