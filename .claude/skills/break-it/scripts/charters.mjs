@@ -400,6 +400,7 @@ function criteriaMapped(file) {
         !/^\s*#/.test(line) &&
         !REFERENCE_LINE.test(line) &&
         !FLOW_LINE.test(line) &&
+        !OWES_NONE.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
@@ -434,6 +435,11 @@ function criteriaMapped(file) {
   if (asksToDiscard() && !lines.some((line) => DISCARD.test(line))) {
     throw new Stop(
       `this change asks before a form is left: add to ${criteria} a "- Discard:" line naming the screen test that holds, from each way into the page, the question it asks while changed and that it asks none once saved (DESIGN.md, *Asking and telling*)`,
+    );
+  }
+  if (formatsAFigure() && !lines.some((line) => ROUNDING.test(line))) {
+    throw new Stop(
+      `this change formats a figure on a screen: add to ${criteria} a "- Rounding:" line naming the test at the half and at float noise, its expected value read from the other place that shows the figure, or "- Rounding: none owed, <why>" (DESIGN.md, *Figures*)`,
     );
   }
   const screens = screensAdded();
@@ -534,6 +540,20 @@ function flowOwnedAnswered(file) {
  */
 const ASKS_TO_DISCARD = /\buse(?:Form)?Discard\(/;
 const DISCARD = /^\s*[-*]\s*Discard:.*\.test\.tsx\b/i;
+
+/**
+ * A figure formatted on a screen, beside a judgement, is rounded the way the judgement went, from the
+ * domain's kept figure (DESIGN.md, *Figures*): on #489 History's totals read 164 g of 164 g beside
+ * *Protein short*, then a floor of 124.00000000000001 read 125 g, found by code review and simplify.
+ */
+const FORMATS_A_FIGURE = /(?<![\w.])(?:grams|kcal|talliedKcal|wholeUp|wholeDown)\(/;
+const ROUNDING =
+  /^\s*[-*]\s*Rounding:(?:(?=.*\bhalf\b)(?=.*\bnoise\b)(?=.*\bread from\b).*\.test\.tsx?\b|\s*none owed\W+\w)/i;
+/** A line that says no test is owed, and why: backed by its reason. */
+const OWES_NONE = /^\s*[-*]\s*Rounding:\s*none owed\W+\w/i;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a call to a figures.ts formatter. */
+const formatsAFigure = () => addsToScreens(FORMATS_A_FIGURE);
 
 /** Whether the change adds, in app/ or src/components/ and outside their tests, a line that asks to discard. */
 const asksToDiscard = () => addsToScreens(ASKS_TO_DISCARD);

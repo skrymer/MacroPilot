@@ -1010,6 +1010,43 @@ describe('charters.mjs gates', () => {
     expect(withPending.status).toBe(0);
   });
 
+  it('refuses simplify on a change that formats a figure on a screen with no Rounding: line naming its half and float-noise test, and records one that has it', () => {
+    // Given a change to app/ that formats a figure with figures.ts (on #489 History's totals rounded 163.6 g to 164 g beside Protein short, and a floor of 124.00000000000001 read 125 g), and criteria.md without a Rounding: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/history.tsx'),
+      'export const totals = (protein) => `${grams(protein)} protein`;\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It totals: app/history.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Rounding: line, one that skips the float noise, one that names the half and the noise, and one that says none is owed
+    const without = stamp('');
+    const halfAlone = stamp(
+      '- Rounding: 163.5 g at the half, read from Today’s ring: app/history.test.tsx\n',
+    );
+    const both = stamp(
+      '- Rounding: 163.5 g at the half and 124.00000000000001 g of float noise, read from Today’s ring: app/history.test.tsx\n',
+    );
+    const noneOwed = stamp('- Rounding: none owed, the figure is a count of days\n');
+
+    // Then the first two are refused, naming Rounding:, and the last two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Rounding:');
+    expect(halfAlone.status).toBe(1);
+    expect(both.status).toBe(0);
+    expect(noneOwed.status).toBe(0);
+  });
+
   it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
     // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
     const { root } = repo();
