@@ -86,3 +86,30 @@ describe('the resolved Expo config', () => {
     expect(asked).toEqual([undefined, false, true]);
   });
 });
+
+describe('the development build', () => {
+  let development: any;
+
+  beforeAll(() => {
+    // The config EAS resolves for the development profile, which sets the variant
+    const root = path.resolve(__dirname, '..');
+    development = JSON.parse(
+      execFileSync(
+        path.join(root, 'node_modules/.bin/expo'),
+        ['config', '--type', 'introspect', '--json'],
+        { cwd: root, encoding: 'utf8', env: { ...process.env, APP_VARIANT: 'development' } },
+      ),
+    );
+  });
+
+  it('is its own app, so it installs beside a preview build', () => {
+    // Given the config EAS resolves for the development profile
+    const config = development;
+
+    // When its identifiers are read
+    const identifiers = [config.ios.bundleIdentifier, config.android.package];
+
+    // Then both differ from the release's, since a phone holds one app per identity
+    expect(identifiers).toEqual(['com.skrymer.macropilot.dev', 'com.skrymer.macropilot.dev']);
+  });
+});
