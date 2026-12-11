@@ -559,7 +559,7 @@ export default function Design() {
 
       <Section
         title="History"
-        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight."
+        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight."
       >
         <Card>
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
@@ -570,6 +570,7 @@ export default function Design() {
           month="2026-12"
           picked="2026-12-10"
           weighed={['2026-12-03', '2026-12-10']}
+          logged={['2026-12-02', '2026-12-03', '2026-12-09', '2026-12-10']}
           last="2026-12-11"
           onPick={() => {}}
         />

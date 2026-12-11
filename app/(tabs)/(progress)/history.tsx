@@ -1,16 +1,18 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
-import { monthOf } from '@/components/monthGrid';
+import { monthGrid, monthOf } from '@/components/monthGrid';
 import { Unreadable } from '@/components/Unreadable';
 import { useWeighInDelete } from '@/components/useWeighInDelete';
 import { dateOf } from '@/domain/day';
 import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
+import { useEntryStore } from '@/storage/EntryStoreContext';
+import { useReading } from '@/storage/useReading';
 import { useWeighIns } from '@/storage/useWeighIns';
 
 /** History: a calendar of the user's days, and the picked day's weight. */
@@ -22,6 +24,13 @@ export default function History() {
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
   const deletion = useWeighInDelete();
+  const entries = useEntryStore();
+  // One read for the six weeks on screen, not one a day.
+  const listLogged = useCallback(() => {
+    const [from = month, ...rest] = monthGrid(month);
+    return entries.daysLoggedBetween(from, rest.at(-1) ?? from);
+  }, [entries, month]);
+  const { found: logged } = useReading(listLogged);
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -46,6 +55,7 @@ export default function History() {
         month={month}
         picked={picked}
         weighed={weighIns.map(({ day }) => day)}
+        logged={Array.isArray(logged) ? logged : []}
         last={tomorrow}
         onPick={setPicked}
       />

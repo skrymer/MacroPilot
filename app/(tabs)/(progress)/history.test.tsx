@@ -5,7 +5,9 @@ import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
@@ -29,6 +31,7 @@ const openHistory = (
   weighIns = new InMemoryWeighInStore(),
   clock = onTheDay(),
   ask = new ScriptedAsk(),
+  entries = new InMemoryEntryStore(),
 ) =>
   renderRouter(
     {
@@ -40,7 +43,7 @@ const openHistory = (
     {
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders weighIns={weighIns} clock={clock} ask={ask}>
+        <TestProviders weighIns={weighIns} clock={clock} ask={ask} entries={entries}>
           {children}
         </TestProviders>
       ),
@@ -195,6 +198,19 @@ describe('History', () => {
     // Then the 27th is heard as weighed, and the 26th as its date alone
     expect(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
+  });
+
+  it('marks each day with an entry, heard as logged', async () => {
+    // Given an estimate on 26 November, for a user who counts calories, and none on the 25th
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user opens History
+    await openHistory(undefined, undefined, undefined, entries);
+
+    // Then the 26th is heard as logged, and the 25th as its date alone
+    expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Wed 25 Nov' })).toBeOnTheScreen();
   });
 
   it('goes back a month on Previous month', async () => {
