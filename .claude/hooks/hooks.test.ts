@@ -189,6 +189,32 @@ describe('.claude/settings.json', () => {
     expect(commands).toContain(script);
   });
 
+  it('tells a session resumed after a compaction that every file is unread', () => {
+    // Given the hooks Claude Code runs when a compacted session starts again
+    const settings = JSON.parse(readFileSync(path.join(__dirname, '../settings.json'), 'utf8')) as {
+      hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
+    };
+    const compact = (settings.hooks.SessionStart ?? [])
+      .filter(({ matcher }) => matcher === 'compact')
+      .flatMap(({ hooks }) => hooks.map(({ command }) => command));
+
+    // When each runs
+    const said = compact
+      .map(
+        (command) =>
+          spawnSync('bash', ['-c', command], {
+            cwd: directory('session'),
+            input: '{}',
+            env: { ...ISOLATED, CLAUDE_PROJECT_DIR: path.join(__dirname, '../..') },
+            encoding: 'utf8',
+          }).stdout,
+      )
+      .join('\n');
+
+    // Then the session is told every file is unread, so it Reads one before its Edit
+    expect(said).toContain('every file is unread');
+  });
+
   it.each(configuredCommands())(
     'shows only its script and a refusal, so a refusal does not read as a missing hook: %s',
     (command) => {
@@ -238,6 +264,7 @@ describe('.claude/settings.json', () => {
         'gate-pipe-guard.sh',
         'lint-edited-file.sh',
         'session-end.sh',
+        'after-compact.sh',
       ]) {
         const file = path.join(projectDir, '.claude/hooks', script);
         writeFileSync(file, `#!/usr/bin/env bash\necho "${script} $* <$(cat)>" >&2\n`);
