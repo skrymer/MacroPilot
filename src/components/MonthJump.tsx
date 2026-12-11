@@ -11,9 +11,12 @@ import { TextAction } from './TextAction';
  */
 export function MonthJump({
   month,
+  last,
   onChoose,
 }: {
   month: string;
+  /** The last day the calendar reaches, as `2026-11-29`. */
+  last: string;
   onChoose: (month: string) => void;
 }) {
   const [year, setYear] = useState(Number(month.slice(0, 4)));
@@ -22,7 +25,12 @@ export function MonthJump({
       <View className="flex-row items-center justify-between">
         <TextAction label="‹" spoken="Previous year" onPress={() => setYear(year - 1)} />
         <Text className="font-language-bold text-body text-ink">{String(year)}</Text>
-        <TextAction label="›" spoken="Next year" onPress={() => setYear(year + 1)} />
+        {year < Number(last.slice(0, 4)) ? (
+          <TextAction label="›" spoken="Next year" onPress={() => setYear(year + 1)} />
+        ) : (
+          // The space › keeps on other years, so the year stays centred.
+          <View className="min-w-target" />
+        )}
       </View>
       <View className="flex-row flex-wrap">
         {Array.from({ length: 12 }, (_, n) => {

@@ -756,6 +756,19 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'January 2026' })).toBeOnTheScreen();
   });
 
+  it('offers no Next year in the year holding tomorrow', async () => {
+    // Given 28 November 2026, whose tomorrow is in 2026
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then there is no year ahead to go to
+    expect(screen.queryByRole('button', { name: 'Next year' })).not.toBeOnTheScreen();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 

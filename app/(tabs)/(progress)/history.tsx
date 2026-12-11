@@ -67,6 +67,7 @@ export default function History() {
       {jumping ? (
         <MonthJump
           month={month}
+          last={tomorrow}
           onChoose={(chosen) => {
             setMonth(chosen);
             setJumping(false);
