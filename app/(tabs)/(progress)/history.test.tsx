@@ -407,6 +407,25 @@ describe('History', () => {
     });
   });
 
+  it('deletes the picked day’s weigh-in once Delete is answered, leaving No weight', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today, with Delete pressed
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    const ask = new ScriptedAsk();
+    await openHistory(weighIns, undefined, ask);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // When the user answers Delete
+    await act(async () => ask.answer(true));
+
+    // Then the 27th reads No weight, its 82.4 kg gone, and is heard unweighed
+    expect(await screen.findByText('No weight')).toBeOnTheScreen();
+    expect(screen.queryByText(/^82\.4\skg$/)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Fri 27 Nov' })).toBeSelected();
+  });
+
   it('goes back from History to Progress when opened straight on History', async () => {
     // Given History opened by its link in the Progress tab, with nothing under it
     await openHistoryOverLogWeight();

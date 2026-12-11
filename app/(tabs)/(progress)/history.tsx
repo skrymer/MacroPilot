@@ -13,6 +13,7 @@ import { Unreadable } from '@/components/Unreadable';
 import { dateOf } from '@/domain/day';
 import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
+import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 import { useWeighIns } from '@/storage/useWeighIns';
 
 /** History: a calendar of the user's days, and the picked day's weight. */
@@ -24,6 +25,7 @@ export default function History() {
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
   const ask = useAsk();
+  const reviewing = useReviewingStore();
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -58,12 +60,14 @@ export default function History() {
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
         onDelete={
           weighIn && isRemovable(weighIns)
-            ? () =>
-                void ask.ask({
+            ? async () => {
+                const goesOn = await ask.ask({
                   title: 'Delete this weigh-in?',
                   message: `${kg(weighIn.kg)} on ${dayWords(picked)} will be removed, and your trend re-derives without it.`,
                   loses: 'Delete',
-                })
+                });
+                if (goesOn) await reviewing.removeWeighIn(picked, today);
+              }
             : undefined
         }
       />
