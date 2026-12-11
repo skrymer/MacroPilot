@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { Entry } from '@/domain/entry';
+import { shownName } from '@/domain/shownName';
 import {
   breakdownOver,
   intakeWindow,
@@ -23,8 +24,9 @@ import { Unreadable } from './Unreadable';
 
 /** A share's name and percent, then its kcal, its protein where stated, and whether it is estimated. */
 function ShareRow({ share }: { share: Share }) {
-  const { name, estimated } = share;
-  const { shown, spoken } = shareWords(share);
+  const { estimated } = share;
+  const name = shownName(share.name);
+  const { shown, spoken } = shareWords({ ...share, name });
   return (
     <View accessible accessibilityLabel={spoken} className="gap-1 py-1">
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">

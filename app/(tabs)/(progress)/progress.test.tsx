@@ -571,6 +571,19 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('names a share in sentence case, as every row names it', async () => {
+    // Given an estimate typed *rolled OATS* today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'rolled OATS', calories: 300 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then it is shown and heard as *Rolled oats*, as Today's row names it
+    expect(await screen.findByText('Rolled oats')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Rolled oats, 100 percent/)).toBeOnTheScreen();
+  });
+
   it('hears a share whose protein is not stated without its protein', async () => {
     // Given toast estimated today at 200 kcal, stating no protein
     const entries = new InMemoryEntryStore();
