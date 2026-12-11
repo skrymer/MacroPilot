@@ -11,6 +11,7 @@ import { useReviews } from '@/storage/useReviews';
 
 import { entryWords } from './entryWords';
 import { grams, talliedKcal } from './figures';
+import { Pill } from './Pill';
 import { Row } from './Row';
 import { Text } from './Text';
 import { Unreadable } from './Unreadable';
@@ -56,11 +57,14 @@ export function DayEntries({
       : `${totals.proteinStated === 'some' ? 'at least ' : ''}${grams(totals.protein)} protein${heldTo ? ` of ${grams(heldTo.proteinFloorG)}` : ''}`;
   return (
     <View>
-      {heldTo ? (
-        <Text className="font-language text-body text-ink">
-          {VERDICT_WORDS[verdictOn(day, today, totals, found.length, heldTo)]}
+      <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
+        <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
+          Entries
         </Text>
-      ) : null}
+        {heldTo ? (
+          <Pill words={VERDICT_WORDS[verdictOn(day, today, totals, found.length, heldTo)]} />
+        ) : null}
+      </View>
       <Text className="font-language text-label text-ink-mid">{`${calories} · ${protein}`}</Text>
       {found.map((entry) => {
         const name = shownName(entry.name);

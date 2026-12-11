@@ -313,6 +313,15 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('heads the picked day’s entries Entries', async () => {
+    // Given nothing logged
+    // When the user opens History
+    await openHistory();
+
+    // Then the day's entries have their heading
+    expect(await screen.findByRole('header', { name: 'Entries' })).toBeOnTheScreen();
+  });
+
   it('lists the picked day’s entries oldest first', async () => {
     // Given on 26 November Breakfast logged, then Dinner
     const entries = new InMemoryEntryStore();
