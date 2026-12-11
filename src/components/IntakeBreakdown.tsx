@@ -11,39 +11,22 @@ import {
 import { useEntriesBetween } from '@/storage/useEntriesBetween';
 import type { Reading } from '@/storage/useReading';
 
+import { Bar } from './Bar';
 import { CardHeading, HEADING_ICON } from './CardHeading';
+import { shareWords } from './entryWords';
 import { FIGURE_SET } from './figureSet';
 import { Segments } from './Segments';
 import { ShowAll } from './ShowAll';
-import {
-  grams,
-  percent,
-  spokenGrams,
-  spokenKcal,
-  spokenPercent,
-  talliedKcal,
-  whole,
-} from './figures';
+import { percent, talliedKcal } from './figures';
 import { Text } from './Text';
 import { Unreadable } from './Unreadable';
 
 /** A share's name and percent, then its kcal, its protein where stated, and whether it is estimated. */
 function ShareRow({ share }: { share: Share }) {
-  const { name, calories, protein, estimated } = share;
-  const shown = [
-    talliedKcal(calories),
-    protein === undefined ? undefined : `${grams(protein)} protein`,
-    estimated ? 'estimate' : undefined,
-  ];
-  const spoken = [
-    name,
-    share.percent === undefined ? undefined : spokenPercent(share.percent),
-    spokenKcal(calories),
-    protein === undefined ? undefined : `${spokenGrams(protein)} of protein`,
-    estimated ? 'estimate' : undefined,
-  ];
+  const { name, estimated } = share;
+  const { shown, spoken } = shareWords(share);
   return (
-    <View accessible accessibilityLabel={spoken.filter(Boolean).join(', ')} className="gap-1 py-1">
+    <View accessible accessibilityLabel={spoken} className="gap-1 py-1">
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">
         <Text className="min-w-name shrink font-language text-body text-ink">{name}</Text>
         {share.percent === undefined ? null : (
@@ -53,22 +36,8 @@ function ShareRow({ share }: { share: Share }) {
         )}
       </View>
       {/* As long as its share of the largest, in ink: food has no colour in Trim. None at 0 kcal. */}
-      {share.ofLargest === undefined ? null : (
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: whole(share.ofLargest * 100) }}
-          className="h-grid-1 overflow-hidden rounded-full bg-line"
-        >
-          <View
-            className="h-full rounded-full bg-ink"
-            style={{ width: `${share.ofLargest * 100}%` }}
-          />
-        </View>
-      )}
-      <Text className="font-language text-label text-ink-mid">
-        {shown.filter(Boolean).join(' · ')}
-      </Text>
+      {share.ofLargest === undefined ? null : <Bar percent={share.ofLargest * 100} fill="bg-ink" />}
+      <Text className="font-language text-label text-ink-mid">{shown}</Text>
     </View>
   );
 }
