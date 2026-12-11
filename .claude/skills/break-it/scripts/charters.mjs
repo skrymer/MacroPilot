@@ -824,20 +824,45 @@ function gate(issue, name, { photos, evidence: report }) {
   const gates = loadGates(issue);
   gates[name] = codeOf(name);
   gates.mutable = { ...gates.mutable, [name]: codeNow(MUTABLE) };
+  gates.tree = { ...gates.tree, [name]: treeNow() };
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
+/**
+ * Whether the code changed since `tree` only by a merge of origin/main: each file Stryker reads that
+ * differs from it is as main has it, so the change's own code is as the gate saw it.
+ */
+function mainAlone(tree) {
+  if (!tree) return false;
+  const now = treeNow();
+  const changed = git(['diff', '--name-only', tree, now, '--', ...MUTABLE])
+    .split('\n')
+    .filter(Boolean);
+  try {
+    return git(['diff', '--name-only', 'origin/main', now, '--', ...changed]) === '';
+  } catch {
+    return false;
+  }
 }
 
 /** A report's section saying the gate was read again by hand, not run. */
 const RE_READ = /^#+\s.*\bre-?read\b/im;
 
 /**
- * A gate is read again by hand only over a delta of prose or of a tooling test (feature-sign-off; the
- * user's word on #363, *do not add an exemption*, and on epic #11): a re-read over code or an app test
- * since its last run is refused, and the gate is run again in full.
+ * A gate is read again by hand only over a delta of prose, of a tooling test, or of a merge of
+ * origin/main alone (feature-sign-off; the user's word on #363, *do not add an exemption*, and on epic
+ * #11): a re-read over the change's own code or an app test since its last run is refused, and the
+ * gate is run again in full.
  */
 function reReadOverProse(issue, name, file) {
-  const ranOn = loadGates(issue).mutable?.[name];
-  if (ranOn && RE_READ.test(readFileSync(file, 'utf8')) && ranOn !== codeNow(MUTABLE)) {
+  const gates = loadGates(issue);
+  const ranOn = gates.mutable?.[name];
+  if (
+    ranOn &&
+    RE_READ.test(readFileSync(file, 'utf8')) &&
+    ranOn !== codeNow(MUTABLE) &&
+    !mainAlone(gates.tree?.[name])
+  ) {
     throw new Stop(
       `${file} says ${name} was re-read by hand, but code or a test changed since it ran: run ${name} again in full`,
     );

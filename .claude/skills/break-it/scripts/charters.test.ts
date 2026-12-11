@@ -646,6 +646,36 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  /**
+   * origin/main with `b.ts` added on it, and that file in the working copy as main has it: the gates'
+   * code with a merge of main alone since.
+   */
+  const mainMerged = (root: string) => {
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    writeFileSync(path.join(root, 'b.ts'), 'export const b = 2;\n');
+    git('add', 'b.ts');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'main');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('reset', '-q', '--soft', 'HEAD~1');
+    aged(path.join(root, 'b.ts'));
+  };
+
+  it('records a gate re-read by hand over a merge of origin/main alone', () => {
+    // Given five gates recorded, then a file merged in from origin/main as main has it
+    const { root, snapshot } = gated();
+    mainMerged(root);
+    writeFileSync(
+      snapshot,
+      `${EVIDENCE}\n## Re-read by hand\nMain merged in, nothing of this change's.\n`,
+    );
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is recorded (the user's word, 12 December 2026: re-read over a main merge)
+    expect(status).toBe(0);
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();
