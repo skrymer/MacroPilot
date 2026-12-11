@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { useAsk } from '@/components/AskContext';
@@ -28,6 +28,8 @@ export default function History() {
   const reviewing = useReviewingStore();
   // The day whose delete failed, which says so while it is picked.
   const [failedOn, setFailedOn] = useState<string>();
+  // One delete at a time, from the question to its landing.
+  const deleting = useRef(false);
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -64,18 +66,22 @@ export default function History() {
         onDelete={
           weighIn && isRemovable(weighIns)
             ? async () => {
+                if (deleting.current) return;
+                deleting.current = true;
                 const goesOn = await ask.ask({
                   title: 'Delete this weigh-in?',
                   message: `${kg(weighIn.kg)} on ${dayWords(picked)} will be removed, and your trend re-derives without it.`,
                   loses: 'Delete',
                 });
-                if (!goesOn) return;
-                setFailedOn(undefined);
-                try {
-                  await reviewing.removeWeighIn(picked, today);
-                } catch {
-                  setFailedOn(picked);
+                if (goesOn) {
+                  setFailedOn(undefined);
+                  try {
+                    await reviewing.removeWeighIn(picked, today);
+                  } catch {
+                    setFailedOn(picked);
+                  }
                 }
+                deleting.current = false;
               }
             : undefined
         }
