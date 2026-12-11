@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { monthWords } from './dayWords';
 import { Text } from './Text';
+import { TextAction } from './TextAction';
 
 /**
- * A month and year jump: the twelve months of the year holding `month`, as `2026-11`; the one
- * pressed is handed to `onChoose`.
+ * A month and year jump: ‹ and the year, from the one holding `month`, as `2026-11`, then its twelve
+ * months; the one pressed is handed to `onChoose`.
  */
 export function MonthJump({
   month,
@@ -14,23 +16,29 @@ export function MonthJump({
   month: string;
   onChoose: (month: string) => void;
 }) {
-  const year = month.slice(0, 4);
+  const [year, setYear] = useState(Number(month.slice(0, 4)));
   return (
-    <View className="flex-row flex-wrap">
-      {Array.from({ length: 12 }, (_, n) => {
-        const each = `${year}-${String(n + 1).padStart(2, '0')}`;
-        return (
-          <Pressable
-            key={each}
-            accessibilityRole="button"
-            accessibilityLabel={monthWords(each)}
-            onPress={() => onChoose(each)}
-            className="min-h-target min-w-target basis-1/4 items-center justify-center"
-          >
-            <Text className="font-language text-body text-ink">{monthWords(each)}</Text>
-          </Pressable>
-        );
-      })}
+    <View>
+      <View className="flex-row items-center justify-between">
+        <TextAction label="‹" spoken="Previous year" onPress={() => setYear(year - 1)} />
+        <Text className="font-language-bold text-body text-ink">{String(year)}</Text>
+      </View>
+      <View className="flex-row flex-wrap">
+        {Array.from({ length: 12 }, (_, n) => {
+          const each = `${year}-${String(n + 1).padStart(2, '0')}`;
+          return (
+            <Pressable
+              key={each}
+              accessibilityRole="button"
+              accessibilityLabel={monthWords(each)}
+              onPress={() => onChoose(each)}
+              className="min-h-target min-w-target basis-1/4 items-center justify-center"
+            >
+              <Text className="font-language text-body text-ink">{monthWords(each)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
