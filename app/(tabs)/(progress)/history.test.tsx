@@ -365,6 +365,23 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' })).toBeOnTheScreen();
   });
 
+  it('offers no Delete on the only weigh-in, which is only edited', async () => {
+    // Given one weigh-in, 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+
+    // When the user opens History, today picked
+    await openHistory(weighIns);
+
+    // Then Edit is offered, and Delete is not (CONTEXT.md, *Weigh-in*)
+    expect(
+      await screen.findByRole('button', { name: 'Edit weight on Sat 28 Nov' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
+    ).not.toBeOnTheScreen();
+  });
+
   it('goes back from History to Progress when opened straight on History', async () => {
     // Given History opened by its link in the Progress tab, with nothing under it
     await openHistoryOverLogWeight();

@@ -15,6 +15,7 @@ export function DayWeight({
   today,
   weightKg,
   onLog,
+  onDelete,
 }: {
   /** As `2026-11-24`. */
   day: string;
@@ -23,6 +24,8 @@ export function DayWeight({
   weightKg?: number;
   /** Opens Log weight on the day. */
   onLog: () => void;
+  /** Deletes the day's weigh-in; undefined where it may not be, which offers no Delete. */
+  onDelete?: () => void;
 }) {
   const tomorrow = dateOf('tomorrow', today);
   return (
@@ -49,11 +52,13 @@ export function DayWeight({
                   spoken={`Edit weight on ${dayWords(day)}`}
                   onPress={onLog}
                 />
-                <TextAction
-                  label="Delete"
-                  spoken={`Delete weight on ${dayWords(day)}`}
-                  onPress={() => {}}
-                />
+                {onDelete ? (
+                  <TextAction
+                    label="Delete"
+                    spoken={`Delete weight on ${dayWords(day)}`}
+                    onPress={onDelete}
+                  />
+                ) : null}
               </View>
             </>
           ) : (

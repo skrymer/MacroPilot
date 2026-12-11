@@ -8,7 +8,7 @@ import { MonthHeading } from '@/components/MonthHeading';
 import { monthOf } from '@/components/monthGrid';
 import { Unreadable } from '@/components/Unreadable';
 import { dateOf } from '@/domain/day';
-import { weighInOn } from '@/domain/weighIn';
+import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import { useWeighIns } from '@/storage/useWeighIns';
 
@@ -51,6 +51,7 @@ export default function History() {
         today={today}
         weightKg={weighInOn(weighIns, picked)?.kg}
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
+        onDelete={isRemovable(weighIns) ? () => {} : undefined}
       />
     </ScrollView>
   );
