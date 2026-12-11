@@ -1,4 +1,21 @@
-import { isWeight, newWeighIn, weighingIn, weighInOn } from './weighIn';
+import { isRemovable, isWeight, newWeighIn, weighingIn, weighInOn } from './weighIn';
+
+describe('isRemovable', () => {
+  it('removes a weigh-in while another remains, and never the last', () => {
+    // Given two weigh-ins, and one alone
+    const two = [
+      { day: '2026-11-27', kg: 83 },
+      { day: '2026-11-28', kg: 82.4 },
+    ];
+    const one = [{ day: '2026-11-28', kg: 82.4 }];
+
+    // When each is asked whether its weigh-in can go
+    const removable = [isRemovable(two), isRemovable(one)];
+
+    // Then two leave one behind, and the last is only corrected (CONTEXT.md, *Weigh-in*)
+    expect(removable).toEqual([true, false]);
+  });
+});
 
 describe('weighInOn', () => {
   it('finds the weigh-in of a day, and none for a day without one', () => {
