@@ -576,21 +576,17 @@ export default function Design() {
         {/* The only weigh-in: Edit alone, since it is corrected, never deleted. */}
         <DayWeight day="2026-12-10" today="2026-12-10" weightKg={84} onLog={() => {}} />
         {/* One of several: Delete beside Edit, and above it a delete that failed. */}
-        <DayWeight
-          day="2026-12-03"
-          today="2026-12-10"
-          weightKg={84.6}
-          onLog={() => {}}
-          onDelete={() => {}}
-        />
-        <DayWeight
-          day="2026-12-03"
-          today="2026-12-10"
-          weightKg={84.6}
-          onLog={() => {}}
-          onDelete={() => {}}
-          fault="Could not delete weigh-in"
-        />
+        {[undefined, 'Could not delete weigh-in'].map((fault) => (
+          <DayWeight
+            key={fault ?? 'kept'}
+            day="2026-12-03"
+            today="2026-12-10"
+            weightKg={84.6}
+            onLog={() => {}}
+            onDelete={() => {}}
+            fault={fault}
+          />
+        ))}
         {/* An earlier month, paged to by ‹: › leads on. */}
         <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} />
         <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
