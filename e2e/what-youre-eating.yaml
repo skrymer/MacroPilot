@@ -1,0 +1,32 @@
+# A Setup completed a week ago, put in by the seed link, and two estimates logged today: a pub lunch
+# of 850 kcal and toast of 200. Progress's What you're eating opens on the last 7 days with the lunch
+# first, 850 of 1050 = 81%, then the toast, 1 of 7 days logged; Today drops the days line. The happy
+# path on the device: the card read under the ledger, one focusable row a share, and the Segments
+# pressed as a radio (ADR 0011); Jest drives the same (progress.test.tsx).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=85'
+- openLink: 'macropilot://log'
+- runFlow:
+    file: steps/log-estimate.yaml
+    env:
+      LABEL: Pub lunch
+      CALORIES: '850'
+- assertVisible: 'Logged: Pub lunch, about 850 calories'
+- openLink: 'macropilot://log'
+- runFlow:
+    file: steps/log-estimate.yaml
+    env:
+      LABEL: Toast
+      CALORIES: '200'
+- assertVisible: 'Logged: Toast, about 200 calories'
+- openLink: 'macropilot://progress'
+- scrollUntilVisible:
+    element: 'Toast, 19 percent, .*'
+    direction: DOWN
+- assertVisible: 'Pub lunch, 81 percent, .*'
+- assertVisible: '1 of 7 days logged'
+- tapOn: 'Today'
+- assertNotVisible: '1 of 7 days logged'
+- assertVisible: 'Pub lunch, 81 percent, .*'
