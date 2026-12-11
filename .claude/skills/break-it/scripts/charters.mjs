@@ -294,8 +294,16 @@ function record(key, status, { note, ...files }) {
 /** feature-sign-off's gates, in order. */
 const GATES = ['simplify', 'mutation-test', 'code-review', 'check-adrs', 'verify'];
 const gatesFile = (issue) => path.join(dirOf(issue), 'gates.json');
-/** What Stryker reads: the code and its tests, and not the skills or the prose beside them. */
-const MUTABLE = [':/', ':(top,exclude).claude', ':(top,exclude,glob)**/*.md'];
+/**
+ * What Stryker reads: the code and its tests, and not the skills, the prose beside them, or the
+ * tooling tests under tests/, which judge the repo and not the app (the user's word, 11 December 2026).
+ */
+const MUTABLE = [
+  ':/',
+  ':(top,exclude).claude',
+  ':(top,exclude,glob)**/*.md',
+  ':(top,exclude,glob)tests/*.test.ts',
+];
 /** The code a gate is recorded on: mutation-test's goes stale only when what it mutated or ran changes. */
 const codeOf = (name) => codeNow(name === 'mutation-test' ? MUTABLE : undefined);
 const loadGates = (issue) =>
@@ -820,9 +828,9 @@ function gate(issue, name, { photos, evidence: report }) {
 const RE_READ = /^#+\s.*\bre-?read\b/im;
 
 /**
- * A gate is read again by hand only over a delta of prose (feature-sign-off; the user's word on #363,
- * *do not add an exemption*): a re-read over code or a test since its last run is refused, and the
- * gate is run again in full.
+ * A gate is read again by hand only over a delta of prose or of a tooling test (feature-sign-off; the
+ * user's word on #363, *do not add an exemption*, and on epic #11): a re-read over code or an app test
+ * since its last run is refused, and the gate is run again in full.
  */
 function reReadOverProse(issue, name, file) {
   const ranOn = loadGates(issue).mutable?.[name];
