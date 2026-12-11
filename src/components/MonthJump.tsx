@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { monthWords } from './dayWords';
+import { monthOf } from './monthGrid';
 import { Text } from './Text';
 import { TextAction } from './TextAction';
 
@@ -35,11 +36,14 @@ export function MonthJump({
       <View className="flex-row flex-wrap">
         {Array.from({ length: 12 }, (_, n) => {
           const each = `${year}-${String(n + 1).padStart(2, '0')}`;
+          const later = each > monthOf(last);
           return (
             <Pressable
               key={each}
               accessibilityRole="button"
               accessibilityLabel={monthWords(each)}
+              accessibilityState={{ disabled: later }}
+              disabled={later}
               onPress={() => onChoose(each)}
               className="min-h-target min-w-target basis-1/4 items-center justify-center"
             >
