@@ -66,4 +66,29 @@ describe('stub-first.mjs', () => {
       expect(stderr).toContain('stub');
     },
   );
+
+  it.each([
+    [
+      'its stub, after a red on its absence',
+      `export function breakdownOver(entries: number[]) {\n  return {};\n}\n`,
+      red('ReferenceError: breakdownOver is not defined'),
+    ],
+    [
+      'its whole body, after a red on an assertion',
+      WHOLE,
+      red('expect(received).toEqual(expected)\n\n    Expected: {"total": 3}\n    Received: {}'),
+    ],
+    [
+      'its whole body, after a green',
+      WHOLE,
+      'PASS src/domain/intakeBreakdown.test.ts\n\nTests:       4 passed, 4 total\n',
+    ],
+  ])('lets through %s', (_, content, output) => {
+    // Given the last test run as given
+    // When breakdownOver is written
+    const { status } = check('src/domain/intakeBreakdown.ts', content, output);
+
+    // Then it goes through to probity
+    expect(status).toBe(0);
+  });
 });
