@@ -65,6 +65,24 @@ const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
 };
 
 /**
+ * Opens History over a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on
+ * the 27th, and presses the 28th's Delete, the system's question left up; at noon on the 28th
+ * unless another clock is given.
+ */
+const deleteTheReachingWeighIn = async (clock = onTheDay()) => {
+  const goals = new InMemoryGoalStore();
+  await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
+  await goals.markReached('2026-11-28');
+  const weighIns = new InMemoryWeighInStore();
+  await weighIns.save({ day: '2026-11-27', kg: 82 });
+  await weighIns.save({ day: '2026-11-28', kg: 71 });
+  const ask = new ScriptedAsk();
+  await openHistoryOverLogWeight(weighIns, { goals, ask, clock });
+  await userEvent.press(await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }));
+  return { goals, weighIns, ask };
+};
+
+/**
  * Opens the app on History in the Progress tab, the real Progress under it and the real Log weight
  * over it, with the weigh-ins and whatever else given.
  */
@@ -538,18 +556,9 @@ describe('History', () => {
   });
 
   it('clears a Goal reached today once the weigh-in that reached it is deleted', async () => {
-    // Given a Goal of 81.95 kg reached today, by 71.0 kg today after 82.0 kg on the 27th
-    const goals = new InMemoryGoalStore();
-    await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
-    await goals.markReached('2026-11-28');
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82 });
-    await weighIns.save({ day: '2026-11-28', kg: 71 });
-    const ask = new ScriptedAsk();
-    await openHistoryOverLogWeight(weighIns, { goals, ask });
-    await userEvent.press(
-      await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
-    );
+    // Given a Goal of 81.95 kg reached today, by 71.0 kg today after 82.0 kg on the 27th, with
+    // Delete pressed on today's
+    const { goals, ask } = await deleteTheReachingWeighIn();
 
     // When the user answers Delete: a trend of 82.0 kg again, above the target
     await act(async () => ask.answer(true));
@@ -562,19 +571,9 @@ describe('History', () => {
   it('keeps yesterday’s Reached when Delete is answered after midnight', async () => {
     // Given a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on the 27th,
     // and ten seconds to midnight, with Delete pressed on the 28th's
-    const goals = new InMemoryGoalStore();
-    await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
-    await goals.markReached('2026-11-28');
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82 });
-    await weighIns.save({ day: '2026-11-28', kg: 71 });
     const clock = new ScriptedClock();
     clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
-    const ask = new ScriptedAsk();
-    await openHistoryOverLogWeight(weighIns, { goals, ask, clock });
-    await userEvent.press(
-      await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
-    );
+    const { goals, weighIns, ask } = await deleteTheReachingWeighIn(clock);
 
     // When midnight passes with the question up, and the user then answers Delete
     await act(async () => clock.advance(20_000));
