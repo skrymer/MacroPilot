@@ -78,7 +78,7 @@ The figure in the centre is `ink` while the day is within its budget, `slightly-
 
 **A total takes the surest kind in it.** One weighed entry makes the day's calories solid; a day of estimates alone is set as one, and says *about*. A protein total that some entry does not state says *at least*, and one that no entry states is *not stated*. **An empty day is 0 kcal and 0 g**, which are known.
 
-**Grams** have their thousands apart by a comma, `1,500 g`, and calories do not, `4410 kcal`, but in the day's tally, `3 entries · 1,425 kcal`, as the reference app has it; whatever the phone's language.
+**Grams** have their thousands apart by a comma, `1,500 g`, and calories do not, `4410 kcal`, but in the day's tally, `3 entries · 1,425 kcal`, as the reference app has it, and in History's totals with the budget, `1,520 kcal of 1,840 kcal`, as its prototype had them; whatever the phone's language.
 
 **An entry's row** has its calories at the right and its grams and protein under its name.
 
