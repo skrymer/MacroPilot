@@ -31,7 +31,8 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
     // An estimate is one with its label, case aside; a weighed entry one with its Food.
     const key = isEstimated(entry) ? `label ${entry.label.toLowerCase()}` : `food ${entry.foodId}`;
     const group = byKey.get(key) ?? { name: entry.name, entries: [] };
-    byKey.set(key, { ...group, entries: [...group.entries, entry] });
+    group.entries.push(entry);
+    byKey.set(key, group);
   }
   const summed: Summed[] = [...byKey.values()]
     .map(({ name, entries: its }) => {
@@ -41,7 +42,7 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
       return { name, calories: totals.calories, protein, estimated: totals.estimated };
     })
     .sort((a, b) => b.calories - a.calories);
-  const { calories } = totalsOf(entries);
+  const calories = summed.reduce((sum, share) => sum + share.calories, 0);
   const largest = summed[0]?.calories ?? 0;
   return {
     shares: summed.map((share) => ({

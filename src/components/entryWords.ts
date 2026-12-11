@@ -63,15 +63,18 @@ export function entryFigures(entry: Entry) {
 
 /** A share of what was eaten as its row shows it under its name, and as a screen reader says it. */
 export function shareWords({ name, calories, protein: stated, estimated, percent: of }: Share) {
-  const proteins = stated === undefined ? [] : [stated];
   const estimate = estimated ? ['estimate'] : [];
   return {
-    shown: [talliedKcal(calories), ...proteins.map(protein), ...estimate].join(' · '),
+    shown: [
+      talliedKcal(calories),
+      ...(stated === undefined ? [] : [protein(stated)]),
+      ...estimate,
+    ].join(' · '),
     spoken: [
       name,
       ...(of === undefined ? [] : [spokenPercent(of)]),
       spokenKcal(calories),
-      ...proteins.map(spokenProtein),
+      ...(stated === undefined ? [] : [spokenProtein(stated)]),
       ...estimate,
     ].join(', '),
   };
