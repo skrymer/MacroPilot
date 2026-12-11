@@ -1,4 +1,5 @@
 import { act, screen, userEvent, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -716,6 +717,23 @@ describe('Progress’s What you’re eating past midnight', () => {
     await act(async () => clock.advance(20_000));
 
     // Then Today is the 29th, and the curry is there
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s What you’re eating come back to', () => {
+  it('shows what was logged while Progress was left, once it is come back to', async () => {
+    // Given Progress open with nothing logged, and the user gone to Today
+    const entries = new InMemoryEntryStore();
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+    await act(() => router.navigate('/'));
+
+    // When a curry is logged today, and the user comes back to Progress
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await act(() => router.navigate('/progress'));
+
+    // Then the curry is there
     expect(await screen.findByText('Curry')).toBeOnTheScreen();
   });
 });
