@@ -8,10 +8,10 @@ import { kg } from './figures';
 import { useDelete } from './useDelete';
 
 /**
- * Deleting one weigh-in, asked about by its weight and day, and judged on `today`. Its readers read
- * again when the delete lands, as on every save of the ReviewingStore's.
+ * Deleting one weigh-in, asked about by its weight and day, and judged on the day it is answered.
+ * Its readers read again when the delete lands, as on every save of the ReviewingStore's.
  */
-export function useWeighInDelete(today: string) {
+export function useWeighInDelete() {
   const reviewing = useReviewingStore();
   const clock = useClock();
   const deletion = useDelete<WeighIn & { id: string }>({

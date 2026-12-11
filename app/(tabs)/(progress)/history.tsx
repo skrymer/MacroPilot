@@ -21,7 +21,7 @@ export default function History() {
   const [month, setMonth] = useState(monthOf(today));
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
-  const deletion = useWeighInDelete(today);
+  const deletion = useWeighInDelete();
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
