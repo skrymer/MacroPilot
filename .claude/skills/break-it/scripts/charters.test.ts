@@ -590,6 +590,19 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('code-review stale');
   });
 
+  it('runs mutation-test again over a helper under tests/, which screen tests import', () => {
+    // Given five gates recorded, then a helper under tests/ edited after them
+    const { root } = gated();
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/swipe.ts'), 'export const swipe = 1;\n');
+
+    // When its gates are checked
+    const { output } = run(root, 'gates', '8');
+
+    // Then mutation-test is owed again, as for any code the app's tests run
+    expect(output).toContain('mutation-test stale');
+  });
+
   it('refuses a gate it does not know', () => {
     // Given a repo
     const { root } = repo();
