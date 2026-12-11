@@ -313,6 +313,23 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('lists the picked day’s entries oldest first', async () => {
+    // Given on 26 November Breakfast logged, then Dinner
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Breakfast', calories: 450 }, '2026-11-26'));
+    await entries.add(estimatedEntry({ label: 'Dinner', calories: 800 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then Breakfast stands above Dinner
+    await screen.findByText('Dinner');
+    expect(
+      screen.getAllByText(/^(Breakfast|Dinner)$/).map((name) => name.children.join('')),
+    ).toEqual(['Breakfast', 'Dinner']);
+  });
+
   it('says the picked day’s entries could not be read, claiming none', async () => {
     // Given entries that cannot be read
     const entries = new InMemoryEntryStore();
