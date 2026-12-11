@@ -841,6 +841,35 @@ function reReadOverProse(issue, name, file) {
   }
 }
 
+/** `hashOf` over a commit's tree, read from a worktree of its own. */
+function codeAt(commit, paths) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'at-'));
+  const back = process.cwd();
+  git(['worktree', 'add', '--detach', dir, commit]);
+  try {
+    process.chdir(dir);
+    ran.clear();
+    return hashOf(paths);
+  } finally {
+    process.chdir(back);
+    ran.clear();
+    git(['worktree', 'remove', '--force', dir]);
+  }
+}
+
+/**
+ * Carries gates recorded under an older list of what Stryker reads onto today's list, over the commit
+ * they were recorded on, so the rules that keep mutation-test and allow a re-read judge them as they
+ * judge a gate recorded today (the user's word, 12 December 2026, on epic #11's stacked branches).
+ */
+function restamp(issue, { on }) {
+  const gates = loadGates(issue);
+  const code = codeAt(on, MUTABLE);
+  gates['mutation-test'] = code;
+  gates.mutable = Object.fromEntries(GATES.map((name) => [name, code]));
+  writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
 /** Every gate on the code as it stands: a fix made after one sends it round again. */
 function checkGates(issue) {
   const gates = loadGates(issue);
@@ -877,6 +906,7 @@ try {
       photos: { type: 'string' },
       evidence: { type: 'string' },
       junit: { type: 'string' },
+      on: { type: 'string' },
     },
   });
   const [command, first, second] = positionals;
@@ -887,7 +917,11 @@ try {
   else if (command === 'gate') gate(issueOf(first), second, values);
   else if (command === 'gates') checkGates(issueOf(first));
   else if (command === 'flows') flows(issueOf(first), values);
-  else throw new Stop('usage: charters.mjs head | charter | record | check | gate | gates | flows');
+  else if (command === 'restamp') restamp(issueOf(first), values);
+  else
+    throw new Stop(
+      'usage: charters.mjs head | charter | record | check | gate | gates | flows | restamp',
+    );
 } catch (error) {
   console.error(error instanceof Stop ? error.message : error);
   process.exitCode = 1;

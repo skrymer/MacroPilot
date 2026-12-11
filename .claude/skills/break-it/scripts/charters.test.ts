@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -571,6 +571,31 @@ describe('charters.mjs gates', () => {
 
     // Then mutation-test still stands, and the gates that read prose are to run again
     expect(status).toBe(1);
+    expect(output).toContain('mutation-test ok');
+    expect(output).toContain('code-review stale');
+  });
+
+  /** Gates recorded under an older list of what Stryker reads: mutation-test's hash, and the one each gate saw, are of that list. */
+  const underAnOlderList = (root: string) => {
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    gates['mutation-test'] = 'older';
+    gates.mutable = Object.fromEntries(ALL.map((gate) => [gate, 'older']));
+    writeFileSync(file, JSON.stringify(gates));
+  };
+
+  it('carries gates recorded under an older list of what Stryker reads onto the commit they were recorded on', () => {
+    // Given five gates recorded on the commit under an older list, then a tooling test edited after them
+    const { root } = gated();
+    underAnOlderList(root);
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+
+    // When they are carried onto that commit
+    run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then mutation-test stands, as it would have had the list been today's (the user's word, 12 December 2026)
+    const { output } = run(root, 'gates', '8');
     expect(output).toContain('mutation-test ok');
     expect(output).toContain('code-review stale');
   });
