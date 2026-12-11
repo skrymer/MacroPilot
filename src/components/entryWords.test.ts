@@ -87,4 +87,15 @@ describe('heldTotalsWords', () => {
       `1,460${NBSP}kcal · at least 25${NBSP}g protein`,
     ]);
   });
+
+  it('never reads protein short of its floor as reaching it', () => {
+    // Given 163.6 g of protein, short of a floor of 163.7 g
+    const totals = totalsOf([{ calories: 1000, protein: 163.6 }]);
+
+    // When it is put in words against a review of 1840 kcal and that floor
+    const words = heldTotalsWords(totals, { budgetKcal: 1840, proteinFloorG: 163.7 });
+
+    // Then what is known reads down and the floor up: 163 g of 164 g, never 164 g of 164 g
+    expect(words).toBe(`1,000${NBSP}kcal of 1,840${NBSP}kcal · 163${NBSP}g protein of 164${NBSP}g`);
+  });
 });

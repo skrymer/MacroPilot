@@ -1,7 +1,7 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
 
-import { grams, kcal, spokenGrams, spokenKcal, talliedKcal } from './figures';
+import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
 
 const protein = (stated?: number) =>
   stated === undefined ? 'protein not stated' : `${grams(stated)} protein`;
@@ -50,10 +50,13 @@ export function heldTotalsWords(
   held?: { budgetKcal: number; proteinFloorG: number },
 ) {
   const { shown } = calorieWords(totals.calories, totals.estimated, talliedKcal);
-  const { protein: stated, proteinKind } = totalsWords(totals);
+  const { protein: stated } = totalsWords(totals);
   const ofBudget = held ? ` of ${talliedKcal(held.budgetKcal)}` : '';
-  const ofFloor = held && proteinKind !== 'notStated' ? ` of ${grams(held.proteinFloorG)}` : '';
-  return `${shown}${ofBudget} · ${stated}${ofFloor}`;
+  if (!held || totals.protein === undefined) return `${shown}${ofBudget} · ${stated}`;
+  // What is known down and the floor up: a floor not yet met never reads as reached.
+  const atLeast = totals.proteinStated === 'some' ? 'at least ' : '';
+  const known = grams(wholeDown(totals.protein));
+  return `${shown}${ofBudget} · ${atLeast}${known} protein of ${grams(wholeUp(held.proteinFloorG))}`;
 }
 
 /** An entry's figures in a line: an estimate's without the protein it does not state. */
