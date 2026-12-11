@@ -480,15 +480,8 @@ const SPECIMEN_DAY_ENTRIES = [
   { id: 2, name: 'Lunch out', day: '2026-12-03', label: 'Lunch out', calories: 1300 },
 ];
 
-/** The review that held those days: 1840 kcal and a floor of 164 g. */
-const SPECIMEN_HELD_TO = {
-  day: '2026-11-30',
-  basis: 'adaptive' as const,
-  trendKg: 82,
-  maintenanceKcal: 2390,
-  budgetKcal: 1840,
-  proteinFloorG: 164,
-};
+/** The review that held those days: the ledger's newest. */
+const SPECIMEN_HELD_TO = REVIEWS.at(-1);
 
 /** That Goal 55% of the way at 4.5 kg to go: on pace, before a pace, and Stalled. */
 const GOAL_WAITING: GoalProgress = { kgToGo: 4.5, percent: 55, plannedFinish: '2027-01-30' };

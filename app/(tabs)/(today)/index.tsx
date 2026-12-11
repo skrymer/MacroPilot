@@ -29,6 +29,7 @@ import { useEntryDelete } from '@/components/useEntryDelete';
 import { ReachedCard } from '@/components/ReachedCard';
 import { ReducedCard } from '@/components/ReducedCard';
 import { useFailedInView } from '@/components/useFailedInView';
+import { VERDICT_WORDS } from '@/components/verdictWords';
 import { totalsOf, type Totals as DayTotals } from '@/domain/dailyLog';
 import { dateOf } from '@/domain/day';
 import { isReduced, maintenanceSince } from '@/domain/goal';
@@ -85,14 +86,18 @@ function Totals({
  * set as any figure is).
  */
 const VERDICT = {
-  'over budget': { words: 'Over budget', ink: 'text-over', standing: 'over' },
-  'slightly over': { words: 'Slightly over', ink: 'text-slightly-over', standing: 'slightly-over' },
-  'on target': { words: 'On target', ink: 'text-within-words', standing: 'within' },
-  'in progress': { words: 'In progress', ink: 'text-ink-mid', standing: 'within' },
+  'over budget': { words: VERDICT_WORDS['over budget'], ink: 'text-over', standing: 'over' },
+  'slightly over': {
+    words: VERDICT_WORDS['slightly over'],
+    ink: 'text-slightly-over',
+    standing: 'slightly-over',
+  },
+  'on target': { words: VERDICT_WORDS['on target'], ink: 'text-within-words', standing: 'within' },
+  'in progress': { words: VERDICT_WORDS['in progress'], ink: 'text-ink-mid', standing: 'within' },
 } as const satisfies Record<Verdict, { words: string; ink: string; standing: Standing }>;
 
 /** An empty day is an empty track, and says so rather than that it is in progress. */
-const NOTHING_LOGGED = { words: 'Nothing logged yet', ink: 'text-ink-mid' };
+const NOTHING_LOGGED = { words: VERDICT_WORDS['nothing logged yet'], ink: 'text-ink-mid' };
 
 /**
  * The day card once the day is held to a review: what is left of the budget or how far past it, and

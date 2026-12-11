@@ -41,6 +41,21 @@ export function tallyWords(count: number, { calories, estimated }: Totals) {
   return { count: entries, calories: shown, caloriesKind: kind, spoken: `${entries}, ${spoken}` };
 }
 
+/**
+ * A day's totals in a line, of the budget and floor of the review that held it; before the first,
+ * the totals alone. Protein not stated has no floor to be of.
+ */
+export function heldTotalsWords(
+  totals: Totals,
+  held?: { budgetKcal: number; proteinFloorG: number },
+) {
+  const { shown } = calorieWords(totals.calories, totals.estimated, talliedKcal);
+  const { protein: stated } = totalsWords(totals);
+  const ofBudget = held ? ` of ${talliedKcal(held.budgetKcal)}` : '';
+  const ofFloor = held && totals.protein !== undefined ? ` of ${grams(held.proteinFloorG)}` : '';
+  return `${shown}${ofBudget} · ${stated}${ofFloor}`;
+}
+
 /** An entry's figures in a line: an estimate's without the protein it does not state. */
 export function entryFigures(entry: Entry) {
   const estimated = isEstimated(entry);

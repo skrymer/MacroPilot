@@ -6,10 +6,11 @@ import { DayEntries } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
-import { monthGrid, monthOf } from '@/components/monthGrid';
+import { monthGridSpan, monthOf } from '@/components/monthGrid';
 import { Unreadable } from '@/components/Unreadable';
 import { useWeighInDelete } from '@/components/useWeighInDelete';
 import { dateOf } from '@/domain/day';
+import { isCounting } from '@/domain/profile';
 import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
@@ -26,16 +27,16 @@ export default function History() {
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
   const deletion = useWeighInDelete();
-  const entries = useEntryStore();
+  const store = useEntryStore();
   // One read for the six weeks on screen, not one a day.
   const listLogged = useCallback(() => {
-    const [from = month, ...rest] = monthGrid(month);
-    return entries.daysLoggedBetween(from, rest.at(-1) ?? from);
-  }, [entries, month]);
+    const { from, to } = monthGridSpan(month);
+    return store.daysLoggedBetween(from, to);
+  }, [store, month]);
   const { found: logged } = useReading(listLogged);
   // Entries are for one who counts calories; until the details are read, no day is claimed logged.
   const { profile } = useProfile();
-  const counting = Array.isArray(profile) && profile[0]?.countsCalories !== false;
+  const counting = Array.isArray(profile) && isCounting(profile[0]);
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
