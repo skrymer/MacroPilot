@@ -68,10 +68,13 @@ export function EntriesPanel({
       <Text className="font-language text-label text-ink-mid">
         {heldTotalsWords(totals, heldTo)}
       </Text>
-      {entries.map((entry) => {
-        const name = shownName(entry.name);
-        return <Row key={entry.id} name={name} {...entryWords(name, entry)} />;
-      })}
+      {/* A row keeps a card's inset; out of one, its words line up with the heading's. */}
+      <View className="-mx-grid-2">
+        {entries.map((entry) => {
+          const name = shownName(entry.name);
+          return <Row key={entry.id} name={name} {...entryWords(name, entry)} />;
+        })}
+      </View>
     </View>
   );
 }
