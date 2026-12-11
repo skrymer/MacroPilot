@@ -110,6 +110,18 @@ describe('heldTotalsWords', () => {
     expect(words).toBe(`1,000${NBSP}kcal of 1,840${NBSP}kcal · 165${NBSP}g protein of 164${NBSP}g`);
   });
 
+  it('reads a floor as the ring does, its float noise left out', () => {
+    // Given 100 g of protein, short of a floor of 124 g that a trend's arithmetic left as
+    // 124.00000000000001
+    const totals = totalsOf([{ calories: 1000, protein: 100 }]);
+
+    // When it is put in words against a review of 1840 kcal and that floor
+    const words = heldTotalsWords(totals, { budgetKcal: 1840, proteinFloorG: 124.00000000000001 });
+
+    // Then the floor reads 124 g, as Today's ring reads it, never 125 g
+    expect(words).toBe(`1,000${NBSP}kcal of 1,840${NBSP}kcal · 100${NBSP}g protein of 124${NBSP}g`);
+  });
+
   it('never reads calories past their budget as within it', () => {
     // Given 1840.4 kcal, past a budget of 1840.3 kcal, with 25 g of protein
     const totals = totalsOf([{ calories: 1840.4, protein: 25 }]);

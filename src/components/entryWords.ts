@@ -1,6 +1,6 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
-import { againstBudget, againstFloor } from '@/domain/verdict';
+import { againstBudget, againstFloor, keptGrams } from '@/domain/verdict';
 
 import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
 
@@ -64,7 +64,7 @@ export function heldTotalsWords(
   const met = againstFloor(totals, held.proteinFloorG).standing === 'met';
   const atLeast = totals.proteinStated === 'some' ? 'at least ' : '';
   const known = grams(met ? totals.protein : wholeDown(totals.protein));
-  const floor = grams(met ? held.proteinFloorG : wholeUp(held.proteinFloorG));
+  const floor = grams(met ? held.proteinFloorG : wholeUp(keptGrams(held.proteinFloorG)));
   return `${ofBudget} · ${atLeast}${known} protein of ${floor}`;
 }
 
