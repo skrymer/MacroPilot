@@ -39,7 +39,7 @@ function ShareRow({ share }: { share: Share }) {
     name,
     share.percent === undefined ? undefined : spokenPercent(share.percent),
     spokenKcal(calories),
-    protein === undefined ? undefined : `${spokenGrams(protein)} protein`,
+    protein === undefined ? undefined : `${spokenGrams(protein)} of protein`,
     estimated ? 'estimate' : undefined,
   ];
   return (
