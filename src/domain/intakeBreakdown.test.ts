@@ -9,6 +9,15 @@ describe('intakeWindow', () => {
     // Then it is Saturday 5 December to today, seven days
     expect(window).toEqual({ from: '2026-12-05', to: '2026-12-11', days: 7 });
   });
+
+  it('runs today’s window over today alone', () => {
+    // Given today, Friday 11 December
+    // When today's window is given
+    const window = intakeWindow('2026-12-11', 'today');
+
+    // Then it is today, one day
+    expect(window).toEqual({ from: '2026-12-11', to: '2026-12-11', days: 1 });
+  });
 });
 
 describe('intakeBreakdown', () => {
