@@ -1,0 +1,60 @@
+import { View } from 'react-native';
+
+import { dateOf } from '@/domain/day';
+
+import { dayWords } from './dayWords';
+import { FIGURE_SET } from './figureSet';
+import { kg, spokenKg } from './figures';
+import { Text } from './Text';
+import { TextAction } from './TextAction';
+
+/** Under a calendar, the picked day's weigh-in: its heading, then its weight and Edit, No weight
+ * and Add weight, or, for tomorrow, a note and neither. */
+export function DayWeight({
+  day,
+  today,
+  weightKg,
+  onLog,
+}: {
+  /** As `2026-11-24`. */
+  day: string;
+  today: string;
+  /** Undefined when the day has no weigh-in. */
+  weightKg?: number;
+  /** Opens Log weight on the day. */
+  onLog: () => void;
+}) {
+  const tomorrow = dateOf('tomorrow', today);
+  return (
+    <>
+      <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
+        {day === today ? 'Today' : day === tomorrow ? 'Tomorrow' : dayWords(day)}
+      </Text>
+      {/* Tomorrow is the one day after today a calendar reaches; a weigh-in waits for it. */}
+      {day === tomorrow ? (
+        <Text className="font-language text-body text-ink-mid">Weigh in on the day itself.</Text>
+      ) : (
+        <View className="flex-row flex-wrap items-center justify-between">
+          {weightKg !== undefined ? (
+            <>
+              <Text
+                accessibilityLabel={spokenKg(weightKg)}
+                className={`text-body ${FIGURE_SET.weighed}`}
+              >
+                {kg(weightKg)}
+              </Text>
+              <TextAction label="Edit" spoken={`Edit weight on ${dayWords(day)}`} onPress={onLog} />
+            </>
+          ) : (
+            // jscpd:ignore-start: the look-back prototype drew this row; it is retired with epic 7.
+            <>
+              <Text className="font-language text-body text-ink-mid">No weight</Text>
+              <TextAction label="Add weight" onPress={onLog} />
+            </>
+            // jscpd:ignore-end
+          )}
+        </View>
+      )}
+    </>
+  );
+}

@@ -154,7 +154,6 @@ describe('untriggeredWrites', () => {
 const KNOWN_WRITE_GAPS = [
   'SqliteReviewingStore: INSERT goals',
   'SqliteReviewingStore: INSERT profile',
-  'SqliteReviewingStore: INSERT weigh_ins',
 ];
 
 describe('src/storage, by event', () => {
@@ -175,7 +174,7 @@ describe('src/storage, by event', () => {
  * rollback, but never refuse a statement on the table itself. Each is a gap rn-dev's rule names (#249);
  * this list only shrinks, and the case below fails when one gains its trigger and is still listed.
  */
-const KNOWN_GAPS = ['SqliteReviewingStore: profile', 'SqliteReviewingStore: weigh_ins'];
+const KNOWN_GAPS = ['SqliteReviewingStore: profile'];
 
 describe('src/storage', () => {
   const found = untriggeredTables(path.join(__dirname, '../src/storage'));

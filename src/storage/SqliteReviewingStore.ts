@@ -46,15 +46,16 @@ export class SqliteReviewingStore implements ReviewingStore {
     });
   }
 
-  async saveWeighIn(weighIn: WeighIn): Promise<void> {
+  async saveWeighIn(weighIn: WeighIn, today: string): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day);
+      const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day, today);
       await writeWeighIn(tx, weighIn);
       // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
-      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), weighIn.day);
+      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
       if (change) await markReached(tx, change.reachedOn);
-      await runReview(tx, weighIn.day, { weighedIn });
+      // Saving is using the app, so a week-old review catches up here as on any other use.
+      await runReview(tx, today, { weighedIn, catchUp: true });
     });
   }
 

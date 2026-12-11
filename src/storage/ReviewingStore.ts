@@ -10,10 +10,11 @@ export interface ReviewingStore {
   /** Sets `goal`, replacing the one before, and runs the review on the day it is set. */
   saveGoal(goal: Goal): Promise<void>;
   /**
-   * Keeps `weighIn`, replacing any on its day, and runs the review due on that day: the first, when it
-   * completes Setup, or that day's again when it replaces a weigh-in there.
+   * Keeps `weighIn`, on any day up to `today` (as `2026-11-28`), replacing any on its day, and runs
+   * the review due on `today`, never one dated before it: the first, when it completes Setup, or
+   * today's again when it replaces today's weigh-in.
    */
-  saveWeighIn(weighIn: WeighIn): Promise<void>;
+  saveWeighIn(weighIn: WeighIn, today: string): Promise<void>;
   /**
    * Keeps `profile`, replacing the one before, and runs the review due on `today`, as `2026-11-28`:
    * the first, when it completes Setup. A change of details runs none (ADR 0012).

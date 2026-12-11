@@ -24,11 +24,28 @@ describe('weighingIn', () => {
       { day: '2026-11-28', kg: 82.4 },
     ];
 
-    // When a weigh-in is saved for the 28th, and for the 29th
-    const saved = [weighingIn(before, '2026-11-28'), weighingIn(before, '2026-11-29')];
+    // When a weigh-in is saved for the 28th on the 28th, and for the 29th on the 29th
+    const saved = [
+      weighingIn(before, '2026-11-28', '2026-11-28'),
+      weighingIn(before, '2026-11-29', '2026-11-29'),
+    ];
 
     // Then the 28th's replaces the one there, and the 29th's is its first
     expect(saved).toEqual(['replaced', 'first']);
+  });
+
+  it('is new to today’s review when it replaces a past day’s', () => {
+    // Given weigh-ins kept on the 27th and the 28th, today
+    const before = [
+      { day: '2026-11-27', kg: 83 },
+      { day: '2026-11-28', kg: 82.4 },
+    ];
+
+    // When a weigh-in is saved for the 27th, on the 28th
+    const saved = weighingIn(before, '2026-11-27', '2026-11-28');
+
+    // Then it is the first for today's review, which only today's own weigh-in runs again
+    expect(saved).toBe('first');
   });
 });
 

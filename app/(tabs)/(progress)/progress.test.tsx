@@ -40,6 +40,7 @@ const openProgress = (
       '(tabs)/(today)/index': () => null,
       '(tabs)/(progress)/_layout': ProgressStack,
       '(tabs)/(progress)/progress': Progress,
+      '(tabs)/(progress)/history': () => null,
       '(tabs)/(foods)/foods': () => null,
       '(tabs)/(profile)/profile': () => null,
       '(tabs)/developer': () => null,
@@ -468,5 +469,29 @@ describe('Progress’s Run review now', () => {
     // Then the review stands, and the failure is gone
     expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s History row', () => {
+  it('shows History once there is a review', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then a History row stands on the page
+    expect(await screen.findByText('History')).toBeOnTheScreen();
+  });
+
+  it('opens the History page when its row is pressed', async () => {
+    // Given Progress after Setup, with its first review
+    await openProgress(await afterSetup(REVIEW));
+
+    // When the user presses the History row
+    await userEvent.press(await screen.findByRole('button', { name: /^History/ }));
+
+    // Then the History page opens
+    expect(screen).toHavePathname('/history');
   });
 });

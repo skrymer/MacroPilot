@@ -1,4 +1,4 @@
-import { dayWords } from './dayWords';
+import { dayWords, monthWords } from './dayWords';
 
 describe('dayWords', () => {
   it.each([
@@ -20,5 +20,31 @@ describe('dayWords', () => {
 
     // Then it has its weekday, and no year
     expect(said).toBe(words);
+  });
+});
+
+describe('monthWords', () => {
+  it('names each month in full, with its year', () => {
+    // Given the twelve months of 2027
+    const months = Array.from({ length: 12 }, (_, n) => `2027-${String(n + 1).padStart(2, '0')}`);
+
+    // When each is put in words
+    const said = months.map(monthWords);
+
+    // Then each is named in full, as a calendar heads it
+    expect(said).toEqual([
+      'January 2027',
+      'February 2027',
+      'March 2027',
+      'April 2027',
+      'May 2027',
+      'June 2027',
+      'July 2027',
+      'August 2027',
+      'September 2027',
+      'October 2027',
+      'November 2027',
+      'December 2027',
+    ]);
   });
 });
