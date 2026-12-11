@@ -10,6 +10,7 @@ export function MonthHeading({
   month,
   last,
   onPage,
+  onJump,
 }: {
   /** As `2026-11`. */
   month: string;
@@ -17,6 +18,8 @@ export function MonthHeading({
   last: string;
   /** Called with the month paged to. */
   onPage: (month: string) => void;
+  /** Called when the month's name is pressed, to open or close the month and year jump. */
+  onJump: () => void;
 }) {
   return (
     <View className="flex-row items-center justify-between">
@@ -24,6 +27,7 @@ export function MonthHeading({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${monthWords(month)}, choose a month`}
+        onPress={onJump}
         className="min-h-target min-w-target items-center justify-center px-2"
       >
         <Text className="font-language-bold text-body text-ink">{monthWords(month)}</Text>

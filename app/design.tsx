@@ -575,7 +575,7 @@ export default function Design() {
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
         </Card>
         {/* The month with tomorrow in it: no › to page to, its space kept. */}
-        <MonthHeading month="2026-12" last="2026-12-11" onPage={() => {}} />
+        <MonthHeading month="2026-12" last="2026-12-11" onPage={() => {}} onJump={() => {}} />
         <MonthCalendar
           month="2026-12"
           picked="2026-12-10"
@@ -610,7 +610,7 @@ export default function Design() {
         {/* Before the first review: the totals alone, and no verdict. */}
         <EntriesPanel day="2026-11-20" today="2026-12-10" entries={SPECIMEN_DAY_ENTRIES} />
         {/* An earlier month, paged to by ‹: › leads on. */}
-        <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} />
+        <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} onJump={() => {}} />
         <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
         <DayWeight day="2026-12-11" today="2026-12-10" onLog={() => {}} />
       </Section>
