@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
@@ -21,7 +22,11 @@ const onTheDay = () => {
 };
 
 /** Opens the app on History, over the weigh-ins given. */
-const openHistory = (weighIns = new InMemoryWeighInStore(), clock = onTheDay()) =>
+const openHistory = (
+  weighIns = new InMemoryWeighInStore(),
+  clock = onTheDay(),
+  ask = new ScriptedAsk(),
+) =>
   renderRouter(
     {
       '(progress)/_layout': progressLayout,
@@ -32,7 +37,7 @@ const openHistory = (weighIns = new InMemoryWeighInStore(), clock = onTheDay()) 
     {
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders weighIns={weighIns} clock={clock}>
+        <TestProviders weighIns={weighIns} clock={clock} ask={ask}>
           {children}
         </TestProviders>
       ),
@@ -380,6 +385,26 @@ describe('History', () => {
     expect(
       screen.queryByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
     ).not.toBeOnTheScreen();
+  });
+
+  it('asks the system’s question, naming the weight and its day, on Delete', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    const ask = new ScriptedAsk();
+    await openHistory(weighIns, undefined, ask);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // When the user presses Delete
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // Then the system asks whether to delete it, naming 82.4 kg on Fri 27 Nov
+    expect(ask.question).toEqual({
+      title: 'Delete this weigh-in?',
+      message: `82.4${String.fromCharCode(0xa0)}kg on Fri 27 Nov will be removed, and your trend re-derives without it.`,
+      loses: 'Delete',
+    });
   });
 
   it('goes back from History to Progress when opened straight on History', async () => {

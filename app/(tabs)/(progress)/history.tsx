@@ -2,7 +2,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
+import { useAsk } from '@/components/AskContext';
 import { DayWeight } from '@/components/DayWeight';
+import { dayWords } from '@/components/dayWords';
+import { kg } from '@/components/figures';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
 import { monthOf } from '@/components/monthGrid';
@@ -20,6 +23,7 @@ export default function History() {
   const [month, setMonth] = useState(monthOf(today));
   const [picked, setPicked] = useState(today);
   const { weighIns, readAgain } = useWeighIns();
+  const ask = useAsk();
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -32,6 +36,7 @@ export default function History() {
   }
   // Nothing before the first read, which is quick (DESIGN.md, *Asking and telling*).
   if (weighIns === 'unread') return null;
+  const weighIn = weighInOn(weighIns, picked);
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -49,9 +54,18 @@ export default function History() {
       <DayWeight
         day={picked}
         today={today}
-        weightKg={weighInOn(weighIns, picked)?.kg}
+        weightKg={weighIn?.kg}
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
-        onDelete={isRemovable(weighIns) ? () => {} : undefined}
+        onDelete={
+          weighIn && isRemovable(weighIns)
+            ? () =>
+                void ask.ask({
+                  title: 'Delete this weigh-in?',
+                  message: `${kg(weighIn.kg)} on ${dayWords(picked)} will be removed, and your trend re-derives without it.`,
+                  loses: 'Delete',
+                })
+            : undefined
+        }
       />
     </ScrollView>
   );
