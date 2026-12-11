@@ -629,6 +629,23 @@ describe('charters.mjs gates', () => {
     expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
   });
 
+  it('records a gate re-read by hand over a tooling test, once carried onto its commit', () => {
+    // Given five gates recorded on the commit under an older list and carried onto it, then a tooling test edited
+    const { root, snapshot } = gated();
+    underAnOlderList(root);
+    run(root, 'restamp', '8', '--on', 'HEAD');
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+    aged(path.join(root, 'tests/ratchet.test.ts'));
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nNothing new.\n`);
+
+    // When check-adrs is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'check-adrs', '--evidence', snapshot);
+
+    // Then it is recorded, as a re-read over a tooling test is today
+    expect(status).toBe(0);
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();
