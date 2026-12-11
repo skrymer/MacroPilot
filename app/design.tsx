@@ -569,7 +569,7 @@ export default function Design() {
 
       <Section
         title="History"
-        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight. Then the day's Entries, read-only: the verdict a pill beside the heading, the totals of the review's budget and floor, and the rows as Today's; before the first review, the totals alone."
+        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight. Then the day's Entries, read-only: the verdict a pill beside the heading, the totals of the review's budget and floor, and the rows as Today's; before the first review, the totals alone. Each figure rounds as the pill judges, so the two never disagree; reviews that cannot be read say Couldn’t load your targets, and until they are read nothing of the day shows."
       >
         <Card>
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
