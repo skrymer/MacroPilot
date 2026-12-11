@@ -378,6 +378,22 @@ describe('History', () => {
     expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
   });
 
+  it('reads the entries again on Retry, and lists the day’s entry', async () => {
+    // Given Lunch today, in entries that cannot be read, on History
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
+    entries.unreadable = true;
+    await openHistory(undefined, undefined, undefined, entries);
+    await screen.findByText('Couldn’t load your entries');
+
+    // When the entries can be read again, and the user retries
+    entries.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then today's Lunch is listed
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+  });
+
   it('lists tomorrow’s planned entries', async () => {
     // Given Breakfast planned for tomorrow, 29 November
     const entries = new InMemoryEntryStore();
