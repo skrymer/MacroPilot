@@ -1,6 +1,6 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
-import { againstFloor } from '@/domain/verdict';
+import { againstBudget, againstFloor } from '@/domain/verdict';
 
 import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
 
@@ -53,8 +53,11 @@ export function heldTotalsWords(
   const { protein: stated } = totalsWords(totals);
   const calories = (figure: number) => calorieWords(figure, totals.estimated, talliedKcal).shown;
   if (!held) return `${calories(totals.calories)} · ${stated}`;
-  // Calories past the budget read up and the budget down, so they never read as within it.
-  const ofBudget = `${calories(wholeUp(totals.calories))} of ${talliedKcal(wholeDown(held.budgetKcal))}`;
+  // Calories within the budget read to the nearest kcal; past it, they read up and the budget down,
+  // so they never read as within it.
+  const over = againstBudget(totals.calories, held.budgetKcal).over;
+  const spent = calories(over ? wholeUp(totals.calories) : totals.calories);
+  const ofBudget = `${spent} of ${talliedKcal(over ? wholeDown(held.budgetKcal) : held.budgetKcal)}`;
   if (totals.protein === undefined) return `${ofBudget} · ${stated}`;
   // A floor met reads to the nearest gram; one not yet met, what is known down and the floor up, so
   // it never reads as reached.
