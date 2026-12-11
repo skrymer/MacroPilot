@@ -72,7 +72,9 @@ function Totals({
         <Text className={`text-title ${FIGURE_SET[caloriesKind]}`}>{calories}</Text>
         <Text className={`text-label ${PROTEIN_SET[proteinKind]}`}>{protein}</Text>
         {count === 0 ? (
-          <Text className="font-language text-label text-ink-mid">Nothing logged yet</Text>
+          <Text className="font-language text-label text-ink-mid">
+            {VERDICT_WORDS['nothing logged yet']}
+          </Text>
         ) : null}
       </View>
       <View className="mt-grid-2">{children}</View>
