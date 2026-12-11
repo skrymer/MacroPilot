@@ -26,13 +26,6 @@ export class InMemoryWeighInStore implements WeighInStore {
     await this.write(() => this.weighIns.delete(day));
   }
 
-  /** Makes `change` once writes are let through, unless they fail. */
-  private async write(change: () => void): Promise<void> {
-    await this.writable;
-    if (this.unwritable) throw new Error('The weigh-ins cannot be written');
-    change();
-  }
-
   /** Every read waits from here until what this gives back is called. */
   holdReads(): () => void {
     const { until, release } = held();
@@ -44,5 +37,12 @@ export class InMemoryWeighInStore implements WeighInStore {
     await this.readable;
     if (this.unreadable) throw new Error('The weigh-ins cannot be read');
     return [...this.weighIns.values()].sort((a, b) => a.day.localeCompare(b.day));
+  }
+
+  /** Makes `change` once writes are let through, unless they fail. */
+  private async write(change: () => void): Promise<void> {
+    await this.writable;
+    if (this.unwritable) throw new Error('The weigh-ins cannot be written');
+    change();
   }
 }
