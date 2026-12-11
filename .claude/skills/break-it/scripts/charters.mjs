@@ -442,6 +442,11 @@ function criteriaMapped(file) {
       `this change formats a figure on a screen: add to ${criteria} a "- Rounding:" line naming the test at the half and at float noise, its expected value read from the other place that shows the figure, or "- Rounding: none owed, <why>" (DESIGN.md, *Figures*)`,
     );
   }
+  if (changesAPort() && !lines.some((line) => FAKE.test(line))) {
+    throw new Stop(
+      `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
+    );
+  }
   const screens = screensAdded();
   if (screens.length > 0) {
     const changed = flowsChanged();
@@ -550,7 +555,30 @@ const FORMATS_A_FIGURE = /(?<![\w.])(?:grams|kcal|talliedKcal|wholeUp|wholeDown)
 const ROUNDING =
   /^\s*[-*]\s*Rounding:(?:(?=.*\bhalf\b)(?=.*\bnoise\b)(?=.*\bread from\b).*\.test\.tsx?\b|\s*none owed\W+\w)/i;
 /** A line that says no test is owed, and why: backed by its reason. */
-const OWES_NONE = /^\s*[-*]\s*Rounding:\s*none owed\W+\w/i;
+const OWES_NONE = /^\s*[-*]\s*(?:Rounding|Fake):\s*none owed\W+\w/i;
+
+/**
+ * A port's fake holds every refusal and rule the real method holds, not its signature alone (ADR 0001):
+ * on #488 the fake's removeWeighIn removed the last weigh-in the real store refuses, found by check-adrs.
+ */
+const A_METHOD = /^\+\s*[a-z]\w*\??\s*\(/;
+const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
+
+/** Whether the change adds or changes, in a port's interface under src/storage/, a method's line. */
+function changesAPort() {
+  return git([
+    'diff',
+    '-U0',
+    branchPoint(),
+    treeNow(),
+    '--',
+    ':(top,glob)src/storage/*Store.ts',
+    ':(top,exclude,glob)src/storage/InMemory*',
+    ':(top,exclude,glob)src/storage/Sqlite*',
+  ])
+    .split('\n')
+    .some((line) => A_METHOD.test(line));
+}
 
 /** Whether the change adds, in app/ or src/components/ and outside their tests, a call to a figures.ts formatter. */
 const formatsAFigure = () => addsToScreens(FORMATS_A_FIGURE);

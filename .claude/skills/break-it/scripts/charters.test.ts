@@ -1047,6 +1047,39 @@ describe('charters.mjs gates', () => {
     expect(noneOwed.status).toBe(0);
   });
 
+  it('refuses simplify on a change that adds a method to a port with no Fake: line naming the fake’s test, and records one that has it', () => {
+    // Given a change that adds a method to a port under src/storage/ (on #488 the fake's removeWeighIn took the signature but removed the last weigh-in the real store refuses, found by check-adrs), and criteria.md without a Fake: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'src/storage'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src/storage/ReviewingStore.ts'),
+      'export interface ReviewingStore {\n  removeWeighIn(day: string, today: string): Promise<void>;\n}\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- A weigh-in is removed: src/storage/store.test.ts\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Fake: line, one naming the fake's test, and one that says none is owed
+    const without = stamp('');
+    const withFake = stamp(
+      '- Fake: InMemoryReviewingStore.removeWeighIn refuses the last weigh-in, as the SQL store does: src/storage/InMemoryReviewingStore.test.ts\n',
+    );
+    const noneOwed = stamp('- Fake: none owed, the method only renames a parameter\n');
+
+    // Then the first is refused, naming Fake:, and the other two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Fake:');
+    expect(withFake.status).toBe(0);
+    expect(noneOwed.status).toBe(0);
+  });
+
   it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
     // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
     const { root } = repo();
