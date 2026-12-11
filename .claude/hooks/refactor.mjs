@@ -173,17 +173,25 @@ const DECIDES = /\b(?:if|while)\s*\(|&&|\|\||\s\?\s/;
  * that skipped the first, which then changed nothing, and Stryker found it two gates later. A line
  * whose trimmed text the same diff removed was only re-indented, and the tests already ran over it
  * (the user's word, 11 December 2026: on #486 a dead wrapper's removal moved four conditions in, two
- * of them pixels no Jest test can show).
+ * of them pixels no Jest test can show). So is one whose text, spaces aside, is a run of removed lines
+ * joined, as Prettier joins a call it moved out until it fits, dropping its trailing comma (on #486,
+ * the dots' radius).
  */
 const conditionsPutIn = (file, diff) => {
   const lines = diff.split('\n');
-  const removed = new Set(
-    lines.filter((line) => line.startsWith('-')).map((line) => line.slice(1).trim()),
-  );
+  const bare = (text) => text.replace(/\s+/g, '').replace(/,([)\]}])/g, '$1');
+  const removedRuns = new Set();
+  lines.forEach((_, start) => {
+    let joined = '';
+    for (let i = start; lines[i]?.startsWith('-'); i++) {
+      joined += lines[i].slice(1);
+      removedRuns.add(bare(joined));
+    }
+  });
   return lines
     .filter((line) => line.startsWith('+') && DECIDES.test(line))
-    .map((line) => ({ file, line: line.slice(1).trim() }))
-    .filter(({ line }) => !removed.has(line));
+    .filter((line) => !removedRuns.has(bare(line.slice(1))))
+    .map((line) => ({ file, line: line.slice(1).trim() }));
 };
 
 /** The reds mutant-red.sh recorded since the window opened, each its source and the text it mutated. */
