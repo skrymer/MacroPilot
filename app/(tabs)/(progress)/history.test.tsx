@@ -313,6 +313,20 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('totals a day before the first review with no budget, floor or verdict', async () => {
+    // Given no review yet, and on the 26th Lunch, 1520 kcal and 40 g of protein
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its totals stand alone, and no verdict is given (CONTEXT.md: none before Setup)
+    expect(await screen.findByText('about 1,520 kcal · 40 g protein')).toBeOnTheScreen();
+    expect(screen.queryByText('Protein short')).not.toBeOnTheScreen();
+  });
+
   it('totals protein nobody stated as not stated, never 0 g', async () => {
     // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th a Snack, 210 kcal,
     // its protein not stated

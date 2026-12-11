@@ -44,22 +44,20 @@ export function DayEntries({
   if (!Array.isArray(found)) return null;
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   const totals = totalsOf(found);
+  // Of the budget and floor of the review that held the day; before the first, the totals alone.
+  const calories = `${totals.estimated ? 'about ' : ''}${talliedKcal(totals.calories)}${heldTo ? ` of ${talliedKcal(heldTo.budgetKcal)}` : ''}`;
+  const protein =
+    totals.protein === undefined
+      ? 'protein not stated'
+      : `${totals.proteinStated === 'some' ? 'at least ' : ''}${grams(totals.protein)} protein${heldTo ? ` of ${grams(heldTo.proteinFloorG)}` : ''}`;
   return (
     <View>
       {heldTo ? (
-        <>
-          <Text className="font-language text-body text-ink">
-            {VERDICT_WORDS[verdictOn(day, today, totals, found.length, heldTo)]}
-          </Text>
-          <Text className="font-language text-label text-ink-mid">
-            {`${totals.estimated ? 'about ' : ''}${talliedKcal(totals.calories)} of ${talliedKcal(heldTo.budgetKcal)} · ${
-              totals.protein === undefined
-                ? 'protein not stated'
-                : `${totals.proteinStated === 'some' ? 'at least ' : ''}${grams(totals.protein)} protein of ${grams(heldTo.proteinFloorG)}`
-            }`}
-          </Text>
-        </>
+        <Text className="font-language text-body text-ink">
+          {VERDICT_WORDS[verdictOn(day, today, totals, found.length, heldTo)]}
+        </Text>
       ) : null}
+      <Text className="font-language text-label text-ink-mid">{`${calories} · ${protein}`}</Text>
       {found.map((entry) => {
         const name = shownName(entry.name);
         return <Row key={entry.id} name={name} {...entryWords(name, entry)} />;
