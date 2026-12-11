@@ -1047,6 +1047,38 @@ describe('History', () => {
     expect(screen).toHavePathname('/progress');
   });
 
+  it('comes back to History with an entry logged while away, listed and its day marked', async () => {
+    // Given History open on the 28th, with no entries, and a page opened over it
+    const entries = new InMemoryEntryStore();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(progress)/_layout': progressLayout,
+        '(tabs)/(progress)/progress': () => null,
+        '(tabs)/(progress)/history': History,
+        'log-weight': () => null,
+      },
+      {
+        initialUrl: '/history',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={onTheDay()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByRole('button', { name: 'Sat 28 Nov' });
+    await act(() => router.push('/log-weight'));
+
+    // When Lunch is logged on the 28th meanwhile, and the user comes back
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
+    await act(() => router.back());
+
+    // Then the 28th lists Lunch, and is heard as logged
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sat 28 Nov, logged' })).toBeOnTheScreen();
+  });
+
   it('comes back to History with the weight saved on the picked day', async () => {
     // Given the 20th picked, with no weigh-in, and Log weight opened on it
     await openHistoryOverLogWeight();
