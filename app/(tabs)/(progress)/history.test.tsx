@@ -696,6 +696,22 @@ describe('History', () => {
     expect(screen.queryByRole('button', { name: 'Sat 28 Nov' })).not.toBeOnTheScreen();
   });
 
+  it('shows the month chosen, its day picked kept', async () => {
+    // Given History open on November 2026, today the 28th picked, the months shown
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // When the user chooses October 2026
+    await userEvent.press(screen.getByRole('button', { name: 'October 2026' }));
+
+    // Then October's calendar shows, from Monday 28 September, and today is still the day shown
+    expect(await screen.findByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
+    expect(screen.getByText('October 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 

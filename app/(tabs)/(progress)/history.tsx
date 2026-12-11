@@ -65,7 +65,13 @@ export default function History() {
         onJump={() => setJumping(true)}
       />
       {jumping ? (
-        <MonthJump month={month} />
+        <MonthJump
+          month={month}
+          onChoose={(chosen) => {
+            setMonth(chosen);
+            setJumping(false);
+          }}
+        />
       ) : (
         <MonthCalendar
           month={month}
