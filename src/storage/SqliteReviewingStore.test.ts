@@ -610,4 +610,19 @@ describe('SqliteReviewingStore', () => {
     await expect(removing).rejects.toThrow('The last weigh-in is corrected, never removed');
     expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
   });
+
+  it('clears a Goal reached today once the weigh-in that reached it is removed', async () => {
+    // Given Setup complete at 82 kg on the 28th, a Goal for 81.95 kg, and on 1 December 71 kg added
+    // for the 29th, which reached it that day
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const store = new SqliteReviewingStore(db);
+    await store.saveWeighIn({ day: '2026-11-29', kg: 71 }, '2026-12-01');
+
+    // When, still on 1 December, the 29th's is removed: a trend of 82 kg again
+    await store.removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then the Goal is no longer reached
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
+  });
 });
