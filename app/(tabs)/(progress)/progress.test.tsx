@@ -786,4 +786,18 @@ describe('Progress’s What you’re eating at 0 kcal', () => {
     expect(water.queryByText(/%$/)).not.toBeOnTheScreen();
     expect(water.queryByRole('progressbar')).not.toBeOnTheScreen();
   });
+
+  it('hears a share of a window at 0 kcal with no percent', async () => {
+    // Given water weighed today at 0 kcal, its one Entry
+    const entries = new InMemoryEntryStore([
+      { id: 1, name: 'Water', macros: { protein: 0, carbohydrate: 0, fat: 0 } },
+    ]);
+    await entries.add({ day: '2026-11-28', foodId: 1, grams: 250, calories: 0, protein: 0 });
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then water is heard as its kcal and its protein, with no percent of nothing
+    expect(await screen.findByLabelText('Water, 0 calories, 0 grams of protein')).toBeOnTheScreen();
+  });
 });
