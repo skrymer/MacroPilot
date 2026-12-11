@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { monthWords } from './dayWords';
 import { monthAfter, monthOf } from './monthGrid';
@@ -21,7 +21,13 @@ export function MonthHeading({
   return (
     <View className="flex-row items-center justify-between">
       <TextAction label="‹" spoken="Previous month" onPress={() => onPage(monthAfter(month, -1))} />
-      <Text className="font-language-bold text-body text-ink">{monthWords(month)}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${monthWords(month)}, choose a month`}
+        className="min-h-target min-w-target items-center justify-center px-2"
+      >
+        <Text className="font-language-bold text-body text-ink">{monthWords(month)}</Text>
+      </Pressable>
       {month < monthOf(last) ? (
         <TextAction label="›" spoken="Next month" onPress={() => onPage(monthAfter(month, 1))} />
       ) : (

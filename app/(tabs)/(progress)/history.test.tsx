@@ -670,6 +670,18 @@ describe('History', () => {
     expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeOnTheScreen();
   });
 
+  it('offers the month heading as a button to choose a month', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then the heading is a button heard as November 2026, choose a month
+    expect(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    ).toBeOnTheScreen();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 
