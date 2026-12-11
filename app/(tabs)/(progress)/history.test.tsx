@@ -263,6 +263,20 @@ describe('History', () => {
     expect(screen.getByText('about 600 kcal')).toBeOnTheScreen();
   });
 
+  it('offers no action on a listed entry, which is changed on Today alone', async () => {
+    // Given an estimate, Lunch, on 26 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+    await screen.findByText('Lunch');
+
+    // Then the entry is no button: nothing on History corrects or deletes it (CONTEXT.md, *Entry*)
+    expect(screen.queryByRole('button', { name: /^Lunch/ })).not.toBeOnTheScreen();
+  });
+
   it('lists no entries for a user who does not count calories', async () => {
     // Given an estimate, Lunch, on 28 November, today, for a user who tracks their weight only
     const entries = new InMemoryEntryStore();
