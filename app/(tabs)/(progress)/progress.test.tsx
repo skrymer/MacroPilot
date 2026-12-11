@@ -520,4 +520,16 @@ describe('Progress’s What you’re eating', () => {
     expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'What you’re eating' })).not.toBeOnTheScreen();
   });
+
+  it('names what was eaten', async () => {
+    // Given Setup complete, and a curry estimated today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the curry is named under What you're eating
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
 });
