@@ -783,6 +783,20 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'December 2026' })).toBeDisabled();
   });
 
+  it('marks the month shown among the months', async () => {
+    // Given History open on November 2026
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then November is the one selected, and October is not
+    expect(screen.getByRole('button', { name: 'November 2026' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'October 2026' })).not.toBeSelected();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 

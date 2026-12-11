@@ -42,7 +42,7 @@ export function MonthJump({
               key={each}
               accessibilityRole="button"
               accessibilityLabel={monthWords(each)}
-              accessibilityState={{ disabled: later }}
+              accessibilityState={{ disabled: later, selected: each === month }}
               disabled={later}
               onPress={() => onChoose(each)}
               className="min-h-target min-w-target basis-1/4 items-center justify-center"
