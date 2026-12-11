@@ -600,6 +600,19 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('code-review stale');
   });
 
+  it('refuses to carry gates recorded on other code than the commit named', () => {
+    // Given five gates recorded under an older list on code that was never committed
+    const { root } = gated('export const a = 2;\n');
+    underAnOlderList(root);
+
+    // When they are carried onto the commit before it
+    const { status } = run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then they are not, as nothing shows the gates ran on it, and mutation-test is still owed
+    expect(status).toBe(1);
+    expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();

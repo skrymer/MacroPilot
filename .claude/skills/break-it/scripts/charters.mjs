@@ -841,15 +841,15 @@ function reReadOverProse(issue, name, file) {
   }
 }
 
-/** `hashOf` over a commit's tree, read from a worktree of its own. */
-function codeAt(commit, paths) {
+/** `hashOf` over a commit's tree for each set of paths, read from a worktree of its own. */
+function codeAt(commit, ...pathSets) {
   const dir = mkdtempSync(path.join(tmpdir(), 'at-'));
   const back = process.cwd();
   git(['worktree', 'add', '--detach', dir, commit]);
   try {
     process.chdir(dir);
     ran.clear();
-    return hashOf(paths);
+    return pathSets.map(hashOf);
   } finally {
     process.chdir(back);
     ran.clear();
@@ -864,7 +864,11 @@ function codeAt(commit, paths) {
  */
 function restamp(issue, { on }) {
   const gates = loadGates(issue);
-  const code = codeAt(on, MUTABLE);
+  const [tree, code] = codeAt(on, [':/'], MUTABLE);
+  const elsewhere = GATES.filter((name) => name !== 'mutation-test' && gates[name] !== tree);
+  if (elsewhere.length > 0) {
+    throw new Stop(`${elsewhere.join(', ')} not recorded on ${on}: run each again in full`);
+  }
   gates['mutation-test'] = code;
   gates.mutable = Object.fromEntries(GATES.map((name) => [name, code]));
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
