@@ -34,6 +34,7 @@ const openHistory = (
   ask = new ScriptedAsk(),
   entries = new InMemoryEntryStore(),
   profile = new InMemoryProfileStore(),
+  reviews = new InMemoryReviewStore(),
 ) =>
   renderRouter(
     {
@@ -51,6 +52,7 @@ const openHistory = (
           ask={ask}
           entries={entries}
           profile={profile}
+          reviews={reviews}
         >
           {children}
         </TestProviders>
@@ -261,6 +263,29 @@ describe('History', () => {
     // Then it reads as an estimate, its protein not stated (never 0 g), about 600 kcal
     expect(await screen.findByText('Estimate, protein not stated')).toBeOnTheScreen();
     expect(screen.getByText('about 600 kcal')).toBeOnTheScreen();
+  });
+
+  it('reads a past day short of protein as Protein short, against the review that held it', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th Lunch, 1520 kcal
+    // and 40 g of protein
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History, on the 28th
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then the day is over, within its budget and short of its floor (CONTEXT.md, *Day's verdict*)
+    expect(await screen.findByText('Protein short')).toBeOnTheScreen();
   });
 
   it('offers no action on a listed entry, which is changed on Today alone', async () => {
