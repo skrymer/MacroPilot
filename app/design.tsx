@@ -30,6 +30,7 @@ import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { IngredientCard } from '@/components/IngredientCard';
 import { BreakdownCard } from '@/components/IntakeBreakdown';
+import type { IntakeWindow } from '@/domain/intakeBreakdown';
 import { IngredientRow } from '@/components/IngredientRow';
 import { Link } from '@/components/Link';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
@@ -94,13 +95,12 @@ const EATEN = [
 
 /** What you're eating over a specimen week, with its own window, as Progress has it. */
 function Breakdown() {
-  const [window, setWindow] = useState<'today' | 'week'>('week');
-  const entries = window === 'week' ? EATEN : EATEN.filter(({ day }) => day === '2026-11-28');
+  const [window, setWindow] = useState<IntakeWindow>('week');
   return (
     <BreakdownCard
-      entries={entries}
+      entries={EATEN}
+      today="2026-11-28"
       window={window}
-      days={window === 'week' ? 7 : 1}
       onWindow={setWindow}
       onRetry={() => undefined}
     />

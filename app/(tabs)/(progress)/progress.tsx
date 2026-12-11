@@ -109,7 +109,9 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          {Array.isArray(profile) && profile[0]?.countsCalories ? <IntakeBreakdown /> : null}
+          {Array.isArray(profile) && profile[0]?.countsCalories ? (
+            <IntakeBreakdown today={today} />
+          ) : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>

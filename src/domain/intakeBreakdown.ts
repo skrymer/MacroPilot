@@ -1,13 +1,16 @@
 import { DAYS_A_WEEK, daysBefore } from './day';
 import { isEstimated, type Entry } from './entry';
 
-/** The days a breakdown is over, `from` to `to`, both kept: today alone, or the last 7 days to today. */
-export function intakeWindow(today: string, window: 'today' | 'week') {
+/** Today alone, or the last 7 days to today. */
+export type IntakeWindow = 'today' | 'week';
+
+/** The days a breakdown is over, `from` to `to`, both kept. */
+export function intakeWindow(today: string, window: IntakeWindow) {
   const days = window === 'today' ? 1 : DAYS_A_WEEK;
   return { from: daysBefore(today, days - 1), to: today, days };
 }
 
-/** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
+/** A share before its percent and length. */
 type Summed = { name: string; calories: number; protein?: number; estimated: boolean };
 
 /**
@@ -19,6 +22,7 @@ export type Share = Summed & { percent?: number; ofLargest?: number };
 /** Two figures summed, Not stated where either is. */
 const stated = (a?: number, b?: number) => (a === undefined || b === undefined ? undefined : a + b);
 
+/** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
 export function intakeBreakdown(entries: readonly (Entry & { name: string })[]): {
   shares: Share[];
   calories: number;
@@ -55,9 +59,9 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
 export function breakdownOver(
   week: readonly (Entry & { name: string })[],
   today: string,
-  window: 'today' | 'week',
+  window: IntakeWindow,
 ) {
   const { from, days } = intakeWindow(today, window);
   const breakdown = intakeBreakdown(week.filter(({ day }) => day >= from));
-  return { ...breakdown, daysLogged: days > 1 ? breakdown.daysLogged : undefined };
+  return { ...breakdown, days, daysLogged: days > 1 ? breakdown.daysLogged : undefined };
 }

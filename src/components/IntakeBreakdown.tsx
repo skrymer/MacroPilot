@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { Entry } from '@/domain/entry';
-import { intakeBreakdown, intakeWindow, type Share } from '@/domain/intakeBreakdown';
-import { useToday } from '@/lifecycle/useToday';
+import {
+  breakdownOver,
+  intakeWindow,
+  type IntakeWindow,
+  type Share,
+} from '@/domain/intakeBreakdown';
 import { useEntriesBetween } from '@/storage/useEntriesBetween';
 import type { Reading } from '@/storage/useReading';
 
@@ -72,47 +76,47 @@ function ShareRow({ share }: { share: Share }) {
 /** The shares shown before *Show all*. */
 const SHOWN = 8;
 
-const WINDOWS = [
+const WINDOWS: readonly { label: string; value: IntakeWindow }[] = [
   { label: 'Today', value: 'today' },
   { label: 'Last 7 days', value: 'week' },
-] as const;
+];
 
-type Window = (typeof WINDOWS)[number]['value'];
-
-/** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
-export function IntakeBreakdown() {
-  const [window, setWindow] = useState<Window>('week');
-  const { from, to, days } = intakeWindow(useToday(), window);
+/**
+ * Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). The
+ * week is read once, so a change of window reads nothing and the card never empties.
+ */
+export function IntakeBreakdown({ today }: { today: string }) {
+  const [window, setWindow] = useState<IntakeWindow>('week');
+  const { from, to } = intakeWindow(today, 'week');
   const { entries, readAgain } = useEntriesBetween(from, to);
   return (
     <BreakdownCard
       entries={entries}
+      today={today}
       window={window}
-      days={days}
       onWindow={setWindow}
       onRetry={() => void readAgain()}
     />
   );
 }
 
-/** The card itself, over the window's Entries as read: the design page draws it from a specimen. */
+/** The card itself, over the last 7 days' Entries as read: the design page draws it from a specimen. */
 export function BreakdownCard({
   entries,
+  today,
   window,
-  days,
   onWindow,
   onRetry,
 }: {
   entries: Reading<Entry & { name: string }>;
-  window: Window;
-  /** The days the window is over. */
-  days: number;
-  onWindow: (window: Window) => void;
+  today: string;
+  window: IntakeWindow;
+  onWindow: (window: IntakeWindow) => void;
   onRetry: () => void;
 }) {
   const [all, setAll] = useState(false);
   // Unread or unreadable claims nothing: no figure, and no share.
-  const breakdown = Array.isArray(entries) ? intakeBreakdown(entries) : undefined;
+  const breakdown = Array.isArray(entries) ? breakdownOver(entries, today, window) : undefined;
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
@@ -132,9 +136,9 @@ export function BreakdownCard({
           setAll(false);
         }}
       />
-      {breakdown === undefined || window === 'today' ? null : (
+      {breakdown?.daysLogged === undefined ? null : (
         <Text className="font-language text-label text-ink-mid">
-          {`${breakdown.daysLogged} of ${days} days logged`}
+          {`${breakdown.daysLogged} of ${breakdown.days} days logged`}
         </Text>
       )}
       {entries === 'unreadable' ? (
