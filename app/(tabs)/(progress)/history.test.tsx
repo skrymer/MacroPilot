@@ -313,6 +313,32 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('reads the picked day as over once midnight passes with History open', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, Lunch on the 28th, 1520 kcal and
+    // 40 g of protein, and History open on the 28th at 23:59:50, reading In progress
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-28', label: 'Lunch', calories: 1520, protein: 40 });
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    await openHistory(undefined, clock, undefined, entries, undefined, reviews);
+    await screen.findByText('In progress');
+
+    // When midnight passes, and History looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then the 28th, still picked, is over and short of its floor
+    expect(await screen.findByText('Protein short')).toBeOnTheScreen();
+  });
+
   it('heads the picked day’s entries Entries', async () => {
     // Given nothing logged
     // When the user opens History
