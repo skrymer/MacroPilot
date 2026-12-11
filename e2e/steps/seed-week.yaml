@@ -1,0 +1,9 @@
+# A Setup completed a week ago at SETUP kg and a weigh-in of WEIGHT kg today, put in by the seed link
+# through the app's own stores (a flow cannot move the phone's clock), and waited for on Today. Whole
+# kilograms only: Today says the weight to one place.
+appId: com.skrymer.macropilot
+---
+- openLink: 'macropilot://seed?setupWeekAgo=${SETUP}&weighToday=${WEIGHT}'
+- extendedWaitUntil:
+    visible: 'Weight today, ${WEIGHT}.0 kilograms'
+    timeout: 10000

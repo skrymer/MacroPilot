@@ -8,10 +8,11 @@
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
-- openLink: 'macropilot://seed?setupWeekAgo=82&weighToday=90'
-- extendedWaitUntil:
-    visible: 'Weight today, 90.0 kilograms'
-    timeout: 10000
+- runFlow:
+    file: steps/seed-week.yaml
+    env:
+      SETUP: '82'
+      WEIGHT: '90'
 - pressKey: Home
 - launchApp
 - extendedWaitUntil:
@@ -25,8 +26,7 @@ appId: com.skrymer.macropilot
 - extendedWaitUntil:
     visible: 'Budget over 2 reviews.*'
     timeout: 10000
-- tapOn:
-    text: 'Today'
-    index: 0
+# Back to Today by its link: Progress's What you're eating has a Today of its own.
+- openLink: 'macropilot://'
 - tapOn: 'Close'
 - assertNotVisible: 'Your weekly review changed your targets'
