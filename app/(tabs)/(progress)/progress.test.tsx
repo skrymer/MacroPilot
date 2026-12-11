@@ -557,4 +557,23 @@ describe('Progress’s What you’re eating', () => {
       toast.getByText(`200${nbsp}kcal · estimate`, { normalizer: (text) => text }),
     ).toBeOnTheScreen();
   });
+
+  it('gives the window’s Calories as its figure, a share’s and the whole in thousands', async () => {
+    // Given a curry estimated today at 1200 kcal and toast at 800.4
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 1200 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 800.4 }, '2026-11-28'));
+    const nbsp = String.fromCharCode(0xa0);
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the card's figure is 2000.4 kcal to the whole, and the curry's 1,200 kcal
+    const figure = `2,000${nbsp}kcal`;
+    expect(await screen.findByText(figure, { normalizer: (text) => text })).toBeOnTheScreen();
+    const curry = within(screen.getByLabelText(/^Curry,/));
+    expect(
+      curry.getByText(`1,200${nbsp}kcal · estimate`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+  });
 });

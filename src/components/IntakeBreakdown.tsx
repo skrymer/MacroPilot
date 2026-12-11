@@ -6,14 +6,14 @@ import { useEntriesBetween } from '@/storage/useEntriesBetween';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { FIGURE_SET } from './figureSet';
-import { grams, kcal, percent, spokenGrams, spokenKcal, spokenPercent } from './figures';
+import { grams, percent, spokenGrams, spokenKcal, spokenPercent, talliedKcal } from './figures';
 import { Text } from './Text';
 
 /** A share's name and percent, then its kcal, its protein where stated, and whether it is estimated. */
 function ShareRow({ share }: { share: Share }) {
   const { name, calories, protein, estimated } = share;
   const shown = [
-    kcal(calories),
+    talliedKcal(calories),
     protein === undefined ? undefined : `${grams(protein)} protein`,
     estimated ? 'estimate' : undefined,
   ];
@@ -45,10 +45,13 @@ function ShareRow({ share }: { share: Share }) {
 export function IntakeBreakdown() {
   const { from, to } = intakeWindow(useToday(), 'week');
   const { entries } = useEntriesBetween(from, to);
-  const shares = Array.isArray(entries) ? intakeBreakdown(entries).shares : [];
+  const { shares, calories } = intakeBreakdown(Array.isArray(entries) ? entries : []);
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
-      <CardHeading title="What you’re eating" icon={HEADING_ICON.breakdown} />
+      <View className="flex-row flex-wrap items-center justify-between gap-x-grid-2">
+        <CardHeading title="What you’re eating" icon={HEADING_ICON.breakdown} />
+        <Text className={`text-body ${FIGURE_SET.weighed}`}>{talliedKcal(calories)}</Text>
+      </View>
       {shares.map((share) => (
         <ShareRow key={share.name} share={share} />
       ))}
