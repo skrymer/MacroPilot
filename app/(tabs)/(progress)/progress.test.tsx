@@ -522,6 +522,17 @@ describe('Progress’s What you’re eating', () => {
     expect(screen.queryByRole('header', { name: 'What you’re eating' })).not.toBeOnTheScreen();
   });
 
+  it('opens on Last 7 days', async () => {
+    // Given Setup complete for a user who counts calories
+    // When the user opens Progress
+    await openProgress(await afterSetup(REVIEW));
+
+    // Then Last 7 days is the window chosen
+    expect(
+      await screen.findByRole('radio', { name: 'Last 7 days', checked: true }),
+    ).toBeOnTheScreen();
+  });
+
   it('names what was eaten', async () => {
     // Given Setup complete, and a curry estimated today
     const entries = new InMemoryEntryStore();
