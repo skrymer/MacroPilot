@@ -1,6 +1,6 @@
 import { totalsOf } from '@/domain/dailyLog';
 
-import { tallyWords, totalsWords } from './entryWords';
+import { heldTotalsWords, tallyWords, totalsWords } from './entryWords';
 
 /** The no-break space between a figure and its unit (DESIGN.md, *Figures*). */
 const NBSP = String.fromCharCode(0xa0);
@@ -64,4 +64,27 @@ describe('tallyWords', () => {
       expect(words.count).toBe(entries.length === 1 ? '1 entry' : `${entries.length} entries`);
     },
   );
+});
+
+describe('heldTotalsWords', () => {
+  it('reads a day of the budget and floor held to it, protein not stated having no floor', () => {
+    // Given a weighed 160 kcal with 25 g, and an estimate of 1300 kcal stating no protein; then one
+    // estimate of 210 kcal alone
+    const some = totalsOf([
+      { calories: 160, protein: 25 },
+      { label: 'Lunch out', calories: 1300 },
+    ]);
+    const none = totalsOf([{ label: 'Snack', calories: 210 }]);
+    const held = { budgetKcal: 1840, proteinFloorG: 164 };
+
+    // When each is put in words against a review of 1840 kcal and 164 g, and the first before any
+    const words = [heldTotalsWords(some, held), heldTotalsWords(none, held), heldTotalsWords(some)];
+
+    // Then the first is of both, the second's protein of nothing, and the third stands alone
+    expect(words).toEqual([
+      `1,460${NBSP}kcal of 1,840${NBSP}kcal · at least 25${NBSP}g protein of 164${NBSP}g`,
+      `about 210${NBSP}kcal of 1,840${NBSP}kcal · protein not stated`,
+      `1,460${NBSP}kcal · at least 25${NBSP}g protein`,
+    ]);
+  });
 });
