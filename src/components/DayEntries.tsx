@@ -2,9 +2,10 @@ import { useCallback } from 'react';
 import { View } from 'react-native';
 
 import { totalsOf } from '@/domain/dailyLog';
-import { reviewFor } from '@/domain/review';
+import { reviewFor, type Review } from '@/domain/review';
 import { shownName } from '@/domain/shownName';
 import { verdictOn, type DayStanding } from '@/domain/verdict';
+import type { LoggedEntry } from '@/storage/EntryStore';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReading } from '@/storage/useReading';
 import { useReviews } from '@/storage/useReviews';
@@ -27,10 +28,7 @@ const VERDICT_WORDS = {
   'nothing logged yet': 'Nothing logged yet',
 } as const satisfies Record<DayStanding, string>;
 
-/**
- * Under History's calendar, the picked day's entries, read-only, and its verdict against the review
- * that held it.
- */
+/** Under History's calendar, the picked day's entries as the stores have them. */
 export function DayEntries({
   day,
   today,
@@ -48,7 +46,26 @@ export function DayEntries({
   }
   if (!Array.isArray(found)) return null;
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
-  const totals = totalsOf(found);
+  return <EntriesPanel day={day} today={today} entries={found} heldTo={heldTo} />;
+}
+
+/**
+ * A day's entries, read-only: its heading and verdict, its totals, and its rows oldest first.
+ */
+export function EntriesPanel({
+  day,
+  today,
+  entries,
+  heldTo,
+}: {
+  /** As `2026-11-26`. */
+  day: string;
+  today: string;
+  entries: readonly LoggedEntry[];
+  /** The review that held the day; undefined before the first, which gives no verdict. */
+  heldTo?: Review;
+}) {
+  const totals = totalsOf(entries);
   // Of the budget and floor of the review that held the day; before the first, the totals alone.
   const calories = `${totals.estimated ? 'about ' : ''}${talliedKcal(totals.calories)}${heldTo ? ` of ${talliedKcal(heldTo.budgetKcal)}` : ''}`;
   const protein =
@@ -62,11 +79,11 @@ export function DayEntries({
           Entries
         </Text>
         {heldTo ? (
-          <Pill words={VERDICT_WORDS[verdictOn(day, today, totals, found.length, heldTo)]} />
+          <Pill words={VERDICT_WORDS[verdictOn(day, today, totals, entries.length, heldTo)]} />
         ) : null}
       </View>
       <Text className="font-language text-label text-ink-mid">{`${calories} · ${protein}`}</Text>
-      {found.map((entry) => {
+      {entries.map((entry) => {
         const name = shownName(entry.name);
         return <Row key={entry.id} name={name} {...entryWords(name, entry)} />;
       })}

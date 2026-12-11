@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { Hairline } from '@/components/Hairline';
+import { EntriesPanel } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
@@ -473,6 +474,22 @@ const SPECIMEN_PAST = [
   { setOn: '2025-05-19', startKg: 95, targetKg: 93, rateKgPerWeek: 0.5 },
 ];
 
+/** A day's entries: a weighed food, and an estimate whose protein is not stated. */
+const SPECIMEN_DAY_ENTRIES = [
+  { id: 1, name: 'Skyr', day: '2026-12-03', foodId: 1, grams: 250, calories: 160, protein: 25 },
+  { id: 2, name: 'Lunch out', day: '2026-12-03', label: 'Lunch out', calories: 1300 },
+];
+
+/** The review that held those days: 1840 kcal and a floor of 164 g. */
+const SPECIMEN_HELD_TO = {
+  day: '2026-11-30',
+  basis: 'adaptive' as const,
+  trendKg: 82,
+  maintenanceKcal: 2390,
+  budgetKcal: 1840,
+  proteinFloorG: 164,
+};
+
 /** That Goal 55% of the way at 4.5 kg to go: on pace, before a pace, and Stalled. */
 const GOAL_WAITING: GoalProgress = { kgToGo: 4.5, percent: 55, plannedFinish: '2027-01-30' };
 const GOAL_ON_PACE: GoalProgress = {
@@ -559,7 +576,7 @@ export default function Design() {
 
       <Section
         title="History"
-        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight."
+        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight. Then the day's Entries, read-only: the verdict a pill beside the heading, the totals of the review's budget and floor, and the rows as Today's; before the first review, the totals alone."
       >
         <Card>
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
@@ -588,6 +605,17 @@ export default function Design() {
             fault={fault}
           />
         ))}
+        {/* A past day's entries, judged by the review that held it: within budget, short of its floor. */}
+        <EntriesPanel
+          day="2026-12-03"
+          today="2026-12-10"
+          entries={SPECIMEN_DAY_ENTRIES}
+          heldTo={SPECIMEN_HELD_TO}
+        />
+        {/* A past day with nothing in it. */}
+        <EntriesPanel day="2026-12-04" today="2026-12-10" entries={[]} heldTo={SPECIMEN_HELD_TO} />
+        {/* Before the first review: the totals alone, and no verdict. */}
+        <EntriesPanel day="2026-11-20" today="2026-12-10" entries={SPECIMEN_DAY_ENTRIES} />
         {/* An earlier month, paged to by ‹: › leads on. */}
         <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} />
         <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
