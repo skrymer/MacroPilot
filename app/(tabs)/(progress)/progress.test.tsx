@@ -532,4 +532,29 @@ describe('Progress’s What you’re eating', () => {
     // Then the curry is named under What you're eating
     expect(await screen.findByText('Curry')).toBeOnTheScreen();
   });
+
+  it('gives each share its percent of the Calories eaten, its kcal, and its protein only where stated', async () => {
+    // Given a curry estimated today at 600 kcal with 30 g of protein, and toast at 200 kcal with none
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600, protein: 30 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-28'));
+    const nbsp = String.fromCharCode(0xa0);
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the curry is 600 ÷ 800 = 75%, with its protein, and the toast 25%, with none
+    const curry = within(await screen.findByLabelText(/^Curry,/));
+    expect(curry.getByText('75%')).toBeOnTheScreen();
+    expect(
+      curry.getByText(`600${nbsp}kcal · 30${nbsp}g protein · estimate`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    const toast = within(screen.getByLabelText(/^Toast,/));
+    expect(toast.getByText('25%')).toBeOnTheScreen();
+    expect(
+      toast.getByText(`200${nbsp}kcal · estimate`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+  });
 });

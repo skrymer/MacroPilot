@@ -1,11 +1,45 @@
 import { View } from 'react-native';
 
-import { intakeBreakdown, intakeWindow } from '@/domain/intakeBreakdown';
+import { intakeBreakdown, intakeWindow, type Share } from '@/domain/intakeBreakdown';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntriesBetween } from '@/storage/useEntriesBetween';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
+import { FIGURE_SET } from './figureSet';
+import { grams, kcal, percent, spokenGrams, spokenKcal, spokenPercent } from './figures';
 import { Text } from './Text';
+
+/** A share's name and percent, then its kcal, its protein where stated, and whether it is estimated. */
+function ShareRow({ share }: { share: Share }) {
+  const { name, calories, protein, estimated } = share;
+  const shown = [
+    kcal(calories),
+    protein === undefined ? undefined : `${grams(protein)} protein`,
+    estimated ? 'estimate' : undefined,
+  ];
+  const spoken = [
+    name,
+    share.percent === undefined ? undefined : spokenPercent(share.percent),
+    spokenKcal(calories),
+    protein === undefined ? undefined : `${spokenGrams(protein)} protein`,
+    estimated ? 'estimate' : undefined,
+  ];
+  return (
+    <View accessible accessibilityLabel={spoken.filter(Boolean).join(', ')} className="gap-1 py-1">
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">
+        <Text className="min-w-name shrink font-language text-body text-ink">{name}</Text>
+        {share.percent === undefined ? null : (
+          <Text className={`text-body ${FIGURE_SET[estimated ? 'estimated' : 'weighed']}`}>
+            {percent(share.percent)}
+          </Text>
+        )}
+      </View>
+      <Text className="font-language text-label text-ink-mid">
+        {shown.filter(Boolean).join(' · ')}
+      </Text>
+    </View>
+  );
+}
 
 /** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
 export function IntakeBreakdown() {
@@ -16,9 +50,7 @@ export function IntakeBreakdown() {
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <CardHeading title="What you’re eating" icon={HEADING_ICON.breakdown} />
       {shares.map((share) => (
-        <Text key={share.name} className="font-language text-body text-ink">
-          {share.name}
-        </Text>
+        <ShareRow key={share.name} share={share} />
       ))}
     </View>
   );
