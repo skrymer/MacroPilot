@@ -14,6 +14,7 @@
 //                                                         refuses, the window left open, while a
 //                                                         condition the window put in has no red
 //                                                         mutant-red.sh recorded against its file
+//                                                         (one only re-indented is not put in)
 //   node .claude/hooks/refactor.mjs close --roll-back     restores the snapshot and closes
 //   node .claude/hooks/refactor.mjs status
 //
@@ -169,13 +170,21 @@ const DECIDES = /\b(?:if|while)\s*\(|&&|\|\||\s\?\s/;
 /**
  * The lines a window put in that decide something, from its printed diff. A green close says nothing
  * of a guard no test pins: on #363 a window added a second way to the same result and kept the guard
- * that skipped the first, which then changed nothing, and Stryker found it two gates later.
+ * that skipped the first, which then changed nothing, and Stryker found it two gates later. A line
+ * whose trimmed text the same diff removed was only re-indented, and the tests already ran over it
+ * (the user's word, 11 December 2026: on #486 a dead wrapper's removal moved four conditions in, two
+ * of them pixels no Jest test can show).
  */
-const conditionsPutIn = (file, diff) =>
-  diff
-    .split('\n')
+const conditionsPutIn = (file, diff) => {
+  const lines = diff.split('\n');
+  const removed = new Set(
+    lines.filter((line) => line.startsWith('-')).map((line) => line.slice(1).trim()),
+  );
+  return lines
     .filter((line) => line.startsWith('+') && DECIDES.test(line))
-    .map((line) => ({ file, line: line.slice(1).trim() }));
+    .map((line) => ({ file, line: line.slice(1).trim() }))
+    .filter(({ line }) => !removed.has(line));
+};
 
 /** The reds mutant-red.sh recorded since the window opened, each its source and the text it mutated. */
 const reds = () =>

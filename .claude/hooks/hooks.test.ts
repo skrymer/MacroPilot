@@ -189,6 +189,32 @@ describe('.claude/settings.json', () => {
     expect(commands).toContain(script);
   });
 
+  it('tells a session resumed after a compaction that every file is unread', () => {
+    // Given the hooks Claude Code runs when a compacted session starts again
+    const settings = JSON.parse(readFileSync(path.join(__dirname, '../settings.json'), 'utf8')) as {
+      hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
+    };
+    const compact = (settings.hooks.SessionStart ?? [])
+      .filter(({ matcher }) => matcher === 'compact')
+      .flatMap(({ hooks }) => hooks.map(({ command }) => command));
+
+    // When each runs
+    const said = compact
+      .map(
+        (command) =>
+          spawnSync('bash', ['-c', command], {
+            cwd: directory('session'),
+            input: '{}',
+            env: { ...ISOLATED, CLAUDE_PROJECT_DIR: path.join(__dirname, '../..') },
+            encoding: 'utf8',
+          }).stdout,
+      )
+      .join('\n');
+
+    // Then the session is told every file is unread, so it Reads one before its Edit
+    expect(said).toContain('every file is unread');
+  });
+
   it.each(configuredCommands())(
     'shows only its script and a refusal, so a refusal does not read as a missing hook: %s',
     (command) => {
@@ -238,6 +264,7 @@ describe('.claude/settings.json', () => {
         'gate-pipe-guard.sh',
         'lint-edited-file.sh',
         'session-end.sh',
+        'after-compact.sh',
       ]) {
         const file = path.join(projectDir, '.claude/hooks', script);
         writeFileSync(file, `#!/usr/bin/env bash\necho "${script} $* <$(cat)>" >&2\n`);
@@ -388,6 +415,44 @@ describe('probity.sh', () => {
     // Then it is refused with the check's words, and probity is not asked
     expect(status).toBe(2);
     expect(stderr).toContain('read DESIGN.md whole first');
+    expect(stderr).not.toContain('probity ran');
+  });
+
+  it('refuses a screen test before probity is asked while the testing skill is unloaded', () => {
+    // Given a checkout whose testing-skill check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/testing-skill.mjs'),
+      'console.error("load the testing skill first"); process.exit(2);\n',
+    );
+
+    // When the hook runs on a write there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.test.tsx'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('load the testing skill first');
+    expect(stderr).not.toContain('probity ran');
+  });
+
+  it('refuses a whole function before probity is asked when its only red was its absence', () => {
+    // Given a checkout whose stub-first check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/stub-first.mjs'),
+      'console.error("send the stub first"); process.exit(2);\n',
+    );
+
+    // When the hook runs on a write there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.ts'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('send the stub first');
     expect(stderr).not.toContain('probity ran');
   });
 

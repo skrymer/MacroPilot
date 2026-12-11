@@ -363,6 +363,24 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('No refactor window');
   });
 
+  it('asks no red for a condition the window only re-indented, its text unchanged', () => {
+    // Given src/a.ts committed with a guard, and an open window that wraps it in a block, moving it
+    // in two spaces and changing nothing else
+    const root = checkout();
+    const guard = 'if (process.argv.length > 99) console.log(1);';
+    writeFileSync(path.join(root, 'src/a.ts'), `${guard}\n`);
+    git(root, 'commit', '-qam', 'guard');
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), `{\n  ${guard}\n}\n`);
+
+    // When the window is closed green, with no mutant red run on the guard
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it closes: the guard is the one the tests already ran over, not one the window put in
+    expect(stderr).not.toContain('Conditions the window put in');
+    expect(status).toBe(0);
+  });
+
   it('says no condition was put in when a window changed none', () => {
     // Given an open window in which src/a.ts was refactored without a condition
     const root = checkout();
