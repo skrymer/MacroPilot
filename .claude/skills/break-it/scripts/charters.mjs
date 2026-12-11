@@ -904,6 +904,8 @@ function restamp(issue, { on }) {
   }
   gates['mutation-test'] = code;
   gates.mutable = Object.fromEntries(GATES.map((name) => [name, code]));
+  const recordedOn = git(['rev-parse', `${on}^{tree}`]);
+  gates.tree = Object.fromEntries(GATES.map((name) => [name, recordedOn]));
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
 }
 

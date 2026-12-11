@@ -691,6 +691,24 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(1);
   });
 
+  it('records a re-read over a main merge on gates carried onto the commit they were recorded on', () => {
+    // Given five gates recorded before trees were kept, carried onto their commit, then main merged in
+    const { root, snapshot } = gated();
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    delete gates.tree;
+    writeFileSync(file, JSON.stringify(gates));
+    run(root, 'restamp', '8', '--on', 'HEAD');
+    mainMerged(root);
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nMain merged in.\n`);
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is recorded, as on gates recorded today
+    expect(status).toBe(0);
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();
