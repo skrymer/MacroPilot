@@ -19,6 +19,8 @@ export interface EntryStore {
   listOn(day: string): Promise<LoggedEntry[]>;
   /** The day and calories of every entry dated on or after `from`, as `2026-11-15`. */
   listCaloriesFrom(from: string): Promise<WindowEntry[]>;
+  /** The days from `from` to `to`, both kept, with an entry, each once, oldest first. */
+  daysLoggedBetween(from: string, to: string): Promise<string[]>;
   /** Each food's count of Weighed Entries dated `from` to `to`, both kept, and its latest day. */
   tallyWeighedBetween(from: string, to: string): Promise<Tally[]>;
 }

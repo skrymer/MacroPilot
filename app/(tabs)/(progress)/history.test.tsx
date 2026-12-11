@@ -5,8 +5,11 @@ import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
+import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
@@ -29,6 +32,9 @@ const openHistory = (
   weighIns = new InMemoryWeighInStore(),
   clock = onTheDay(),
   ask = new ScriptedAsk(),
+  entries = new InMemoryEntryStore(),
+  profile = new InMemoryProfileStore(),
+  reviews = new InMemoryReviewStore(),
 ) =>
   renderRouter(
     {
@@ -40,7 +46,14 @@ const openHistory = (
     {
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders weighIns={weighIns} clock={clock} ask={ask}>
+        <TestProviders
+          weighIns={weighIns}
+          clock={clock}
+          ask={ask}
+          entries={entries}
+          profile={profile}
+          reviews={reviews}
+        >
           {children}
         </TestProviders>
       ),
@@ -197,6 +210,415 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
   });
 
+  it('marks each day with an entry, heard as logged', async () => {
+    // Given an estimate on 26 November, for a user who counts calories, and none on the 25th
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user opens History
+    await openHistory(undefined, undefined, undefined, entries);
+
+    // Then the 26th is heard as logged, and the 25th as its date alone
+    expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Wed 25 Nov' })).toBeOnTheScreen();
+  });
+
+  it('marks no day logged for a user who does not count calories', async () => {
+    // Given an estimate on 26 November, for a user who tracks their weight only
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
+
+    // When the user opens History
+    await openHistory(undefined, undefined, undefined, entries, profile);
+
+    // Then the 26th is heard as its date alone
+    expect(await screen.findByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Thu 26 Nov, logged' })).not.toBeOnTheScreen();
+  });
+
+  it('lists the picked day’s entries', async () => {
+    // Given an estimate, Lunch, on 26 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its entry is listed
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+  });
+
+  it('shows each entry as Today does: how it was logged, its protein and its kcal', async () => {
+    // Given an estimate, Lunch, 600 kcal with its protein not stated, on 26 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then it reads as an estimate, its protein not stated (never 0 g), about 600 kcal
+    expect(await screen.findByText('Estimate, protein not stated')).toBeOnTheScreen();
+    expect(screen.getByText('about 600 kcal')).toBeOnTheScreen();
+  });
+
+  it('reads a past day short of protein as Protein short, against the review that held it', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th Lunch, 1520 kcal
+    // and 40 g of protein
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History, on the 28th
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then the day is over, within its budget and short of its floor (CONTEXT.md, *Day's verdict*)
+    expect(await screen.findByText('Protein short')).toBeOnTheScreen();
+  });
+
+  it('totals a past day against the budget and floor of the review that held it', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th Lunch, 1520 kcal
+    // and 40 g of protein
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its calories read of the budget, and its protein of the floor
+    expect(
+      await screen.findByText('about 1,520 kcal of 1,840 kcal · 40 g protein of 164 g'),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads the picked day as over once midnight passes with History open', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, Lunch on the 28th, 1520 kcal and
+    // 40 g of protein, and History open on the 28th at 23:59:50, reading In progress
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-28', label: 'Lunch', calories: 1520, protein: 40 });
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    await openHistory(undefined, clock, undefined, entries, undefined, reviews);
+    await screen.findByText('In progress');
+
+    // When midnight passes, and History looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then the 28th, still picked, is over and short of its floor
+    expect(await screen.findByText('Protein short')).toBeOnTheScreen();
+  });
+
+  it('heads the picked day’s entries Entries', async () => {
+    // Given nothing logged
+    // When the user opens History
+    await openHistory();
+
+    // Then the day's entries have their heading
+    expect(await screen.findByRole('header', { name: 'Entries' })).toBeOnTheScreen();
+  });
+
+  it('lists the picked day’s entries oldest first', async () => {
+    // Given on 26 November Breakfast logged, then Dinner
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Breakfast', calories: 450 }, '2026-11-26'));
+    await entries.add(estimatedEntry({ label: 'Dinner', calories: 800 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then Breakfast stands above Dinner
+    await screen.findByText('Dinner');
+    expect(
+      screen.getAllByText(/^(Breakfast|Dinner)$/).map((name) => name.children.join('')),
+    ).toEqual(['Breakfast', 'Dinner']);
+  });
+
+  it('says the picked day’s entries could not be read, claiming none', async () => {
+    // Given entries that cannot be read
+    const entries = new InMemoryEntryStore();
+    entries.unreadable = true;
+
+    // When the user opens History
+    await openHistory(undefined, undefined, undefined, entries);
+
+    // Then it says so, and no total stands in for them
+    expect(await screen.findByText('Couldn’t load your entries')).toBeOnTheScreen();
+    expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
+  });
+
+  it('says the targets could not be read, never a day before the first review', async () => {
+    // Given Lunch on 26 November, 1520 kcal, and reviews that cannot be read
+    const reviews = new InMemoryReviewStore();
+    reviews.unreadable = true;
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then it says so, and no total stands as if the day were held to nothing
+    expect(await screen.findByText('Couldn’t load your targets')).toBeOnTheScreen();
+    expect(screen.queryByText(/1,520/)).not.toBeOnTheScreen();
+  });
+
+  it('reads the targets again on Retry, and totals the day against them', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, in reviews that cannot be read,
+    // and on the 26th Lunch, 1520 kcal and 40 g, picked on History
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    reviews.unreadable = true;
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+    await screen.findByText('Couldn’t load your targets');
+
+    // When the reviews can be read again, and the user retries
+    reviews.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the day reads of its budget and floor
+    expect(
+      await screen.findByText('about 1,520 kcal of 1,840 kcal · 40 g protein of 164 g'),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the picked day’s entries only once the targets are read, never first as held to none', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, whose read is slow, and on the
+    // 26th Lunch, 1520 kcal and 40 g
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const release = reviews.holdReads();
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History before the reviews are read
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+    await act(async () => {});
+
+    // Then nothing of the day shows; once they are read, it reads of its budget and floor
+    expect(screen.queryByText('Lunch')).not.toBeOnTheScreen();
+    release();
+    expect(
+      await screen.findByText('about 1,520 kcal of 1,840 kcal · 40 g protein of 164 g'),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads the entries again on Retry, and lists the day’s entry', async () => {
+    // Given Lunch today, in entries that cannot be read, on History
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
+    entries.unreadable = true;
+    await openHistory(undefined, undefined, undefined, entries);
+    await screen.findByText('Couldn’t load your entries');
+
+    // When the entries can be read again, and the user retries
+    entries.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then today's Lunch is listed
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+  });
+
+  it('lists tomorrow’s planned entries', async () => {
+    // Given Breakfast planned for tomorrow, 29 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Breakfast', calories: 450 }, '2026-11-29'));
+
+    // When the user picks tomorrow on History, on the 28th
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Sun 29 Nov, logged' }));
+
+    // Then it is listed
+    expect(await screen.findByText('Breakfast')).toBeOnTheScreen();
+  });
+
+  it('reads today short of protein as In progress, as Today does', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and today, the 28th, Lunch,
+    // 1520 kcal and 40 g of protein
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-28', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user opens History, on today
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+
+    // Then the day is still going (CONTEXT.md, *Day's verdict*)
+    expect(await screen.findByText('In progress')).toBeOnTheScreen();
+    expect(screen.queryByText('Protein short')).not.toBeOnTheScreen();
+  });
+
+  it('reads a past day with no entries as Nothing logged', async () => {
+    // Given a review on 23 November, and nothing logged on the 26th
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+
+    // When the user picks the 26th on History, on the 28th
+    await openHistory(undefined, undefined, undefined, undefined, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov' }));
+
+    // Then the day is over with nothing in it (CONTEXT.md, *Day's verdict*)
+    expect(await screen.findByText('Nothing logged')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
+  });
+
+  it('totals a day before the first review with no budget, floor or verdict', async () => {
+    // Given no review yet, and on the 26th Lunch, 1520 kcal and 40 g of protein
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its totals stand alone, and no verdict is given (CONTEXT.md: none before Setup)
+    expect(await screen.findByText('about 1,520 kcal · 40 g protein')).toBeOnTheScreen();
+    expect(screen.queryByText('Protein short')).not.toBeOnTheScreen();
+  });
+
+  it('totals protein nobody stated as not stated, never 0 g', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th a Snack, 210 kcal,
+    // its protein not stated
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Snack', calories: 210 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its protein is not stated
+    expect(
+      await screen.findByText('about 210 kcal of 1,840 kcal · protein not stated'),
+    ).toBeOnTheScreen();
+  });
+
+  it('totals protein as at least what is stated when an entry left it out', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th Lunch, 1520 kcal
+    // and 40 g, and a Snack, 210 kcal, its protein not stated
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+    await entries.add({ day: '2026-11-26', label: 'Snack', calories: 210 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its protein is at least the 40 g stated
+    expect(
+      await screen.findByText('about 1,730 kcal of 1,840 kcal · at least 40 g protein of 164 g'),
+    ).toBeOnTheScreen();
+  });
+
+  it('offers no action on a listed entry, which is changed on Today alone', async () => {
+    // Given an estimate, Lunch, on 26 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+    await screen.findByText('Lunch');
+
+    // Then the entry is no button: nothing on History corrects or deletes it (CONTEXT.md, *Entry*)
+    expect(screen.queryByRole('button', { name: /^Lunch/ })).not.toBeOnTheScreen();
+  });
+
+  it('lists no entries for a user who does not count calories', async () => {
+    // Given an estimate, Lunch, on 28 November, today, for a user who tracks their weight only
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
+
+    // When the user opens History, on today
+    await openHistory(undefined, undefined, undefined, entries, profile);
+    await screen.findByText('November 2026');
+
+    // Then no entry is listed
+    expect(screen.queryByText('Lunch')).not.toBeOnTheScreen();
+  });
+
   it('goes back a month on Previous month', async () => {
     // Given History open on November 2026
     await openHistory();
@@ -208,6 +630,20 @@ describe('History', () => {
     // Then the calendar shows October 2026, from Monday 28 September
     expect(await screen.findByText('October 2026')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
+  });
+
+  it('marks the days logged in a month paged back to', async () => {
+    // Given an estimate on 20 October, for a user who counts calories, on History in November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-10-20'));
+    await openHistory(undefined, undefined, undefined, entries);
+    await screen.findByText('November 2026');
+
+    // When the user presses Previous month
+    await userEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+
+    // Then October's 20th is heard as logged
+    expect(await screen.findByRole('button', { name: 'Tue 20 Oct, logged' })).toBeOnTheScreen();
   });
 
   it('goes forward a month on Next month, back to today’s', async () => {
@@ -609,6 +1045,38 @@ describe('History', () => {
 
     // Then Progress is under it, the tab's first page
     expect(screen).toHavePathname('/progress');
+  });
+
+  it('comes back to History with an entry logged while away, listed and its day marked', async () => {
+    // Given History open on the 28th, with no entries, and a page opened over it
+    const entries = new InMemoryEntryStore();
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(progress)/_layout': progressLayout,
+        '(tabs)/(progress)/progress': () => null,
+        '(tabs)/(progress)/history': History,
+        'log-weight': () => null,
+      },
+      {
+        initialUrl: '/history',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders clock={onTheDay()} entries={entries}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await screen.findByRole('button', { name: 'Sat 28 Nov' });
+    await act(() => router.push('/log-weight'));
+
+    // When Lunch is logged on the 28th meanwhile, and the user comes back
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
+    await act(() => router.back());
+
+    // Then the 28th lists Lunch, and is heard as logged
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sat 28 Nov, logged' })).toBeOnTheScreen();
   });
 
   it('comes back to History with the weight saved on the picked day', async () => {

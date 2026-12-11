@@ -3,10 +3,34 @@ import {
   birthDateFault,
   heightFault,
   isBirthDate,
+  isCounting,
   isHeight,
   MAX_HEIGHT_CM,
   newProfile,
 } from './profile';
+
+describe('isCounting', () => {
+  it('counts calories for a user with no details yet, as it does unless they say otherwise', () => {
+    // Given no details saved
+    // When whether the user counts calories is asked
+    // Then they do (CONTEXT.md, *Profile*: on unless they say otherwise)
+    expect(isCounting(undefined)).toBe(true);
+  });
+
+  it('counts no calories for a user whose details say they track their weight only', () => {
+    // Given details that say the user tracks their weight only
+    const profile = {
+      sex: 'male' as const,
+      born: '1992-05-01',
+      heightCm: 180,
+      countsCalories: false,
+    };
+
+    // When whether the user counts calories is asked
+    // Then they do not
+    expect(isCounting(profile)).toBe(false);
+  });
+});
 
 describe('heightFault', () => {
   it('names which end a height is past, each its own', () => {
