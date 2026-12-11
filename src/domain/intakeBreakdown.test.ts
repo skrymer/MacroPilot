@@ -119,6 +119,20 @@ describe('intakeBreakdown', () => {
     ]);
   });
 
+  it('keys a Food and an estimate of the same name apart', () => {
+    // Given a Food *Curry* weighed at 500 kcal, and an estimate labelled *Curry* at 600
+    const entries = [
+      { day: '2026-12-10', foodId: 1, grams: 400, calories: 500, protein: 20, name: 'Curry' },
+      { day: '2026-12-10', label: 'Curry', calories: 600, name: 'Curry' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then the two shares, both named Curry, carry two keys
+    expect(new Set(shares.map(({ key }) => key)).size).toBe(2);
+  });
+
   it('gives the window’s Calories, every share summed', () => {
     // Given *Curry* at 600 kcal, and Oats at 150.5 and 120
     const entries = [

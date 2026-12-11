@@ -11,8 +11,8 @@ export function intakeWindow(today: string, window: IntakeWindow) {
   return { from: daysBefore(today, days - 1), to: today, days };
 }
 
-/** A share before its percent and length. */
-type Summed = { name: string; calories: number; protein?: number; estimated: boolean };
+/** A share before its percent and length. `key` tells apart shares that share a name. */
+type Summed = { key: string; name: string; calories: number; protein?: number; estimated: boolean };
 
 /**
  * `percent` is of the window's Calories, unrounded; Not stated where they are 0. `ofLargest` is the
@@ -37,12 +37,12 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
     }
     group.entries.push(entry);
   }
-  const summed: Summed[] = [...byKey.values()]
-    .map(({ name, entries: its }) => {
+  const summed: Summed[] = [...byKey]
+    .map(([key, { name, entries: its }]) => {
       const totals = totalsOf(its);
       // A share's protein is Not stated where any of its Entries states none (CONTEXT.md).
       const protein = totals.proteinStated === 'all' ? totals.protein : undefined;
-      return { name, calories: totals.calories, protein, estimated: totals.estimated };
+      return { key, name, calories: totals.calories, protein, estimated: totals.estimated };
     })
     .sort((a, b) => b.calories - a.calories);
   const calories = summed.reduce((sum, share) => sum + share.calories, 0);
