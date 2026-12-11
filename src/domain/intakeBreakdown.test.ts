@@ -1,4 +1,15 @@
-import { intakeBreakdown } from './intakeBreakdown';
+import { intakeBreakdown, intakeWindow } from './intakeBreakdown';
+
+describe('intakeWindow', () => {
+  it('runs the last 7 days from the sixth day before today to today', () => {
+    // Given today, Friday 11 December
+    // When the last 7 days' window is given
+    const window = intakeWindow('2026-12-11', 'week');
+
+    // Then it is Saturday 5 December to today, seven days
+    expect(window).toEqual({ from: '2026-12-05', to: '2026-12-11', days: 7 });
+  });
+});
 
 describe('intakeBreakdown', () => {
   it('sums a Food’s Weighed Entries into one share, biggest first', () => {

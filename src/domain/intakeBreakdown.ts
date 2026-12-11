@@ -1,4 +1,12 @@
+import { DAYS_A_WEEK, daysBefore } from './day';
 import { isEstimated, type Entry } from './entry';
+
+/** The days a breakdown is over, `from` to `to`, both kept: the last 7 days end today. */
+export const intakeWindow = (today: string, _window: 'week') => ({
+  from: daysBefore(today, DAYS_A_WEEK - 1),
+  to: today,
+  days: DAYS_A_WEEK,
+});
 
 /** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
 type Summed = { name: string; calories: number; protein?: number; estimated: boolean };
