@@ -507,4 +507,17 @@ describe('Progress’s What you’re eating', () => {
     // Then What you're eating stands on the page
     expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
   });
+
+  it('shows no What you’re eating to a user who does not count calories', async () => {
+    // Given Setup complete for a user who does not count calories, with its first review
+    const stores = await afterSetup(REVIEW);
+    await stores.profile.save({ ...DETAILS, countsCalories: false });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the ledger stands, and no What you're eating
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'What you’re eating' })).not.toBeOnTheScreen();
+  });
 });

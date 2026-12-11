@@ -83,6 +83,7 @@ export default function Progress() {
   const today = useToday();
   const { goal } = useGoal();
   const { weighIns } = useWeighIns();
+  const { profile } = useProfile();
   // Where the trend stands on the running Goal, in the card above the reviews.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const progress =
@@ -108,7 +109,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          <IntakeBreakdown />
+          {Array.isArray(profile) && profile[0]?.countsCalories ? <IntakeBreakdown /> : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>
