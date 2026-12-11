@@ -33,6 +33,7 @@ export function DayEntries({
   if (found === 'unreadable') {
     return <Unreadable words="Couldn’t load your entries" onRetry={() => void readAgain()} />;
   }
+  if (reviews === 'unreadable') return <Unreadable words="Couldn’t load your targets" />;
   if (!Array.isArray(found)) return null;
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   return <EntriesPanel day={day} today={today} entries={found} heldTo={heldTo} />;

@@ -378,6 +378,22 @@ describe('History', () => {
     expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
   });
 
+  it('says the targets could not be read, never a day before the first review', async () => {
+    // Given Lunch on 26 November, 1520 kcal, and reviews that cannot be read
+    const reviews = new InMemoryReviewStore();
+    reviews.unreadable = true;
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then it says so, and no total stands as if the day were held to nothing
+    expect(await screen.findByText('Couldn’t load your targets')).toBeOnTheScreen();
+    expect(screen.queryByText(/1,520/)).not.toBeOnTheScreen();
+  });
+
   it('reads the entries again on Retry, and lists the day’s entry', async () => {
     // Given Lunch today, in entries that cannot be read, on History
     const entries = new InMemoryEntryStore();
