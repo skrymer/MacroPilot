@@ -119,7 +119,7 @@ export function BreakdownCard({
         <Text className="font-language text-body text-ink-mid">Nothing logged yet</Text>
       ) : null}
       {breakdown?.shares.slice(0, all ? undefined : SHOWN).map((share) => (
-        <ShareRow key={share.name} share={share} />
+        <ShareRow key={share.key} share={share} />
       ))}
       {/* jscpd:ignore-start: every card's ShowAll is called so; folding it into ShowAll moves the
           chevron's condition where no Jest test can see it, so the fold waits (on the epic) */}
