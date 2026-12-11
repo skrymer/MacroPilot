@@ -3,10 +3,20 @@ import {
   birthDateFault,
   heightFault,
   isBirthDate,
+  isCounting,
   isHeight,
   MAX_HEIGHT_CM,
   newProfile,
 } from './profile';
+
+describe('isCounting', () => {
+  it('counts calories for a user with no details yet, as it does unless they say otherwise', () => {
+    // Given no details saved
+    // When whether the user counts calories is asked
+    // Then they do (CONTEXT.md, *Profile*: on unless they say otherwise)
+    expect(isCounting(undefined)).toBe(true);
+  });
+});
 
 describe('heightFault', () => {
   it('names which end a height is past, each its own', () => {
