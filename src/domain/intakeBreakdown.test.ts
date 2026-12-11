@@ -57,6 +57,23 @@ describe('intakeBreakdown', () => {
     ]);
   });
 
+  it('keeps estimates of different labels in shares of their own', () => {
+    // Given *Curry* at 600 kcal and *Pizza* at 500
+    const entries = [
+      { day: '2026-12-10', label: 'Curry', calories: 600, name: 'Curry' },
+      { day: '2026-12-11', label: 'Pizza', calories: 500, name: 'Pizza' },
+    ];
+
+    // When the breakdown is given
+    const { shares } = intakeBreakdown(entries);
+
+    // Then each is its own share
+    expect(shares.map(({ name, calories }) => [name, calories])).toEqual([
+      ['Curry', 600],
+      ['Pizza', 500],
+    ]);
+  });
+
   it('sums a share’s protein where every Entry in it states it', () => {
     // Given Oats logged twice, with 5 g and 4 g of protein
     const entries = [
