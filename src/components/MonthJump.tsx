@@ -36,14 +36,13 @@ export function MonthJump({
         {Array.from({ length: 12 }, (_, n) => {
           const each = monthAfter(`${year}-01`, n);
           const later = each > lastMonth;
-          const shown = each === month;
           return (
             <Pressable
               key={each}
               accessibilityRole="button"
               accessibilityLabel={monthWords(each)}
               // Pressable's own `disabled` is heard as disabled too.
-              accessibilityState={{ selected: shown }}
+              accessibilityState={{ selected: each === month }}
               disabled={later}
               onPress={() => onChoose(each)}
               className={`min-h-target min-w-target basis-1/4 items-center justify-center rounded-full ${each === month ? 'bg-ink' : ''}`}
