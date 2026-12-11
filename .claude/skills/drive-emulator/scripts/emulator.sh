@@ -65,11 +65,19 @@ if [ -z "$serial" ]; then
   node "$root/.claude/hooks/owned-procs.mjs" record $! emulator || true
   for _ in $(seq 60); do serial=$(running); [ -n "$serial" ] && break; sleep 2; done
   [ -n "$serial" ] || stop "$avd did not appear within 2 minutes; see $log"
+  fresh=1
 fi
 
 booted() { [ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 for _ in $(seq 90); do booted && break; sleep 2; done
 booted || stop "$serial did not finish booting within 3 minutes"
+
+# The AVD's disk keeps the text size and appearance a session left it at, and a cold boot loads them:
+# booted here, it starts at the default size and in light, which the flows and the default photos assume.
+if [ -n "${fresh:-}" ]; then
+  adb -s "$serial" shell settings put system font_scale 1.0
+  adb -s "$serial" shell cmd uimode night no >/dev/null
+fi
 
 # A screen asleep has no accessibility tree to read, so a flow fails at its first step. WAKEUP does
 # nothing to a screen awake, where POWER would put it to sleep.

@@ -296,6 +296,18 @@ describe('emulator.sh', () => {
       `-camera-back imagefile:${path.join(__dirname, '../../../../e2e/images/skyr-5711953068881.png')}`,
     );
   });
+
+  it('boots at the default text size and in light, whatever the AVD’s disk was left at', () => {
+    // Given no emulator running, its disk kept from a session that photographed double and dark
+    const { run } = stage(BOOTS);
+
+    // When the emulator is asked for
+    const { calls } = run(EMULATOR, [], { MEMINFO: PLENTY() });
+
+    // Then it is put at font_scale 1.0 and night no, which the flows and the default photographs assume
+    expect(calls).toContain('adb -s emulator-5554 shell settings put system font_scale 1.0');
+    expect(calls).toContain('adb -s emulator-5554 shell cmd uimode night no');
+  });
 });
 
 describe('golden.sh', () => {
