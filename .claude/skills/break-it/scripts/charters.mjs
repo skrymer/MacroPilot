@@ -869,6 +869,11 @@ function restamp(issue, { on }) {
   if (elsewhere.length > 0) {
     throw new Stop(`${elsewhere.join(', ')} not recorded on ${on}: run each again in full`);
   }
+  // The four saw the code Stryker read under the older list as it was when each was recorded.
+  const unseen = GATES.filter((name) => gates.mutable?.[name] !== gates['mutation-test']);
+  if (unseen.length > 0) {
+    throw new Stop(`mutation-test ran on other code than ${unseen.join(', ')}: run it again`);
+  }
   gates['mutation-test'] = code;
   gates.mutable = Object.fromEntries(GATES.map((name) => [name, code]));
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));

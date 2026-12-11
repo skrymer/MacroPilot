@@ -613,6 +613,22 @@ describe('charters.mjs gates', () => {
     expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
   });
 
+  it('refuses to carry a mutation-test recorded on other code than the gates after it', () => {
+    // Given five gates recorded under an older list, mutation-test on code the four others did not see
+    const { root } = gated();
+    underAnOlderList(root);
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ ...gates, 'mutation-test': 'older still' }));
+
+    // When they are carried onto the commit
+    const { status } = run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then they are not, as Stryker did not run on the code the gates after it were recorded on
+    expect(status).toBe(1);
+    expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();
