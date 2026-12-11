@@ -1010,6 +1010,82 @@ describe('charters.mjs gates', () => {
     expect(withPending.status).toBe(0);
   });
 
+  it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
+    // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    const screen = path.join(root, 'app/progress.tsx');
+    writeFileSync(screen, 'export default function Progress() {\n  return null;\n}\n');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'progress');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    writeFileSync(
+      screen,
+      'export default function Progress() {\n  return <Text>Intake</Text>;\n}\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It shows Intake: app/progress.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Reference: line, one naming a file alone, one naming its commit too, and one saying it is not a port
+    const without = stamp('');
+    const fileAlone = stamp('- Reference: src/views/progress.vue\n');
+    const withCommit = stamp('- Reference: src/views/progress.vue at 1a2b3c4\n');
+    const notAPort = stamp('- Reference: not a port, a screen of its own\n');
+
+    // Then the first two are refused, naming Reference:, and the last two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Reference:');
+    expect(fileAlone.status).toBe(1);
+    expect(withCommit.status).toBe(0);
+    expect(notAPort.status).toBe(0);
+  });
+
+  it('refuses simplify on a change that adds a screen with no Flow: line naming a flow it adds, and records one with its run flow or none owed', () => {
+    // Given a change that adds a screen (on #487 its happy path's flow was written at verify, and simplify rounds 8 to 10 reviewed that YAML alone)
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/history.tsx'),
+      'export default function History() {\n  return <Text>History</Text>;\n}\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It shows History: app/history.test.tsx\n- Reference: not a port\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Flow: line, one naming a flow the change does not add, one saying none is owed, and one naming the flow it adds once its run is recorded
+    const without = stamp('');
+    const elsewhere = stamp('- Flow: e2e/first-food.yaml\n');
+    const noneOwed = stamp('- Flow: none owed, Today’s flow already opens it\n');
+    mkdirSync(path.join(root, 'e2e'));
+    const flow = path.join(root, 'e2e/history.yaml');
+    writeFileSync(flow, '- launchApp\n');
+    run(root, 'flows', '8', '--junit', passingJunit(flow));
+    const withFlow = stamp('- Flow: e2e/history.yaml\n');
+
+    // Then the first two are refused, naming Flow:, and the last two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Flow:');
+    expect(elsewhere.status).toBe(1);
+    expect(noneOwed.status).toBe(0);
+    expect(withFlow.status).toBe(0);
+  });
+
   it.each([
     ['refuses', 'code', 'a.ts', 'export const a = 2;\n', 1],
     ['records', 'prose', 'NOTES.md', '# notes\n', 0],

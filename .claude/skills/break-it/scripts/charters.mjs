@@ -398,6 +398,8 @@ function criteriaMapped(file) {
       (line) =>
         line.trim() !== '' &&
         !/^\s*#/.test(line) &&
+        !REFERENCE_LINE.test(line) &&
+        !FLOW_LINE.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
@@ -408,7 +410,11 @@ function criteriaMapped(file) {
   }
   const lines = readFileSync(criteria, 'utf8').split('\n');
   const flowAlone = lines.filter(
-    (line) => FLOW_BACKED.test(line) && !JEST_BACKED.test(line) && !FLOW_OWNS.test(line),
+    (line) =>
+      !FLOW_LINE.test(line) &&
+      FLOW_BACKED.test(line) &&
+      !JEST_BACKED.test(line) &&
+      !FLOW_OWNS.test(line),
   );
   if (flowAlone.length > 0) {
     throw new Stop(
@@ -430,6 +436,66 @@ function criteriaMapped(file) {
       `this change asks before a form is left: add to ${criteria} a "- Discard:" line naming the screen test that holds, from each way into the page, the question it asks while changed and that it asks none once saved (DESIGN.md, *Asking and telling*)`,
     );
   }
+  const screens = screensAdded();
+  if (screens.length > 0) {
+    const changed = flowsChanged();
+    const held = lines.some(
+      (line) =>
+        FLOW_LINE.test(line) &&
+        (NONE_OWED.test(line) || changed.some((flow) => line.includes(flow))),
+    );
+    if (!held) {
+      throw new Stop(
+        `this change adds ${screens.join(', ')}: add to ${criteria} a "- Flow:" line naming the e2e flow the change adds or edits for its happy path, run in the build, or "- Flow: none owed, <why>" (verify, Part 0)`,
+      );
+    }
+  }
+  if (drawsOnAScreen() && !lines.some((line) => REFERENCE.test(line))) {
+    throw new Stop(
+      `this change draws on a screen: add to ${criteria} a "- Reference:" line naming the reference's file and commit whose words and show conditions its first tests took, or "- Reference: not a port" (rn-dev, *Test strategy*)`,
+    );
+  }
+}
+
+/**
+ * A screen ported from the reference takes its words and show conditions from the reference's source
+ * into its first tests (rn-dev): on #282 and again on #487 they were read only after the build.
+ */
+const REFERENCE_LINE = /^\s*[-*]\s*Reference:/i;
+const REFERENCE = /^\s*[-*]\s*Reference:\s*(?:\S*\w\.\w+\b.*\b[0-9a-f]{7,40}\b|not a port\b)/i;
+
+/**
+ * A line of JSX: a tag opened or closed after white space or punctuation, so a generic's `<T>`,
+ * which follows a name, is not one.
+ */
+const JSX_LINE = /(?:^|[\s({[=?:&|,>])<\/?[A-Za-z][\w.]*(?=[\s/>]|$)/;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line of JSX. */
+const drawsOnAScreen = () => addsToScreens(JSX_LINE);
+
+/**
+ * A new screen's happy path has its flow in the build, run before simplify (verify, Part 0): on #487
+ * it was written at verify, and simplify rounds 8 to 10 reviewed that YAML alone.
+ */
+const FLOW_LINE = /^\s*[-*]\s*Flow:/i;
+const NONE_OWED = /\bnone owed\b\W+\w/i;
+
+/** The screens and components the change adds, outside their tests, each a .tsx that draws JSX. */
+function screensAdded() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const where = [':/app', ':/src/components'];
+  return [
+    ...git(['diff', '--name-only', '--diff-filter=A', branchPoint(), '--', ...where]).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--', ...where]).split('\n'),
+  ].filter(
+    (file) =>
+      /\.tsx$/.test(file) &&
+      !/\.test\./.test(file) &&
+      existsSync(path.join(top, file)) &&
+      readFileSync(path.join(top, file), 'utf8')
+        .split('\n')
+        .some((line) => JSX_LINE.test(line)),
+  );
 }
 
 /**

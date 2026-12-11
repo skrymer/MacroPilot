@@ -74,6 +74,11 @@ fi
 if [ -n "$file" ] && [ -f .claude/hooks/undefined-names.mjs ]; then
   node .claude/hooks/undefined-names.mjs <<<"$input" || exit 2
 fi
+# A function written whole when the last red was only its absence is refused here, without probity's
+# LLM call, which refused one so on #487: that red licenses its stub alone. The checkout's own check.
+if [ -n "$file" ] && [ -f .claude/hooks/stub-first.mjs ]; then
+  node .claude/hooks/stub-first.mjs <<<"$input" || exit 2
+fi
 # A test file write with two tests HEAD lacks is refused here, without probity's LLM call, which
 # refused it four times by #395's post-mortem. The checkout's own check, where it has one.
 if [ -n "$file" ] && [ -f .claude/hooks/one-new-test.mjs ]; then
