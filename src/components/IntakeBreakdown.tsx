@@ -9,7 +9,15 @@ import { CardHeading, HEADING_ICON } from './CardHeading';
 import { FIGURE_SET } from './figureSet';
 import { Segments } from './Segments';
 import { ShowAll } from './ShowAll';
-import { grams, percent, spokenGrams, spokenKcal, spokenPercent, talliedKcal } from './figures';
+import {
+  grams,
+  percent,
+  spokenGrams,
+  spokenKcal,
+  spokenPercent,
+  talliedKcal,
+  whole,
+} from './figures';
 import { Text } from './Text';
 import { Unreadable } from './Unreadable';
 
@@ -38,6 +46,20 @@ function ShareRow({ share }: { share: Share }) {
           </Text>
         )}
       </View>
+      {/* As long as its share of the largest, in ink: food has no colour in Trim. None at 0 kcal. */}
+      {share.ofLargest === undefined ? null : (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: whole(share.ofLargest * 100) }}
+          className="h-grid-1 overflow-hidden rounded-full bg-line"
+        >
+          <View
+            className="h-full rounded-full bg-ink"
+            style={{ width: `${share.ofLargest * 100}%` }}
+          />
+        </View>
+      )}
       <Text className="font-language text-label text-ink-mid">
         {shown.filter(Boolean).join(' · ')}
       </Text>
