@@ -236,6 +236,19 @@ describe('History', () => {
     expect(screen.queryByRole('button', { name: 'Thu 26 Nov, logged' })).not.toBeOnTheScreen();
   });
 
+  it('lists the picked day’s entries', async () => {
+    // Given an estimate, Lunch, on 26 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its entry is listed
+    expect(await screen.findByText('Lunch')).toBeOnTheScreen();
+  });
+
   it('goes back a month on Previous month', async () => {
     // Given History open on November 2026
     await openHistory();

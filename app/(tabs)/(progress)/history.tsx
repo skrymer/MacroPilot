@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native';
 
+import { DayEntries } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
@@ -71,6 +72,7 @@ export default function History() {
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
         onDelete={weighIn && isRemovable(weighIns) ? () => void deletion.begin(weighIn) : undefined}
       />
+      <DayEntries day={picked} />
     </ScrollView>
   );
 }
