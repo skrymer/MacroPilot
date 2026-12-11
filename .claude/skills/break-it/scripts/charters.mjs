@@ -15,6 +15,9 @@
 //                                           records each flow the suite's report says passed, by its
 //                                           content; simplify is refused while a flow the change adds
 //                                           or edits has no such run over its content as it stands
+//   charters.mjs restamp <issue> --on <commit>
+//                                           carries gates recorded under an older list of what Stryker
+//                                           reads onto today's, over the commit they were recorded on
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
