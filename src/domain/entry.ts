@@ -27,6 +27,10 @@ export function isEstimated(entry: { calories: number; label?: string }): entry 
 
 export const isLabel = (label: string) => label.trim() !== '';
 
+/** The Logged Days among `entries`: a day with an Entry, one of 0 kcal included (CONTEXT.md). */
+export const loggedDays = (entries: readonly Pick<Entry, 'day'>[]) =>
+  new Set(entries.map(({ day }) => day)).size;
+
 /** The fewest calories an estimate has, so that none is kept as nothing (the user's word, 26 November 2026). */
 export const LEAST_ESTIMATED_CALORIES = 1;
 

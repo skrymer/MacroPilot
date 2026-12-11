@@ -1,5 +1,6 @@
 import { DAYS_A_WEEK, daysBefore } from './day';
-import { isEstimated, type Entry } from './entry';
+import { totalsOf } from './dailyLog';
+import { isEstimated, loggedDays, type Entry } from './entry';
 
 /** Today alone, or the last 7 days to today. */
 export type IntakeWindow = 'today' | 'week';
@@ -19,30 +20,28 @@ type Summed = { name: string; calories: number; protein?: number; estimated: boo
  */
 export type Share = Summed & { percent?: number; ofLargest?: number };
 
-/** Two figures summed, Not stated where either is. */
-const stated = (a?: number, b?: number) => (a === undefined || b === undefined ? undefined : a + b);
-
 /** What a window's Calories came from, by Food or by estimate's label (CONTEXT.md, Intake Breakdown). */
 export function intakeBreakdown(entries: readonly (Entry & { name: string })[]): {
   shares: Share[];
   calories: number;
   daysLogged: number;
 } {
-  const byKey = new Map<string, Summed>();
+  const byKey = new Map<string, { name: string; entries: Entry[] }>();
   for (const entry of entries) {
     // An estimate is one with its label, case aside; a weighed entry one with its Food.
-    const estimated = isEstimated(entry);
-    const key = estimated ? `label ${entry.label.toLowerCase()}` : `food ${entry.foodId}`;
-    const had = byKey.get(key);
-    byKey.set(key, {
-      name: had?.name ?? entry.name,
-      calories: (had?.calories ?? 0) + entry.calories,
-      protein: had === undefined ? entry.protein : stated(had.protein, entry.protein),
-      estimated,
-    });
+    const key = isEstimated(entry) ? `label ${entry.label.toLowerCase()}` : `food ${entry.foodId}`;
+    const group = byKey.get(key) ?? { name: entry.name, entries: [] };
+    byKey.set(key, { ...group, entries: [...group.entries, entry] });
   }
-  const summed = [...byKey.values()].sort((a, b) => b.calories - a.calories);
-  const calories = summed.reduce((sum, share) => sum + share.calories, 0);
+  const summed: Summed[] = [...byKey.values()]
+    .map(({ name, entries: its }) => {
+      const totals = totalsOf(its);
+      // A share's protein is Not stated where any of its Entries states none (CONTEXT.md).
+      const protein = totals.proteinStated === 'all' ? totals.protein : undefined;
+      return { name, calories: totals.calories, protein, estimated: totals.estimated };
+    })
+    .sort((a, b) => b.calories - a.calories);
+  const { calories } = totalsOf(entries);
   const largest = summed[0]?.calories ?? 0;
   return {
     shares: summed.map((share) => ({
@@ -51,7 +50,7 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
       ofLargest: largest === 0 ? undefined : share.calories / largest,
     })),
     calories,
-    daysLogged: new Set(entries.map(({ day }) => day)).size,
+    daysLogged: loggedDays(entries),
   };
 }
 

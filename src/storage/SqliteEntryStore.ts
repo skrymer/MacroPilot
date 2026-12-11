@@ -19,8 +19,6 @@ const ENTRIES = `
   FROM entries LEFT JOIN foods ON foods.id = food_id
 `;
 
-const ON_DAY = `${ENTRIES} WHERE day = ? ORDER BY entries.id`;
-
 const BETWEEN = `${ENTRIES} WHERE day BETWEEN ? AND ? ORDER BY day, entries.id`;
 
 function entryOf(row: Row): LoggedEntry {
@@ -90,9 +88,7 @@ export class SqliteEntryStore implements EntryStore {
     return rows.map(entryOf);
   }
 
-  async listOn(day: string): Promise<LoggedEntry[]> {
-    const db = await withSchema(this.db);
-    const rows = await db.getAllAsync<Row>(ON_DAY, [day]);
-    return rows.map(entryOf);
+  listOn(day: string): Promise<LoggedEntry[]> {
+    return this.listBetween(day, day);
   }
 }
