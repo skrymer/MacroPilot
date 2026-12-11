@@ -558,6 +558,20 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('says how many of the last 7 days are logged', async () => {
+    // Given toast estimated on the 22nd, the window's first day, and a curry twice today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-22'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 300 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then two of the seven days are logged
+    expect(await screen.findByText('2 of 7 days logged')).toBeOnTheScreen();
+  });
+
   it('covers today alone once Today is chosen', async () => {
     // Given toast estimated yesterday and a curry today, both shown over the last 7 days
     const entries = new InMemoryEntryStore();

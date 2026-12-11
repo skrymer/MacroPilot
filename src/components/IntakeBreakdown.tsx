@@ -52,7 +52,7 @@ const WINDOWS = [
 /** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
 export function IntakeBreakdown() {
   const [window, setWindow] = useState<'today' | 'week'>('week');
-  const { from, to } = intakeWindow(useToday(), window);
+  const { from, to, days } = intakeWindow(useToday(), window);
   const { entries, readAgain } = useEntriesBetween(from, to);
   // Unread or unreadable claims nothing: no figure, and no share.
   const breakdown = Array.isArray(entries) ? intakeBreakdown(entries) : undefined;
@@ -67,6 +67,11 @@ export function IntakeBreakdown() {
         )}
       </View>
       <Segments label="Over" options={WINDOWS} value={window} onChange={setWindow} />
+      {breakdown === undefined ? null : (
+        <Text className="font-language text-label text-ink-mid">
+          {`${breakdown.daysLogged} of ${days} days logged`}
+        </Text>
+      )}
       {entries === 'unreadable' ? (
         <Unreadable words="Couldn’t load what you’ve eaten" onRetry={() => void readAgain()} />
       ) : null}
