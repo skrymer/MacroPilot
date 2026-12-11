@@ -676,6 +676,21 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses a re-read over a merge of origin/main that the change then edited', () => {
+    // Given five gates recorded, then a file merged in from origin/main and edited after
+    const { root, snapshot } = gated();
+    mainMerged(root);
+    writeFileSync(path.join(root, 'b.ts'), 'export const b = 3;\n');
+    aged(path.join(root, 'b.ts'));
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nMain merged in.\n`);
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is refused, as the change's own code moved under the gate
+    expect(status).toBe(1);
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();
