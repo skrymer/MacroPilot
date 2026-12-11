@@ -45,9 +45,13 @@ export function MonthJump({
               accessibilityState={{ disabled: later, selected: each === month }}
               disabled={later}
               onPress={() => onChoose(each)}
-              className="min-h-target min-w-target basis-1/4 items-center justify-center"
+              className={`min-h-target min-w-target basis-1/4 items-center justify-center rounded-full ${each === month ? 'bg-ink' : ''}`}
             >
-              <Text className="font-language text-body text-ink">{shortMonthWords(each)}</Text>
+              <Text
+                className={`font-language text-body ${each === month ? 'text-ground' : later ? 'text-ink-dim' : 'text-ink'}`}
+              >
+                {shortMonthWords(each)}
+              </Text>
             </Pressable>
           );
         })}
