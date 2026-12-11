@@ -811,6 +811,23 @@ describe('History', () => {
     expect(within(september).getByText('Sept')).toBeOnTheScreen();
   });
 
+  it('leads on to January on the last day of the year', async () => {
+    // Given 31 December 2026, whose tomorrow is 1 January 2027
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 11, 31, 12));
+    await openHistory(undefined, clock);
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'December 2026, choose a month' }),
+    );
+
+    // When the user presses Next year
+    await userEvent.press(screen.getByRole('button', { name: 'Next year' }));
+
+    // Then January 2027 can be chosen, and February 2027 cannot
+    expect(screen.getByRole('button', { name: 'January 2027' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'February 2027' })).toBeDisabled();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 
