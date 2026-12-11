@@ -72,7 +72,7 @@ export default function History() {
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
         onDelete={weighIn && isRemovable(weighIns) ? () => void deletion.begin(weighIn) : undefined}
       />
-      <DayEntries day={picked} />
+      {counting ? <DayEntries day={picked} /> : null}
     </ScrollView>
   );
 }

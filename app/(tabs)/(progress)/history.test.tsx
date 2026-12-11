@@ -249,6 +249,21 @@ describe('History', () => {
     expect(await screen.findByText('Lunch')).toBeOnTheScreen();
   });
 
+  it('lists no entries for a user who does not count calories', async () => {
+    // Given an estimate, Lunch, on 28 November, today, for a user who tracks their weight only
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
+
+    // When the user opens History, on today
+    await openHistory(undefined, undefined, undefined, entries, profile);
+    await screen.findByText('November 2026');
+
+    // Then no entry is listed
+    expect(screen.queryByText('Lunch')).not.toBeOnTheScreen();
+  });
+
   it('goes back a month on Previous month', async () => {
     // Given History open on November 2026
     await openHistory();
