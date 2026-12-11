@@ -575,6 +575,21 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('code-review stale');
   });
 
+  it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
+    // Given five gates recorded, then a tooling test under tests/ edited after them
+    const { root } = gated();
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+
+    // When its gates are checked
+    const { status, output } = run(root, 'gates', '8');
+
+    // Then mutation-test still stands (the user's word, 11 December 2026), and the others are owed again
+    expect(status).toBe(1);
+    expect(output).toContain('mutation-test ok');
+    expect(output).toContain('code-review stale');
+  });
+
   it('refuses a gate it does not know', () => {
     // Given a repo
     const { root } = repo();

@@ -294,8 +294,16 @@ function record(key, status, { note, ...files }) {
 /** feature-sign-off's gates, in order. */
 const GATES = ['simplify', 'mutation-test', 'code-review', 'check-adrs', 'verify'];
 const gatesFile = (issue) => path.join(dirOf(issue), 'gates.json');
-/** What Stryker reads: the code and its tests, and not the skills or the prose beside them. */
-const MUTABLE = [':/', ':(top,exclude).claude', ':(top,exclude,glob)**/*.md'];
+/**
+ * What Stryker reads: the code and its tests, and not the skills, the prose beside them, or the
+ * tooling tests under tests/, which judge the repo and not the app (the user's word, 11 December 2026).
+ */
+const MUTABLE = [
+  ':/',
+  ':(top,exclude).claude',
+  ':(top,exclude,glob)**/*.md',
+  ':(top,exclude,glob)tests/*.test.ts',
+];
 /** The code a gate is recorded on: mutation-test's goes stale only when what it mutated or ran changes. */
 const codeOf = (name) => codeNow(name === 'mutation-test' ? MUTABLE : undefined);
 const loadGates = (issue) =>
