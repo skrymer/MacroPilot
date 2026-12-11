@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -122,5 +123,18 @@ describe('the development build', () => {
 
     // Then it says it is the development build, short enough not to be cut off under its icon
     expect(name).toBe('MacroPilot Dev');
+  });
+
+  it('is the variant EAS builds for the development profile, and for no other', () => {
+    // Given the build profiles EAS reads
+    const { build } = JSON.parse(readFileSync(path.resolve(__dirname, '..', 'eas.json'), 'utf8'));
+
+    // When each profile's variant is read
+    const variants = ['development', 'preview', 'production'].map(
+      (profile) => build[profile].env?.APP_VARIANT,
+    );
+
+    // Then only the development build is set apart; preview and production are the release's app
+    expect(variants).toEqual(['development', undefined, undefined]);
   });
 });
