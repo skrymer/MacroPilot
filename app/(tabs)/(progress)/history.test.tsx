@@ -313,6 +313,19 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('lists tomorrow’s planned entries', async () => {
+    // Given Breakfast planned for tomorrow, 29 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Breakfast', calories: 450 }, '2026-11-29'));
+
+    // When the user picks tomorrow on History, on the 28th
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Sun 29 Nov, logged' }));
+
+    // Then it is listed
+    expect(await screen.findByText('Breakfast')).toBeOnTheScreen();
+  });
+
   it('reads today short of protein as In progress, as Today does', async () => {
     // Given a review on 23 November, 1840 kcal and a floor of 164 g, and today, the 28th, Lunch,
     // 1520 kcal and 40 g of protein
