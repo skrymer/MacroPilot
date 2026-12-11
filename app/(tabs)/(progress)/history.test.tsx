@@ -712,6 +712,20 @@ describe('History', () => {
     expect(screen.getByText('Today')).toBeOnTheScreen();
   });
 
+  it('closes the months on the heading pressed again, the calendar unchanged', async () => {
+    // Given History open on November 2026, the months shown
+    await openHistory();
+    const heading = await screen.findByRole('button', { name: 'November 2026, choose a month' });
+    await userEvent.press(heading);
+
+    // When the user presses the heading again
+    await userEvent.press(screen.getByRole('button', { name: 'November 2026, choose a month' }));
+
+    // Then November's days are back, and the months are gone
+    expect(await screen.findByRole('button', { name: 'Sat 28 Nov' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'January 2026' })).not.toBeOnTheScreen();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 
