@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { intakeBreakdown, intakeWindow, type Share } from '@/domain/intakeBreakdown';
@@ -6,6 +7,7 @@ import { useEntriesBetween } from '@/storage/useEntriesBetween';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { FIGURE_SET } from './figureSet';
+import { Segments } from './Segments';
 import { grams, percent, spokenGrams, spokenKcal, spokenPercent, talliedKcal } from './figures';
 import { Text } from './Text';
 import { Unreadable } from './Unreadable';
@@ -42,9 +44,15 @@ function ShareRow({ share }: { share: Share }) {
   );
 }
 
+const WINDOWS = [
+  { label: 'Today', value: 'today' },
+  { label: 'Last 7 days', value: 'week' },
+] as const;
+
 /** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
 export function IntakeBreakdown() {
-  const { from, to } = intakeWindow(useToday(), 'week');
+  const [window, setWindow] = useState<'today' | 'week'>('week');
+  const { from, to } = intakeWindow(useToday(), window);
   const { entries, readAgain } = useEntriesBetween(from, to);
   // Unread or unreadable claims nothing: no figure, and no share.
   const breakdown = Array.isArray(entries) ? intakeBreakdown(entries) : undefined;
@@ -58,6 +66,7 @@ export function IntakeBreakdown() {
           </Text>
         )}
       </View>
+      <Segments label="Over" options={WINDOWS} value={window} onChange={setWindow} />
       {entries === 'unreadable' ? (
         <Unreadable words="Couldn’t load what you’ve eaten" onRetry={() => void readAgain()} />
       ) : null}

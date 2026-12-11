@@ -558,6 +558,22 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('covers today alone once Today is chosen', async () => {
+    // Given toast estimated yesterday and a curry today, both shown over the last 7 days
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-27'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByText('Toast')).toBeOnTheScreen();
+
+    // When the user chooses Today
+    await userEvent.press(screen.getByRole('radio', { name: 'Today' }));
+
+    // Then the curry is there, and yesterday's toast is not
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText('Toast')).not.toBeOnTheScreen();
+  });
+
   it('reads Nothing logged yet over a window with no Entries', async () => {
     // Given Setup complete, and nothing logged
     // When the user opens Progress
