@@ -15,6 +15,9 @@
 //                                           records each flow the suite's report says passed, by its
 //                                           content; simplify is refused while a flow the change adds
 //                                           or edits has no such run over its content as it stands
+//   charters.mjs restamp <issue> --on <commit>
+//                                           carries gates recorded under an older list of what Stryker
+//                                           reads onto today's, over the commit they were recorded on
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -841,6 +844,44 @@ function reReadOverProse(issue, name, file) {
   }
 }
 
+/** `hashOf` over a commit's tree for each set of paths, read from a worktree of its own. */
+function codeAt(commit, ...pathSets) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'at-'));
+  const back = process.cwd();
+  git(['worktree', 'add', '--detach', dir, commit]);
+  try {
+    process.chdir(dir);
+    ran.clear();
+    return pathSets.map(hashOf);
+  } finally {
+    process.chdir(back);
+    ran.clear();
+    git(['worktree', 'remove', '--force', dir]);
+  }
+}
+
+/**
+ * Carries gates recorded under an older list of what Stryker reads onto today's list, over the commit
+ * they were recorded on, so the rules that keep mutation-test and allow a re-read judge them as they
+ * judge a gate recorded today (the user's word, 12 December 2026, on epic #11's stacked branches).
+ */
+function restamp(issue, { on }) {
+  const gates = loadGates(issue);
+  const [tree, code] = codeAt(on, [':/'], MUTABLE);
+  const elsewhere = GATES.filter((name) => name !== 'mutation-test' && gates[name] !== tree);
+  if (elsewhere.length > 0) {
+    throw new Stop(`${elsewhere.join(', ')} not recorded on ${on}: run each again in full`);
+  }
+  // The four saw the code Stryker read under the older list as it was when each was recorded.
+  const unseen = GATES.filter((name) => gates.mutable?.[name] !== gates['mutation-test']);
+  if (unseen.length > 0) {
+    throw new Stop(`mutation-test ran on other code than ${unseen.join(', ')}: run it again`);
+  }
+  gates['mutation-test'] = code;
+  gates.mutable = Object.fromEntries(GATES.map((name) => [name, code]));
+  writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
 /** Every gate on the code as it stands: a fix made after one sends it round again. */
 function checkGates(issue) {
   const gates = loadGates(issue);
@@ -877,6 +918,7 @@ try {
       photos: { type: 'string' },
       evidence: { type: 'string' },
       junit: { type: 'string' },
+      on: { type: 'string' },
     },
   });
   const [command, first, second] = positionals;
@@ -887,7 +929,11 @@ try {
   else if (command === 'gate') gate(issueOf(first), second, values);
   else if (command === 'gates') checkGates(issueOf(first));
   else if (command === 'flows') flows(issueOf(first), values);
-  else throw new Stop('usage: charters.mjs head | charter | record | check | gate | gates | flows');
+  else if (command === 'restamp') restamp(issueOf(first), values);
+  else
+    throw new Stop(
+      'usage: charters.mjs head | charter | record | check | gate | gates | flows | restamp',
+    );
 } catch (error) {
   console.error(error instanceof Stop ? error.message : error);
   process.exitCode = 1;

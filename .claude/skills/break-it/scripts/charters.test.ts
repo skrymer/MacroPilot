@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -573,6 +573,77 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(1);
     expect(output).toContain('mutation-test ok');
     expect(output).toContain('code-review stale');
+  });
+
+  /** Gates recorded under an older list of what Stryker reads: mutation-test's hash, and the one each gate saw, are of that list. */
+  const underAnOlderList = (root: string) => {
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    gates['mutation-test'] = 'older';
+    gates.mutable = Object.fromEntries(ALL.map((gate) => [gate, 'older']));
+    writeFileSync(file, JSON.stringify(gates));
+  };
+
+  it('carries gates recorded under an older list of what Stryker reads onto the commit they were recorded on', () => {
+    // Given five gates recorded on the commit under an older list, then a tooling test edited after them
+    const { root } = gated();
+    underAnOlderList(root);
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+
+    // When they are carried onto that commit
+    run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then mutation-test stands, as it would have had the list been today's (the user's word, 12 December 2026)
+    const { output } = run(root, 'gates', '8');
+    expect(output).toContain('mutation-test ok');
+    expect(output).toContain('code-review stale');
+  });
+
+  it('refuses to carry gates recorded on other code than the commit named', () => {
+    // Given five gates recorded under an older list on code that was never committed
+    const { root } = gated('export const a = 2;\n');
+    underAnOlderList(root);
+
+    // When they are carried onto the commit before it
+    const { status } = run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then they are not, as nothing shows the gates ran on it, and mutation-test is still owed
+    expect(status).toBe(1);
+    expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
+  });
+
+  it('refuses to carry a mutation-test recorded on other code than the gates after it', () => {
+    // Given five gates recorded under an older list, mutation-test on code the four others did not see
+    const { root } = gated();
+    underAnOlderList(root);
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ ...gates, 'mutation-test': 'older still' }));
+
+    // When they are carried onto the commit
+    const { status } = run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then they are not, as Stryker did not run on the code the gates after it were recorded on
+    expect(status).toBe(1);
+    expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
+  });
+
+  it('records a gate re-read by hand over a tooling test, once carried onto its commit', () => {
+    // Given five gates recorded on the commit under an older list and carried onto it, then a tooling test edited
+    const { root, snapshot } = gated();
+    underAnOlderList(root);
+    run(root, 'restamp', '8', '--on', 'HEAD');
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+    aged(path.join(root, 'tests/ratchet.test.ts'));
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nNothing new.\n`);
+
+    // When check-adrs is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'check-adrs', '--evidence', snapshot);
+
+    // Then it is recorded, as a re-read over a tooling test is today
+    expect(status).toBe(0);
   });
 
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
