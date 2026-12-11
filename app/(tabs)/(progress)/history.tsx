@@ -26,7 +26,8 @@ export default function History() {
   const { weighIns, readAgain } = useWeighIns();
   const ask = useAsk();
   const reviewing = useReviewingStore();
-  const [fault, setFault] = useState<string>();
+  // The day whose delete failed, which says so while it is picked.
+  const [failedOn, setFailedOn] = useState<string>();
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -58,7 +59,7 @@ export default function History() {
         day={picked}
         today={today}
         weightKg={weighIn?.kg}
-        fault={fault}
+        fault={failedOn === picked ? 'Could not delete weigh-in' : undefined}
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
         onDelete={
           weighIn && isRemovable(weighIns)
@@ -72,7 +73,7 @@ export default function History() {
                 try {
                   await reviewing.removeWeighIn(picked, today);
                 } catch {
-                  setFault('Could not delete weigh-in');
+                  setFailedOn(picked);
                 }
               }
             : undefined
