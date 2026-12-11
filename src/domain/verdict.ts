@@ -70,11 +70,11 @@ function pastBudget(calories: number, budgetKcal: number) {
 }
 
 /** A day's verdict as History reads it, where a day before today is over. */
-export type DayStanding = Verdict | 'protein short';
+export type DayStanding = Verdict | 'protein short' | 'nothing logged' | 'nothing logged yet';
 
 /**
  * Judges a day, as `2026-12-10`, of `logged` entries, on `today`: a day before today is over, so it
- * is short of protein where it would be in progress.
+ * is short of protein where it would be in progress, and has nothing logged, not yet.
  */
 export function verdictOn(
   day: string,
@@ -83,6 +83,7 @@ export function verdictOn(
   logged: number,
   targets: { budgetKcal: number; proteinFloorG: number },
 ): DayStanding {
+  if (logged === 0) return day < today ? 'nothing logged' : 'nothing logged yet';
   const verdict = dayVerdict(totals, targets);
   return verdict === 'in progress' && day < today ? 'protein short' : verdict;
 }

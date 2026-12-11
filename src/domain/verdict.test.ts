@@ -102,6 +102,19 @@ describe('verdictOn', () => {
     // Then both are in progress, as Today reads its day
     expect(judged).toEqual(['in progress', 'in progress']);
   });
+
+  it('says a day with nothing logged is so, and not yet from today on', () => {
+    // Given a budget of 2000 kcal and a floor of 150 g, and today the 11th
+    const today = '2026-12-11';
+
+    // When the 10th, today and tomorrow, each with no entries, are judged
+    const judged = ['2026-12-10', today, '2026-12-12'].map((on) =>
+      verdictOn(on, today, day(0, undefined), 0, TARGETS),
+    );
+
+    // Then the 10th is over with nothing logged, and today and tomorrow have nothing logged yet
+    expect(judged).toEqual(['nothing logged', 'nothing logged yet', 'nothing logged yet']);
+  });
 });
 
 describe('overLine', () => {
