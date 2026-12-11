@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
+import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
 import LogWeight from '../../log-weight';
@@ -13,6 +15,7 @@ import LogWeight from '../../log-weight';
 // The layout's module whole, so the router reads its unstable_settings as the app's does.
 import * as progressLayout from './_layout';
 import History from './history';
+import Progress from './progress';
 
 /** Noon on 28 November 2026, on a phone in UTC. */
 const onTheDay = () => {
@@ -44,20 +47,26 @@ const openHistory = (
     },
   );
 
-/** Opens the app on History in the Progress tab, with the real Log weight over it. */
-const openHistoryOverLogWeight = (weighIns = new InMemoryWeighInStore()) =>
+/**
+ * Opens the app on History in the Progress tab, the real Progress under it and the real Log weight
+ * over it, with the weigh-ins and whatever else given.
+ */
+const openHistoryOverLogWeight = (
+  weighIns = new InMemoryWeighInStore(),
+  more: { goals?: InMemoryGoalStore; reviews?: InMemoryReviewStore; ask?: ScriptedAsk } = {},
+) =>
   renderRouter(
     {
       _layout: () => <Stack />,
       '(tabs)/(progress)/_layout': progressLayout,
-      '(tabs)/(progress)/progress': () => null,
+      '(tabs)/(progress)/progress': Progress,
       '(tabs)/(progress)/history': History,
       'log-weight': LogWeight,
     },
     {
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders weighIns={weighIns} clock={onTheDay()}>
+        <TestProviders weighIns={weighIns} clock={onTheDay()} {...more}>
           {children}
         </TestProviders>
       ),
@@ -505,6 +514,38 @@ describe('History', () => {
     // Then the 27th reads No weight, and no fault is said
     expect(await screen.findByText('No weight')).toBeOnTheScreen();
     expect(screen.queryByText('Could not delete weigh-in')).not.toBeOnTheScreen();
+  });
+
+  it('moves Goal Progress to the trend left once a deleted weigh-in lands after the user went back', async () => {
+    // Given a Goal of 80 kg, today's review, 86.0 kg on the 27th and 83.2 kg today, over weigh-ins
+    // slow to write, and the 27th's Delete pressed on History
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-28',
+      trendKg: 84.5,
+      maintenanceKcal: 2500,
+      budgetKcal: 1950,
+      proteinFloorG: 169,
+      basis: 'seed',
+    });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 86 });
+    await weighIns.save({ day: '2026-11-28', kg: 83.2 });
+    const release = weighIns.holdWrites();
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { goals, reviews, ask });
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // When the user answers Delete, goes back to Progress at once, and then the delete lands
+    await act(async () => ask.answer(true));
+    await act(() => router.back());
+    await act(async () => release());
+
+    // Then the Goal card's Now reads today's 83.2 kg, the trend of the one weigh-in left
+    expect(await screen.findByText(/^83\.2\skg$/)).toBeOnTheScreen();
   });
 
   it('goes back from History to Progress when opened straight on History', async () => {
