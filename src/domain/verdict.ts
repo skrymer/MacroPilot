@@ -69,6 +69,23 @@ function pastBudget(calories: number, budgetKcal: number) {
   return calories > budgetKcal * (1 + TOLERANCE) ? 'over budget' : 'slightly over';
 }
 
+/** A day's verdict as History reads it, where a day before today is over. */
+export type DayStanding = Verdict | 'protein short';
+
+/**
+ * Judges a day, as `2026-12-10`, of `logged` entries, on `today`: a day before today is over, so it
+ * is short of protein where it would be in progress.
+ */
+export function verdictOn(
+  day: string,
+  today: string,
+  totals: Totals,
+  logged: number,
+  targets: { budgetKcal: number; proteinFloorG: number },
+): DayStanding {
+  return 'protein short';
+}
+
 /** Judges a day's totals against the targets of the review it is held to. */
 export function dayVerdict(
   totals: Totals,

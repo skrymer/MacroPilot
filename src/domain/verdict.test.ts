@@ -1,4 +1,4 @@
-import { againstBudget, againstFloor, dayVerdict, overLine } from './verdict';
+import { againstBudget, againstFloor, dayVerdict, overLine, verdictOn } from './verdict';
 
 const TARGETS = { budgetKcal: 2000, proteinFloorG: 150 };
 const day = (calories: number, protein: number | undefined) => ({
@@ -60,6 +60,19 @@ describe('dayVerdict', () => {
 
     // Then it is in progress, its protein not yet known to reach anything
     expect(verdict).toBe('in progress');
+  });
+});
+
+describe('verdictOn', () => {
+  it('reads protein short on a day before today that would be in progress', () => {
+    // Given a budget of 2000 kcal and a floor of 150 g, and today the 11th
+    const today = '2026-12-11';
+
+    // When the 10th, 1500 kcal and 90 g over two entries, is judged
+    const verdict = verdictOn('2026-12-10', today, day(1500, 90), 2, TARGETS);
+
+    // Then it is over, and short of protein (CONTEXT.md, *Day's verdict*)
+    expect(verdict).toBe('protein short');
   });
 });
 
