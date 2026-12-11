@@ -313,6 +313,19 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('says the picked day’s entries could not be read, claiming none', async () => {
+    // Given entries that cannot be read
+    const entries = new InMemoryEntryStore();
+    entries.unreadable = true;
+
+    // When the user opens History
+    await openHistory(undefined, undefined, undefined, entries);
+
+    // Then it says so, and no total stands in for them
+    expect(await screen.findByText('Couldn’t load your entries')).toBeOnTheScreen();
+    expect(screen.queryByText(/kcal/)).not.toBeOnTheScreen();
+  });
+
   it('lists tomorrow’s planned entries', async () => {
     // Given Breakfast planned for tomorrow, 29 November
     const entries = new InMemoryEntryStore();

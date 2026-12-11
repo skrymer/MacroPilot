@@ -13,6 +13,7 @@ import { entryWords } from './entryWords';
 import { grams, talliedKcal } from './figures';
 import { Row } from './Row';
 import { Text } from './Text';
+import { Unreadable } from './Unreadable';
 
 /** Each standing of a day in words (CONTEXT.md, *Day's verdict*). */
 const VERDICT_WORDS = {
@@ -39,8 +40,11 @@ export function DayEntries({
 }) {
   const store = useEntryStore();
   const list = useCallback(() => store.listOn(day), [store, day]);
-  const { found } = useReading(list);
+  const { found, readAgain } = useReading(list);
   const { reviews } = useReviews();
+  if (found === 'unreadable') {
+    return <Unreadable words="Couldn’t load your entries" onRetry={() => void readAgain()} />;
+  }
   if (!Array.isArray(found)) return null;
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   const totals = totalsOf(found);
