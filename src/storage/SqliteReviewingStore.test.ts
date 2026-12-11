@@ -658,4 +658,22 @@ describe('SqliteReviewingStore', () => {
     await expect(removing).rejects.toThrow('refused');
     expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
   });
+
+  it('keeps the weigh-ins when one cannot be removed, rejecting with its fault', async () => {
+    // Given Setup complete at 82 kg on the 28th, 80 kg on the 29th, and a weigh-ins table that
+    // refuses a removal
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON weigh_ins BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on 1 December, the 29th's is removed
+    const removing = new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(removing).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
 });
