@@ -1133,6 +1133,30 @@ describe('charters.mjs gates', () => {
     },
   );
 
+  it('records a gate re-read by hand over a delta of a tooling test alone', () => {
+    // Given simplify recorded once, then a tooling test under tests/ edited, then a report that says it was re-read by hand
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    run(root, 'gate', '8', 'simplify', '--evidence', report);
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    const tooling = path.join(root, 'tests/ratchet.test.ts');
+    writeFileSync(tooling, 'const KNOWN_GAPS = [];\n');
+    utimesSync(tooling, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${REVIEWERS}\n## Re-read by hand\nNothing new.\n`,
+    );
+
+    // When simplify is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded, as a re-read over prose is (the user's word, 11 December 2026)
+    expect(status).toBe(0);
+  });
+
   it('records a first stamp whose report has a re-read section, as there is no earlier run to compare', () => {
     // Given simplify never recorded, and a report with a re-read section
     const { root } = repo();
