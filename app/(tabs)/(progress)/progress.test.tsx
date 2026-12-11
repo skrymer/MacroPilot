@@ -550,6 +550,20 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('hears a share whose protein is not stated without its protein', async () => {
+    // Given toast estimated today at 200 kcal, stating no protein
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the toast is heard as its share and kcal, its protein left out as it is shown
+    expect(
+      await screen.findByLabelText('Toast, 100 percent, 200 calories, estimate'),
+    ).toBeOnTheScreen();
+  });
+
   it('gives each share its percent of the Calories eaten, its kcal, and its protein only where stated', async () => {
     // Given a curry estimated today at 600 kcal with 30 g of protein, and toast at 200 kcal with none
     const entries = new InMemoryEntryStore();
