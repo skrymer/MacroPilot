@@ -22,6 +22,7 @@ export function MonthJump({
       <View className="flex-row items-center justify-between">
         <TextAction label="‹" spoken="Previous year" onPress={() => setYear(year - 1)} />
         <Text className="font-language-bold text-body text-ink">{String(year)}</Text>
+        <TextAction label="›" spoken="Next year" onPress={() => setYear(year + 1)} />
       </View>
       <View className="flex-row flex-wrap">
         {Array.from({ length: 12 }, (_, n) => {
