@@ -26,7 +26,7 @@ import { Unreadable } from './Unreadable';
 function ShareRow({ share }: { share: Share }) {
   const { estimated } = share;
   const name = shownName(share.name);
-  const { shown, spoken } = shareWords({ ...share, name });
+  const { shown, spoken } = shareWords(name, share);
   return (
     <View accessible accessibilityLabel={spoken} className="gap-1 py-1">
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-grid-2">
