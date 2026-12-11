@@ -484,6 +484,29 @@ describe('History', () => {
     expect(screen.queryByText('Could not delete weigh-in')).not.toBeOnTheScreen();
   });
 
+  it('deletes on a second try after a delete that failed, saying no fault', async () => {
+    // Given a delete of the 27th's 82.4 kg that failed, beside 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    weighIns.unwritable = true;
+    const ask = new ScriptedAsk();
+    await openHistory(weighIns, undefined, ask);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    await act(async () => ask.answer(true));
+    await screen.findByText('Could not delete weigh-in');
+
+    // When the weigh-ins can be written again, and the user deletes once more
+    weighIns.unwritable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    await act(async () => ask.answer(true));
+
+    // Then the 27th reads No weight, and no fault is said
+    expect(await screen.findByText('No weight')).toBeOnTheScreen();
+    expect(screen.queryByText('Could not delete weigh-in')).not.toBeOnTheScreen();
+  });
+
   it('goes back from History to Progress when opened straight on History', async () => {
     // Given History opened by its link in the Progress tab, with nothing under it
     await openHistoryOverLogWeight();

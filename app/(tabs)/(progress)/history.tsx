@@ -70,6 +70,7 @@ export default function History() {
                   loses: 'Delete',
                 });
                 if (!goesOn) return;
+                setFailedOn(undefined);
                 try {
                   await reviewing.removeWeighIn(picked, today);
                 } catch {
