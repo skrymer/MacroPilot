@@ -3,14 +3,14 @@ import { daysBefore } from '@/domain/day';
 import { reachedChange, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { reviewDue } from '@/domain/review';
-import { type WeighIn, weighingIn } from '@/domain/weighIn';
+import { isRemovable, type WeighIn, weighingIn } from '@/domain/weighIn';
 
 import type { ReviewingStore } from './ReviewingStore';
 import { listCaloriesFrom } from './SqliteEntryStore';
 import { endGoal, markReached, readGoal, writeGoal } from './SqliteGoalStore';
 import { readProfile, writeProfile } from './SqliteProfileStore';
 import { listReviews, writeReview } from './SqliteReviewStore';
-import { listWeighIns, writeWeighIn } from './SqliteWeighInStore';
+import { deleteWeighIn, listWeighIns, writeWeighIn } from './SqliteWeighInStore';
 import { withSchema } from './schema';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
@@ -35,6 +35,15 @@ async function runReview(
   if (due) await writeReview(tx, due);
 }
 
+/**
+ * Judges again, inside `tx`, whether the running Goal is Reached on `today`: the weigh-ins are the
+ * one thing that moves the trend, so whatever changes them calls this.
+ */
+async function judgeReached(tx: SqlStatements, today: string): Promise<void> {
+  const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
+  if (change) await markReached(tx, change.reachedOn);
+}
+
 export class SqliteReviewingStore implements ReviewingStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -46,15 +55,25 @@ export class SqliteReviewingStore implements ReviewingStore {
     });
   }
 
-  async saveWeighIn(weighIn: WeighIn): Promise<void> {
+  async saveWeighIn(weighIn: WeighIn, today: string): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day);
+      const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day, today);
       await writeWeighIn(tx, weighIn);
-      // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
-      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), weighIn.day);
-      if (change) await markReached(tx, change.reachedOn);
-      await runReview(tx, weighIn.day, { weighedIn });
+      await judgeReached(tx, today);
+      // Saving is using the app, so a week-old review catches up here as on any other use.
+      await runReview(tx, today, { weighedIn, catchUp: true });
+    });
+  }
+
+  async removeWeighIn(day: string, today: string): Promise<void> {
+    const db = await withSchema(this.db);
+    await db.withTransactionAsync(async (tx) => {
+      if (!isRemovable(await listWeighIns(tx))) {
+        throw new Error('The last weigh-in is corrected, never removed');
+      }
+      await deleteWeighIn(tx, day);
+      await judgeReached(tx, today);
     });
   }
 

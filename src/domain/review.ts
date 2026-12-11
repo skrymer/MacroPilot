@@ -57,8 +57,9 @@ export function reviewDue({
   reviews: readonly Review[];
   today: string;
   /**
-   * A weigh-in for the day judged was just saved: its first, or over one already there. A replaced
-   * one runs that day's review again; either does when the review the day is held to waits for one.
+   * A weigh-in was just saved: `replaced` when it replaced the day judged's own, `first` for any
+   * other, a past day's included. A replaced one runs that day's review again; either does when the
+   * review the day is held to waits for one.
    */
   weighedIn?: 'first' | 'replaced';
   /** The Goal in force, whose deficit the budget takes. */

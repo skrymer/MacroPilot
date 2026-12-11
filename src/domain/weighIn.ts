@@ -21,11 +21,21 @@ export const weighInOn = (weighIns: readonly WeighIn[], day: string): WeighIn | 
   weighIns.find((weighIn) => weighIn.day === day);
 
 /**
- * What a weigh-in saved for `day`, as `2026-11-24`, is against the weigh-ins kept before it: the
- * day's first, or one replacing the weigh-in already there.
+ * What a weigh-in saved for `day`, as `2026-11-24`, on `today` is to today's review, against the
+ * weigh-ins kept before it: one replacing today's own, or the first, as any past day's is.
  */
-export const weighingIn = (before: readonly WeighIn[], day: string): 'first' | 'replaced' =>
-  weighInOn(before, day) === undefined ? 'first' : 'replaced';
+export const weighingIn = (
+  before: readonly WeighIn[],
+  day: string,
+  today: string,
+): 'first' | 'replaced' =>
+  day !== today || weighInOn(before, day) === undefined ? 'first' : 'replaced';
+
+/**
+ * Whether one of `weighIns` can be removed: never the last left, which is only corrected, so Setup
+ * once complete stays complete (CONTEXT.md, *Weigh-in*).
+ */
+export const isRemovable = (weighIns: readonly WeighIn[]) => weighIns.length > 1;
 
 /** In kg, the ends included. */
 export const isWeight = (kg: number) => kg >= MIN_WEIGHT_KG && kg <= MAX_WEIGHT_KG;

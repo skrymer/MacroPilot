@@ -1,0 +1,36 @@
+# A Setup completed a week ago (85 kg) and a weigh-in today (84 kg), put in by the seed link through
+# the app's own stores. On History, today's weigh-in, one of two, has Delete beside Edit; Delete asks
+# the system's question, which on Cancel keeps it and on Delete removes it, leaving No weight and
+# Add weight. The happy path on the device: the system's own dialog, which Jest stands a fake in for
+# (history.test.tsx drives the same, and the only weigh-in's Edit alone).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=85&weighToday=84'
+- extendedWaitUntil:
+    visible: 'Weight today, 84.0 kilograms'
+    timeout: 10000
+- tapOn: 'Progress'
+- tapOn: 'History, Every day.s weight'
+- extendedWaitUntil:
+    visible: 'Delete weight on .*'
+    timeout: 10000
+- assertVisible: '84\.0.kg'
+
+# Asked and cancelled, the weigh-in stays.
+- tapOn: 'Delete weight on .*'
+- assertVisible: 'Delete this weigh-in\?'
+- assertVisible: '84\.0.kg on .* will be removed, and your trend re-derives without it\.'
+- tapOn: 'Cancel'
+- assertVisible: '84\.0.kg'
+
+# Asked again and answered, it goes.
+- tapOn: 'Delete weight on .*'
+- assertVisible: 'Delete this weigh-in\?'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'No weight'
+    timeout: 10000
+- assertVisible: 'Add weight'
+- assertNotVisible: 'Could not delete weigh-in'
+- assertNotVisible: 'Delete weight on .*'

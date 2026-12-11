@@ -9,6 +9,10 @@ import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { Hairline } from '@/components/Hairline';
+import { DayWeight } from '@/components/DayWeight';
+import { MonthCalendar } from '@/components/MonthCalendar';
+import { MonthHeading } from '@/components/MonthHeading';
+import { PageRow } from '@/components/PageRow';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
@@ -565,6 +569,42 @@ export default function Design() {
             <PastGoals goals={SPECIMEN_PAST} />
           </GoalFrame>
         </View>
+      </Section>
+
+      <Section
+        title="History"
+        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight."
+      >
+        <Card>
+          <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
+        </Card>
+        {/* The month with tomorrow in it: no › to page to, its space kept. */}
+        <MonthHeading month="2026-12" last="2026-12-11" onPage={() => {}} />
+        <MonthCalendar
+          month="2026-12"
+          picked="2026-12-10"
+          weighed={['2026-12-03', '2026-12-10']}
+          last="2026-12-11"
+          onPick={() => {}}
+        />
+        {/* The only weigh-in: Edit alone, since it is corrected, never deleted. */}
+        <DayWeight day="2026-12-10" today="2026-12-10" weightKg={84} onLog={() => {}} />
+        {/* One of several: Delete beside Edit, and above it a delete that failed. */}
+        {[undefined, 'Could not delete weigh-in'].map((fault) => (
+          <DayWeight
+            key={fault ?? 'kept'}
+            day="2026-12-03"
+            today="2026-12-10"
+            weightKg={84.6}
+            onLog={() => {}}
+            onDelete={() => {}}
+            fault={fault}
+          />
+        ))}
+        {/* An earlier month, paged to by ‹: › leads on. */}
+        <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} />
+        <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
+        <DayWeight day="2026-12-11" today="2026-12-10" onLog={() => {}} />
       </Section>
 
       <Section

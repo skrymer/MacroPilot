@@ -43,6 +43,7 @@ const openProgress = (
       '(tabs)/(today)/index': () => null,
       '(tabs)/(progress)/_layout': ProgressStack,
       '(tabs)/(progress)/progress': Progress,
+      '(tabs)/(progress)/history': () => null,
       '(tabs)/(foods)/foods': () => null,
       '(tabs)/(profile)/profile': () => null,
       '(tabs)/developer': () => null,
@@ -692,5 +693,18 @@ describe('Progress’s Your weight', () => {
 
     // Then the chart ends on 28 Nov, beside Weekly reviews' chart, which ends on the review of the 28th
     expect(await screen.findAllByText('28 Nov')).toHaveLength(2);
+  });
+});
+
+describe('Progress’s History row', () => {
+  it('shows History once there is a review', async () => {
+    // Given Setup complete, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then a History row stands on the page
+    expect(await screen.findByText('History')).toBeOnTheScreen();
   });
 });

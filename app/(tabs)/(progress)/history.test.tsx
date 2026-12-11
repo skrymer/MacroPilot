@@ -1,0 +1,683 @@
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import { ScriptedAsk } from '@/components/ScriptedAsk';
+import { TestProviders } from '@/components/TestProviders';
+import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
+import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
+import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
+
+import LogWeight from '../../log-weight';
+
+// The layout's module whole, so the router reads its unstable_settings as the app's does.
+import * as progressLayout from './_layout';
+import History from './history';
+import Progress from './progress';
+
+/** Noon on 28 November 2026, on a phone in UTC. */
+const onTheDay = () => {
+  const clock = new ScriptedClock();
+  clock.advance(Date.UTC(2026, 10, 28, 12));
+  return clock;
+};
+
+/** Opens the app on History, over the weigh-ins given. */
+const openHistory = (
+  weighIns = new InMemoryWeighInStore(),
+  clock = onTheDay(),
+  ask = new ScriptedAsk(),
+) =>
+  renderRouter(
+    {
+      '(progress)/_layout': progressLayout,
+      '(progress)/progress': () => null,
+      '(progress)/history': History,
+      'log-weight': () => null,
+    },
+    {
+      initialUrl: '/history',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders weighIns={weighIns} clock={clock} ask={ask}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+/**
+ * Opens History over 82.4 kg on the 27th and 83.0 kg today, picks the 27th and presses its Delete,
+ * the system's question left up; weigh-ins that cannot be written, or slow to, when asked.
+ */
+const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
+  const weighIns = new InMemoryWeighInStore();
+  await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+  await weighIns.save({ day: '2026-11-28', kg: 83 });
+  weighIns.unwritable = unwritable;
+  const release = held ? weighIns.holdWrites() : () => {};
+  const ask = new ScriptedAsk();
+  await openHistory(weighIns, undefined, ask);
+  await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+  await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+  return { weighIns, ask, release };
+};
+
+/**
+ * Opens History over a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on
+ * the 27th, and presses the 28th's Delete, the system's question left up; at noon on the 28th
+ * unless another clock is given.
+ */
+const deleteTheReachingWeighIn = async (clock = onTheDay()) => {
+  const goals = new InMemoryGoalStore();
+  await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
+  await goals.markReached('2026-11-28');
+  const weighIns = new InMemoryWeighInStore();
+  await weighIns.save({ day: '2026-11-27', kg: 82 });
+  await weighIns.save({ day: '2026-11-28', kg: 71 });
+  const ask = new ScriptedAsk();
+  await openHistoryOverLogWeight(weighIns, { goals, ask, clock });
+  await userEvent.press(await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }));
+  return { goals, weighIns, ask };
+};
+
+/**
+ * Opens the app on History in the Progress tab, the real Progress under it and the real Log weight
+ * over it, with the weigh-ins and whatever else given.
+ */
+const openHistoryOverLogWeight = (
+  weighIns = new InMemoryWeighInStore(),
+  more: {
+    goals?: InMemoryGoalStore;
+    reviews?: InMemoryReviewStore;
+    ask?: ScriptedAsk;
+    clock?: ScriptedClock;
+  } = {},
+) =>
+  renderRouter(
+    {
+      _layout: () => <Stack />,
+      '(tabs)/(progress)/_layout': progressLayout,
+      '(tabs)/(progress)/progress': Progress,
+      '(tabs)/(progress)/history': History,
+      'log-weight': LogWeight,
+    },
+    {
+      initialUrl: '/history',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders weighIns={weighIns} clock={onTheDay()} {...more}>
+          {children}
+        </TestProviders>
+      ),
+    },
+  );
+
+describe('History', () => {
+  it('opens on today’s month', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then the calendar shows November 2026
+    expect(await screen.findByText('November 2026')).toBeOnTheScreen();
+  });
+
+  it('is titled History', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then its bar says History
+    expect(await screen.findByRole('header', { name: 'History' })).toBeOnTheScreen();
+  });
+
+  it('opens with today picked', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then Saturday 28 November is the picked day
+    expect(await screen.findByRole('button', { name: 'Sat 28 Nov' })).toBeSelected();
+  });
+
+  it('lays the month out in weeks that start on Monday', async () => {
+    // Given 28 November 2026, a month whose 1st is a Sunday
+
+    // When the user opens History
+    await openHistory();
+
+    // Then its first day stands at the week's end, after Monday 26 October, which is not picked
+    const days = await screen.findAllByRole('button', { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) / });
+    expect(days[0]).toHaveAccessibleName('Mon 26 Oct');
+    expect(days[6]).toHaveAccessibleName('Sun 1 Nov');
+    expect(days[0]).not.toBeSelected();
+  });
+
+  it('shows each day by its date in the month', async () => {
+    // Given 28 November 2026, whose calendar runs from Monday 26 October to Sunday 6 December
+
+    // When the user opens History
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // Then 28 stands twice, for 28 October and 28 November, and 1 twice, for 1 November and 1 December
+    expect(screen.getAllByText('28')).toHaveLength(2);
+    expect(screen.getAllByText('1')).toHaveLength(2);
+  });
+
+  it('heads the columns with the weekdays’ letters, Monday first, unread', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // Then M T W T F S S stand over the columns, hidden from a screen reader, which hears each date
+    expect(screen.queryByText('M')).not.toBeOnTheScreen();
+    const letters = screen.getAllByText(/^[MTWFS]$/, { includeHiddenElements: true });
+    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((letter, n) =>
+      expect(letters[n]).toHaveTextContent(letter, { exact: true }),
+    );
+  });
+
+  it('marks each weighed day, heard as weighed', async () => {
+    // Given a weigh-in on 27 November and none on the 26th
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+
+    // When the user opens History
+    await openHistory(weighIns);
+
+    // Then the 27th is heard as weighed, and the 26th as its date alone
+    expect(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
+  });
+
+  it('goes back a month on Previous month', async () => {
+    // Given History open on November 2026
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // When the user presses Previous month
+    await userEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+
+    // Then the calendar shows October 2026, from Monday 28 September
+    expect(await screen.findByText('October 2026')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
+  });
+
+  it('goes forward a month on Next month, back to today’s', async () => {
+    // Given History moved back to October 2026
+    await openHistory();
+    await userEvent.press(await screen.findByRole('button', { name: 'Previous month' }));
+    await screen.findByText('October 2026');
+
+    // When the user presses Next month
+    await userEvent.press(screen.getByRole('button', { name: 'Next month' }));
+
+    // Then the calendar shows November 2026 again
+    expect(await screen.findByText('November 2026')).toBeOnTheScreen();
+  });
+
+  it('offers no Next month past tomorrow’s month', async () => {
+    // Given 28 November 2026, whose tomorrow is in November too
+
+    // When the user opens History
+    await openHistory();
+    await screen.findByText('November 2026');
+
+    // Then there is no month ahead to go to
+    expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeOnTheScreen();
+  });
+
+  it('holds the days after tomorrow out of reach', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then tomorrow, the 29th, can be picked, and the 30th cannot
+    expect(await screen.findByRole('button', { name: 'Sun 29 Nov' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
+  });
+
+  it('moves tomorrow on at midnight with History open', async () => {
+    // Given History open at 23:59:50 on 28 November 2026, with the 30th out of reach
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    await openHistory(undefined, clock);
+    expect(await screen.findByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
+
+    // When midnight passes, and History looks at the clock again
+    await act(async () => clock.advance(20_000));
+
+    // Then the 30th, now tomorrow, can be picked
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mon 30 Nov' })).toBeEnabled());
+  });
+
+  it('picks a day pressed', async () => {
+    // Given History open on 28 November 2026
+    await openHistory();
+
+    // When the user presses the 20th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+
+    // Then the 20th is picked, and today no longer is
+    expect(screen.getByRole('button', { name: 'Fri 20 Nov' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Sat 28 Nov' })).not.toBeSelected();
+  });
+
+  it('heads the picked day’s weight with its name', async () => {
+    // Given History open on 28 November 2026, today picked
+    await openHistory();
+    expect(await screen.findByRole('header', { name: 'Today' })).toBeOnTheScreen();
+
+    // When the user picks the 20th, then tomorrow
+    await userEvent.press(screen.getByRole('button', { name: 'Fri 20 Nov' }));
+    expect(screen.getByRole('header', { name: 'Fri 20 Nov' })).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole('button', { name: 'Sun 29 Nov' }));
+
+    // Then each is headed by its name: Today, its date, Tomorrow
+    expect(screen.getByRole('header', { name: 'Tomorrow' })).toBeOnTheScreen();
+  });
+
+  it('shows the picked day’s weight', async () => {
+    // Given a weigh-in of 82.4 kg on 27 November
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistory(weighIns);
+
+    // When the user picks the 27th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // Then its weight reads 82.4 kg
+    expect(screen.getByText(/^82\.4\skg$/)).toBeOnTheScreen();
+  });
+
+  it('speaks the picked day’s weight in kilograms', async () => {
+    // Given a weigh-in of 82.4 kg on 27 November
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistory(weighIns);
+
+    // When the user picks the 27th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // Then a screen reader hears 82.4 kilograms, as Today's weight is heard
+    expect(screen.getByLabelText('82.4 kilograms')).toBeOnTheScreen();
+  });
+
+  it('says the weigh-ins could not be read, never No weight, when they cannot be', async () => {
+    // Given weigh-ins that cannot be read
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.unreadable = true;
+
+    // When the user opens History
+    await openHistory(weighIns);
+
+    // Then it says so, and claims no day unweighed
+    expect(await screen.findByText('Couldn’t load your weight')).toBeOnTheScreen();
+    expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
+  });
+
+  it('reads the weigh-ins again on Retry, and shows the day’s weight', async () => {
+    // Given 84 kg today, in weigh-ins that cannot be read, on History
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 84 });
+    weighIns.unreadable = true;
+    await openHistory(weighIns);
+    await screen.findByText('Couldn’t load your weight');
+
+    // When the weigh-ins can be read again, and the user retries
+    weighIns.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then today's 84.0 kg shows
+    expect(await screen.findByText(/^84\.0\skg$/)).toBeOnTheScreen();
+  });
+
+  it('claims no day unweighed before the weigh-ins are read', async () => {
+    // Given weigh-ins slow to read
+    const weighIns = new InMemoryWeighInStore();
+    weighIns.holdReads();
+
+    // When the user opens History
+    await openHistory(weighIns);
+    await screen.findByRole('header', { name: 'History' });
+
+    // Then neither No weight nor Add weight shows while they are read
+    expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add weight' })).not.toBeOnTheScreen();
+  });
+
+  it('says No weight on a day not weighed', async () => {
+    // Given no weigh-in on 20 November
+    await openHistory();
+
+    // When the user picks the 20th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+
+    // Then it says No weight
+    expect(screen.getByText('No weight')).toBeOnTheScreen();
+  });
+
+  it('asks for tomorrow’s weight on the day itself', async () => {
+    // Given 28 November 2026
+    await openHistory();
+
+    // When the user picks tomorrow, the 29th
+    await userEvent.press(await screen.findByRole('button', { name: 'Sun 29 Nov' }));
+
+    // Then it says to weigh in on the day, and offers no weight to add
+    expect(screen.getByText('Weigh in on the day itself.')).toBeOnTheScreen();
+    expect(screen.queryByText('No weight')).not.toBeOnTheScreen();
+  });
+
+  it('opens Log weight for the picked day on Add weight', async () => {
+    // Given the 20th picked, with no weigh-in
+    await openHistory();
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+
+    // When the user presses Add weight
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+
+    // Then Log weight opens for 20 November
+    expect(screen).toHavePathname('/log-weight');
+    expect(screen).toHaveSearchParams({ day: '2026-11-20' });
+  });
+
+  it('opens Log weight for the picked day on Edit', async () => {
+    // Given the 27th picked, weighed at 82.4 kg
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistory(weighIns);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // When the user presses Edit
+    await userEvent.press(screen.getByRole('button', { name: 'Edit weight on Fri 27 Nov' }));
+
+    // Then Log weight opens for 27 November
+    expect(screen).toHavePathname('/log-weight');
+    expect(screen).toHaveSearchParams({ day: '2026-11-27' });
+  });
+
+  it('offers to delete the picked day’s weigh-in while another remains', async () => {
+    // Given 82.4 kg on the 27th and 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    await openHistory(weighIns);
+
+    // When the user picks the 27th
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // Then a screen reader hears Delete weight on Fri 27 Nov
+    expect(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' })).toBeOnTheScreen();
+  });
+
+  it('offers no Delete on the only weigh-in, which is only edited', async () => {
+    // Given one weigh-in, 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+
+    // When the user opens History, today picked
+    await openHistory(weighIns);
+
+    // Then Edit is offered, and Delete is not (CONTEXT.md, *Weigh-in*)
+    expect(
+      await screen.findByRole('button', { name: 'Edit weight on Sat 28 Nov' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('asks the system’s question, naming the weight and its day, on Delete', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    const ask = new ScriptedAsk();
+    await openHistory(weighIns, undefined, ask);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // When the user presses Delete
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // Then the system asks whether to delete it, naming 82.4 kg on Fri 27 Nov
+    expect(ask.question).toEqual({
+      title: 'Delete this weigh-in?',
+      message: `82.4${String.fromCharCode(0xa0)}kg on Fri 27 Nov will be removed, and your trend re-derives without it.`,
+      loses: 'Delete',
+    });
+  });
+
+  it('deletes the picked day’s weigh-in once Delete is answered, leaving No weight', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today, with Delete pressed
+    const { ask } = await deleteThe27th();
+
+    // When the user answers Delete
+    await act(async () => ask.answer(true));
+
+    // Then the 27th reads No weight, its 82.4 kg gone, and is heard unweighed
+    expect(await screen.findByText('No weight')).toBeOnTheScreen();
+    expect(screen.queryByText(/^82\.4\skg$/)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Fri 27 Nov' })).toBeSelected();
+  });
+
+  it('keeps the picked day’s weigh-in when Delete is cancelled', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today, with Delete pressed
+    const { weighIns, ask } = await deleteThe27th();
+
+    // When the user cancels
+    await act(async () => ask.answer(false));
+
+    // Then the 27th still reads 82.4 kg, kept
+    expect(await screen.findByText(/^82\.4\skg$/)).toBeOnTheScreen();
+    expect(await weighIns.list()).toHaveLength(2);
+  });
+
+  it('says the weigh-in could not be deleted, and keeps it, when the delete fails', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today, in weigh-ins that cannot be written
+    const { ask } = await deleteThe27th({ unwritable: true });
+
+    // When the user answers Delete
+    await act(async () => ask.answer(true));
+
+    // Then it says so, and the 27th still reads 82.4 kg
+    expect(await screen.findByText('Could not delete weigh-in')).toBeOnTheScreen();
+    expect(screen.getByText(/^82\.4\skg$/)).toBeOnTheScreen();
+  });
+
+  it('says a failed delete only on its own day', async () => {
+    // Given a delete of the 27th's 82.4 kg that failed, beside 83.0 kg today
+    const { ask } = await deleteThe27th({ unwritable: true });
+    await act(async () => ask.answer(true));
+    await screen.findByText('Could not delete weigh-in');
+
+    // When the user picks today
+    await userEvent.press(screen.getByRole('button', { name: 'Sat 28 Nov, weighed' }));
+
+    // Then today's 83.0 kg stands without it
+    expect(screen.getByText(/^83\.0\skg$/)).toBeOnTheScreen();
+    expect(screen.queryByText('Could not delete weigh-in')).not.toBeOnTheScreen();
+  });
+
+  it('deletes on a second try after a delete that failed, saying no fault', async () => {
+    // Given a delete of the 27th's 82.4 kg that failed, beside 83.0 kg today
+    const { weighIns, ask } = await deleteThe27th({ unwritable: true });
+    await act(async () => ask.answer(true));
+    await screen.findByText('Could not delete weigh-in');
+
+    // When the weigh-ins can be written again, and the user deletes once more
+    weighIns.unwritable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    await act(async () => ask.answer(true));
+
+    // Then the 27th reads No weight, and no fault is said
+    expect(await screen.findByText('No weight')).toBeOnTheScreen();
+    expect(screen.queryByText('Could not delete weigh-in')).not.toBeOnTheScreen();
+  });
+
+  it('moves Goal Progress to the trend left once a deleted weigh-in lands after the user went back', async () => {
+    // Given a Goal of 80 kg, today's review, 86.0 kg on the 27th and 83.2 kg today, over weigh-ins
+    // slow to write, and the 27th's Delete pressed on History
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-28',
+      trendKg: 84.5,
+      maintenanceKcal: 2500,
+      budgetKcal: 1950,
+      proteinFloorG: 169,
+      basis: 'seed',
+    });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 86 });
+    await weighIns.save({ day: '2026-11-28', kg: 83.2 });
+    const release = weighIns.holdWrites();
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { goals, reviews, ask });
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // When the user answers Delete, goes back to Progress at once, and then the delete lands
+    await act(async () => ask.answer(true));
+    await act(() => router.back());
+    await act(async () => release());
+
+    // Then the Goal card's Now reads today's 83.2 kg, the trend of the one weigh-in left
+    expect(await screen.findByText(/^83\.2\skg$/)).toBeOnTheScreen();
+  });
+
+  it('clears a Goal reached today once the weigh-in that reached it is deleted', async () => {
+    // Given a Goal of 81.95 kg reached today, by 71.0 kg today after 82.0 kg on the 27th, with
+    // Delete pressed on today's
+    const { goals, ask } = await deleteTheReachingWeighIn();
+
+    // When the user answers Delete: a trend of 82.0 kg again, above the target
+    await act(async () => ask.answer(true));
+    await screen.findByText('No weight');
+
+    // Then the Goal is no longer reached
+    expect((await goals.read())?.reachedOn).toBeUndefined();
+  });
+
+  it('keeps yesterday’s Reached when Delete is answered after midnight', async () => {
+    // Given a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on the 27th,
+    // and ten seconds to midnight, with Delete pressed on the 28th's
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    const { goals, weighIns, ask } = await deleteTheReachingWeighIn(clock);
+
+    // When midnight passes with the question up, and the user then answers Delete
+    await act(async () => clock.advance(20_000));
+    await act(async () => ask.answer(true));
+    await waitFor(async () => expect(await weighIns.list()).toHaveLength(1));
+
+    // Then the delete is judged on the 29th, so the Goal stays reached on the 28th
+    expect((await goals.read())?.reachedOn).toBe('2026-11-28');
+  });
+
+  it('asks nothing more on Delete while a delete is landing', async () => {
+    // Given 82.4 kg on the 27th, picked, and 83.0 kg today, over weigh-ins slow to write, with Delete
+    // pressed and answered
+    const { ask, release } = await deleteThe27th({ held: true });
+    await act(async () => ask.answer(true));
+
+    // When the user presses Delete again before it lands
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // Then no second question is asked, and once it lands the 27th reads No weight
+    expect(ask.question).toBeUndefined();
+    await act(async () => release());
+    expect(await screen.findByText('No weight')).toBeOnTheScreen();
+  });
+
+  it('goes back from History to Progress when opened straight on History', async () => {
+    // Given History opened by its link in the Progress tab, with nothing under it
+    await openHistoryOverLogWeight();
+    await screen.findByText('November 2026');
+
+    // When the user goes back
+    await act(() => router.back());
+
+    // Then Progress is under it, the tab's first page
+    expect(screen).toHavePathname('/progress');
+  });
+
+  it('comes back to History with the weight saved on the picked day', async () => {
+    // Given the 20th picked, with no weigh-in, and Log weight opened on it
+    await openHistoryOverLogWeight();
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+
+    // When the user saves 81.5 kg
+    await userEvent.type(await screen.findByLabelText('Weight (kg)'), '81.5');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then History shows the 20th weighed at 81.5 kg
+    expect(await screen.findByText(/^81\.5\skg$/)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/history');
+    expect(screen.getByRole('button', { name: 'Fri 20 Nov, weighed' })).toBeSelected();
+  });
+
+  it('comes back to History with an edited weight replacing the picked day’s', async () => {
+    // Given 82.4 kg on the 27th, picked, and Log weight opened on it by Edit
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await openHistoryOverLogWeight(weighIns);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Edit weight on Fri 27 Nov' }));
+
+    // When the user replaces it with 81.5 kg and saves
+    const field = await screen.findByLabelText('Weight (kg)');
+    await userEvent.clear(field);
+    await userEvent.type(field, '81.5');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // Then History shows the 27th at 81.5 kg, the 82.4 gone
+    expect(await screen.findByText(/^81\.5\skg$/)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/history');
+    expect(screen.queryByText(/^82\.4\skg$/)).not.toBeOnTheScreen();
+  });
+
+  it('fills Log weight with the picked day’s weigh-in on Edit', async () => {
+    // Given 82.4 kg on the 27th, and 83.0 kg today
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+    await weighIns.save({ day: '2026-11-28', kg: 83 });
+    await openHistoryOverLogWeight(weighIns);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+
+    // When the user presses Edit
+    await userEvent.press(screen.getByRole('button', { name: 'Edit weight on Fri 27 Nov' }));
+
+    // Then the form holds the 27th's 82.4
+    expect(await screen.findByLabelText('Weight (kg)')).toHaveDisplayValue('82.4');
+  });
+
+  it('shows a weight on History though the user went back before it landed', async () => {
+    // Given Log weight opened from History on the 20th, over weigh-ins slow to write
+    const weighIns = new InMemoryWeighInStore();
+    const release = weighIns.holdWrites();
+    await openHistoryOverLogWeight(weighIns);
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+    await userEvent.type(await screen.findByLabelText('Weight (kg)'), '81.5');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+
+    // When the user goes back to History at once, picks the 20th, and then the weight lands
+    await act(() => router.back());
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 20 Nov' }));
+    await act(async () => release());
+
+    // Then History shows the 20th weighed at 81.5 kg
+    expect(await screen.findByText(/^81\.5\skg$/)).toBeOnTheScreen();
+  });
+});
