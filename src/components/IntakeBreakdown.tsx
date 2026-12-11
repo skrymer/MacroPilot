@@ -71,7 +71,15 @@ export function IntakeBreakdown() {
           </Text>
         )}
       </View>
-      <Segments label="Over" options={WINDOWS} value={window} onChange={setWindow} />
+      <Segments
+        label="Over"
+        options={WINDOWS}
+        value={window}
+        onChange={(chosen) => {
+          setWindow(chosen);
+          setAll(false);
+        }}
+      />
       {breakdown === undefined || window === 'today' ? null : (
         <Text className="font-language text-label text-ink-mid">
           {`${breakdown.daysLogged} of ${days} days logged`}
