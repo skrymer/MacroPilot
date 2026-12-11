@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
+import { IntakeBreakdown } from '@/components/IntakeBreakdown';
 import { Notice } from '@/components/Notice';
 import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
@@ -107,6 +108,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
+          <IntakeBreakdown />
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>

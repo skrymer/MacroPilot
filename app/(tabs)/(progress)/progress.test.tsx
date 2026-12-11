@@ -495,3 +495,16 @@ describe('Progress’s History row', () => {
     expect(screen).toHavePathname('/history');
   });
 });
+
+describe('Progress’s What you’re eating', () => {
+  it('shows What you’re eating to a user who counts calories', async () => {
+    // Given Setup complete for a user who counts calories, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then What you're eating stands on the page
+    expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
+  });
+});
