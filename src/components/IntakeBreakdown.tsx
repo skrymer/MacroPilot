@@ -56,6 +56,7 @@ const WINDOWS = [
 /** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
 export function IntakeBreakdown() {
   const [window, setWindow] = useState<'today' | 'week'>('week');
+  const [all, setAll] = useState(false);
   const { from, to, days } = intakeWindow(useToday(), window);
   const { entries, readAgain } = useEntriesBetween(from, to);
   // Unread or unreadable claims nothing: no figure, and no share.
@@ -82,14 +83,14 @@ export function IntakeBreakdown() {
       {breakdown?.shares.length === 0 ? (
         <Text className="font-language text-body text-ink-mid">Nothing logged yet</Text>
       ) : null}
-      {breakdown?.shares.slice(0, SHOWN).map((share) => (
+      {breakdown?.shares.slice(0, all ? undefined : SHOWN).map((share) => (
         <ShareRow key={share.name} share={share} />
       ))}
       {breakdown !== undefined && breakdown.shares.length > SHOWN ? (
         <ShowAll
-          label={`Show all ${breakdown.shares.length}`}
-          opens="down"
-          onPress={() => undefined}
+          label={all ? 'Show fewer' : `Show all ${breakdown.shares.length}`}
+          opens={all ? 'up' : 'down'}
+          onPress={() => setAll(!all)}
         />
       ) : null}
     </View>

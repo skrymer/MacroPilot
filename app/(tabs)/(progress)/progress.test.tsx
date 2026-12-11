@@ -619,6 +619,23 @@ describe('Progress’s What you’re eating', () => {
     expect(screen.getByRole('button', { name: 'Show all 9' })).toBeOnTheScreen();
   });
 
+  it('shows every share on Show all, and offers fewer', async () => {
+    // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900
+    const entries = new InMemoryEntryStore();
+    for (let n = 1; n <= 9; n++) {
+      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
+    }
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // When the user presses Show all 9
+    await userEvent.press(await screen.findByRole('button', { name: 'Show all 9' }));
+
+    // Then Food 1 shows, and Show fewer is offered in its place
+    expect(await screen.findByText('Food 1')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show fewer' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Show all 9' })).not.toBeOnTheScreen();
+  });
+
   it('reads Nothing logged yet over a window with no Entries', async () => {
     // Given Setup complete, and nothing logged
     // When the user opens Progress
