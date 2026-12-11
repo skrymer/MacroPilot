@@ -74,6 +74,20 @@ describe('verdictOn', () => {
     // Then it is over, and short of protein (CONTEXT.md, *Day's verdict*)
     expect(verdict).toBe('protein short');
   });
+
+  it('judges a day before today against its budget and floor as any day', () => {
+    // Given a budget of 2000 kcal and a floor of 150 g, and today the 11th
+    const today = '2026-12-11';
+
+    // When the 10th at 1900 kcal and 160 g, and the 9th at 2300 kcal, are judged
+    const judged = [
+      verdictOn('2026-12-10', today, day(1900, 160), 3, TARGETS),
+      verdictOn('2026-12-09', today, day(2300, 160), 3, TARGETS),
+    ];
+
+    // Then the 10th is on target, and the 9th past the budget's tenth (2200) is over budget
+    expect(judged).toEqual(['on target', 'over budget']);
+  });
 });
 
 describe('overLine', () => {
