@@ -19,15 +19,18 @@ export class InMemoryWeighInStore implements WeighInStore {
   }
 
   async save(weighIn: WeighIn): Promise<void> {
-    await this.writable;
-    if (this.unwritable) throw new Error('The weigh-ins cannot be written');
-    this.weighIns.set(weighIn.day, weighIn);
+    await this.write(() => this.weighIns.set(weighIn.day, weighIn));
   }
 
   async remove(day: string): Promise<void> {
+    await this.write(() => this.weighIns.delete(day));
+  }
+
+  /** Makes `change` once writes are let through, unless they fail. */
+  private async write(change: () => void): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The weigh-ins cannot be written');
-    this.weighIns.delete(day);
+    change();
   }
 
   /** Every read waits from here until what this gives back is called. */
