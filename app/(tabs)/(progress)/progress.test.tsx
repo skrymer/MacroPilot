@@ -674,6 +674,21 @@ describe('Progress’s What you’re eating', () => {
     expect(screen.getByRole('button', { name: 'Show all 9' })).toBeOnTheScreen();
   });
 
+  it('shows eight shares whole, with nothing more to offer', async () => {
+    // Given eight things estimated today, *Food 1* at 100 kcal up to *Food 8* at 800
+    const entries = new InMemoryEntryStore();
+    for (let n = 1; n <= 8; n++) {
+      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
+    }
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then all eight show, and no Show all is offered
+    expect(await screen.findByText('Food 1')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeOnTheScreen();
+  });
+
   it('draws each share’s bar as long as its share of the largest', async () => {
     // Given a curry estimated today at 600 kcal and toast at 200
     const entries = new InMemoryEntryStore();
