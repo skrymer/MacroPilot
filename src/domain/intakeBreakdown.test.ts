@@ -1,4 +1,4 @@
-import { intakeBreakdown, intakeWindow } from './intakeBreakdown';
+import { breakdownOver, intakeBreakdown, intakeWindow } from './intakeBreakdown';
 
 describe('intakeWindow', () => {
   it('runs the last 7 days from the sixth day before today to today', () => {
@@ -185,5 +185,21 @@ describe('intakeBreakdown', () => {
 
     // Then Curry is the whole length, Oats 150 ÷ 600 of it, and Water none
     expect(shares.map(({ ofLargest }) => ofLargest)).toEqual([1, 0.25, 0]);
+  });
+});
+
+describe('breakdownOver', () => {
+  it('breaks down today’s Entries alone over Today, from the week’s', () => {
+    // Given *Curry* yesterday at 600 kcal and Oats today at 150
+    const week = [
+      { day: '2026-12-10', label: 'Curry', calories: 600, name: 'Curry' },
+      { day: '2026-12-11', foodId: 1, grams: 40, calories: 150, protein: 5, name: 'Oats' },
+    ];
+
+    // When the breakdown over Today is given, today the 11th
+    const { shares } = breakdownOver(week, '2026-12-11', 'today');
+
+    // Then only Oats is in it
+    expect(shares.map(({ name }) => name)).toEqual(['Oats']);
   });
 });

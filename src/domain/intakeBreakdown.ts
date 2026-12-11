@@ -50,3 +50,13 @@ export function intakeBreakdown(entries: readonly (Entry & { name: string })[]):
     daysLogged: new Set(entries.map(({ day }) => day)).size,
   };
 }
+
+/** The breakdown over a window, from the Entries of the last 7 days to today. */
+export function breakdownOver(
+  week: readonly (Entry & { name: string })[],
+  today: string,
+  window: 'today' | 'week',
+) {
+  const { from } = intakeWindow(today, window);
+  return intakeBreakdown(week.filter(({ day }) => day >= from));
+}
