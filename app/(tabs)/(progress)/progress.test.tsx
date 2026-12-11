@@ -588,6 +588,21 @@ describe('Progress’s What you’re eating', () => {
     expect(screen.queryByText('Toast')).not.toBeOnTheScreen();
   });
 
+  it('says no days logged over Today', async () => {
+    // Given a curry estimated today, and the last 7 days' line shown
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByText('1 of 7 days logged')).toBeOnTheScreen();
+
+    // When the user chooses Today
+    await userEvent.press(screen.getByRole('radio', { name: 'Today' }));
+
+    // Then the curry is there, with no line of days logged
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText(/days? logged$/)).not.toBeOnTheScreen();
+  });
+
   it('reads Nothing logged yet over a window with no Entries', async () => {
     // Given Setup complete, and nothing logged
     // When the user opens Progress
