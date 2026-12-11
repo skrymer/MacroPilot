@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import type { Entry } from '@/domain/entry';
 import { intakeBreakdown, intakeWindow, type Share } from '@/domain/intakeBreakdown';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntriesBetween } from '@/storage/useEntriesBetween';
+import type { Reading } from '@/storage/useReading';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { FIGURE_SET } from './figureSet';
@@ -75,12 +77,40 @@ const WINDOWS = [
   { label: 'Last 7 days', value: 'week' },
 ] as const;
 
+type Window = (typeof WINDOWS)[number]['value'];
+
 /** Progress's *What you're eating*: the Intake Breakdown (DESIGN.md, *What you're eating*). */
 export function IntakeBreakdown() {
-  const [window, setWindow] = useState<'today' | 'week'>('week');
-  const [all, setAll] = useState(false);
+  const [window, setWindow] = useState<Window>('week');
   const { from, to, days } = intakeWindow(useToday(), window);
   const { entries, readAgain } = useEntriesBetween(from, to);
+  return (
+    <BreakdownCard
+      entries={entries}
+      window={window}
+      days={days}
+      onWindow={setWindow}
+      onRetry={() => void readAgain()}
+    />
+  );
+}
+
+/** The card itself, over the window's Entries as read: the design page draws it from a specimen. */
+export function BreakdownCard({
+  entries,
+  window,
+  days,
+  onWindow,
+  onRetry,
+}: {
+  entries: Reading<Entry & { name: string }>;
+  window: Window;
+  /** The days the window is over. */
+  days: number;
+  onWindow: (window: Window) => void;
+  onRetry: () => void;
+}) {
+  const [all, setAll] = useState(false);
   // Unread or unreadable claims nothing: no figure, and no share.
   const breakdown = Array.isArray(entries) ? intakeBreakdown(entries) : undefined;
   return (
@@ -98,7 +128,7 @@ export function IntakeBreakdown() {
         options={WINDOWS}
         value={window}
         onChange={(chosen) => {
-          setWindow(chosen);
+          onWindow(chosen);
           setAll(false);
         }}
       />
@@ -108,7 +138,7 @@ export function IntakeBreakdown() {
         </Text>
       )}
       {entries === 'unreadable' ? (
-        <Unreadable words="Couldn’t load what you’ve eaten" onRetry={() => void readAgain()} />
+        <Unreadable words="Couldn’t load what you’ve eaten" onRetry={onRetry} />
       ) : null}
       {breakdown?.shares.length === 0 ? (
         <Text className="font-language text-body text-ink-mid">Nothing logged yet</Text>
