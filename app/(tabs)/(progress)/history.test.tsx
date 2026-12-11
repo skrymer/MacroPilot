@@ -313,6 +313,32 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('totals protein as at least what is stated when an entry left it out', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and on the 26th Lunch, 1520 kcal
+    // and 40 g, and a Snack, 210 kcal, its protein not stated
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+    await entries.add({ day: '2026-11-26', label: 'Snack', calories: 210 });
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then its protein is at least the 40 g stated
+    expect(
+      await screen.findByText('about 1,730 kcal of 1,840 kcal · at least 40 g protein of 164 g'),
+    ).toBeOnTheScreen();
+  });
+
   it('offers no action on a listed entry, which is changed on Today alone', async () => {
     // Given an estimate, Lunch, on 26 November
     const entries = new InMemoryEntryStore();

@@ -55,7 +55,7 @@ export function DayEntries({
             {`${totals.estimated ? 'about ' : ''}${talliedKcal(totals.calories)} of ${talliedKcal(heldTo.budgetKcal)} · ${
               totals.protein === undefined
                 ? 'protein not stated'
-                : `${grams(totals.protein)} protein of ${grams(heldTo.proteinFloorG)}`
+                : `${totals.proteinStated === 'some' ? 'at least ' : ''}${grams(totals.protein)} protein of ${grams(heldTo.proteinFloorG)}`
             }`}
           </Text>
         </>
