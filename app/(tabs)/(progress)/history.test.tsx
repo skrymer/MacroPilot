@@ -249,6 +249,20 @@ describe('History', () => {
     expect(await screen.findByText('Lunch')).toBeOnTheScreen();
   });
 
+  it('shows each entry as Today does: how it was logged, its protein and its kcal', async () => {
+    // Given an estimate, Lunch, 600 kcal with its protein not stated, on 26 November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+
+    // When the user picks the 26th on History
+    await openHistory(undefined, undefined, undefined, entries);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+
+    // Then it reads as an estimate, its protein not stated (never 0 g), about 600 kcal
+    expect(await screen.findByText('Estimate, protein not stated')).toBeOnTheScreen();
+    expect(screen.getByText('about 600 kcal')).toBeOnTheScreen();
+  });
+
   it('lists no entries for a user who does not count calories', async () => {
     // Given an estimate, Lunch, on 28 November, today, for a user who tracks their weight only
     const entries = new InMemoryEntryStore();

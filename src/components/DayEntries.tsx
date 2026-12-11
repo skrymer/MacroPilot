@@ -1,10 +1,12 @@
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
+import { shownName } from '@/domain/shownName';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReading } from '@/storage/useReading';
 
-import { Text } from './Text';
+import { entryWords } from './entryWords';
+import { Row } from './Row';
 
 /** Under History's calendar, the picked day's entries, read-only. */
 export function DayEntries({ day }: { /** As `2026-11-26`. */ day: string }) {
@@ -14,11 +16,10 @@ export function DayEntries({ day }: { /** As `2026-11-26`. */ day: string }) {
   if (!Array.isArray(found)) return null;
   return (
     <View>
-      {found.map((entry) => (
-        <Text key={entry.id} className="font-language text-body text-ink">
-          {entry.name}
-        </Text>
-      ))}
+      {found.map((entry) => {
+        const name = shownName(entry.name);
+        return <Row key={entry.id} name={name} {...entryWords(name, entry)} />;
+      })}
     </View>
   );
 }
