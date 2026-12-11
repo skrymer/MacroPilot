@@ -186,6 +186,27 @@ describe('SqliteEntryStore', () => {
     ]);
   });
 
+  it('gives each day with an entry between two days once, both ends kept, oldest first', async () => {
+    // Given estimates on 30 Nov, 1 Dec twice, 31 Dec, 15 Dec and 1 Jan
+    const store = new SqliteEntryStore(new BetterSqliteDatabase());
+    for (const day of [
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-31',
+      '2026-12-01',
+      '2026-12-15',
+      '2027-01-01',
+    ]) {
+      await store.add(estimatedEntry({ label: 'Lunch', calories: 500 }, day));
+    }
+
+    // When the days logged from 1 to 31 December are read
+    const days = await store.daysLoggedBetween('2026-12-01', '2026-12-31');
+
+    // Then the 1st once, the 15th and the 31st; neither day outside
+    expect(days).toEqual(['2026-12-01', '2026-12-15', '2026-12-31']);
+  });
+
   it('tallies each food logged by weight between two days, both ends kept, estimates left out', async () => {
     // Given oats weighed on the 3rd, 10th and 2 Dec, and on the days just outside, and an estimate in between
     const { db, food } = await withFood(OATS);

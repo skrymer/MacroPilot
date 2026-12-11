@@ -363,6 +363,47 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('No refactor window');
   });
 
+  it('asks no red for a condition the window only re-indented, its text unchanged', () => {
+    // Given src/a.ts committed with a guard, and an open window that wraps it in a block, moving it
+    // in two spaces and changing nothing else
+    const root = checkout();
+    const guard = 'if (process.argv.length > 99) console.log(1);';
+    writeFileSync(path.join(root, 'src/a.ts'), `${guard}\n`);
+    git(root, 'commit', '-qam', 'guard');
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), `{\n  ${guard}\n}\n`);
+
+    // When the window is closed green, with no mutant red run on the guard
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it closes: the guard is the one the tests already ran over, not one the window put in
+    expect(stderr).not.toContain('Conditions the window put in');
+    expect(status).toBe(0);
+  });
+
+  it('asks no red for a condition Prettier joined onto one line as it moved, its text unchanged', () => {
+    // Given src/a.ts committed with a call spread over lines, one argument a condition, and an open
+    // window that moves it out two spaces and joins it onto one line, as Prettier does
+    const root = checkout();
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      '{\n  console.log(\n    1,\n    process.argv.length > 99 ? 2 : 3,\n  );\n}\n',
+    );
+    git(root, 'commit', '-qam', 'spread');
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      'console.log(1, process.argv.length > 99 ? 2 : 3);\n',
+    );
+
+    // When the window is closed green, with no mutant red run on the condition
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it closes: the condition is the one the tests already ran over
+    expect(stderr).not.toContain('Conditions the window put in');
+    expect(status).toBe(0);
+  });
+
   it('says no condition was put in when a window changed none', () => {
     // Given an open window in which src/a.ts was refactored without a condition
     const root = checkout();

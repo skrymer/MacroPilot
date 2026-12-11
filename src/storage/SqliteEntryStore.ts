@@ -71,6 +71,16 @@ export class SqliteEntryStore implements EntryStore {
     return listCaloriesFrom(await withSchema(this.db), from);
   }
 
+  /** The days from `from` to `to`, both kept, with an entry, each once, oldest first. */
+  async daysLoggedBetween(from: string, to: string): Promise<string[]> {
+    const db = await withSchema(this.db);
+    const rows = await db.getAllAsync<{ day: string }>(
+      'SELECT DISTINCT day FROM entries WHERE day BETWEEN ? AND ? ORDER BY day',
+      [from, to],
+    );
+    return rows.map(({ day }) => day);
+  }
+
   /** Each food's count of Weighed Entries dated `from` to `to`, both kept, and its latest day. */
   async tallyWeighedBetween(from: string, to: string): Promise<Tally[]> {
     const db = await withSchema(this.db);

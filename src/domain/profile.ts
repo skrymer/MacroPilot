@@ -10,6 +10,9 @@ export type Profile = {
   countsCalories: boolean;
 };
 
+/** Whether the user counts calories: on until their details say otherwise. */
+export const isCounting = (profile: Profile | undefined) => profile?.countsCalories !== false;
+
 /** The oldest anyone can be: past it a birth date is a slip, not a life. */
 export const MAX_AGE_YEARS = 120;
 

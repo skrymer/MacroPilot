@@ -9,6 +9,11 @@ export async function writeWeighIn(db: SqlStatements, { day, kg }: WeighIn): Pro
   await db.runAsync('INSERT OR REPLACE INTO weigh_ins (day, kg) VALUES (?, ?)', [day, kg]);
 }
 
+/** Removes the weigh-in of `day`, as `2026-11-24`, if there is one. */
+export async function deleteWeighIn(db: SqlStatements, day: string): Promise<void> {
+  await db.runAsync('DELETE FROM weigh_ins WHERE day = ?', [day]);
+}
+
 /** Every weigh-in kept, oldest first. */
 export function listWeighIns(db: SqlStatements): Promise<WeighIn[]> {
   return db.getAllAsync<WeighIn>('SELECT day, kg FROM weigh_ins ORDER BY day', []);
