@@ -700,3 +700,22 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 });
+
+describe('Progress’s What you’re eating past midnight', () => {
+  it('covers the new day once midnight passes with Progress open', async () => {
+    // Given Today chosen ten seconds before midnight on the 28th, and a curry already logged for the 29th
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-29'));
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    await openProgress({ ...(await afterSetup(REVIEW)), entries }, clock);
+    await userEvent.press(await screen.findByRole('radio', { name: 'Today' }));
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+
+    // When twenty seconds pass, into the 29th
+    await act(async () => clock.advance(20_000));
+
+    // Then Today is the 29th, and the curry is there
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+});
