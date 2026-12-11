@@ -1,9 +1,9 @@
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { monthWords } from './dayWords';
 import { monthAfter, monthOf } from './monthGrid';
+import { Pager } from './Pager';
 import { Text } from './Text';
-import { TextAction } from './TextAction';
 
 /** A calendar's heading: ‹, the month's name centred, and › while a month after reaches `last`. */
 export function MonthHeading({
@@ -25,8 +25,12 @@ export function MonthHeading({
   jumping: boolean;
 }) {
   return (
-    <View className="flex-row items-center justify-between">
-      <TextAction label="‹" spoken="Previous month" onPress={() => onPage(monthAfter(month, -1))} />
+    <Pager
+      previous="Previous month"
+      next={month < monthOf(last) ? 'Next month' : undefined}
+      onPrevious={() => onPage(monthAfter(month, -1))}
+      onNext={() => onPage(monthAfter(month, 1))}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${monthWords(month)}, choose a month`}
@@ -36,12 +40,6 @@ export function MonthHeading({
         <Text className="font-language-bold text-body text-ink">{monthWords(month)}</Text>
         <Text className="font-language text-label text-ink-mid">{jumping ? '▲' : '▼'}</Text>
       </Pressable>
-      {month < monthOf(last) ? (
-        <TextAction label="›" spoken="Next month" onPress={() => onPage(monthAfter(month, 1))} />
-      ) : (
-        // The space › keeps on other months, so the heading stays centred.
-        <View className="min-w-target" />
-      )}
-    </View>
+    </Pager>
   );
 }

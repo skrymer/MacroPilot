@@ -62,7 +62,7 @@ export default function History() {
         month={month}
         last={tomorrow}
         onPage={setMonth}
-        onJump={() => setJumping(!jumping)}
+        onJump={() => setJumping((open) => !open)}
         jumping={jumping}
       />
       {jumping ? (

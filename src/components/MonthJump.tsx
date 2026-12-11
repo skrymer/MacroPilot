@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { monthWords, shortMonthWords } from './dayWords';
-import { monthOf } from './monthGrid';
+import { monthAfter, monthOf, yearOf } from './monthGrid';
+import { Pager } from './Pager';
 import { Text } from './Text';
-import { TextAction } from './TextAction';
 
 /**
  * A month and year jump: ‹ and the year, from the one holding `month`, as `2026-11`, then its twelve
@@ -20,29 +20,30 @@ export function MonthJump({
   last: string;
   onChoose: (month: string) => void;
 }) {
-  const [year, setYear] = useState(Number(month.slice(0, 4)));
+  const [year, setYear] = useState(yearOf(month));
+  const lastMonth = monthOf(last);
   return (
     <View>
-      <View className="flex-row items-center justify-between">
-        <TextAction label="‹" spoken="Previous year" onPress={() => setYear(year - 1)} />
+      <Pager
+        previous="Previous year"
+        next={year < yearOf(last) ? 'Next year' : undefined}
+        onPrevious={() => setYear(year - 1)}
+        onNext={() => setYear(year + 1)}
+      >
         <Text className="font-language-bold text-body text-ink">{String(year)}</Text>
-        {year < Number(last.slice(0, 4)) ? (
-          <TextAction label="›" spoken="Next year" onPress={() => setYear(year + 1)} />
-        ) : (
-          // The space › keeps on other years, so the year stays centred.
-          <View className="min-w-target" />
-        )}
-      </View>
+      </Pager>
       <View className="flex-row flex-wrap">
         {Array.from({ length: 12 }, (_, n) => {
-          const each = `${year}-${String(n + 1).padStart(2, '0')}`;
-          const later = each > monthOf(last);
+          const each = monthAfter(`${year}-01`, n);
+          const later = each > lastMonth;
+          const shown = each === month;
           return (
             <Pressable
               key={each}
               accessibilityRole="button"
               accessibilityLabel={monthWords(each)}
-              accessibilityState={{ disabled: later, selected: each === month }}
+              // Pressable's own `disabled` is heard as disabled too.
+              accessibilityState={{ selected: shown }}
               disabled={later}
               onPress={() => onChoose(each)}
               className={`min-h-target min-w-target basis-1/4 items-center justify-center rounded-full ${each === month ? 'bg-ink' : ''}`}
