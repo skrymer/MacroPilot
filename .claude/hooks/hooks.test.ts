@@ -410,6 +410,25 @@ describe('probity.sh', () => {
     expect(stderr).not.toContain('probity ran');
   });
 
+  it('refuses a whole function before probity is asked when its only red was its absence', () => {
+    // Given a checkout whose stub-first check refuses, and whose probity reports that it ran
+    const worktree = checkout([]);
+    standIn(worktree, 'probity', 'echo "probity ran" >&2\nexit 0');
+    mkdirSync(path.join(worktree, '.claude/hooks'), { recursive: true });
+    writeFileSync(
+      path.join(worktree, '.claude/hooks/stub-first.mjs'),
+      'console.error("send the stub first"); process.exit(2);\n',
+    );
+
+    // When the hook runs on a write there
+    const { status, stderr } = hook(PROBITY, path.join(worktree, 'src/a.ts'), worktree);
+
+    // Then it is refused with the check's words, and probity is not asked
+    expect(status).toBe(2);
+    expect(stderr).toContain('send the stub first');
+    expect(stderr).not.toContain('probity ran');
+  });
+
   /**
    * A transcript whose one message made two edits, `first` and `second`, each line one content block as
    * Claude Code writes it, and a checkout whose probity refuses `src/a.ts` alone.
