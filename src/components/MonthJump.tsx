@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { monthWords } from './dayWords';
+import { monthWords, shortMonthWords } from './dayWords';
 import { monthOf } from './monthGrid';
 import { Text } from './Text';
 import { TextAction } from './TextAction';
@@ -47,7 +47,7 @@ export function MonthJump({
               onPress={() => onChoose(each)}
               className="min-h-target min-w-target basis-1/4 items-center justify-center"
             >
-              <Text className="font-language text-body text-ink">{monthWords(each)}</Text>
+              <Text className="font-language text-body text-ink">{shortMonthWords(each)}</Text>
             </Pressable>
           );
         })}

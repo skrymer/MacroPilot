@@ -1,4 +1,4 @@
-import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -795,6 +795,20 @@ describe('History', () => {
     // Then November is the one selected, and October is not
     expect(screen.getByRole('button', { name: 'November 2026' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'October 2026' })).not.toBeSelected();
+  });
+
+  it('shows each month by its short name, and says it in full', async () => {
+    // Given History open on November 2026
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then September reads Sept, heard as September 2026
+    const september = screen.getByRole('button', { name: 'September 2026' });
+    expect(within(september).getByText('Sept')).toBeOnTheScreen();
   });
 
   it('holds the days after tomorrow out of reach', async () => {
