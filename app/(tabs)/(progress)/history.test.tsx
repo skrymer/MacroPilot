@@ -759,6 +759,20 @@ describe('History', () => {
     expect(screen.queryByRole('button', { name: 'January 2026' })).not.toBeOnTheScreen();
   });
 
+  it('offers every month of the year before, its December included', async () => {
+    // Given History open on November 2026, tomorrow the 29th, the months shown
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // When the user presses Previous year
+    await userEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+
+    // Then December 2025, before tomorrow's month though later in its year, can be chosen
+    expect(screen.getByRole('button', { name: 'December 2025' })).toBeEnabled();
+  });
+
   it('comes back a year on Next year', async () => {
     // Given History open on November 2026, the months shown at 2025
     await openHistory();
