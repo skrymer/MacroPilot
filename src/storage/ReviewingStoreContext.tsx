@@ -30,6 +30,10 @@ export function ReviewingStoreProvider({
         await store.saveWeighIn(weighIn, today);
         landed();
       },
+      removeWeighIn: async (day, today) => {
+        await store.removeWeighIn(day, today);
+        landed();
+      },
       saveProfile: async (profile, today) => {
         await store.saveProfile(profile, today);
         landed();

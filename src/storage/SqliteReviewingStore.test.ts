@@ -586,4 +586,127 @@ describe('SqliteReviewingStore', () => {
     await expect(saving).rejects.toThrow('refused');
     expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
   });
+
+  it('removes a past day’s weigh-in, keeping the others', async () => {
+    // Given Setup complete at 82 kg on the 28th, and 80 kg on the 29th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
+
+    // When, on 1 December, the 29th's is removed
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then only the 28th's is left
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+  });
+
+  it('refuses to remove the last weigh-in, which is kept', async () => {
+    // Given Setup complete with its one weigh-in, 82 kg on the 28th
+    const db = await setUp();
+
+    // When, on 1 December, it is removed
+    const removing = new SqliteReviewingStore(db).removeWeighIn('2026-11-28', '2026-12-01');
+
+    // Then it is refused, and kept: Setup once complete stays complete (CONTEXT.md, *Weigh-in*)
+    await expect(removing).rejects.toThrow('The last weigh-in is corrected, never removed');
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+  });
+
+  it('clears a Goal reached today once the weigh-in that reached it is removed', async () => {
+    // Given Setup complete at 82 kg on the 28th, a Goal for 81.95 kg, and on 1 December 71 kg added
+    // for the 29th, which reached it that day
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const store = new SqliteReviewingStore(db);
+    await store.saveWeighIn({ day: '2026-11-29', kg: 71 }, '2026-12-01');
+
+    // When, still on 1 December, the 29th's is removed: a trend of 82 kg again
+    await store.removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then the Goal is no longer reached
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBeUndefined();
+  });
+
+  it('keeps a Goal reached before today reached when a removed weigh-in puts the trend back above', async () => {
+    // Given Setup complete at 82 kg on the 28th, 71 kg on the 29th, and a Goal for 81.95 kg reached
+    // on the 30th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 71 });
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    await markReached(db, '2026-11-30');
+
+    // When, on 1 December, the 29th's is removed: a trend of 82 kg, above the target
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then the Goal is still reached on the 30th
+    expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-30');
+  });
+
+  it('runs no review and changes none held when a weigh-in is removed', async () => {
+    // Given Setup complete at 82 kg on the 28th, with its review, and 80 kg on the 29th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
+    const reviews = await new SqliteReviewStore(db).list();
+
+    // When, on 1 December, the 29th's is removed
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then the reviews are as they were: none dated before today, none rewritten (CONTEXT.md, *Weigh-in*)
+    expect(await new SqliteReviewStore(db).list()).toEqual(reviews);
+  });
+
+  it('keeps the weigh-in when Reached cannot be cleared, rejecting with its fault', async () => {
+    // Given a Goal for 81.95 kg reached on 1 December by 71 kg for the 29th, and a goals table that
+    // refuses a change
+    const db = await setUp();
+    await writeGoal(db, { ...GOAL, targetKg: 81.95 });
+    const store = new SqliteReviewingStore(db);
+    await store.saveWeighIn({ day: '2026-11-29', kg: 71 }, '2026-12-01');
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE UPDATE ON goals BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on 1 December, the 29th's is removed, which would clear Reached
+    const removing = store.removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(removing).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
+
+  it('keeps the weigh-ins when one cannot be removed, rejecting with its fault', async () => {
+    // Given Setup complete at 82 kg on the 28th, 80 kg on the 29th, and a weigh-ins table that
+    // refuses a removal
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON weigh_ins BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on 1 December, the 29th's is removed
+    const removing = new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(removing).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
+
+  it('removes a weigh-in after a removal that failed', async () => {
+    // Given 80 kg on the 29th beside Setup's, a removal of it refused, and the refusal since dropped
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
+    const store = new SqliteReviewingStore(db);
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE DELETE ON weigh_ins BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+    await store.removeWeighIn('2026-11-29', '2026-12-01').catch(() => {});
+    await db.execAsync('DROP TRIGGER refuse');
+
+    // When it is removed again
+    await store.removeWeighIn('2026-11-29', '2026-12-01');
+
+    // Then only Setup's is left
+    expect(await new SqliteWeighInStore(db).list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
+  });
 });

@@ -31,5 +31,11 @@ export const weighingIn = (
 ): 'first' | 'replaced' =>
   day !== today || weighInOn(before, day) === undefined ? 'first' : 'replaced';
 
+/**
+ * Whether one of `weighIns` can be removed: never the last left, which is only corrected, so Setup
+ * once complete stays complete (CONTEXT.md, *Weigh-in*).
+ */
+export const isRemovable = (weighIns: readonly WeighIn[]) => weighIns.length > 1;
+
 /** In kg, the ends included. */
 export const isWeight = (kg: number) => kg >= MIN_WEIGHT_KG && kg <= MAX_WEIGHT_KG;

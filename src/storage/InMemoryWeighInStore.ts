@@ -18,9 +18,14 @@ export class InMemoryWeighInStore implements WeighInStore {
     return release;
   }
 
-  async save(weighIn: WeighIn): Promise<void> {
+  /** Waits while writes are held, then refuses if the weigh-ins cannot be written. */
+  private async canWrite(): Promise<void> {
     await this.writable;
     if (this.unwritable) throw new Error('The weigh-ins cannot be written');
+  }
+
+  async save(weighIn: WeighIn): Promise<void> {
+    await this.canWrite();
     this.weighIns.set(weighIn.day, weighIn);
   }
 
@@ -35,5 +40,10 @@ export class InMemoryWeighInStore implements WeighInStore {
     await this.readable;
     if (this.unreadable) throw new Error('The weigh-ins cannot be read');
     return [...this.weighIns.values()].sort((a, b) => a.day.localeCompare(b.day));
+  }
+
+  async remove(day: string): Promise<void> {
+    await this.canWrite();
+    this.weighIns.delete(day);
   }
 }

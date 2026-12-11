@@ -7,7 +7,7 @@ import { useAsk } from './AskContext';
  * Deletes one thing at a time, asked about first, until `onDeleted` has shown it gone. One whose
  * `remove` rejects says `failed` until the next is asked about or the page is left.
  */
-export function useDelete<Item extends { id: number }>({
+export function useDelete<Item extends { id: number | string }>({
   question,
   remove,
   failed,
@@ -21,7 +21,7 @@ export function useDelete<Item extends { id: number }>({
 }) {
   const ask = useAsk();
   const busy = useRef(false);
-  const [fault, setFault] = useState<{ id: number }>();
+  const [fault, setFault] = useState<{ id: Item['id'] }>();
   // What stopped it may be gone by the time the page is come back to.
   useFocusEffect(useCallback(() => () => setFault(undefined), []));
   const begin = async (item: Item) => {
@@ -39,6 +39,6 @@ export function useDelete<Item extends { id: number }>({
     busy.current = false;
   };
   /** Why the one of that id is still there, or undefined. */
-  const faultOn = (id: number) => (fault?.id === id ? failed : undefined);
+  const faultOn = (id: Item['id']) => (fault?.id === id ? failed : undefined);
   return { begin, fault, faultOn };
 }

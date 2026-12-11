@@ -15,6 +15,8 @@ export interface ReviewingStore {
    * today's again when it replaces today's weigh-in.
    */
   saveWeighIn(weighIn: WeighIn, today: string): Promise<void>;
+  /** Removes the weigh-in of `day`, as `2026-11-28`, judged on `today`. */
+  removeWeighIn(day: string, today: string): Promise<void>;
   /**
    * Keeps `profile`, replacing the one before, and runs the review due on `today`, as `2026-11-28`:
    * the first, when it completes Setup. A change of details runs none (ADR 0012).
