@@ -48,6 +48,23 @@ const openHistory = (
   );
 
 /**
+ * Opens History over 82.4 kg on the 27th and 83.0 kg today, picks the 27th and presses its Delete,
+ * the system's question left up; weigh-ins that cannot be written, or slow to, when asked.
+ */
+const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
+  const weighIns = new InMemoryWeighInStore();
+  await weighIns.save({ day: '2026-11-27', kg: 82.4 });
+  await weighIns.save({ day: '2026-11-28', kg: 83 });
+  weighIns.unwritable = unwritable;
+  const release = held ? weighIns.holdWrites() : () => {};
+  const ask = new ScriptedAsk();
+  await openHistory(weighIns, undefined, ask);
+  await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+  await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+  return { weighIns, ask, release };
+};
+
+/**
  * Opens the app on History in the Progress tab, the real Progress under it and the real Log weight
  * over it, with the weigh-ins and whatever else given.
  */
@@ -418,13 +435,7 @@ describe('History', () => {
 
   it('deletes the picked day’s weigh-in once Delete is answered, leaving No weight', async () => {
     // Given 82.4 kg on the 27th, picked, and 83.0 kg today, with Delete pressed
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await weighIns.save({ day: '2026-11-28', kg: 83 });
-    const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
-    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    const { ask } = await deleteThe27th();
 
     // When the user answers Delete
     await act(async () => ask.answer(true));
@@ -437,13 +448,7 @@ describe('History', () => {
 
   it('keeps the picked day’s weigh-in when Delete is cancelled', async () => {
     // Given 82.4 kg on the 27th, picked, and 83.0 kg today, with Delete pressed
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await weighIns.save({ day: '2026-11-28', kg: 83 });
-    const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
-    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    const { weighIns, ask } = await deleteThe27th();
 
     // When the user cancels
     await act(async () => ask.answer(false));
@@ -455,14 +460,7 @@ describe('History', () => {
 
   it('says the weigh-in could not be deleted, and keeps it, when the delete fails', async () => {
     // Given 82.4 kg on the 27th, picked, and 83.0 kg today, in weigh-ins that cannot be written
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await weighIns.save({ day: '2026-11-28', kg: 83 });
-    weighIns.unwritable = true;
-    const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
-    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    const { ask } = await deleteThe27th({ unwritable: true });
 
     // When the user answers Delete
     await act(async () => ask.answer(true));
@@ -474,14 +472,7 @@ describe('History', () => {
 
   it('says a failed delete only on its own day', async () => {
     // Given a delete of the 27th's 82.4 kg that failed, beside 83.0 kg today
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await weighIns.save({ day: '2026-11-28', kg: 83 });
-    weighIns.unwritable = true;
-    const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
-    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    const { ask } = await deleteThe27th({ unwritable: true });
     await act(async () => ask.answer(true));
     await screen.findByText('Could not delete weigh-in');
 
@@ -495,14 +486,7 @@ describe('History', () => {
 
   it('deletes on a second try after a delete that failed, saying no fault', async () => {
     // Given a delete of the 27th's 82.4 kg that failed, beside 83.0 kg today
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await weighIns.save({ day: '2026-11-28', kg: 83 });
-    weighIns.unwritable = true;
-    const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
-    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    const { weighIns, ask } = await deleteThe27th({ unwritable: true });
     await act(async () => ask.answer(true));
     await screen.findByText('Could not delete weigh-in');
 
@@ -551,14 +535,7 @@ describe('History', () => {
   it('asks nothing more on Delete while a delete is landing', async () => {
     // Given 82.4 kg on the 27th, picked, and 83.0 kg today, over weigh-ins slow to write, with Delete
     // pressed and answered
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await weighIns.save({ day: '2026-11-28', kg: 83 });
-    const release = weighIns.holdWrites();
-    const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
-    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
-    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+    const { ask, release } = await deleteThe27th({ held: true });
     await act(async () => ask.answer(true));
 
     // When the user presses Delete again before it lands
