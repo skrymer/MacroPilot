@@ -202,4 +202,17 @@ describe('breakdownOver', () => {
     // Then only Oats is in it
     expect(shares.map(({ name }) => name)).toEqual(['Oats']);
   });
+
+  it('counts no days logged over Today, where there is one day to count', () => {
+    // Given Oats today
+    const week = [
+      { day: '2026-12-11', foodId: 1, grams: 40, calories: 150, protein: 5, name: 'Oats' },
+    ];
+
+    // When the breakdown over Today is given
+    const { daysLogged } = breakdownOver(week, '2026-12-11', 'today');
+
+    // Then its days logged are Not stated, not 1 of 1
+    expect(daysLogged).toBeUndefined();
+  });
 });

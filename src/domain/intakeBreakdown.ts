@@ -57,6 +57,7 @@ export function breakdownOver(
   today: string,
   window: 'today' | 'week',
 ) {
-  const { from } = intakeWindow(today, window);
-  return intakeBreakdown(week.filter(({ day }) => day >= from));
+  const { from, days } = intakeWindow(today, window);
+  const breakdown = intakeBreakdown(week.filter(({ day }) => day >= from));
+  return { ...breakdown, daysLogged: days > 1 ? breakdown.daysLogged : undefined };
 }
