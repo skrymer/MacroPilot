@@ -533,6 +533,19 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('says nothing of nothing logged once something is', async () => {
+    // Given a curry estimated today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the curry is listed, and Nothing logged yet is not
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
+  });
+
   it('names what was eaten', async () => {
     // Given Setup complete, and a curry estimated today
     const entries = new InMemoryEntryStore();
