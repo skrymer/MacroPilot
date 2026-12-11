@@ -38,8 +38,9 @@ export function DayEntries({
       <Unreadable words="Couldn’t load your targets" onRetry={() => void readReviewsAgain()} />
     );
   }
-  if (!Array.isArray(found)) return null;
-  const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
+  // Not before the targets are read, or a day held to one shows first as one without.
+  if (!Array.isArray(found) || !Array.isArray(reviews)) return null;
+  const heldTo = reviewFor(reviews, day);
   return <EntriesPanel day={day} today={today} entries={found} heldTo={heldTo} />;
 }
 

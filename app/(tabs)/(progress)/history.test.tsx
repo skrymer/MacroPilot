@@ -423,6 +423,35 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('shows the picked day’s entries only once the targets are read, never first as held to none', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, whose read is slow, and on the
+    // 26th Lunch, 1520 kcal and 40 g
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const release = reviews.holdReads();
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user picks the 26th on History before the reviews are read
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
+    await act(async () => {});
+
+    // Then nothing of the day shows; once they are read, it reads of its budget and floor
+    expect(screen.queryByText('Lunch')).not.toBeOnTheScreen();
+    release();
+    expect(
+      await screen.findByText('about 1,520 kcal of 1,840 kcal · 40 g protein of 164 g'),
+    ).toBeOnTheScreen();
+  });
+
   it('reads the entries again on Retry, and lists the day’s entry', async () => {
     // Given Lunch today, in entries that cannot be read, on History
     const entries = new InMemoryEntryStore();
