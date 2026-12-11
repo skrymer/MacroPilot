@@ -43,7 +43,18 @@ export function DayWeight({
               >
                 {kg(weightKg)}
               </Text>
-              <TextAction label="Edit" spoken={`Edit weight on ${dayWords(day)}`} onPress={onLog} />
+              <View className="flex-row gap-grid-2">
+                <TextAction
+                  label="Edit"
+                  spoken={`Edit weight on ${dayWords(day)}`}
+                  onPress={onLog}
+                />
+                <TextAction
+                  label="Delete"
+                  spoken={`Delete weight on ${dayWords(day)}`}
+                  onPress={() => {}}
+                />
+              </View>
             </>
           ) : (
             // jscpd:ignore-start: the look-back prototype drew this row; it is retired with epic 7.
