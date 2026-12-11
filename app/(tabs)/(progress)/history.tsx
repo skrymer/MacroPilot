@@ -12,6 +12,7 @@ import { dateOf } from '@/domain/day';
 import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
+import { useProfile } from '@/storage/useProfile';
 import { useReading } from '@/storage/useReading';
 import { useWeighIns } from '@/storage/useWeighIns';
 
@@ -31,6 +32,9 @@ export default function History() {
     return entries.daysLoggedBetween(from, rest.at(-1) ?? from);
   }, [entries, month]);
   const { found: logged } = useReading(listLogged);
+  // Entries are for one who counts calories; until the details are read, no day is claimed logged.
+  const { profile } = useProfile();
+  const counting = Array.isArray(profile) && profile[0]?.countsCalories !== false;
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -55,7 +59,7 @@ export default function History() {
         month={month}
         picked={picked}
         weighed={weighIns.map(({ day }) => day)}
-        logged={Array.isArray(logged) ? logged : []}
+        logged={counting && Array.isArray(logged) ? logged : []}
         last={tomorrow}
         onPick={setPicked}
       />

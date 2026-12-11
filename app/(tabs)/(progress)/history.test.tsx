@@ -9,6 +9,7 @@ import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
+import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
 
@@ -32,6 +33,7 @@ const openHistory = (
   clock = onTheDay(),
   ask = new ScriptedAsk(),
   entries = new InMemoryEntryStore(),
+  profile = new InMemoryProfileStore(),
 ) =>
   renderRouter(
     {
@@ -43,7 +45,13 @@ const openHistory = (
     {
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders weighIns={weighIns} clock={clock} ask={ask} entries={entries}>
+        <TestProviders
+          weighIns={weighIns}
+          clock={clock}
+          ask={ask}
+          entries={entries}
+          profile={profile}
+        >
           {children}
         </TestProviders>
       ),
@@ -211,6 +219,21 @@ describe('History', () => {
     // Then the 26th is heard as logged, and the 25th as its date alone
     expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Wed 25 Nov' })).toBeOnTheScreen();
+  });
+
+  it('marks no day logged for a user who does not count calories', async () => {
+    // Given an estimate on 26 November, for a user who tracks their weight only
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
+
+    // When the user opens History
+    await openHistory(undefined, undefined, undefined, entries, profile);
+
+    // Then the 26th is heard as its date alone
+    expect(await screen.findByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Thu 26 Nov, logged' })).not.toBeOnTheScreen();
   });
 
   it('goes back a month on Previous month', async () => {
