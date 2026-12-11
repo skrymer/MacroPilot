@@ -398,6 +398,7 @@ function criteriaMapped(file) {
       (line) =>
         line.trim() !== '' &&
         !/^\s*#/.test(line) &&
+        !REFERENCE_LINE.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
@@ -430,7 +431,28 @@ function criteriaMapped(file) {
       `this change asks before a form is left: add to ${criteria} a "- Discard:" line naming the screen test that holds, from each way into the page, the question it asks while changed and that it asks none once saved (DESIGN.md, *Asking and telling*)`,
     );
   }
+  if (drawsOnAScreen() && !lines.some((line) => REFERENCE.test(line))) {
+    throw new Stop(
+      `this change draws on a screen: add to ${criteria} a "- Reference:" line naming the reference's file and commit whose words and show conditions its first tests took, or "- Reference: not a port" (rn-dev, *Test strategy*)`,
+    );
+  }
 }
+
+/**
+ * A screen ported from the reference takes its words and show conditions from the reference's source
+ * into its first tests (rn-dev): on #282 and again on #487 they were read only after the build.
+ */
+const REFERENCE_LINE = /^\s*[-*]\s*Reference:/i;
+const REFERENCE = /^\s*[-*]\s*Reference:\s*(?:\S*\w\.\w+\b.*\b[0-9a-f]{7,40}\b|not a port\b)/i;
+
+/**
+ * A line of JSX: a tag opened or closed after white space or punctuation, so a generic's `<T>`,
+ * which follows a name, is not one.
+ */
+const JSX_LINE = /(?:^|[\s({[=?:&|,>])<\/?[A-Za-z][\w.]*(?=[\s/>]|$)/;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line of JSX. */
+const drawsOnAScreen = () => addsToScreens(JSX_LINE);
 
 /**
  * Refuses code review's report while a criteria.md line that a flow alone backs, as a happy path or as
