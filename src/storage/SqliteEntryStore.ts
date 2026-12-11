@@ -13,13 +13,15 @@ type Row = { id: number; day: string; calories: number } & (
 );
 
 /** An entry takes its food's name now, and its figures from when it was logged. An estimate has no food. */
-const ON_DAY = `
+const ENTRIES = `
   SELECT entries.id, day, food_id AS foodId, grams, label, calories, entries.protein,
     foods.name AS foodName
   FROM entries LEFT JOIN foods ON foods.id = food_id
-  WHERE day = ?
-  ORDER BY entries.id
 `;
+
+const ON_DAY = `${ENTRIES} WHERE day = ? ORDER BY entries.id`;
+
+const BETWEEN = `${ENTRIES} WHERE day BETWEEN ? AND ? ORDER BY day, entries.id`;
 
 function entryOf(row: Row): LoggedEntry {
   const { id, day, calories } = row;
@@ -79,6 +81,13 @@ export class SqliteEntryStore implements EntryStore {
        WHERE food_id IS NOT NULL AND day BETWEEN ? AND ? GROUP BY food_id`,
       [from, to],
     );
+  }
+
+  /** Dated `from` to `to`, both kept, oldest first. */
+  async listBetween(from: string, to: string): Promise<LoggedEntry[]> {
+    const db = await withSchema(this.db);
+    const rows = await db.getAllAsync<Row>(BETWEEN, [from, to]);
+    return rows.map(entryOf);
   }
 
   async listOn(day: string): Promise<LoggedEntry[]> {
