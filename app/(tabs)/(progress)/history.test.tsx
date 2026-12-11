@@ -828,6 +828,20 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'February 2027' })).toBeDisabled();
   });
 
+  it('points the heading’s arrow up while the months are open', async () => {
+    // Given History open on November 2026, its heading pointing down
+    await openHistory();
+    const heading = await screen.findByRole('button', { name: 'November 2026, choose a month' });
+    expect(within(heading).getByText('▼')).toBeOnTheScreen();
+
+    // When the user opens the months
+    await userEvent.press(heading);
+
+    // Then the heading points up
+    const open = screen.getByRole('button', { name: 'November 2026, choose a month' });
+    expect(within(open).getByText('▲')).toBeOnTheScreen();
+  });
+
   it('holds the days after tomorrow out of reach', async () => {
     // Given 28 November 2026
 

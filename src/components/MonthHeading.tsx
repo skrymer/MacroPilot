@@ -11,6 +11,7 @@ export function MonthHeading({
   last,
   onPage,
   onJump,
+  jumping,
 }: {
   /** As `2026-11`. */
   month: string;
@@ -20,6 +21,8 @@ export function MonthHeading({
   onPage: (month: string) => void;
   /** Called when the month's name is pressed, to open or close the month and year jump. */
   onJump: () => void;
+  /** Whether the month and year jump is open, which turns the heading's arrow up. */
+  jumping: boolean;
 }) {
   return (
     <View className="flex-row items-center justify-between">
@@ -28,9 +31,10 @@ export function MonthHeading({
         accessibilityRole="button"
         accessibilityLabel={`${monthWords(month)}, choose a month`}
         onPress={onJump}
-        className="min-h-target min-w-target items-center justify-center px-2"
+        className="min-h-target min-w-target flex-row items-center justify-center gap-1 px-2"
       >
         <Text className="font-language-bold text-body text-ink">{monthWords(month)}</Text>
+        <Text className="font-language text-label text-ink-mid">{jumping ? '▲' : '▼'}</Text>
       </Pressable>
       {month < monthOf(last) ? (
         <TextAction label="›" spoken="Next month" onPress={() => onPage(monthAfter(month, 1))} />

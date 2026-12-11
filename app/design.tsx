@@ -13,6 +13,7 @@ import { EntriesPanel } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
+import { MonthJump } from '@/components/MonthJump';
 import { PageRow } from '@/components/PageRow';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
@@ -575,7 +576,13 @@ export default function Design() {
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
         </Card>
         {/* The month with tomorrow in it: no › to page to, its space kept. */}
-        <MonthHeading month="2026-12" last="2026-12-11" onPage={() => {}} onJump={() => {}} />
+        <MonthHeading
+          month="2026-12"
+          last="2026-12-11"
+          onPage={() => {}}
+          onJump={() => {}}
+          jumping={false}
+        />
         <MonthCalendar
           month="2026-12"
           picked="2026-12-10"
@@ -610,7 +617,23 @@ export default function Design() {
         {/* Before the first review: the totals alone, and no verdict. */}
         <EntriesPanel day="2026-11-20" today="2026-12-10" entries={SPECIMEN_DAY_ENTRIES} />
         {/* An earlier month, paged to by ‹: › leads on. */}
-        <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} onJump={() => {}} />
+        <MonthHeading
+          month="2026-11"
+          last="2026-12-11"
+          onPage={() => {}}
+          onJump={() => {}}
+          jumping={false}
+        />
+        {/* The heading pressed: the months of October's year in the calendar's place, October
+            filled, November and December after tomorrow's month and dim, and no › to next year. */}
+        <MonthHeading
+          month="2026-10"
+          last="2026-10-16"
+          onPage={() => {}}
+          onJump={() => {}}
+          jumping
+        />
+        <MonthJump month="2026-10" last="2026-10-16" onChoose={() => {}} />
         <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
         <DayWeight day="2026-12-11" today="2026-12-10" onLog={() => {}} />
       </Section>
