@@ -1,4 +1,6 @@
 import type { WeighIn } from '@/domain/weighIn';
+import { useClock } from '@/lifecycle/ClockContext';
+import { dayAt } from '@/lifecycle/dayAt';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 
 import { dayWords } from './dayWords';
@@ -11,12 +13,13 @@ import { useDelete } from './useDelete';
  */
 export function useWeighInDelete(today: string) {
   const reviewing = useReviewingStore();
+  const clock = useClock();
   const deletion = useDelete<WeighIn & { id: string }>({
     question: (weighIn) => ({
       title: 'Delete this weigh-in?',
       message: `${kg(weighIn.kg)} on ${dayWords(weighIn.day)} will be removed, and your trend re-derives without it.`,
     }),
-    remove: ({ day }) => reviewing.removeWeighIn(day, today),
+    remove: ({ day }) => reviewing.removeWeighIn(day, dayAt(clock, clock.now())),
     failed: 'Could not delete weigh-in',
     onDeleted: async () => {},
   });

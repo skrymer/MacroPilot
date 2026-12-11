@@ -70,7 +70,12 @@ const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
  */
 const openHistoryOverLogWeight = (
   weighIns = new InMemoryWeighInStore(),
-  more: { goals?: InMemoryGoalStore; reviews?: InMemoryReviewStore; ask?: ScriptedAsk } = {},
+  more: {
+    goals?: InMemoryGoalStore;
+    reviews?: InMemoryReviewStore;
+    ask?: ScriptedAsk;
+    clock?: ScriptedClock;
+  } = {},
 ) =>
   renderRouter(
     {
@@ -552,6 +557,32 @@ describe('History', () => {
 
     // Then the Goal is no longer reached
     expect((await goals.read())?.reachedOn).toBeUndefined();
+  });
+
+  it('keeps yesterday’s Reached when Delete is answered after midnight', async () => {
+    // Given a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on the 27th,
+    // and ten seconds to midnight, with Delete pressed on the 28th's
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
+    await goals.markReached('2026-11-28');
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 82 });
+    await weighIns.save({ day: '2026-11-28', kg: 71 });
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { goals, ask, clock });
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
+    );
+
+    // When midnight passes with the question up, and the user then answers Delete
+    await act(async () => clock.advance(20_000));
+    await act(async () => ask.answer(true));
+    await waitFor(async () => expect(await weighIns.list()).toHaveLength(1));
+
+    // Then the delete is judged on the 29th, so the Goal stays reached on the 28th
+    expect((await goals.read())?.reachedOn).toBe('2026-11-28');
   });
 
   it('asks nothing more on Delete while a delete is landing', async () => {
