@@ -3,7 +3,7 @@ import { daysBefore } from '@/domain/day';
 import { reachedChange, type Goal } from '@/domain/goal';
 import type { Profile } from '@/domain/profile';
 import { type Review, reviewDue } from '@/domain/review';
-import { type WeighIn, weighingIn } from '@/domain/weighIn';
+import { isRemovable, type WeighIn, weighingIn } from '@/domain/weighIn';
 
 import type { InMemoryEntryStore } from './InMemoryEntryStore';
 import type { InMemoryGoalStore } from './InMemoryGoalStore';
@@ -53,7 +53,9 @@ export class InMemoryReviewingStore implements ReviewingStore {
   }
 
   async removeWeighIn(day: string, today: string): Promise<void> {
-    const left = (await this.stores.weighIns.list()).filter((weighIn) => weighIn.day !== day);
+    const weighIns = await this.stores.weighIns.list();
+    if (!isRemovable(weighIns)) throw new Error('The last weigh-in is corrected, never removed');
+    const left = weighIns.filter((weighIn) => weighIn.day !== day);
     // As the SQL store's: removing moves the trend, so Reached is judged again.
     const change = reachedChange(await this.stores.goals.read(), left, today);
     await this.stores.weighIns.remove(day);
