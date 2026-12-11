@@ -313,6 +313,29 @@ describe('History', () => {
     ).toBeOnTheScreen();
   });
 
+  it('reads today short of protein as In progress, as Today does', async () => {
+    // Given a review on 23 November, 1840 kcal and a floor of 164 g, and today, the 28th, Lunch,
+    // 1520 kcal and 40 g of protein
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-23',
+      trendKg: 82,
+      maintenanceKcal: 2390,
+      budgetKcal: 1840,
+      proteinFloorG: 164,
+      basis: 'seed',
+    });
+    const entries = new InMemoryEntryStore();
+    await entries.add({ day: '2026-11-28', label: 'Lunch', calories: 1520, protein: 40 });
+
+    // When the user opens History, on today
+    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+
+    // Then the day is still going (CONTEXT.md, *Day's verdict*)
+    expect(await screen.findByText('In progress')).toBeOnTheScreen();
+    expect(screen.queryByText('Protein short')).not.toBeOnTheScreen();
+  });
+
   it('reads a past day with no entries as Nothing logged', async () => {
     // Given a review on 23 November, and nothing logged on the 26th
     const reviews = new InMemoryReviewStore();
