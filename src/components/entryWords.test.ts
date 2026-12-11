@@ -109,4 +109,15 @@ describe('heldTotalsWords', () => {
     // Then both read to the nearest gram: 165 g of 164 g, never 164 g of 165 g
     expect(words).toBe(`1,000${NBSP}kcal of 1,840${NBSP}kcal · 165${NBSP}g protein of 164${NBSP}g`);
   });
+
+  it('never reads calories past their budget as within it', () => {
+    // Given 1840.4 kcal, past a budget of 1840.3 kcal, with 25 g of protein
+    const totals = totalsOf([{ calories: 1840.4, protein: 25 }]);
+
+    // When they are put in words against that budget and a floor of 164 g
+    const words = heldTotalsWords(totals, { budgetKcal: 1840.3, proteinFloorG: 164 });
+
+    // Then the calories read up and the budget down: 1,841 kcal of 1,840 kcal, never 1,840 of 1,840
+    expect(words).toBe(`1,841${NBSP}kcal of 1,840${NBSP}kcal · 25${NBSP}g protein of 164${NBSP}g`);
+  });
 });
