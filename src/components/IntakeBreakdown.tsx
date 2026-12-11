@@ -61,6 +61,9 @@ export function IntakeBreakdown() {
       {entries === 'unreadable' ? (
         <Unreadable words="Couldn’t load what you’ve eaten" onRetry={() => void readAgain()} />
       ) : null}
+      {breakdown?.shares.length === 0 ? (
+        <Text className="font-language text-body text-ink-mid">Nothing logged yet</Text>
+      ) : null}
       {breakdown?.shares.map((share) => (
         <ShareRow key={share.name} share={share} />
       ))}

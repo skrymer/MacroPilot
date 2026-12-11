@@ -558,6 +558,15 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
+  it('reads Nothing logged yet over a window with no Entries', async () => {
+    // Given Setup complete, and nothing logged
+    // When the user opens Progress
+    await openProgress(await afterSetup(REVIEW));
+
+    // Then What you're eating says nothing is logged
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+  });
+
   it('says what was eaten could not be read, claiming no figure, and reads it again on Retry', async () => {
     // Given a curry estimated today, in entries that cannot be read
     const entries = new InMemoryEntryStore();
