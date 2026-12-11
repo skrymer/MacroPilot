@@ -29,11 +29,15 @@ export function DayEntries({
   const store = useEntryStore();
   const list = useCallback(() => store.listOn(day), [store, day]);
   const { found, readAgain } = useReading(list);
-  const { reviews } = useReviews();
+  const { reviews, readAgain: readReviewsAgain } = useReviews();
   if (found === 'unreadable') {
     return <Unreadable words="Couldn’t load your entries" onRetry={() => void readAgain()} />;
   }
-  if (reviews === 'unreadable') return <Unreadable words="Couldn’t load your targets" />;
+  if (reviews === 'unreadable') {
+    return (
+      <Unreadable words="Couldn’t load your targets" onRetry={() => void readReviewsAgain()} />
+    );
+  }
   if (!Array.isArray(found)) return null;
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
   return <EntriesPanel day={day} today={today} entries={found} heldTo={heldTo} />;
