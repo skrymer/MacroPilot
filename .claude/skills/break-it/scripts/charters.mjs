@@ -399,6 +399,7 @@ function criteriaMapped(file) {
         line.trim() !== '' &&
         !/^\s*#/.test(line) &&
         !REFERENCE_LINE.test(line) &&
+        !FLOW_LINE.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
@@ -409,7 +410,11 @@ function criteriaMapped(file) {
   }
   const lines = readFileSync(criteria, 'utf8').split('\n');
   const flowAlone = lines.filter(
-    (line) => FLOW_BACKED.test(line) && !JEST_BACKED.test(line) && !FLOW_OWNS.test(line),
+    (line) =>
+      !FLOW_LINE.test(line) &&
+      FLOW_BACKED.test(line) &&
+      !JEST_BACKED.test(line) &&
+      !FLOW_OWNS.test(line),
   );
   if (flowAlone.length > 0) {
     throw new Stop(
@@ -430,6 +435,20 @@ function criteriaMapped(file) {
     throw new Stop(
       `this change asks before a form is left: add to ${criteria} a "- Discard:" line naming the screen test that holds, from each way into the page, the question it asks while changed and that it asks none once saved (DESIGN.md, *Asking and telling*)`,
     );
+  }
+  const screens = screensAdded();
+  if (screens.length > 0) {
+    const changed = flowsChanged();
+    const held = lines.some(
+      (line) =>
+        FLOW_LINE.test(line) &&
+        (NONE_OWED.test(line) || changed.some((flow) => line.includes(flow))),
+    );
+    if (!held) {
+      throw new Stop(
+        `this change adds ${screens.join(', ')}: add to ${criteria} a "- Flow:" line naming the e2e flow the change adds or edits for its happy path, run in the build, or "- Flow: none owed, <why>" (verify, Part 0)`,
+      );
+    }
   }
   if (drawsOnAScreen() && !lines.some((line) => REFERENCE.test(line))) {
     throw new Stop(
@@ -453,6 +472,31 @@ const JSX_LINE = /(?:^|[\s({[=?:&|,>])<\/?[A-Za-z][\w.]*(?=[\s/>]|$)/;
 
 /** Whether the change adds, in app/ or src/components/ and outside their tests, a line of JSX. */
 const drawsOnAScreen = () => addsToScreens(JSX_LINE);
+
+/**
+ * A new screen's happy path has its flow in the build, run before simplify (verify, Part 0): on #487
+ * it was written at verify, and simplify rounds 8 to 10 reviewed that YAML alone.
+ */
+const FLOW_LINE = /^\s*[-*]\s*Flow:/i;
+const NONE_OWED = /\bnone owed\b\W+\w/i;
+
+/** The screens and components the change adds, outside their tests, each a .tsx that draws JSX. */
+function screensAdded() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const where = [':/app', ':/src/components'];
+  return [
+    ...git(['diff', '--name-only', '--diff-filter=A', branchPoint(), '--', ...where]).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--', ...where]).split('\n'),
+  ].filter(
+    (file) =>
+      /\.tsx$/.test(file) &&
+      !/\.test\./.test(file) &&
+      existsSync(path.join(top, file)) &&
+      readFileSync(path.join(top, file), 'utf8')
+        .split('\n')
+        .some((line) => JSX_LINE.test(line)),
+  );
+}
 
 /**
  * Refuses code review's report while a criteria.md line that a flow alone backs, as a happy path or as
