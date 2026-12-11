@@ -10,6 +10,7 @@ import { useReading } from '@/storage/useReading';
 import { useReviews } from '@/storage/useReviews';
 
 import { entryWords } from './entryWords';
+import { grams, talliedKcal } from './figures';
 import { Row } from './Row';
 import { Text } from './Text';
 
@@ -42,12 +43,22 @@ export function DayEntries({
   const { reviews } = useReviews();
   if (!Array.isArray(found)) return null;
   const heldTo = Array.isArray(reviews) ? reviewFor(reviews, day) : undefined;
+  const totals = totalsOf(found);
   return (
     <View>
       {heldTo ? (
-        <Text className="font-language text-body text-ink">
-          {VERDICT_WORDS[verdictOn(day, today, totalsOf(found), found.length, heldTo)]}
-        </Text>
+        <>
+          <Text className="font-language text-body text-ink">
+            {VERDICT_WORDS[verdictOn(day, today, totals, found.length, heldTo)]}
+          </Text>
+          <Text className="font-language text-label text-ink-mid">
+            {`${totals.estimated ? 'about ' : ''}${talliedKcal(totals.calories)} of ${talliedKcal(heldTo.budgetKcal)} · ${
+              totals.protein === undefined
+                ? 'protein not stated'
+                : `${grams(totals.protein)} protein of ${grams(heldTo.proteinFloorG)}`
+            }`}
+          </Text>
+        </>
       ) : null}
       {found.map((entry) => {
         const name = shownName(entry.name);
