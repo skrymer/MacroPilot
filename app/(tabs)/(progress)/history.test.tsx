@@ -712,6 +712,24 @@ describe('History', () => {
     expect(screen.getByText('Today')).toBeOnTheScreen();
   });
 
+  it('shows a month chosen in the year before, its day picked kept', async () => {
+    // Given History open on November 2026, today the 28th picked, the months shown at 2025
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+    await userEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+
+    // When the user chooses January 2025
+    await userEvent.press(screen.getByRole('button', { name: 'January 2025' }));
+
+    // Then January 2025's calendar shows, from Monday 30 December 2024 (1 January 2025 is a
+    // Wednesday), and today is still the day shown
+    expect(await screen.findByRole('button', { name: 'Mon 30 Dec' })).toBeOnTheScreen();
+    expect(screen.getByText('January 2025')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+  });
+
   it('closes the months on the heading pressed again, the calendar unchanged', async () => {
     // Given History open on November 2026, the months shown
     await openHistory();
