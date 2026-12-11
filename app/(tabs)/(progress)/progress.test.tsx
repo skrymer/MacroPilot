@@ -497,6 +497,15 @@ describe('Progress’s History row', () => {
   });
 });
 
+/** *Food 1* at 100 kcal up to *Food <count>* at <count> × 100, all estimated on the day. */
+const foodsEstimatedToday = async (count: number) => {
+  const entries = new InMemoryEntryStore();
+  for (let n = 1; n <= count; n++) {
+    await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
+  }
+  return entries;
+};
+
 describe('Progress’s What you’re eating', () => {
   it('shows What you’re eating to a user who counts calories', async () => {
     // Given Setup complete for a user who counts calories, with its first review
@@ -533,19 +542,6 @@ describe('Progress’s What you’re eating', () => {
     ).toBeOnTheScreen();
   });
 
-  it('says nothing of nothing logged once something is', async () => {
-    // Given a curry estimated today
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
-
-    // When the user opens Progress
-    await openProgress({ ...(await afterSetup(REVIEW)), entries });
-
-    // Then the curry is listed, and Nothing logged yet is not
-    expect(await screen.findByText('Curry')).toBeOnTheScreen();
-    expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
-  });
-
   it('names what was eaten', async () => {
     // Given Setup complete, and a curry estimated today
     const entries = new InMemoryEntryStore();
@@ -554,8 +550,9 @@ describe('Progress’s What you’re eating', () => {
     // When the user opens Progress
     await openProgress({ ...(await afterSetup(REVIEW)), entries });
 
-    // Then the curry is named under What you're eating
+    // Then the curry is named under What you're eating, and Nothing logged yet is not
     expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
   });
 
   it('is heard as one row a share, its protein in grams of protein as every row says it', async () => {
@@ -660,10 +657,7 @@ describe('Progress’s What you’re eating', () => {
 
   it('shows the eight biggest shares and offers the rest', async () => {
     // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900
-    const entries = new InMemoryEntryStore();
-    for (let n = 1; n <= 9; n++) {
-      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
-    }
+    const entries = await foodsEstimatedToday(9);
 
     // When the user opens Progress
     await openProgress({ ...(await afterSetup(REVIEW)), entries });
@@ -676,17 +670,14 @@ describe('Progress’s What you’re eating', () => {
 
   it('shows eight shares whole, with nothing more to offer', async () => {
     // Given eight things estimated today, *Food 1* at 100 kcal up to *Food 8* at 800
-    const entries = new InMemoryEntryStore();
-    for (let n = 1; n <= 8; n++) {
-      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
-    }
+    const entries = await foodsEstimatedToday(8);
 
     // When the user opens Progress
     await openProgress({ ...(await afterSetup(REVIEW)), entries });
 
     // Then all eight show, and no Show all is offered
     expect(await screen.findByText('Food 1')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeOnTheScreen();
   });
 
   it('draws each share’s bar as long as its share of the largest', async () => {
@@ -707,10 +698,7 @@ describe('Progress’s What you’re eating', () => {
 
   it('shows every share on Show all, and offers fewer', async () => {
     // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900
-    const entries = new InMemoryEntryStore();
-    for (let n = 1; n <= 9; n++) {
-      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
-    }
+    const entries = await foodsEstimatedToday(9);
     await openProgress({ ...(await afterSetup(REVIEW)), entries });
 
     // When the user presses Show all 9
@@ -724,10 +712,7 @@ describe('Progress’s What you’re eating', () => {
 
   it('shows the eight biggest again once the window changes', async () => {
     // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900, all shown
-    const entries = new InMemoryEntryStore();
-    for (let n = 1; n <= 9; n++) {
-      await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
-    }
+    const entries = await foodsEstimatedToday(9);
     await openProgress({ ...(await afterSetup(REVIEW)), entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Show all 9' }));
     expect(await screen.findByText('Food 1')).toBeOnTheScreen();
