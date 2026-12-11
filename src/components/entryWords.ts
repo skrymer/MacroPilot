@@ -17,9 +17,13 @@ const calorieWords = (calories: number, estimated: boolean, show = kcal) => ({
   kind: (estimated ? 'estimated' : 'weighed') as 'weighed' | 'estimated',
 });
 
+/** What some entries left out is not known, so a day's protein is at least what was stated. */
+const atLeastOf = (proteinStated: Totals['proteinStated']) =>
+  proteinStated === 'some' ? 'at least ' : '';
+
 /** A day's totals as its card shows them, and as a screen reader says them. */
 export function totalsWords({ calories, protein: stated, proteinStated, estimated }: Totals) {
-  const atLeast = proteinStated === 'some' ? 'at least ' : '';
+  const atLeast = atLeastOf(proteinStated);
   const { shown, kind } = calorieWords(calories, estimated);
   // The kinds of figure in DESIGN.md, *Figures*.
   const proteinKind: 'weighed' | 'notStated' = stated === undefined ? 'notStated' : 'weighed';
@@ -62,10 +66,9 @@ export function heldTotalsWords(
   // A floor met reads to the nearest gram; one not yet met, what is known down and the floor up, so
   // it never reads as reached.
   const met = againstFloor(totals, held.proteinFloorG).standing === 'met';
-  const atLeast = totals.proteinStated === 'some' ? 'at least ' : '';
-  const known = grams(met ? totals.protein : wholeDown(keptGrams(totals.protein)));
+  const known = met ? totals.protein : wholeDown(keptGrams(totals.protein));
   const floor = grams(met ? held.proteinFloorG : wholeUp(keptGrams(held.proteinFloorG)));
-  return `${ofBudget} · ${atLeast}${known} protein of ${floor}`;
+  return `${ofBudget} · ${atLeastOf(totals.proteinStated)}${protein(known)} of ${floor}`;
 }
 
 /** An entry's figures in a line: an estimate's without the protein it does not state. */
