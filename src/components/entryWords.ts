@@ -1,8 +1,9 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
-import { againstBudget, againstFloor, keptGrams } from '@/domain/verdict';
+import { againstBudget, againstFloor } from '@/domain/verdict';
 
 import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
+import { shortOfFloor } from './proteinWords';
 
 const protein = (stated?: number) =>
   stated === undefined ? 'protein not stated' : `${grams(stated)} protein`;
@@ -63,12 +64,12 @@ export function heldTotalsWords(
   const spent = calories(over ? wholeUp(totals.calories) : totals.calories);
   const ofBudget = `${spent} of ${talliedKcal(over ? wholeDown(held.budgetKcal) : held.budgetKcal)}`;
   if (totals.protein === undefined) return `${ofBudget} · ${stated}`;
-  // A floor met reads to the nearest gram; one not yet met, what is known down and the floor up, so
-  // it never reads as reached.
-  const met = againstFloor(totals, held.proteinFloorG).standing === 'met';
-  const known = met ? totals.protein : wholeDown(keptGrams(totals.protein));
-  const floor = grams(met ? held.proteinFloorG : wholeUp(keptGrams(held.proteinFloorG)));
-  return `${ofBudget} · ${atLeastOf(totals.proteinStated)}${protein(known)} of ${floor}`;
+  // A floor met reads to the nearest gram, as Today's totals do; one not yet met, as Today's ring.
+  const { known, floor } =
+    againstFloor(totals, held.proteinFloorG).standing === 'met'
+      ? { known: totals.protein, floor: held.proteinFloorG }
+      : shortOfFloor(totals.protein, held.proteinFloorG);
+  return `${ofBudget} · ${atLeastOf(totals.proteinStated)}${protein(known)} of ${grams(floor)}`;
 }
 
 /** An entry's figures in a line: an estimate's without the protein it does not state. */
