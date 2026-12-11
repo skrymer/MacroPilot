@@ -780,9 +780,9 @@ function gate(issue, name, { photos, evidence: report }) {
 const RE_READ = /^#+\s.*\bre-?read\b/im;
 
 /**
- * A gate is read again by hand only over a delta of prose (feature-sign-off; the user's word on #363,
- * *do not add an exemption*): a re-read over code or a test since its last run is refused, and the
- * gate is run again in full.
+ * A gate is read again by hand only over a delta of prose or of a tooling test (feature-sign-off; the
+ * user's word on #363, *do not add an exemption*, and on epic #11): a re-read over code or an app test
+ * since its last run is refused, and the gate is run again in full.
  */
 function reReadOverProse(issue, name, file) {
   const ranOn = loadGates(issue).mutable?.[name];
