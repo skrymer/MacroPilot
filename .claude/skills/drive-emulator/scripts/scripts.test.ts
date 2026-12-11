@@ -283,6 +283,19 @@ describe('emulator.sh', () => {
     expect(status).toBe(1);
     expect(output).toContain('adb emu kill');
   });
+
+  it('boots with the Skyr barcode on the back camera when no image is named, as the scan flows need', () => {
+    // Given no emulator running, and no image named
+    const { run } = stage(BOOTS);
+
+    // When the emulator is asked for
+    const { calls } = run(EMULATOR, [], { MEMINFO: PLENTY() });
+
+    // Then the back camera renders the Skyr barcode the flows scan (on #327 and #487 a suite ran on an emulator with another)
+    expect(calls).toContain(
+      `-camera-back imagefile:${path.join(__dirname, '../../../../e2e/images/skyr-5711953068881.png')}`,
+    );
+  });
 });
 
 describe('golden.sh', () => {
