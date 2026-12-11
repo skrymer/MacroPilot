@@ -112,4 +112,15 @@ describe('the development build', () => {
     // Then both differ from the release's, since a phone holds one app per identity
     expect(identifiers).toEqual(['com.skrymer.macropilot.dev', 'com.skrymer.macropilot.dev']);
   });
+
+  it('is named apart from the preview build on the Home Screen', () => {
+    // Given the config EAS resolves for the development profile
+    const config = development;
+
+    // When its name is read
+    const name = config.name;
+
+    // Then it says it is the development build, short enough not to be cut off under its icon
+    expect(name).toBe('MacroPilot Dev');
+  });
 });
