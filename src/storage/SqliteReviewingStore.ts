@@ -35,6 +35,15 @@ async function runReview(
   if (due) await writeReview(tx, due);
 }
 
+/**
+ * Judges again, inside `tx`, whether the running Goal is Reached on `today`: the weigh-ins are the
+ * one thing that moves the trend, so whatever changes them calls this.
+ */
+async function judgeReached(tx: SqlStatements, today: string): Promise<void> {
+  const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
+  if (change) await markReached(tx, change.reachedOn);
+}
+
 export class SqliteReviewingStore implements ReviewingStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -51,9 +60,7 @@ export class SqliteReviewingStore implements ReviewingStore {
     await db.withTransactionAsync(async (tx) => {
       const weighedIn = weighingIn(await listWeighIns(tx), weighIn.day, today);
       await writeWeighIn(tx, weighIn);
-      // A weigh-in is the one moment the trend moves, so the one a Goal can be Reached at.
-      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
-      if (change) await markReached(tx, change.reachedOn);
+      await judgeReached(tx, today);
       // Saving is using the app, so a week-old review catches up here as on any other use.
       await runReview(tx, today, { weighedIn, catchUp: true });
     });
@@ -66,9 +73,7 @@ export class SqliteReviewingStore implements ReviewingStore {
         throw new Error('The last weigh-in is corrected, never removed');
       }
       await deleteWeighIn(tx, day);
-      // The trend moves as a correction moves it, so Reached is judged again on today's.
-      const change = reachedChange(await readGoal(tx), await listWeighIns(tx), today);
-      if (change) await markReached(tx, change.reachedOn);
+      await judgeReached(tx, today);
     });
   }
 
