@@ -542,6 +542,20 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
   });
 
+  it('marks the days logged in a month paged back to', async () => {
+    // Given an estimate on 20 October, for a user who counts calories, on History in November
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-10-20'));
+    await openHistory(undefined, undefined, undefined, entries);
+    await screen.findByText('November 2026');
+
+    // When the user presses Previous month
+    await userEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+
+    // Then October's 20th is heard as logged
+    expect(await screen.findByRole('button', { name: 'Tue 20 Oct, logged' })).toBeOnTheScreen();
+  });
+
   it('goes forward a month on Next month, back to today’s', async () => {
     // Given History moved back to October 2026
     await openHistory();
