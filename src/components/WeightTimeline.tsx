@@ -64,79 +64,67 @@ export function WeightTimeline({
   const words = readout(days[shown] as TimelineDay);
   return (
     <Card>
-      {
-        <>
-          <Segments
-            label="Days shown"
-            options={DAYS_SHOWN}
-            value={daysShown}
-            onChange={(value) => {
-              setDaysShown(value);
-              setTapped(undefined);
-            }}
-          />
-          <Text className="font-language text-label text-ink-mid">{kg(plot.heaviest)}</Text>
-          <Pressable
-            accessibilityRole="adjustable"
-            accessibilityLabel={`Your weight over ${days.length} days. ${words}`}
-            onLayout={onLayout}
-            onPress={(event) => setTapped(days[plot.nearest(event.nativeEvent.locationX)]?.day)}
-            className="min-h-target min-w-target"
-            style={{ height: HEIGHT }}
-          >
-            {width > 0 ? (
-              <Svg width={width} height={HEIGHT}>
-                {tapped === undefined ? null : (
-                  <Line
-                    x1={plot.x(shown)}
-                    x2={plot.x(shown)}
-                    y1={0}
-                    y2={HEIGHT}
-                    stroke={tint.ink}
-                    strokeWidth={1}
-                  />
-                )}
-                {plot.weighIns.map(({ x, y }) => (
-                  <Circle
-                    key={x}
-                    cx={x}
-                    cy={y}
-                    r={days.length > 40 ? 2 : 3}
-                    fill={tint['ink-dim']}
-                  />
-                ))}
-                <Polyline
-                  points={plot.trend.map(({ x, y }) => `${x},${y}`).join(' ')}
-                  fill="none"
-                  stroke={tint['accent-edge']}
-                  strokeWidth={2.5}
-                />
-              </Svg>
-            ) : null}
-          </Pressable>
-          <View className="flex-row justify-between">
-            <Text className="font-language text-label text-ink-mid">
-              {monthDayWords(first.day)}
-            </Text>
-            <Text className="font-language text-label text-ink-mid">{monthDayWords(today)}</Text>
-          </View>
-          <Text className="font-language text-label text-ink">{words}</Text>
-          <View className="flex-row flex-wrap gap-x-grid-2">
-            <View className="flex-row items-center gap-1">
-              <Svg width={16} height={10}>
-                <Line x1={0} x2={16} y1={5} y2={5} stroke={tint['accent-edge']} strokeWidth={3} />
-              </Svg>
-              <Text className="font-language text-label text-ink-mid">Trend</Text>
-            </View>
-            <View className="flex-row items-center gap-1">
-              <Svg width={16} height={10}>
-                <Circle cx={8} cy={5} r={3} fill={tint['ink-dim']} />
-              </Svg>
-              <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
-            </View>
-          </View>
-        </>
-      }
+      <Segments
+        label="Days shown"
+        options={DAYS_SHOWN}
+        value={daysShown}
+        onChange={(value) => {
+          setDaysShown(value);
+          setTapped(undefined);
+        }}
+      />
+      <Text className="font-language text-label text-ink-mid">{kg(plot.heaviest)}</Text>
+      <Pressable
+        accessibilityRole="adjustable"
+        accessibilityLabel={`Your weight over ${days.length} days. ${words}`}
+        onLayout={onLayout}
+        onPress={(event) => setTapped(days[plot.nearest(event.nativeEvent.locationX)]?.day)}
+        className="min-h-target min-w-target"
+        style={{ height: HEIGHT }}
+      >
+        {width > 0 ? (
+          <Svg width={width} height={HEIGHT}>
+            {tapped === undefined ? null : (
+              <Line
+                x1={plot.x(shown)}
+                x2={plot.x(shown)}
+                y1={0}
+                y2={HEIGHT}
+                stroke={tint.ink}
+                strokeWidth={1}
+              />
+            )}
+            {plot.weighIns.map(({ x, y }) => (
+              <Circle key={x} cx={x} cy={y} r={days.length > 40 ? 2 : 3} fill={tint['ink-dim']} />
+            ))}
+            <Polyline
+              points={plot.trend.map(({ x, y }) => `${x},${y}`).join(' ')}
+              fill="none"
+              stroke={tint['accent-edge']}
+              strokeWidth={2.5}
+            />
+          </Svg>
+        ) : null}
+      </Pressable>
+      <View className="flex-row justify-between">
+        <Text className="font-language text-label text-ink-mid">{monthDayWords(first.day)}</Text>
+        <Text className="font-language text-label text-ink-mid">{monthDayWords(today)}</Text>
+      </View>
+      <Text className="font-language text-label text-ink">{words}</Text>
+      <View className="flex-row flex-wrap gap-x-grid-2">
+        <View className="flex-row items-center gap-1">
+          <Svg width={16} height={10}>
+            <Line x1={0} x2={16} y1={5} y2={5} stroke={tint['accent-edge']} strokeWidth={3} />
+          </Svg>
+          <Text className="font-language text-label text-ink-mid">Trend</Text>
+        </View>
+        <View className="flex-row items-center gap-1">
+          <Svg width={16} height={10}>
+            <Circle cx={8} cy={5} r={3} fill={tint['ink-dim']} />
+          </Svg>
+          <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
+        </View>
+      </View>
     </Card>
   );
 }
