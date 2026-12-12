@@ -280,8 +280,13 @@ const close = (args) => {
     for (const [, diff] of diffs) console.log(diff);
     // A condition the window put in stays open until a test is shown to notice it: on six of epic 5's
     // issues one rode in unpinned, and Stryker or code review found it later.
+    // A test the window was opened on is not asked: Stryker never mutates a test, and its own run,
+    // green before and after, is its check (#468).
+    const refactoredTests = state.refactorsTests ? state.tests : [];
     const open = unpinned(
-      diffs.flatMap(([p, diff]) => conditionsPutIn(p, diff)),
+      diffs
+        .filter(([p]) => !refactoredTests.includes(p))
+        .flatMap(([p, diff]) => conditionsPutIn(p, diff)),
       reds(),
     );
     if (open.length > 0) {
