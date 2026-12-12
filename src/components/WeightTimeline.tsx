@@ -186,6 +186,11 @@ export function WeightTimeline({
               <Circle key={x} cx={x} cy={y} r={days.length > 40 ? 2 : 3} fill={tint['ink-dim']} />
             ))}
             <Polyline
+              points={plot.plan.map(({ x, y }) => `${x},${y}`).join(' ')}
+              fill="none"
+              {...planStroke}
+            />
+            <Polyline
               points={plot.trend.map(({ x, y }) => `${x},${y}`).join(' ')}
               fill="none"
               stroke={tint['accent-edge']}
