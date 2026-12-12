@@ -1,5 +1,6 @@
 import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
+import { loggedDays } from './entry';
 import { reviewFor } from './heldTo';
 import type { Review } from './review';
 import { pastBudget } from './verdict';
@@ -37,6 +38,15 @@ export function intakeOn(
         ? undefined
         : (pastBudget(calories, budgetKcal) ?? 'within'),
   };
+}
+
+/**
+ * The Weight Timeline's Calories over its `days`, oldest first, from the entries' days and kcal and
+ * the Weekly Reviews: how many of the days are Logged Days (CONTEXT.md).
+ */
+export function caloriesOver(days: readonly string[], entries: readonly WindowEntry[]) {
+  const window = new Set(days);
+  return { loggedDays: loggedDays(entries.filter(({ day }) => window.has(day))) };
 }
 
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */

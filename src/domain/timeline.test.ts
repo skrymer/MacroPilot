@@ -1,4 +1,4 @@
-import { intakeOn, weightSpan, weightTimeline } from './timeline';
+import { caloriesOver, intakeOn, weightSpan, weightTimeline } from './timeline';
 
 describe('weightTimeline', () => {
   it('has one day for each calendar day of the window, ending today', () => {
@@ -196,5 +196,24 @@ describe('intakeOn', () => {
 
     // Then it has its budget, and neither Calories nor a standing: an unlogged day is not within
     expect(intake).toEqual({ budgetKcal: 2000 });
+  });
+});
+
+describe('caloriesOver', () => {
+  it('counts the window’s Logged Days, a day of two entries once, and none before the window', () => {
+    // Given a window of 9 to 11 December, and entries on the 8th, twice on the 9th, and on the 11th
+    const days = ['2026-12-09', '2026-12-10', '2026-12-11'];
+    const entries = [
+      { day: '2026-12-08', calories: 1900 },
+      { day: '2026-12-09', calories: 600 },
+      { day: '2026-12-09', calories: 450 },
+      { day: '2026-12-11', calories: 2000 },
+    ];
+
+    // When the window's Calories are read
+    const { loggedDays } = caloriesOver(days, entries, []);
+
+    // Then 2 of its 3 days are logged: the 9th and the 11th, and not the 8th, before it
+    expect(loggedDays).toBe(2);
   });
 });
