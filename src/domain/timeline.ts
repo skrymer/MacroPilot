@@ -2,6 +2,7 @@ import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
 import { totalsOf } from './dailyLog';
 import { loggedDays } from './entry';
+import { plannedWeightOn, type Goal } from './goal';
 import { reviewFor } from './heldTo';
 import type { Review } from './review';
 import { pastBudget } from './verdict';
@@ -10,9 +11,10 @@ import type { WeighIn } from './weighIn';
 
 /**
  * One day of the Weight Timeline (CONTEXT.md): its Weigh-in in kg, none on a day without one, and
- * the Trend Weight over the Weigh-ins on or before it, unrounded.
+ * the Trend Weight over the Weigh-ins on or before it, unrounded, and the running Goal's Planned
+ * Weight, none on a day without one.
  */
-export type TimelineDay = { day: string; kg?: number; trend: number };
+export type TimelineDay = { day: string; kg?: number; trend: number; planned?: number };
 
 /**
  * A day's Calories on the Weight Timeline (CONTEXT.md): none on a day not logged; the Calorie Budget
@@ -75,7 +77,9 @@ export function weightSpan(days: readonly TimelineDay[]): {
   lightestKg: number;
   heaviestKg: number;
 } {
-  const kgs = days.flatMap(({ kg, trend }) => [kg, trend]).filter((v) => v !== undefined);
+  const kgs = days
+    .flatMap(({ kg, trend, planned }) => [kg, trend, planned])
+    .filter((v) => v !== undefined);
   return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
 }
 
@@ -89,13 +93,14 @@ export function caloriesSpan(days: readonly DayCalories[]): { highestKcal: numbe
 
 /**
  * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
- * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it. None before the
- * second Weigh-in, since a line needs two points.
+ * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it, each day with
+ * `goal`'s Planned Weight. None before the second Weigh-in, since a line needs two points.
  */
 export function weightTimeline(
   weighIns: readonly WeighIn[],
   today: string,
   daysShown: number,
+  goal?: Goal,
 ): [TimelineDay, ...TimelineDay[]] | undefined {
   if (weighIns.length < 2) return undefined;
   // There are two weigh-ins, so there is a first.
@@ -106,6 +111,11 @@ export function weightTimeline(
   // weigh-in on or before it.
   return Array.from({ length }, (_, i) => {
     const day = daysBefore(today, length - 1 - i);
-    return { day, kg: weighIns.find((weighIn) => weighIn.day === day)?.kg, trend: trendOn(day) };
+    return {
+      day,
+      kg: weighIns.find((weighIn) => weighIn.day === day)?.kg,
+      trend: trendOn(day),
+      planned: goal && plannedWeightOn(goal, day),
+    };
   }) as [TimelineDay, ...TimelineDay[]];
 }

@@ -113,6 +113,7 @@ export default function Progress() {
             <WeightTimeline
               weighIns={weighIns}
               today={today}
+              goal={running}
               intake={counting && Array.isArray(entries) ? { entries, reviews } : undefined}
             />
           ) : null}

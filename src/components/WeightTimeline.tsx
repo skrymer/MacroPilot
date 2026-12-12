@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 
 import type { WindowEntry } from '@/domain/adaptive';
+import type { Goal } from '@/domain/goal';
 import type { Review } from '@/domain/review';
 import {
   caloriesOver,
@@ -18,6 +19,7 @@ import { dayWords, monthDayWords } from './dayWords';
 import { heldCaloriesWords } from './entryWords';
 import { kg } from './figures';
 import { Segments } from './Segments';
+import { svgPoints } from './svgPoints';
 import { Text } from './Text';
 import { barHue, intakePlot } from './intakePlot';
 import { timelinePlot } from './timelinePlot';
@@ -39,6 +41,8 @@ const HEIGHT = 180;
 const INSET = 4;
 /** The budget's dashes and gaps, in dp. */
 const BUDGET_DASH = '3,3';
+/** The Planned Weight's dashes and gaps, in dp: longer than the budget's, so the two are told apart. */
+const PLANNED_DASH = '6,4';
 /** The height the weight takes at the top of the chart above the bars, in dp. */
 const WEIGHT_BAND = HEIGHT * 0.55;
 /** The height the tallest bar rises from the chart's foot, in dp. */
@@ -54,15 +58,19 @@ function caloriesWords({ calories, budgetKcal, estimated }: DayCalories) {
 }
 
 /**
- * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, and its Calories
- * against the budget that held it.
+ * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, its Calories
+ * against the budget that held it, and its Planned Weight.
  */
-const readout = ({ day, kg: weight, trend }: TimelineDay, calories: DayCalories | undefined) =>
+const readout = (
+  { day, kg: weight, trend, planned }: TimelineDay,
+  calories: DayCalories | undefined,
+) =>
   [
     dayWords(day),
     weight === undefined ? 'no weigh-in' : kg(weight),
     `trend ${kg(trend)}`,
     ...(calories ? [caloriesWords(calories)] : []),
+    ...(planned === undefined ? [] : [`plan ${kg(planned)}`]),
   ].join(' · ');
 
 /**
@@ -74,9 +82,12 @@ export function WeightTimeline({
   weighIns,
   today,
   intake,
+  goal,
 }: {
   weighIns: readonly WeighIn[];
   today: string;
+  /** The running Goal, whose Planned Weight the chart reads. */
+  goal?: Goal;
   /** The entries' days and kcal, and the Weekly Reviews, for one who counts calories. */
   intake?: { entries: readonly WindowEntry[]; reviews: readonly Review[] };
 }) {
@@ -85,7 +96,7 @@ export function WeightTimeline({
   const [width, onLayout] = useWidth();
   // The tapped day by its date, so a midnight that moves the window on still reads it.
   const [tapped, setTapped] = useState<string>();
-  const days = weightTimeline(weighIns, today, Number(daysShown));
+  const days = weightTimeline(weighIns, today, Number(daysShown), goal);
   if (days === undefined) {
     return (
       <Card>
@@ -115,6 +126,11 @@ export function WeightTimeline({
     stroke: tint['ink-mid'],
     strokeWidth: 1,
     strokeDasharray: BUDGET_DASH,
+  };
+  const plannedStroke = {
+    stroke: tint['ink-mid'],
+    strokeWidth: 1.5,
+    strokeDasharray: PLANNED_DASH,
   };
   const [first] = days;
   // Today until a tap, and once the tapped day has left the window.
@@ -170,8 +186,9 @@ export function WeightTimeline({
             {plot.weighIns.map(({ x, y }) => (
               <Circle key={x} cx={x} cy={y} r={days.length > 40 ? 2 : 3} fill={tint['ink-dim']} />
             ))}
+            <Polyline points={svgPoints(plot.planned)} fill="none" {...plannedStroke} />
             <Polyline
-              points={plot.trend.map(({ x, y }) => `${x},${y}`).join(' ')}
+              points={svgPoints(plot.trend)}
               fill="none"
               stroke={tint['accent-edge']}
               strokeWidth={2.5}
@@ -186,7 +203,7 @@ export function WeightTimeline({
       <Text className="font-language text-label text-ink">{words}</Text>
       <View className="flex-row flex-wrap gap-x-grid-2">
         <KeyItem label="Trend">
-          <Line x1={0} x2={16} y1={5} y2={5} stroke={tint['accent-edge']} strokeWidth={3} />
+          <KeyLine stroke={tint['accent-edge']} strokeWidth={3} />
         </KeyItem>
         <KeyItem label="Weigh-ins">
           <Circle cx={8} cy={5} r={3} fill={tint['ink-dim']} />
@@ -197,9 +214,14 @@ export function WeightTimeline({
               <Rect x={5} y={0} width={6} height={10} rx={1} fill={tint.within} />
             </KeyItem>
             <KeyItem label="Budget">
-              <Line x1={0} x2={16} y1={5} y2={5} {...budgetStroke} />
+              <KeyLine {...budgetStroke} />
             </KeyItem>
           </>
+        ) : null}
+        {plot.planned.length > 1 ? (
+          <KeyItem label="Plan">
+            <KeyLine {...plannedStroke} />
+          </KeyItem>
         ) : null}
       </View>
       {counted ? (
@@ -209,6 +231,11 @@ export function WeightTimeline({
       ) : null}
     </Card>
   );
+}
+
+/** A line across the key's swatch, in the stroke of the line it names. */
+function KeyLine(stroke: { stroke: string; strokeWidth: number; strokeDasharray?: string }) {
+  return <Line x1={0} x2={16} y1={5} y2={5} {...stroke} />;
 }
 
 /** One mark of the chart's key, drawn in a 16 by 10 dp swatch, beside its name. */

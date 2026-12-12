@@ -1,9 +1,7 @@
 import { weightSpan, type TimelineDay } from '@/domain/timeline';
 
 import { chartScale } from './chartScale';
-
-/** A point in the box, in dp from its top left. */
-type Point = { x: number; y: number };
+import type { Point } from './svgPoints';
 
 /**
  * The Weight Timeline's days, oldest first, laid out in a box of `width` by `height` dp with `inset`
@@ -16,15 +14,23 @@ export function timelinePlot(
 ): {
   weighIns: Point[];
   trend: Point[];
+  planned: Point[];
   heaviest: number;
   x: (index: number) => number;
   nearest: (x: number) => number;
 } {
   const { lightestKg: lowest, heaviestKg: highest } = weightSpan(days);
   const { x, y, nearest } = chartScale(days.length, { lowest, highest }, box);
+  // A point for each day that has the kg picked, and none for a day without.
+  const pointsOf = (pick: (day: TimelineDay) => number | undefined) =>
+    days.flatMap((day, i) => {
+      const kg = pick(day);
+      return kg === undefined ? [] : [{ x: x(i), y: y(kg) }];
+    });
   return {
-    weighIns: days.flatMap(({ kg }, i) => (kg === undefined ? [] : [{ x: x(i), y: y(kg) }])),
-    trend: days.map(({ trend }, i) => ({ x: x(i), y: y(trend) })),
+    weighIns: pointsOf(({ kg }) => kg),
+    trend: pointsOf(({ trend }) => trend),
+    planned: pointsOf(({ planned }) => planned),
     heaviest: highest,
     x,
     nearest,

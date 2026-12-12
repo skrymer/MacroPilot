@@ -8,11 +8,54 @@ import {
   leavesFood,
   maintenanceSince,
   newGoal,
+  plannedWeightOn,
   reachedChange,
   ratePast,
   reachedOn,
   roomForGoal,
 } from './goal';
+
+describe('plannedWeightOn', () => {
+  const goal = { setOn: '2026-11-01', startKg: 90, targetKg: 85, rateKgPerWeek: 0.5 };
+
+  it('plans no weight on a day before the Goal was set', () => {
+    // Given a Goal set on 1 November 2026
+    // When the plan is read for 31 October
+    const planned = plannedWeightOn(goal, '2026-10-31');
+
+    // Then there is none: the plan did not exist yet
+    expect(planned).toBeUndefined();
+  });
+
+  it('plans the start weight less the rate for each week since the Goal was set', () => {
+    // Given a Goal set on 1 November 2026 at 90 kg, 0.5 kg a week
+    // When the plan is read for 15 November, two weeks on
+    const planned = plannedWeightOn(goal, '2026-11-15');
+
+    // Then it is 90 less 2 × 0.5: 89 kg
+    expect(planned).toBe(89);
+  });
+
+  it('plans the target, never under it, once the weeks would take it past', () => {
+    // Given a Goal set on 1 November 2026 at 90 kg, 0.5 kg a week, down to 85 kg
+    // When the plan is read for 3 January 2027, nine weeks on, and for 28 February 2027, seventeen
+    const atNine = plannedWeightOn(goal, '2027-01-03');
+    const atSeventeen = plannedWeightOn(goal, '2027-02-28');
+
+    // Then nine weeks plan 90 less 4.5, 85.5 kg; seventeen would be 81.5, so it is held at 85 kg
+    expect(atNine).toBe(85.5);
+    expect(atSeventeen).toBe(85);
+  });
+
+  it('plans the start weight on the day the Goal was set', () => {
+    // Given a Goal set on 1 November 2026 at 90 kg
+    // When the plan is read for 1 November itself
+    const planned = plannedWeightOn(goal, '2026-11-01');
+
+    // Then it is the start weight, 90 kg: no week has passed
+    expect(planned).toBe(90);
+  });
+});
 
 describe('newGoal', () => {
   it('starts from the trend weight on the day it is set', () => {

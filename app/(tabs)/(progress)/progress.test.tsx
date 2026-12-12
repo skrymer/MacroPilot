@@ -8,6 +8,7 @@ import { estimatedEntry } from '@/domain/entry';
 import type { Review } from '@/domain/review';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
+import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
@@ -25,6 +26,9 @@ const onTheDay = () => {
 
 const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
 
+/** A Goal set on the 26th from 84 kg down to 75 kg at 0.7 kg a week: 83.8 kg planned on the 28th. */
+const RUNNING_GOAL = { setOn: '2026-11-26', startKg: 84, targetKg: 75, rateKgPerWeek: 0.7 };
+
 /** The no-break space a figure is joined to its unit by. */
 const nbsp = String.fromCharCode(0xa0);
 
@@ -35,6 +39,7 @@ const openProgress = (
     weighIns?: InMemoryWeighInStore;
     reviews?: InMemoryReviewStore;
     entries?: InMemoryEntryStore;
+    goals?: InMemoryGoalStore;
   } = {},
   clock = onTheDay(),
 ) =>
@@ -886,6 +891,130 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText(/of 3 days logged$/)).not.toBeOnTheScreen();
   });
+
+  it('reads today’s Planned Weight last, with a Goal running', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set on the 26th from 84 kg down to
+    // 75 kg at 0.7 kg a week
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save(RUNNING_GOAL);
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends with the plan two days on, 84 − 0.7 × 2 ÷ 7 = 83.8 kg
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged · plan 83.8${nbsp}kg`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('keys its dashed plan as Plan, with a Goal running', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set on the 26th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save(RUNNING_GOAL);
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the key names the plan beside Trend
+    expect(await screen.findByText('Plan')).toBeOnTheScreen();
+  });
+
+  it('reads no plan and keys none in Maintenance Mode', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set on the 26th, reached today and
+    // ended: Maintenance Mode
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ ...RUNNING_GOAL, targetKg: 82 });
+    await goals.markReached('2026-11-28');
+    await goals.end();
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends at today's Calories, with no plan, and the key has no Plan
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
+  });
+
+  it('claims no plan when the Goal cannot be read', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal store that cannot be read
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    goals.unreadable = true;
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends at today's Calories, with no plan, and the key has no Plan
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
+  });
+
+  it('reads the start weight as today’s plan, with a Goal set today', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set today from the trend, 82.8 kg,
+    // down to 75 kg at 0.7 kg a week
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ ...RUNNING_GOAL, setOn: '2026-11-28', startKg: 82.8 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends with the plan on the day it was set, its start: 82.8 kg
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged · plan 82.8${nbsp}kg`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('keys no Plan for a Goal set today, whose one day draws no line', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set today from the trend, 82.8 kg
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ ...RUNNING_GOAL, setOn: '2026-11-28', startKg: 82.8 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the key names Trend and no Plan, as the chart draws no plan line
+    expect(await screen.findByText('Trend')).toBeOnTheScreen();
+    expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
+  });
+
+  it('keys Plan for a Goal set yesterday, whose two days are a line', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set yesterday, the 27th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ ...RUNNING_GOAL, setOn: '2026-11-27' });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the key names the plan, its two days being a line
+    expect(await screen.findByText('Plan')).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
@@ -1253,6 +1382,25 @@ describe('Progress’s Your weight come back to', () => {
 
     // Then today is counted logged, one of the three days
     expect(await screen.findByText('1 of 3 days logged')).toBeOnTheScreen();
+  });
+
+  it('draws a Goal set while Progress was left, once it is come back to', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, no Goal, Progress open, and the user gone to
+    // Today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await openProgress({ ...stores, goals });
+    expect(await screen.findByText('0 of 3 days logged')).toBeOnTheScreen();
+    await act(() => router.navigate('/'));
+
+    // When a Goal is set on the 26th from 84 kg down to 75 kg at 0.7 kg a week, and the user comes
+    // back to Progress
+    await goals.save(RUNNING_GOAL);
+    await act(() => router.navigate('/progress'));
+
+    // Then the key names the plan
+    expect(await screen.findByText('Plan')).toBeOnTheScreen();
   });
 });
 

@@ -1,4 +1,4 @@
-import { DAYS_A_WEEK } from './day';
+import { DAYS_A_WEEK, daysBetween } from './day';
 import { setsTargets } from './maintenance';
 import { trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
@@ -60,6 +60,16 @@ export function reachedOn(
   if (goal.reachedOn !== undefined && goal.reachedOn !== day) return goal.reachedOn;
   const trendKg = trendWeight(weighIns);
   return trendKg !== undefined && trendKg <= goal.targetKg ? day : undefined;
+}
+
+/**
+ * In kg: where `goal` plans the Trend Weight on `day`, as `2026-11-21` (CONTEXT.md, *Planned
+ * Weight*). None before the day it was set.
+ */
+export function plannedWeightOn(goal: Goal, day: string): number | undefined {
+  const days = daysBetween(goal.setOn, day);
+  if (days < 0) return undefined;
+  return Math.max(goal.startKg - (goal.rateKgPerWeek * days) / DAYS_A_WEEK, goal.targetKg);
 }
 
 /** A Goal set on `day`, from the Trend Weight and maintenance then. */

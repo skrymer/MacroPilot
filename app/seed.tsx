@@ -21,7 +21,8 @@ const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories
  * - `foods=12`: that many sample foods, named in order (*Sample 01*, *Sample 02*, …).
  * - `barcoded=5711953068881`: Skyr (11 g protein, 4 g carbohydrate, no fat) carrying that barcode.
  * - `setupWeekAgo=82`: Setup completed seven days ago with a weigh-in of that many kg, so that day has
- *   the first review; with `weighToday=90`, a weigh-in today as well.
+ *   the first review; with `weighToday=90`, a weigh-in today as well; with `goal=78`, a Goal set
+ *   that day from its weigh-in down to that many kg at 0.5 kg a week.
  * - `heldForWeighIn=82`: Setup completed 21 days ago with a weigh-in of that many kg, and an estimate
  *   of 2400 kcal on each day of the Adaptive Window before today, so Today's catch-up holds the
  *   budget for want of a weigh-in.
@@ -32,12 +33,13 @@ export default function Seed() {
   const reviewing = useReviewingStore();
   const clock = useClock();
   const entries = useEntryStore();
-  const { foods, barcoded, setupWeekAgo, weighToday, heldForWeighIn } = useLocalSearchParams<{
+  const { foods, barcoded, setupWeekAgo, weighToday, heldForWeighIn, goal } = useLocalSearchParams<{
     foods?: string;
     barcoded?: string;
     setupWeekAgo?: string;
     weighToday?: string;
     heldForWeighIn?: string;
+    goal?: string;
   }>();
   useEffect(() => {
     void (async () => {
@@ -75,6 +77,14 @@ export default function Seed() {
         const weekAgo = daysBefore(today, 7);
         await reviewing.saveProfile(DETAILS, weekAgo);
         await reviewing.saveWeighIn({ day: weekAgo, kg: Number(setupWeekAgo) }, weekAgo);
+        if (goal !== undefined) {
+          await reviewing.saveGoal({
+            setOn: weekAgo,
+            startKg: Number(setupWeekAgo),
+            targetKg: Number(goal),
+            rateKgPerWeek: 0.5,
+          });
+        }
       }
       router.dismissTo('/');
     })();
@@ -88,6 +98,7 @@ export default function Seed() {
     setupWeekAgo,
     weighToday,
     heldForWeighIn,
+    goal,
     router,
   ]);
   return null;

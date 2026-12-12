@@ -69,6 +69,23 @@ describe('weightTimeline', () => {
     expect(days).toEqual(['2026-12-08', '2026-12-09', '2026-12-10']);
   });
 
+  it('gives each day the running Goal’s Planned Weight, and a day before it was set none', () => {
+    // Given weigh-ins on 8 and 10 December, and a Goal set on 9 December at 84 kg, 0.7 kg a week
+    const weighIns = [
+      { day: '2026-12-08', kg: 84 },
+      { day: '2026-12-10', kg: 83 },
+    ];
+    const goal = { setOn: '2026-12-09', startKg: 84, targetKg: 80, rateKgPerWeek: 0.7 };
+
+    // When the timeline is taken over 28 days ending 10 December, with the Goal
+    const planned = weightTimeline(weighIns, '2026-12-10', 28, goal)?.map((day) => day.planned);
+
+    // Then the 8th has no Planned Weight, the 9th 84 kg, and the 10th 84 − 0.7 ÷ 7 = 83.9 kg
+    expect(planned?.[0]).toBeUndefined();
+    expect(planned?.[1]).toBe(84);
+    expect(planned?.[2]).toBeCloseTo(83.9, 10);
+  });
+
   it('is not drawn before the second weigh-in, since a line needs two points', () => {
     // Given one weigh-in, on 8 December
     const weighIns = [{ day: '2026-12-08', kg: 84 }];
@@ -95,6 +112,20 @@ describe('weightSpan', () => {
 
     // Then it runs from 82.6 kg to 84 kg, the day without a weigh-in counting for nothing
     expect(span).toEqual({ lightestKg: 82.6, heaviestKg: 84 });
+  });
+
+  it('stretches to hold the plan where it stands above or below the weights', () => {
+    // Given days of 84 kg and 83 kg, under a plan of 85 kg and then 82.5 kg
+    const days = [
+      { day: '2026-12-09', kg: 84, trend: 84, planned: 85 },
+      { day: '2026-12-10', kg: 83, trend: 83.9, planned: 82.5 },
+    ];
+
+    // When their span is taken
+    const span = weightSpan(days);
+
+    // Then it runs from the plan's 82.5 kg to its 85 kg, so the plan stays on the chart
+    expect(span).toEqual({ lightestKg: 82.5, heaviestKg: 85 });
   });
 });
 
