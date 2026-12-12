@@ -40,4 +40,18 @@ describe('intakePlot', () => {
     // Then 2,000 kcal is the band's top, so 1,000 kcal reaches y 80 and 1,500 kcal y 70
     expect(bars.map(({ top }) => top)).toEqual([80, 70]);
   });
+
+  it('steps the budget across each day a review held, and draws none before the first', () => {
+    // Given a day before any review, then a day held to 2,000 kcal and one to 1,000 kcal
+    const { budget } = intakePlot([{}, { budgetKcal: 2000 }, { budgetKcal: 1000 }], BOX);
+
+    // When the budget's steps are read
+
+    // Then the days at x 54 and 104 each hold a step half a day's 50 dp to either side, cut at the
+    // box's edge: 2,000 kcal at y 60 from x 29 to 79, and 1,000 kcal at y 80 from x 79 to 108
+    expect(budget).toEqual([
+      { x1: 29, x2: 79, y: 60 },
+      { x1: 79, x2: 108, y: 80 },
+    ]);
+  });
 });
