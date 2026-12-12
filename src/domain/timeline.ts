@@ -14,7 +14,9 @@ export function weightSpan(days: readonly TimelineDay[]): {
   lightestKg: number;
   heaviestKg: number;
 } {
-  const kgs = days.flatMap(({ kg, trend }) => [kg, trend]).filter((v) => v !== undefined);
+  const kgs = days
+    .flatMap(({ kg, trend, plan }) => [kg, trend, plan])
+    .filter((v) => v !== undefined);
   return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
 }
 
