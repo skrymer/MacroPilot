@@ -79,7 +79,7 @@ export function heldTotalsWords(
   held?: { budgetKcal: number; proteinFloorG: number },
 ) {
   const { protein: stated } = totalsWords(totals);
-  const calories = (figure: number) => calorieWords(figure, totals.estimated, talliedKcal).shown;
+  const calories = (figure: number) => talliedCalories(figure, totals.estimated);
   if (!held) return `${calories(totals.calories)} · ${stated}`;
   const ofBudget = kcalOfBudget(totals.calories, held.budgetKcal, calories);
   if (totals.protein === undefined) return `${ofBudget} · ${stated}`;
