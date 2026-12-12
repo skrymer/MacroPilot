@@ -181,6 +181,20 @@ describe("probity's rules", () => {
     expect(told).toContain('worked out the way the code under test works it out');
   });
 
+  it('hold a new test’s name to the behaviour it pins, said positively, keeping the unknown that is never a zero', () => {
+    // Given the config's rule
+
+    // When it judges a write
+    const told = prompt();
+
+    // Then a name with a tail naming one excluded output, or an issue number, is refused, and a name
+    // saying an unknown is never a zero stands (the user's word, 12 December 2026)
+    expect(told).toContain('Its name does not state the behaviour it pins, positively');
+    expect(told).toContain('a tail naming one output it excludes');
+    expect(told).toContain('an issue number');
+    expect(told).toContain('an unknown is never a zero');
+  });
+
   it('leave a test not yet committed to its author, judged by the defaults alone', () => {
     // Given a test file whose committed test stands, beside a test added since and not committed
     const file = repo();
