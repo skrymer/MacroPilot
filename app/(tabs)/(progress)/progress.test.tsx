@@ -526,9 +526,10 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress(stores);
 
-    // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg
+    // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg, and today not
+    // logged
     expect(
-      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
@@ -546,7 +547,7 @@ describe('Progress’s Your weight', () => {
 
     // Then today reads no weigh-in, and the trend carried from the 27th, 83 − 0.1 × 1 = 82.9 kg
     expect(
-      await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg`, {
+      await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
@@ -565,7 +566,7 @@ describe('Progress’s Your weight', () => {
     // Then it reads the 27th, with no weigh-in and the 26th's trend carried, 83.0 kg: Jest lays
     // nothing out, so the press lands at x 0 of a box 0 wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1
     expect(
-      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg`, {
+      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
@@ -582,7 +583,7 @@ describe('Progress’s Your weight', () => {
     // Then the chart is heard over its 3 days, from the first weigh-in, with today's readout
     expect(
       await screen.findByLabelText(
-        `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`,
+        `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`,
         { normalizer: (text) => text },
       ),
     ).toBeOnTheScreen();
@@ -611,7 +612,7 @@ describe('Progress’s Your weight', () => {
     await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
     const user = userEvent.setup();
     await openProgress(stores);
-    const today = `Sat 28 Nov · 82.0${nbsp}kg · trend 82.0${nbsp}kg`;
+    const today = `Sat 28 Nov · 82.0${nbsp}kg · trend 82.0${nbsp}kg · not logged`;
     await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
     expect(screen.queryByText(today, { normalizer: (text) => text })).not.toBeOnTheScreen();
 
@@ -633,7 +634,7 @@ describe('Progress’s Your weight', () => {
     const user = userEvent.setup();
     await openProgress(stores, clock);
     await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
-    const pressed = `Sun 15 Nov · no weigh-in · trend 90.0${nbsp}kg`;
+    const pressed = `Sun 15 Nov · no weigh-in · trend 90.0${nbsp}kg · not logged`;
     expect(await screen.findByText(pressed, { normalizer: (text) => text })).toBeOnTheScreen();
 
     // When midnight passes, and the window moves on a day
@@ -733,6 +734,23 @@ describe('Progress’s Your weight', () => {
     // Then the 27th reads its 1,200 kcal, of no budget
     expect(
       await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · 1,200${nbsp}kcal`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads a day without entries as not logged, never 0 kcal', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the 28th's review, and nothing
+    // logged today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then today's readout ends not logged
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
