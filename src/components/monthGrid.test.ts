@@ -1,4 +1,17 @@
-import { monthGrid, monthGridSpan } from './monthGrid';
+import { monthGrid, monthGridSpan, yearOf } from './monthGrid';
+
+describe('yearOf', () => {
+  it('takes the year of a month or a day', () => {
+    // Given a month and a day of the next year
+    const kept = ['2026-11', '2027-01-01'];
+
+    // When the year of each is taken
+    const years = kept.map(yearOf);
+
+    // Then they are 2026 and 2027, as numbers to page by
+    expect(years).toEqual([2026, 2027]);
+  });
+});
 
 describe('monthGrid', () => {
   it('starts on the Monday on or before the month’s first day', () => {

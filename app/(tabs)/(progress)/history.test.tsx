@@ -1,4 +1,4 @@
-import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -668,6 +668,210 @@ describe('History', () => {
 
     // Then there is no month ahead to go to
     expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeOnTheScreen();
+  });
+
+  it('offers the month heading as a button to choose a month', async () => {
+    // Given 28 November 2026
+
+    // When the user opens History
+    await openHistory();
+
+    // Then the heading is a button heard as November 2026, choose a month
+    expect(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the months in the calendar’s place when the heading is pressed', async () => {
+    // Given History open on November 2026
+    await openHistory();
+
+    // When the user presses the month heading
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then January 2026 can be chosen, and the days are gone
+    expect(screen.getByRole('button', { name: 'January 2026' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Sat 28 Nov' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the month chosen, its day picked kept', async () => {
+    // Given History open on November 2026, today the 28th picked, the months shown
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // When the user chooses October 2026
+    await userEvent.press(screen.getByRole('button', { name: 'October 2026' }));
+
+    // Then October's calendar shows, from Monday 28 September, and today is still the day shown
+    expect(await screen.findByRole('button', { name: 'Mon 28 Sept' })).toBeOnTheScreen();
+    expect(screen.getByText('October 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+  });
+
+  it('shows a month chosen in the year before, its day picked kept', async () => {
+    // Given History open on November 2026, today the 28th picked, the months shown at 2025
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+    await userEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+
+    // When the user chooses January 2025
+    await userEvent.press(screen.getByRole('button', { name: 'January 2025' }));
+
+    // Then January 2025's calendar shows, from Monday 30 December 2024 (1 January 2025 is a
+    // Wednesday), and today is still the day shown
+    expect(await screen.findByRole('button', { name: 'Mon 30 Dec' })).toBeOnTheScreen();
+    expect(screen.getByText('January 2025')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+  });
+
+  it('closes the months on the heading pressed again, the calendar unchanged', async () => {
+    // Given History open on November 2026, the months shown
+    await openHistory();
+    const heading = await screen.findByRole('button', { name: 'November 2026, choose a month' });
+    await userEvent.press(heading);
+
+    // When the user presses the heading again
+    await userEvent.press(screen.getByRole('button', { name: 'November 2026, choose a month' }));
+
+    // Then November's days are back, and the months are gone
+    expect(await screen.findByRole('button', { name: 'Sat 28 Nov' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'January 2026' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the year before’s months on Previous year', async () => {
+    // Given History open on November 2026, the months shown
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // When the user presses Previous year
+    await userEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+
+    // Then the months are 2025's
+    expect(screen.getByRole('button', { name: 'January 2025' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'January 2026' })).not.toBeOnTheScreen();
+  });
+
+  it('offers every month of the year before, its December included', async () => {
+    // Given History open on November 2026, tomorrow the 29th, the months shown
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // When the user presses Previous year
+    await userEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+
+    // Then December 2025, before tomorrow's month though later in its year, can be chosen
+    expect(screen.getByRole('button', { name: 'December 2025' })).toBeEnabled();
+  });
+
+  it('comes back a year on Next year', async () => {
+    // Given History open on November 2026, the months shown at 2025
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+    await userEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+
+    // When the user presses Next year
+    await userEvent.press(screen.getByRole('button', { name: 'Next year' }));
+
+    // Then the months are 2026's again
+    expect(screen.getByRole('button', { name: 'January 2026' })).toBeOnTheScreen();
+  });
+
+  it('offers no Next year in the year holding tomorrow', async () => {
+    // Given 28 November 2026, whose tomorrow is in 2026
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then there is no year ahead to go to
+    expect(screen.queryByRole('button', { name: 'Next year' })).not.toBeOnTheScreen();
+  });
+
+  it('holds the months after tomorrow’s out of reach', async () => {
+    // Given 28 November 2026, whose tomorrow is in November
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then November can be chosen, and December cannot
+    expect(screen.getByRole('button', { name: 'November 2026' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'December 2026' })).toBeDisabled();
+  });
+
+  it('marks the month shown among the months', async () => {
+    // Given History open on November 2026
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then November is the one selected, and October is not
+    expect(screen.getByRole('button', { name: 'November 2026' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'October 2026' })).not.toBeSelected();
+  });
+
+  it('shows each month by its short name, and says it in full', async () => {
+    // Given History open on November 2026
+
+    // When the user opens the months
+    await openHistory();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'November 2026, choose a month' }),
+    );
+
+    // Then September reads Sept, heard as September 2026
+    const september = screen.getByRole('button', { name: 'September 2026' });
+    expect(within(september).getByText('Sept')).toBeOnTheScreen();
+  });
+
+  it('leads on to January on the last day of the year', async () => {
+    // Given 31 December 2026, whose tomorrow is 1 January 2027
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 11, 31, 12));
+    await openHistory(undefined, clock);
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'December 2026, choose a month' }),
+    );
+
+    // When the user presses Next year
+    await userEvent.press(screen.getByRole('button', { name: 'Next year' }));
+
+    // Then January 2027 can be chosen, and February 2027 cannot
+    expect(screen.getByRole('button', { name: 'January 2027' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'February 2027' })).toBeDisabled();
+  });
+
+  it('points the heading’s arrow up while the months are open', async () => {
+    // Given History open on November 2026, its heading pointing down
+    await openHistory();
+    const heading = await screen.findByRole('button', { name: 'November 2026, choose a month' });
+    expect(within(heading).getByText('▼')).toBeOnTheScreen();
+
+    // When the user opens the months
+    await userEvent.press(heading);
+
+    // Then the heading points up
+    const open = screen.getByRole('button', { name: 'November 2026, choose a month' });
+    expect(within(open).getByText('▲')).toBeOnTheScreen();
   });
 
   it('holds the days after tomorrow out of reach', async () => {

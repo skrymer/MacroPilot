@@ -3,6 +3,9 @@ import { DAYS_A_WEEK, daysAfter, daysBefore } from '@/domain/day';
 /** The month of `day`, as `2026-11` for `2026-11-24`. */
 export const monthOf = (day: string) => day.slice(0, 7);
 
+/** The year of a month or a day, as `2026` for `2026-11`. */
+export const yearOf = (month: string) => Number(month.slice(0, 4));
+
 /** The month `by` months after `month`, as `2026-11`; before it for a `by` under 0. */
 export function monthAfter(month: string, by: number): string {
   const date = new Date(`${month}-01T00:00:00Z`);
