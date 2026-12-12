@@ -92,6 +92,9 @@ describe('weightSpan', () => {
 });
 
 describe('intakeOn', () => {
+  /** A Weekly Review's figures but its day and budget. */
+  const REVIEW = { trendKg: 84, maintenanceKcal: 2500, proteinFloorG: 160, basis: 'seed' as const };
+
   it('gives a day its Calories, the sum of its entries', () => {
     // Given 600 kcal and 450 kcal on 9 December, and 2,000 kcal on the 10th
     const entries = [
@@ -138,5 +141,16 @@ describe('intakeOn', () => {
     // Then the 6th is held to 30 November's 1,900 kcal, and the 9th to 7 December's 1,840 kcal
     expect(sixth.budgetKcal).toBe(1900);
     expect(ninth.budgetKcal).toBe(1840);
+  });
+
+  it('judges a day at its budget within it', () => {
+    // Given a review on 7 December at 2,000 kcal, and 2,000 kcal on the 9th
+    const reviews = [{ ...REVIEW, day: '2026-12-07', budgetKcal: 2000 }];
+
+    // When the 9th's intake is read
+    const intake = intakeOn('2026-12-09', [{ day: '2026-12-09', calories: 2000 }], reviews);
+
+    // Then it is within: at the budget is not past it
+    expect(intake.standing).toBe('within');
   });
 });

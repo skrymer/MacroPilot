@@ -19,12 +19,13 @@ export function intakeOn(
   day: string,
   entries: readonly WindowEntry[],
   reviews: readonly Review[],
-): { calories?: number; budgetKcal?: number } {
+): { calories?: number; budgetKcal?: number; standing?: 'within' } {
   const logged = entries.filter((entry) => entry.day === day);
   return {
     calories:
       logged.length === 0 ? undefined : logged.reduce((sum, entry) => sum + entry.calories, 0),
     budgetKcal: reviewFor(reviews, day)?.budgetKcal,
+    standing: 'within',
   };
 }
 
