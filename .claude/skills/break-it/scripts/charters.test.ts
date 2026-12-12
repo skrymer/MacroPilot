@@ -1468,6 +1468,34 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('refuses a stamp on a report whose section an earlier stamp read has since been rewritten', () => {
+    // Given simplify recorded on round 1, then a code delta, then round 1's heading renamed and round 2 added
+    // (#486, #487, #490: headings renamed to get a stamp, the sixth check met by wording)
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    writeFileSync(report, `# /simplify\n\n## Round 1\nOne finding, fixed.\n${REVIEWERS}`);
+    run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(path.join(root, 'a.ts'), 'export const a = 2;\n');
+    utimesSync(
+      path.join(root, 'a.ts'),
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() - 60_000),
+    );
+    writeFileSync(
+      report,
+      `# /simplify\n\n## Round one\nOne finding, fixed.\n${REVIEWERS}\n## Round 2\nNothing to clean.\n${REVIEWERS}`,
+    );
+
+    // When simplify is recorded on round 2
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the rewritten section
+    expect(status).toBe(1);
+    expect(output).toContain('## Round 1');
+  });
+
   it('records a first stamp whose report has a re-read section, as there is no earlier run to compare', () => {
     // Given simplify never recorded, and a report with a re-read section
     const { root } = repo();

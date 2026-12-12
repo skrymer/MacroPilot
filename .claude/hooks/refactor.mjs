@@ -152,6 +152,7 @@ const open = (args) => {
   writeFileSync(snapshot, [...hashes(true)].map(([p, blob]) => `${p}\t${blob}\n`).join(''));
   rmSync(RESTORED, { force: true });
   rmSync(REDS, { force: true });
+  rmSync(MEASURED, { force: true });
   writeFileSync(
     STATE,
     JSON.stringify({ root, tests, refactorsTests, openedAt: now(), snapshot }, null, 2),
@@ -220,10 +221,38 @@ const reds = () =>
         })
     : [];
 
-/** A condition is shown pinned by a red recorded against its file, of text the line holds. */
-const unpinned = (conditions, recorded) =>
+/** Where `measured` records each pixel measurement, as `<source>\t<the condition's text>\t<photo>`. */
+const MEASURED = gitPath('refactor-window-measured');
+
+/** The measurements recorded since the window opened, each its source and the condition's text. */
+const measurements = () =>
+  existsSync(MEASURED)
+    ? readFileSync(MEASURED, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const [file, from] = line.split('\t');
+          return { file, from };
+        })
+    : [];
+
+/** A string literal holding class names alone, as NativeWind reads them. */
+const CLASSES = String.raw`(?:'[a-z0-9 :/.%#\[\]-]*'|"[a-z0-9 :/.%#\[\]-]*")`;
+/** A line whose one condition has only such literals for arms: a ternary between two, or `&&` before one. */
+const PICKS_A_CLASS = new RegExp(
+  String.raw`^[^?&|]*(?:\s\?\s*${CLASSES}\s*:\s*${CLASSES}|&&\s*${CLASSES})[^?&|]*$`,
+);
+
+/**
+ * A condition is shown pinned by a red recorded against its file, of text the line holds, or, when its
+ * arms are only className literals, which no Jest test can show, by a pixel measurement recorded so
+ * (#490's simplify bent two such cleanups to get reds; the user's word, 12 December 2026).
+ */
+const unpinned = (conditions, recorded, measured) =>
   conditions.filter(
-    ({ file, line }) => !recorded.some((red) => red.file === file && line.includes(red.from)),
+    ({ file, line }) =>
+      !recorded.some((red) => red.file === file && line.includes(red.from)) &&
+      !(PICKS_A_CLASS.test(line) && measured.some((m) => m.file === file && line.includes(m.from))),
   );
 
 const toRun = ({ file, line }) =>
@@ -295,6 +324,7 @@ const close = (args) => {
         .filter(([p]) => !refactoredTests.includes(p))
         .flatMap(([p, diff]) => conditionsPutIn(p, diff)),
       reds(),
+      measurements(),
     );
     if (open.length > 0) {
       refuse(
@@ -328,8 +358,21 @@ const status = () => {
   );
 };
 
+/** Records a pixel measurement of a condition in an open window: its file, its text, the photo. */
+const measured = ([file, from, photo]) => {
+  if (!readState()) refuse(`No refactor window is open in ${root}.`);
+  if (!file || !from || !photo || !existsSync(photo))
+    refuse(
+      'Usage: node .claude/hooks/refactor.mjs measured <source> "<the condition>" <the photo that measures it>',
+    );
+  writeFileSync(MEASURED, `${file}\t${from}\t${photo}\n`, { flag: 'a' });
+  console.log(`Recorded: ${file}: ${from}, measured in ${photo}`);
+};
+
 const [command, ...args] = process.argv.slice(2);
 if (command === 'open') open(args);
 else if (command === 'close') close(args);
 else if (command === 'status') status();
-else refuse('Usage: node .claude/hooks/refactor.mjs open <test path>... | close | status');
+else if (command === 'measured') measured(args);
+else
+  refuse('Usage: node .claude/hooks/refactor.mjs open <test path>... | close | status | measured');
