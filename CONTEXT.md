@@ -128,10 +128,10 @@ _Avoid_: maintaining phase, hold mode
 
 **Weight Timeline**:
 What the user's weight did over a window of days ending today: each **Weigh-in** in it, and the **Trend Weight** through them, carried across days without one. It is drawn once there are two Weigh-ins, since a line needs two points, whatever days they fall on (the user's decision of 10 December 2026, epic 7's grilling; the reference waits for 14). With a **Goal** running it draws the **Planned Weight** from the day the Goal was set; where the user counts calories it draws each day's **Calories** against the **Calorie Budget** of the **Weekly Review** that held the day. Both, where both hold (the user's decision of 10 December 2026; the reference draws the plan only for one who does not count).
+_Avoid_: weight chart, weight graph
 
 **Planned Weight**:
 Where a running **Goal** plans the **Trend Weight** to be on a day: its start weight less its rate for each week since it was set, never under its target. None before the day it was set, and none for a past Goal or in **Maintenance Mode**. It is the plan as set, so it is not the planned finish of **Goal Progress**, which runs from today.
-_Avoid_: weight chart, weight graph
 
 **Observed Rate**:
 How fast the **Trend Weight** is actually falling, in kg a week: its move, the smoothing's lag undone, from the latest **Weigh-in** on or before 28 days ago (or the first) to the newest, over the days from that one to today. None until the first **Weigh-in** is 14 days old. A gain is a rate under 0.
