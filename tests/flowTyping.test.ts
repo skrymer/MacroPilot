@@ -282,4 +282,15 @@ describe('the flows', () => {
     // Then each matches what its retry types
     expect(stale).toEqual([]);
   });
+
+  it('assert something other than what the scroll before them waited for, so every assertion checks', () => {
+    // Given every flow and shared step
+    const files = flows();
+
+    // When each assertion after a scroll is read
+    const idle = files.flatMap((file) => scrolledThenAsserted(steps(file), file));
+
+    // Then none names the scroll's own target
+    expect(idle).toEqual([]);
+  });
 });
