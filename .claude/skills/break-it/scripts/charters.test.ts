@@ -1057,6 +1057,43 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(1);
   });
 
+  it('refuses simplify while a committed flow that taps the tab of a screen the change edits has no passing run, and records it once one has', () => {
+    // Given a committed Progress screen and two committed flows, one tapping Progress's tab and one
+    // opening Foods by its link (on #492 your-weight.yaml asserted the readout the change extended, was
+    // first run in verify's suite, and failed), then the screen edited
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app/(tabs)/(progress)'), { recursive: true });
+    mkdirSync(path.join(root, 'e2e'));
+    const screen = path.join(root, 'app/(tabs)/(progress)/progress.tsx');
+    writeFileSync(screen, 'export const shown = 1;\n');
+    const weight = path.join(root, 'e2e/your-weight.yaml');
+    writeFileSync(
+      weight,
+      "appId: x\n---\n- tapOn:\n    text: 'Progress'\n    rightOf: 'Today'\n- assertVisible: 'Days shown'\n",
+    );
+    writeFileSync(
+      path.join(root, 'e2e/edit-food.yaml'),
+      "appId: x\n---\n- openLink: 'macropilot://foods'\n",
+    );
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'flows');
+    writeFileSync(screen, 'export const shown = 2;\n');
+    const report = simplifyReport();
+
+    // When simplify is stamped, then again once the tab's flow has a passing run recorded
+    const unrun = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    run(root, 'flows', '8', '--junit', passingJunit(weight));
+    const ran = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused, naming the flow that taps Progress and not the one that opens Foods,
+    // and the second is recorded
+    expect(unrun.status).toBe(1);
+    expect(unrun.output).toContain('e2e/your-weight.yaml');
+    expect(unrun.output).not.toContain('e2e/edit-food.yaml');
+    expect(ran.status).toBe(0);
+  });
+
   it('records simplify when every line of criteria.md names its test or measurement', () => {
     // Given simplify's report, and criteria.md mapping each line to a test or an evidence file
     const { root } = repo();

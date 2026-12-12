@@ -684,19 +684,149 @@ function flowsChanged() {
 
 /**
  * Refuses simplify while a flow the change adds or edits has no passing run over its content as it
- * stands (#390: a flow written in the build was first run at verify, and failed).
+ * stands (#390: a flow written in the build was first run at verify, and failed), and while a flow
+ * that drives a screen the change touches has none (#492: `your-weight.yaml` asserted the readout the
+ * change extended, was first run in verify's 36-minute suite, and failed, voiding all five stamps).
  */
 function flowsRun(issue) {
   const top = git(['rev-parse', '--show-toplevel']);
   const passed = existsSync(flowsFile(issue))
     ? JSON.parse(readFileSync(flowsFile(issue), 'utf8'))
     : {};
-  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(top, file));
+  const owed = [...new Set([...flowsChanged(), ...flowsDriving(screensTouched())])];
+  const unrun = owed.filter((file) => passed[file] !== contentOf(top, file));
   if (unrun.length > 0) {
     throw new Stop(
-      `no passing run over these flows as they stand: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
+      `no passing run over these flows as they stand, each one the change adds or edits or one that drives a screen it touches: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
     );
   }
+}
+
+/** Each tab by the label a flow taps, and the route of the screen it opens. */
+const TABS = { Today: '', Progress: 'progress', Foods: 'foods', Profile: 'profile' };
+const SCHEME = 'macropilot://';
+
+/** The route an app/ file is opened at: its path with its groups, `index` and extension left out. */
+const routeOf = (file) =>
+  file
+    .replace(/^app\//, '')
+    .replace(/\.tsx?$/, '')
+    .split('/')
+    .filter((part) => !/^\(.*\)$/.test(part) && part !== 'index')
+    .join('/');
+
+/** The file an import names, from the checkout's top and without its extension; none for a package. */
+function importedFile(from, spec) {
+  if (spec.startsWith('@/')) return `src/${spec.slice(2)}`;
+  if (spec.startsWith('.')) return path.posix.join(path.posix.dirname(from), spec);
+  return undefined;
+}
+
+const SOURCE_FILE = /\.tsx?$/;
+const withoutExtension = (file) => file.replace(SOURCE_FILE, '');
+
+/**
+ * The routes of the screens the change touches: a screen under app/ it edits or adds, and one that
+ * imports, directly or through other components, a file under src/components/ it edits or adds.
+ *
+ * Limits, kept so the mapping stays one a test can hold: a layout (`_layout`) or `+` file is no
+ * screen here; an import is followed only by its `@/` or relative path, never a package or an index
+ * file; and a change under src/domain/ or src/storage/ touches no screen here, though one shows it.
+ */
+function screensTouched() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const where = [':/app', ':/src/components'];
+  const sources = (args) =>
+    git(args)
+      .split('\n')
+      .filter(
+        (file) =>
+          SOURCE_FILE.test(file) && !/\.test\./.test(file) && existsSync(path.join(top, file)),
+      );
+  const changed = [
+    ...sources(['diff', '--name-only', branchPoint(), '--', ...where]),
+    ...sources(['ls-files', '--others', '--exclude-standard', '--', ...where]),
+  ];
+  const touched = new Set(
+    changed.filter((file) => file.startsWith('src/components/')).map(withoutExtension),
+  );
+  if (touched.size === 0 && !changed.some((file) => file.startsWith('app/'))) return [];
+  const all = [
+    ...new Set(sources(['ls-files', '--cached', '--others', '--exclude-standard', '--', ...where])),
+  ];
+  const imports = new Map(
+    all.map((file) => [
+      file,
+      [...readFileSync(path.join(top, file), 'utf8').matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)]
+        .map(([, spec]) => importedFile(file, spec))
+        .filter(Boolean),
+    ]),
+  );
+  const importsTouched = (file) => imports.get(file).some((named) => touched.has(named));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const file of all) {
+      if (file.startsWith('src/components/') && !touched.has(withoutExtension(file))) {
+        if (importsTouched(file)) {
+          touched.add(withoutExtension(file));
+          grew = true;
+        }
+      }
+    }
+  }
+  const screens = all.filter(
+    (file) =>
+      file.startsWith('app/') &&
+      !/^[_+]/.test(path.posix.basename(file)) &&
+      (changed.includes(file) || importsTouched(file)),
+  );
+  return [...new Set(screens.map(routeOf))];
+}
+
+/**
+ * The routes a flow drives: each it, or a step it runs, opens by its link (`openLink:
+ * 'macropilot://history'`) or by tapping its tab's label (`tapOn: 'Progress'`).
+ *
+ * Limits: a screen reached by a press inside another (History from Progress's row, Log from Today's
+ * +) is driven only by a flow that opens its link; and Today, where steps/start.yaml lands every flow,
+ * is driven only by one that opens `macropilot://` or taps its tab, since counting the landing would
+ * owe the whole suite for every change to it.
+ */
+function routesDriven(flow) {
+  const routes = new Set();
+  const visit = (node) => {
+    if (Array.isArray(node)) node.forEach(visit);
+    else if (node && typeof node === 'object') {
+      for (const [key, value] of Object.entries(node)) {
+        const named = typeof value === 'string' ? value : (value?.link ?? value?.text);
+        if (key === 'openLink' && named?.startsWith(SCHEME)) {
+          routes.add(
+            named
+              .slice(SCHEME.length)
+              .split(/[?#]/)[0]
+              .replace(/^\/+|\/+$/g, ''),
+          );
+        }
+        if (key === 'tapOn' && Object.hasOwn(TABS, named ?? '')) routes.add(TABS[named]);
+        visit(value);
+      }
+    }
+  };
+  for (const file of [flow, ...stepsOf(flow)]) visit(yaml.loadAll(readFileSync(file, 'utf8')));
+  return routes;
+}
+
+/** The flows under e2e/, not their steps, that drive one of these routes. */
+function flowsDriving(routes) {
+  if (routes.length === 0) return [];
+  const top = git(['rev-parse', '--show-toplevel']);
+  return git(['ls-files', '--cached', '--others', '--exclude-standard', '--', ':/e2e'])
+    .split('\n')
+    .filter((file) => /^e2e\/[^/]+\.ya?ml$/.test(file) && existsSync(path.join(top, file)))
+    .filter((file) => {
+      const driven = routesDriven(path.join(top, file));
+      return routes.some((route) => driven.has(route));
+    });
 }
 
 const ANGLES = ['reuse', 'simplification', 'efficiency', 'altitude'];
