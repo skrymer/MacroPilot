@@ -717,6 +717,26 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
+  it('reads a day just past its budget as past it, never as level with it', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the review's 2,528.75 kcal, and a
+    // feast of 2,529 kcal estimated today, a quarter of a kcal past it
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Feast', calories: 2529 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the calories read up and the budget down, 2,529 kcal of 2,528 kcal, as History reads them
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 2,529${nbsp}kcal of 2,528${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('reads a day before the first review as its Calories alone, held to no budget', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th, the day of the first review, and toast of
     // 1,200 kcal estimated on the 27th

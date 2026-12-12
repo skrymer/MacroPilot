@@ -9,6 +9,7 @@ import type { WeighIn } from '@/domain/weighIn';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dayWords, monthDayWords } from './dayWords';
+import { kcalOfBudget } from './entryWords';
 import { kg, talliedKcal } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
@@ -52,7 +53,7 @@ const readout = (
         ? 'not logged'
         : intake.budgetKcal === undefined
           ? talliedKcal(intake.calories)
-          : `${talliedKcal(intake.calories)} of ${talliedKcal(intake.budgetKcal)}`,
+          : kcalOfBudget(intake.calories, intake.budgetKcal),
   ]
     .filter((words) => words !== undefined)
     .join(' · ');
