@@ -2,12 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
-import { weightTimeline, type TimelineDay } from '@/domain/timeline';
+import type { WindowEntry } from '@/domain/adaptive';
+import type { Review } from '@/domain/review';
+import { intakeOn, weightTimeline, type TimelineDay } from '@/domain/timeline';
 import type { WeighIn } from '@/domain/weighIn';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dayWords, monthDayWords } from './dayWords';
-import { kg } from './figures';
+import { kg, talliedKcal } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
 import { timelinePlot } from './timelinePlot';
@@ -25,9 +27,27 @@ const HEIGHT = 180;
 /** Room at each edge for a weigh-in's dot, in dp. */
 const INSET = 4;
 
-/** A day read under the chart: the day, its Weigh-in or *no weigh-in*, and the trend. */
-const readout = ({ day, kg: weight, trend }: TimelineDay) =>
-  `${dayWords(day)} · ${weight === undefined ? 'no weigh-in' : kg(weight)} · trend ${kg(trend)}`;
+/**
+ * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, and its Calories
+ * against the budget that held it.
+ */
+const readout = (
+  { day, kg: weight, trend }: TimelineDay,
+  intake: { calories?: number; budgetKcal?: number } | undefined,
+) =>
+  [
+    dayWords(day),
+    weight === undefined ? 'no weigh-in' : kg(weight),
+    `trend ${kg(trend)}`,
+    intake?.calories === undefined || intake.budgetKcal === undefined
+      ? undefined
+      : `${talliedKcal(intake.calories)} of ${talliedKcal(intake.budgetKcal)}`,
+  ]
+    .filter((words) => words !== undefined)
+    .join(' · ');
+
+/** The longest window *Days shown* offers, in days. */
+export const LONGEST_WINDOW_DAYS = 90;
 
 /**
  * Progress's *Your weight*: the Weight Timeline (CONTEXT.md), from weigh-ins oldest first, drawn from
@@ -37,9 +57,12 @@ const readout = ({ day, kg: weight, trend }: TimelineDay) =>
 export function WeightTimeline({
   weighIns,
   today,
+  intake,
 }: {
   weighIns: readonly WeighIn[];
   today: string;
+  /** The entries' days and kcal, and the Weekly Reviews, for one who counts calories. */
+  intake?: { entries: readonly WindowEntry[]; reviews: readonly Review[] };
 }) {
   const tint = useTint();
   const [daysShown, setDaysShown] = useState<'28' | '90'>('28');
@@ -61,7 +84,8 @@ export function WeightTimeline({
   // Today until a tap, and once the tapped day has left the window.
   const tappedAt = days.findIndex(({ day }) => day === tapped);
   const shown = tappedAt < 0 ? days.length - 1 : tappedAt;
-  const words = readout(days[shown] as TimelineDay);
+  const shownDay = days[shown] as TimelineDay;
+  const words = readout(shownDay, intake && intakeOn(shownDay.day, intake.entries, intake.reviews));
   return (
     <Card>
       <Segments

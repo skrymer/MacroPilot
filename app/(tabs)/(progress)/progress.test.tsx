@@ -695,6 +695,26 @@ describe('Progress’s Your weight', () => {
     // Then the chart ends on 28 Nov, beside Weekly reviews' chart, which ends on the review of the 28th
     expect(await screen.findAllByText('28 Nov')).toHaveLength(2);
   });
+
+  it('reads today’s Calories against the budget that holds it, after the trend', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the 28th's review, and a curry of
+    // 600 kcal estimated today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends 600 kcal of the review's 2,528.75 kcal, which reads 2,529 kcal
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 600${nbsp}kcal of 2,529${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {

@@ -10,7 +10,8 @@ import { Notice } from '@/components/Notice';
 import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
-import { WeightTimeline } from '@/components/WeightTimeline';
+import { LONGEST_WINDOW_DAYS, WeightTimeline } from '@/components/WeightTimeline';
+import { daysBefore } from '@/domain/day';
 import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
@@ -19,6 +20,7 @@ import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
 import { useToday } from '@/lifecycle/useToday';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
+import { useCaloriesFrom } from '@/storage/useCaloriesFrom';
 import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
@@ -86,6 +88,8 @@ export default function Progress() {
   const { goal } = useGoal();
   const { weighIns } = useWeighIns();
   const { profile } = useProfile();
+  // The Calories under Your weight, from the first day of its longest window.
+  const { entries } = useCaloriesFrom(daysBefore(today, LONGEST_WINDOW_DAYS - 1));
   // Where the trend stands on the running Goal, in the card above the reviews.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const progress =
@@ -104,7 +108,13 @@ export default function Progress() {
           {running && progress && nowKg !== undefined ? (
             <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
-          {Array.isArray(weighIns) ? <WeightTimeline weighIns={weighIns} today={today} /> : null}
+          {Array.isArray(weighIns) ? (
+            <WeightTimeline
+              weighIns={weighIns}
+              today={today}
+              intake={Array.isArray(entries) ? { entries, reviews } : undefined}
+            />
+          ) : null}
           <View className="overflow-hidden rounded-card bg-surface">
             <PageRow
               name="History"
