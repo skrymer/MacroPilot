@@ -14,7 +14,7 @@ export function timelinePlot(
 ): {
   weighIns: Point[];
   trend: Point[];
-  plan: Point[];
+  planned: Point[];
   heaviest: number;
   x: (index: number) => number;
   nearest: (x: number) => number;
@@ -30,7 +30,7 @@ export function timelinePlot(
   return {
     weighIns: pointsOf(({ kg }) => kg),
     trend: pointsOf(({ trend }) => trend),
-    plan: pointsOf(({ plan }) => plan),
+    planned: pointsOf(({ planned }) => planned),
     heaviest: highest,
     x,
     nearest,

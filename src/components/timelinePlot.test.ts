@@ -68,11 +68,11 @@ describe('timelinePlot', () => {
   it('draws the plan through each day that has one, on the same scale as the weigh-ins', () => {
     // Given 84 kg on the first of three days and 83 kg on the last, and a plan from the second day of
     // 84 kg, then 83.5 kg
-    const { plan } = timelinePlot(
+    const { planned } = timelinePlot(
       [
         { day: '2026-12-08', kg: 84, trend: 84 },
-        { day: '2026-12-09', trend: 84, plan: 84 },
-        { day: '2026-12-10', kg: 83, trend: 83.81, plan: 83.5 },
+        { day: '2026-12-09', trend: 84, planned: 84 },
+        { day: '2026-12-10', kg: 83, trend: 83.81, planned: 83.5 },
       ],
       BOX,
     );
@@ -80,7 +80,7 @@ describe('timelinePlot', () => {
     // When the plan's line is read
 
     // Then it stands at x 54, y 4 and at x 104, y 4 + 0.5 × 92 = 50; the first day, before it, has none
-    expect(plan).toEqual([
+    expect(planned).toEqual([
       { x: 54, y: 4 },
       { x: 104, y: 50 },
     ]);

@@ -14,7 +14,7 @@ import type { WeighIn } from './weighIn';
  * the Trend Weight over the Weigh-ins on or before it, unrounded, and the running Goal's Planned
  * Weight, none on a day without one.
  */
-export type TimelineDay = { day: string; kg?: number; trend: number; plan?: number };
+export type TimelineDay = { day: string; kg?: number; trend: number; planned?: number };
 
 /**
  * A day's Calories on the Weight Timeline (CONTEXT.md): none on a day not logged; the Calorie Budget
@@ -78,7 +78,7 @@ export function weightSpan(days: readonly TimelineDay[]): {
   heaviestKg: number;
 } {
   const kgs = days
-    .flatMap(({ kg, trend, plan }) => [kg, trend, plan])
+    .flatMap(({ kg, trend, planned }) => [kg, trend, planned])
     .filter((v) => v !== undefined);
   return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
 }
@@ -115,7 +115,7 @@ export function weightTimeline(
       day,
       kg: weighIns.find((weighIn) => weighIn.day === day)?.kg,
       trend: trendOn(day),
-      plan: goal && plannedWeightOn(goal, day),
+      planned: goal && plannedWeightOn(goal, day),
     };
   }) as [TimelineDay, ...TimelineDay[]];
 }

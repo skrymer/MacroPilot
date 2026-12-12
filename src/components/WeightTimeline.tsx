@@ -41,8 +41,8 @@ const HEIGHT = 180;
 const INSET = 4;
 /** The budget's dashes and gaps, in dp. */
 const BUDGET_DASH = '3,3';
-/** The plan's dashes and gaps, in dp: longer than the budget's, so the two are told apart. */
-const PLAN_DASH = '6,4';
+/** The Planned Weight's dashes and gaps, in dp: longer than the budget's, so the two are told apart. */
+const PLANNED_DASH = '6,4';
 /** The height the weight takes at the top of the chart above the bars, in dp. */
 const WEIGHT_BAND = HEIGHT * 0.55;
 /** The height the tallest bar rises from the chart's foot, in dp. */
@@ -62,7 +62,7 @@ function caloriesWords({ calories, budgetKcal, estimated }: DayCalories) {
  * against the budget that held it, and its Planned Weight.
  */
 const readout = (
-  { day, kg: weight, trend, plan }: TimelineDay,
+  { day, kg: weight, trend, planned }: TimelineDay,
   calories: DayCalories | undefined,
 ) =>
   [
@@ -70,7 +70,7 @@ const readout = (
     weight === undefined ? 'no weigh-in' : kg(weight),
     `trend ${kg(trend)}`,
     ...(calories ? [caloriesWords(calories)] : []),
-    ...(plan === undefined ? [] : [`plan ${kg(plan)}`]),
+    ...(planned === undefined ? [] : [`plan ${kg(planned)}`]),
   ].join(' · ');
 
 /**
@@ -127,10 +127,10 @@ export function WeightTimeline({
     strokeWidth: 1,
     strokeDasharray: BUDGET_DASH,
   };
-  const planStroke = {
+  const plannedStroke = {
     stroke: tint['ink-mid'],
     strokeWidth: 1.5,
-    strokeDasharray: PLAN_DASH,
+    strokeDasharray: PLANNED_DASH,
   };
   const [first] = days;
   // Today until a tap, and once the tapped day has left the window.
@@ -186,7 +186,7 @@ export function WeightTimeline({
             {plot.weighIns.map(({ x, y }) => (
               <Circle key={x} cx={x} cy={y} r={days.length > 40 ? 2 : 3} fill={tint['ink-dim']} />
             ))}
-            <Polyline points={svgPoints(plot.plan)} fill="none" {...planStroke} />
+            <Polyline points={svgPoints(plot.planned)} fill="none" {...plannedStroke} />
             <Polyline
               points={svgPoints(plot.trend)}
               fill="none"
@@ -218,9 +218,9 @@ export function WeightTimeline({
             </KeyItem>
           </>
         ) : null}
-        {plot.plan.length > 1 ? (
+        {plot.planned.length > 1 ? (
           <KeyItem label="Plan">
-            <KeyLine {...planStroke} />
+            <KeyLine {...plannedStroke} />
           </KeyItem>
         ) : null}
       </View>
