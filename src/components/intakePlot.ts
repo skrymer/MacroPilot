@@ -1,4 +1,4 @@
-import type { DayCalories } from '@/domain/timeline';
+import { caloriesSpan, type DayCalories } from '@/domain/timeline';
 
 import { chartScale } from './chartScale';
 import type { Standing } from './DayRing';
@@ -36,9 +36,7 @@ export function intakePlot(
   bars: { x: number; width: number; top: number; day: DayCalories }[];
   budget: { x1: number; x2: number; y: number }[];
 } {
-  const highest = Math.max(
-    ...days.flatMap(({ calories, budgetKcal }) => [calories ?? 0, budgetKcal ?? 0]),
-  );
+  const { highestKcal: highest } = caloriesSpan(days);
   const y = (kcal: number) => box.foot - (kcal / highest) * box.band;
   // The days stand where the weight's do; the height is the weight's to scale, not the bars'.
   const { x } = chartScale(days.length, { lowest: 0, highest }, { ...box, height: box.foot });
