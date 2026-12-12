@@ -106,4 +106,15 @@ describe('intakeOn', () => {
     // Then it is 600 + 450 = 1,050 kcal
     expect(intake.calories).toBe(1050);
   });
+
+  it('gives a day without entries no Calories, never 0 kcal', () => {
+    // Given 2,000 kcal on 10 December and nothing on the 9th
+    const entries = [{ day: '2026-12-10', calories: 2000 }];
+
+    // When the 9th's intake is read
+    const intake = intakeOn('2026-12-09', entries, []);
+
+    // Then it has none: the day was not logged
+    expect(intake.calories).toBeUndefined();
+  });
 });

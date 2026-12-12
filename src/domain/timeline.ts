@@ -19,10 +19,9 @@ export function intakeOn(
   entries: readonly WindowEntry[],
   reviews: readonly Review[],
 ): { calories?: number } {
-  const calories = entries
-    .filter((entry) => entry.day === day)
-    .reduce((sum, entry) => sum + entry.calories, 0);
-  return { calories };
+  const logged = entries.filter((entry) => entry.day === day);
+  if (logged.length === 0) return {};
+  return { calories: logged.reduce((sum, entry) => sum + entry.calories, 0) };
 }
 
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
