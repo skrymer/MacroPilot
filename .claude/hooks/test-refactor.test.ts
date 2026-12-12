@@ -39,6 +39,22 @@ const check = (file: string, content: string) =>
   });
 
 describe('test-refactor.mjs', () => {
+  it('passes a write that moves the tests’ setup into a helper and keeps every test and assertion', () => {
+    // Given the committed file, and a write that opens the screen through one helper in both tests
+    const file = committed();
+    const written = `const openFoods = (foods) => render(Foods, { foods });\n\n${COMMITTED.replace(
+      'render(Foods, { foods: [oats] })',
+      'openFoods([oats])',
+    ).replace('render(Foods, { foods: [oats, skyr] })', 'openFoods([oats, skyr])')}`;
+
+    // When the write is checked as a refactor
+    const { status, stderr } = check(file, written);
+
+    // Then it is one
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+  });
+
   it('names a test the write renames, and does not pass it', () => {
     // Given the committed file, and a write that renames its first test
     const file = committed();
