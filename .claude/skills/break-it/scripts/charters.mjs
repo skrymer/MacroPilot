@@ -848,6 +848,9 @@ function mainAlone(tree) {
 /** A report's section saying the gate was read again by hand, not run. */
 const RE_READ = /^#+\s.*\bre-?read\b/im;
 
+/** A report's last section, from its last `##` heading: the round that stands, earlier ones history. */
+const lastSection = (text) => text.split(/^(?=##\s)/m).at(-1);
+
 /**
  * A gate is read again by hand only over a delta of prose, of a tooling test, or of a merge of
  * origin/main alone (feature-sign-off; the user's word on #363, *do not add an exemption*, and on epic
@@ -859,7 +862,7 @@ function reReadOverProse(issue, name, file) {
   const ranOn = gates.mutable?.[name];
   if (
     ranOn &&
-    RE_READ.test(readFileSync(file, 'utf8')) &&
+    RE_READ.test(lastSection(readFileSync(file, 'utf8'))) &&
     ranOn !== codeNow(MUTABLE) &&
     !mainAlone(gates.tree?.[name])
   ) {
