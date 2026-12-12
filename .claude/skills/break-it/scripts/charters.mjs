@@ -15,6 +15,9 @@
 //                                           records each flow the suite's report says passed, by its
 //                                           content; simplify is refused while a flow the change adds
 //                                           or edits has no such run over its content as it stands
+//   charters.mjs restamp <issue> --on <commit>
+//                                           carries gates recorded under an older list of what Stryker
+//                                           reads onto today's, over the commit they were recorded on
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -294,8 +297,16 @@ function record(key, status, { note, ...files }) {
 /** feature-sign-off's gates, in order. */
 const GATES = ['simplify', 'mutation-test', 'code-review', 'check-adrs', 'verify'];
 const gatesFile = (issue) => path.join(dirOf(issue), 'gates.json');
-/** What Stryker reads: the code and its tests, and not the skills or the prose beside them. */
-const MUTABLE = [':/', ':(top,exclude).claude', ':(top,exclude,glob)**/*.md'];
+/**
+ * What Stryker reads: the code and its tests, and not the skills, the prose beside them, or the
+ * tooling tests under tests/, which judge the repo and not the app (the user's word, 11 December 2026).
+ */
+const MUTABLE = [
+  ':/',
+  ':(top,exclude).claude',
+  ':(top,exclude,glob)**/*.md',
+  ':(top,exclude,glob)tests/*.test.ts',
+];
 /** The code a gate is recorded on: mutation-test's goes stale only when what it mutated or ran changes. */
 const codeOf = (name) => codeNow(name === 'mutation-test' ? MUTABLE : undefined);
 const loadGates = (issue) =>
@@ -398,6 +409,9 @@ function criteriaMapped(file) {
       (line) =>
         line.trim() !== '' &&
         !/^\s*#/.test(line) &&
+        !REFERENCE_LINE.test(line) &&
+        !FLOW_LINE.test(line) &&
+        !OWES_NONE.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
@@ -408,7 +422,11 @@ function criteriaMapped(file) {
   }
   const lines = readFileSync(criteria, 'utf8').split('\n');
   const flowAlone = lines.filter(
-    (line) => FLOW_BACKED.test(line) && !JEST_BACKED.test(line) && !FLOW_OWNS.test(line),
+    (line) =>
+      !FLOW_LINE.test(line) &&
+      FLOW_BACKED.test(line) &&
+      !JEST_BACKED.test(line) &&
+      !FLOW_OWNS.test(line),
   );
   if (flowAlone.length > 0) {
     throw new Stop(
@@ -430,6 +448,76 @@ function criteriaMapped(file) {
       `this change asks before a form is left: add to ${criteria} a "- Discard:" line naming the screen test that holds, from each way into the page, the question it asks while changed and that it asks none once saved (DESIGN.md, *Asking and telling*)`,
     );
   }
+  if (formatsAFigure() && !lines.some((line) => ROUNDING.test(line))) {
+    throw new Stop(
+      `this change formats a figure on a screen: add to ${criteria} a "- Rounding:" line naming the test at the half and at float noise, its expected value read from the other place that shows the figure, or "- Rounding: none owed, <why>" (DESIGN.md, *Figures*)`,
+    );
+  }
+  if (changesAPort() && !lines.some((line) => FAKE.test(line))) {
+    throw new Stop(
+      `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
+    );
+  }
+  const screens = screensAdded();
+  if (screens.length > 0) {
+    const changed = flowsChanged();
+    const held = lines.some(
+      (line) =>
+        FLOW_LINE.test(line) &&
+        (NONE_OWED.test(line) || changed.some((flow) => line.includes(flow))),
+    );
+    if (!held) {
+      throw new Stop(
+        `this change adds ${screens.join(', ')}: add to ${criteria} a "- Flow:" line naming the e2e flow the change adds or edits for its happy path, run in the build, or "- Flow: none owed, <why>" (verify, Part 0)`,
+      );
+    }
+  }
+  if (drawsOnAScreen() && !lines.some((line) => REFERENCE.test(line))) {
+    throw new Stop(
+      `this change draws on a screen: add to ${criteria} a "- Reference:" line naming the reference's file and commit whose words and show conditions its first tests took, or "- Reference: not a port" (rn-dev, *Test strategy*)`,
+    );
+  }
+}
+
+/**
+ * A screen ported from the reference takes its words and show conditions from the reference's source
+ * into its first tests (rn-dev): on #282 and again on #487 they were read only after the build.
+ */
+const REFERENCE_LINE = /^\s*[-*]\s*Reference:/i;
+const REFERENCE = /^\s*[-*]\s*Reference:\s*(?:\S*\w\.\w+\b.*\b[0-9a-f]{7,40}\b|not a port\b)/i;
+
+/**
+ * A line of JSX: a tag opened or closed after white space or punctuation, so a generic's `<T>`,
+ * which follows a name, is not one.
+ */
+const JSX_LINE = /(?:^|[\s({[=?:&|,>])<\/?[A-Za-z][\w.]*(?=[\s/>]|$)/;
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a line of JSX. */
+const drawsOnAScreen = () => addsToScreens(JSX_LINE);
+
+/**
+ * A new screen's happy path has its flow in the build, run before simplify (verify, Part 0): on #487
+ * it was written at verify, and simplify rounds 8 to 10 reviewed that YAML alone.
+ */
+const FLOW_LINE = /^\s*[-*]\s*Flow:/i;
+const NONE_OWED = /\bnone owed\b\W+\w/i;
+
+/** The screens and components the change adds, outside their tests, each a .tsx that draws JSX. */
+function screensAdded() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const where = [':/app', ':/src/components'];
+  return [
+    ...git(['diff', '--name-only', '--diff-filter=A', branchPoint(), '--', ...where]).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--', ...where]).split('\n'),
+  ].filter(
+    (file) =>
+      /\.tsx$/.test(file) &&
+      !/\.test\./.test(file) &&
+      existsSync(path.join(top, file)) &&
+      readFileSync(path.join(top, file), 'utf8')
+        .split('\n')
+        .some((line) => JSX_LINE.test(line)),
+  );
 }
 
 /**
@@ -468,6 +556,43 @@ function flowOwnedAnswered(file) {
  */
 const ASKS_TO_DISCARD = /\buse(?:Form)?Discard\(/;
 const DISCARD = /^\s*[-*]\s*Discard:.*\.test\.tsx\b/i;
+
+/**
+ * A figure formatted on a screen, beside a judgement, is rounded the way the judgement went, from the
+ * domain's kept figure (DESIGN.md, *Figures*): on #489 History's totals read 164 g of 164 g beside
+ * *Protein short*, then a floor of 124.00000000000001 read 125 g, found by code review and simplify.
+ */
+const FORMATS_A_FIGURE = /(?<![\w.])(?:grams|kcal|talliedKcal|wholeUp|wholeDown)\(/;
+const ROUNDING =
+  /^\s*[-*]\s*Rounding:(?:(?=.*\bhalf\b)(?=.*\bnoise\b)(?=.*\bread from\b).*\.test\.tsx?\b|\s*none owed\W+\w)/i;
+/** A line that says no test is owed, and why: backed by its reason. */
+const OWES_NONE = /^\s*[-*]\s*(?:Rounding|Fake):\s*none owed\W+\w/i;
+
+/**
+ * A port's fake holds every refusal and rule the real method holds, not its signature alone (ADR 0001):
+ * on #488 the fake's removeWeighIn removed the last weigh-in the real store refuses, found by check-adrs.
+ */
+const A_METHOD = /^\+\s*[a-z]\w*\??\s*\(/;
+const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
+
+/** Whether the change adds or changes, in a port's interface under src/storage/, a method's line. */
+function changesAPort() {
+  return git([
+    'diff',
+    '-U0',
+    branchPoint(),
+    treeNow(),
+    '--',
+    ':(top,glob)src/storage/*Store.ts',
+    ':(top,exclude,glob)src/storage/InMemory*',
+    ':(top,exclude,glob)src/storage/Sqlite*',
+  ])
+    .split('\n')
+    .some((line) => A_METHOD.test(line));
+}
+
+/** Whether the change adds, in app/ or src/components/ and outside their tests, a call to a figures.ts formatter. */
+const formatsAFigure = () => addsToScreens(FORMATS_A_FIGURE);
 
 /** Whether the change adds, in app/ or src/components/ and outside their tests, a line that asks to discard. */
 const asksToDiscard = () => addsToScreens(ASKS_TO_DISCARD);
@@ -699,24 +824,92 @@ function gate(issue, name, { photos, evidence: report }) {
   const gates = loadGates(issue);
   gates[name] = codeOf(name);
   gates.mutable = { ...gates.mutable, [name]: codeNow(MUTABLE) };
+  gates.tree = { ...gates.tree, [name]: treeNow() };
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
+/**
+ * Whether the code changed since `tree` only by a merge of origin/main: each file Stryker reads that
+ * differs from it is as main has it, so the change's own code is as the gate saw it.
+ */
+function mainAlone(tree) {
+  if (!tree) return false;
+  const now = treeNow();
+  const changed = git(['diff', '--name-only', tree, now, '--', ...MUTABLE])
+    .split('\n')
+    .filter(Boolean);
+  try {
+    return git(['diff', '--name-only', 'origin/main', now, '--', ...changed]) === '';
+  } catch {
+    return false;
+  }
 }
 
 /** A report's section saying the gate was read again by hand, not run. */
 const RE_READ = /^#+\s.*\bre-?read\b/im;
 
+/** A report's last section, from its last `##` heading: the round that stands, earlier ones history. */
+const lastSection = (text) => text.split(/^(?=##\s)/m).at(-1);
+
 /**
- * A gate is read again by hand only over a delta of prose (feature-sign-off; the user's word on #363,
- * *do not add an exemption*): a re-read over code or a test since its last run is refused, and the
+ * A gate is read again by hand only over a delta of prose, of a tooling test, or of a merge of
+ * origin/main alone (feature-sign-off; the user's word on #363, *do not add an exemption*, and on epic
+ * #11): a re-read over the change's own code or an app test since its last run is refused, and the
  * gate is run again in full.
  */
 function reReadOverProse(issue, name, file) {
-  const ranOn = loadGates(issue).mutable?.[name];
-  if (ranOn && RE_READ.test(readFileSync(file, 'utf8')) && ranOn !== codeNow(MUTABLE)) {
+  const gates = loadGates(issue);
+  const ranOn = gates.mutable?.[name];
+  if (
+    ranOn &&
+    RE_READ.test(lastSection(readFileSync(file, 'utf8'))) &&
+    ranOn !== codeNow(MUTABLE) &&
+    !mainAlone(gates.tree?.[name])
+  ) {
     throw new Stop(
       `${file} says ${name} was re-read by hand, but code or a test changed since it ran: run ${name} again in full`,
     );
   }
+}
+
+/** `hashOf` over a commit's tree for each set of paths, read from a worktree of its own. */
+function codeAt(commit, ...pathSets) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'at-'));
+  const back = process.cwd();
+  git(['worktree', 'add', '--detach', dir, commit]);
+  try {
+    process.chdir(dir);
+    ran.clear();
+    return pathSets.map(hashOf);
+  } finally {
+    process.chdir(back);
+    ran.clear();
+    git(['worktree', 'remove', '--force', dir]);
+  }
+}
+
+/**
+ * Carries gates recorded under an older list of what Stryker reads onto today's list, over the commit
+ * they were recorded on, so the rules that keep mutation-test and allow a re-read judge them as they
+ * judge a gate recorded today (the user's word, 12 December 2026, on epic #11's stacked branches).
+ */
+function restamp(issue, { on }) {
+  const gates = loadGates(issue);
+  const [tree, code] = codeAt(on, [':/'], MUTABLE);
+  const elsewhere = GATES.filter((name) => name !== 'mutation-test' && gates[name] !== tree);
+  if (elsewhere.length > 0) {
+    throw new Stop(`${elsewhere.join(', ')} not recorded on ${on}: run each again in full`);
+  }
+  // The four saw the code Stryker read under the older list as it was when each was recorded.
+  const unseen = GATES.filter((name) => gates.mutable?.[name] !== gates['mutation-test']);
+  if (unseen.length > 0) {
+    throw new Stop(`mutation-test ran on other code than ${unseen.join(', ')}: run it again`);
+  }
+  gates['mutation-test'] = code;
+  gates.mutable = Object.fromEntries(GATES.map((name) => [name, code]));
+  const recordedOn = git(['rev-parse', `${on}^{tree}`]);
+  gates.tree = Object.fromEntries(GATES.map((name) => [name, recordedOn]));
+  writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
 }
 
 /** Every gate on the code as it stands: a fix made after one sends it round again. */
@@ -755,6 +948,7 @@ try {
       photos: { type: 'string' },
       evidence: { type: 'string' },
       junit: { type: 'string' },
+      on: { type: 'string' },
     },
   });
   const [command, first, second] = positionals;
@@ -765,7 +959,11 @@ try {
   else if (command === 'gate') gate(issueOf(first), second, values);
   else if (command === 'gates') checkGates(issueOf(first));
   else if (command === 'flows') flows(issueOf(first), values);
-  else throw new Stop('usage: charters.mjs head | charter | record | check | gate | gates | flows');
+  else if (command === 'restamp') restamp(issueOf(first), values);
+  else
+    throw new Stop(
+      'usage: charters.mjs head | charter | record | check | gate | gates | flows | restamp',
+    );
 } catch (error) {
   console.error(error instanceof Stop ? error.message : error);
   process.exitCode = 1;

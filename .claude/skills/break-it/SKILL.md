@@ -33,6 +33,7 @@ Run `s=.claude/skills/break-it/scripts` and `e=.claude/skills/drive-emulator/scr
    Emulator: <serial>
    Driving: <absolute paths to the agent-device and drive-emulator SKILL.md>
    Heuristics: <absolute path to references/heuristics.md>; inputs: <absolute path to references/inputs.md>
+   Reading: read sources with Read; gate-pipe-guard refuses cat or sed -n on them
    ```
 
    Its contract is in its definition. Add nothing that says what passed, and no time limit. If it is slow, read its charters and send it where the risk is. Settle here, on the emulator, whether the diff caused what it found.

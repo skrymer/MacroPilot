@@ -99,6 +99,25 @@ echo "== mutant: $name, against $source with: $from -> $to"
 red=0
 npx jest -t "$named" -- "$pattern" >"$root/$mutant.out" 2>&1 || red=1
 clean <"$root/$mutant.out"
+# A red counts only where it fails on a line the change adds: the snippet's, or the test file's since
+# HEAD. On #486 a mutant failed on the line before a new assertion, so the assertion was never seen
+# red. Lines are the test file's, the copy's first line being its jest.mock. A committed test run for
+# a mutation gap adds none, and is not asked.
+if [ "$red" = 1 ]; then
+  lines="$(wc -l <"$test")"
+  added="$(
+    [ -z "$snippet" ] || seq $((lines + 1)) $((lines + $(wc -l <"$snippet")))
+    # Each hunk's added lines, from `+start,count` (a count of 1 left out).
+    git diff -U0 HEAD -- "$test" 2>/dev/null | sed -nE 's/^@@ [^+]*\+([0-9]+)(,([0-9]+))? @@.*/\1 \3/p' |
+      while read -r start count; do [ "${count:-1}" = 0 ] || seq "$start" $((start + ${count:-1} - 1)); done ||
+      true # a checkout with no HEAD yet
+  )"
+  failed="$(grep -oE "$(basename "$scratch"):[0-9]+:" "$root/$mutant.out" | head -1 | cut -d: -f2 || true)"
+  if [ -n "$added" ] && ! grep -qx "$((${failed:-1} - 1))" <<<"$added"; then
+    echo "mutant-red.sh: the mutant fails at line $((${failed:-1} - 1)) of $test, which the change did not add: the new assertion was not seen red. Find a mutant that fails on it." >&2
+    exit 1
+  fi
+fi
 # A red is recorded where refactor.mjs close reads it: a condition a window put in closes only once a
 # test is shown to notice it. Read the run above all the same: a test can fail for the wrong reason.
 if [ "$red" = 1 ] && reds="$(git rev-parse --path-format=absolute --git-path refactor-window-reds 2>/dev/null)"; then

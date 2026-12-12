@@ -78,6 +78,8 @@ The figure in the centre is `ink` while the day is within its budget, `slightly-
 
 **A total takes the surest kind in it.** One weighed entry makes the day's calories solid; a day of estimates alone is set as one, and says *about*. A protein total that some entry does not state says *at least*, and one that no entry states is *not stated*. **An empty day is 0 kcal and 0 g**, which are known.
 
+**A figure shown beside a judgement** (a verdict pill, a ring, *short* or *met*) **is formatted from the domain's kept figure and rounded the way that judgement went**, never rounded raw to the nearest whole: a protein of 163.6 g beside *Protein short* of a 164 g floor does not read *164 g of 164 g*, and a floor kept as 124 reads *124 g* wherever it is shown, though its sum is 124.00000000000001 (#489, found by code review and then by simplify twice). `charters.mjs gate <issue> simplify` refuses a change that adds a call to a `figures.ts` formatter on a screen until `criteria.md` has a `- Rounding:` line naming the test at the half and at float noise, with its expected value read from the other place that shows the figure, or `- Rounding: none owed, <why>`.
+
 **Grams** have their thousands apart by a comma, `1,500 g`, and calories do not, `4410 kcal`, but in the day's tally, `3 entries · 1,425 kcal`, as the reference app has it, and in History's totals with the budget, `1,520 kcal of 1,840 kcal`, as its prototype had them; whatever the phone's language.
 
 **An entry's row** has its calories at the right and its grams and protein under its name.

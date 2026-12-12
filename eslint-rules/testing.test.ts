@@ -171,3 +171,38 @@ describe('testing/awaited-render', () => {
     expect(reported).not.toContain('testing/awaited-render');
   });
 });
+
+describe('testing/seen-nbsp', () => {
+  it('reports a no-break space queried by text with the default normalizer, as on #486', () => {
+    // Given a query for a figure joined to its unit by a no-break space, normalised as a space
+    const source = `const nbsp = String.fromCharCode(0xa0);\nscreen.getByText(\`82.0\${nbsp}kg\`);`;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule reports it
+    expect(reported).toContain('testing/seen-nbsp');
+  });
+
+  it('is silent on a no-break space queried with normalizer: (text) => text', () => {
+    // Given the same query, normalised by no more than itself
+    const source = `const nbsp = String.fromCharCode(0xa0);\nscreen.getByText(\`82.0\${nbsp}kg\`, { normalizer: (text) => text });`;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule is silent
+    expect(reported).not.toContain('testing/seen-nbsp');
+  });
+
+  it('reports a no-break space written into the query’s string as an escape', () => {
+    // Given a query whose string holds the escape, as #486's first readout test did
+    const source = `screen.getByText('82.0\\u00a0kg');`;
+
+    // When it is linted
+    const reported = lint(source, TEST);
+
+    // Then the rule reports it
+    expect(reported).toContain('testing/seen-nbsp');
+  });
+});

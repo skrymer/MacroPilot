@@ -97,7 +97,12 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 
 ## Enforced by lint
 
-`testing/perceivable-only` (`eslint-rules/perceivable-only.js`) and `testing/awaited-render` (`eslint-rules/awaited-render.js`) run on every `*.test.tsx` under `app/` and `src/`, and the `PostToolUse` hook reports them on the edit that introduced the problem. Fix the test, never the rule.
+`testing/perceivable-only` (`eslint-rules/perceivable-only.js`), `testing/awaited-render` (`eslint-rules/awaited-render.js`) and `testing/seen-nbsp` (`eslint-rules/seen-nbsp.js`) run on every `*.test.tsx` under `app/` and `src/`, and the `PostToolUse` hook reports them on the edit that introduced the problem. Fix the test, never the rule.
+
+Three more checks hold a test to what it claims, beside the lint (the user's word, 11 December 2026, after #486's screen tests broke this skill's rules):
+- **`testing-skill.mjs`**, run by `probity.sh`, refuses a write to a `*.test.tsx` under `app/` or `src/` until this skill has been loaded since the last compaction.
+- **Probity's *A test that pins what it claims*** (`probity.config.ts`) refuses a new test whose assertions pin less than its name, that leaves a branch's other state unasserted, or whose figure is the code's own sum.
+- **`mutant-red.sh`** refuses a red that fails on a line the change did not add.
 
 | Refused | Why | Instead |
 | --- | --- | --- |
@@ -109,6 +114,7 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 | `fireEvent` | Skips what a real press does | `await user.press(el)` |
 | `react-test-renderer` | Deprecated | `@testing-library/react-native` |
 | `render(…)`, `renderRouter(…)` standing alone | Async: the next query throws *render function has not been called* | `await render(…)` |
+| A no-break space in a `*ByText` or `*ByLabelText` query with no `normalizer` | The default normalizer folds it into a space, so the query passes either way | `{ normalizer: (text) => text }` |
 
 **`toHaveProp` stays allowed for what the system reads on the user's behalf:** `accessibility*`, `aria-*`, `role`, and `maxFontSizeMultiplier`, which iOS reads for Larger Text ([`0007`](../../../docs/adr/0007-figures-are-fixed-size-and-text-scales-to-double.md)). These are the "accessibility helpers" the React Native guide prefers.
 

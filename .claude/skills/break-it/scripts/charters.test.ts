@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -575,6 +575,168 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('code-review stale');
   });
 
+  /** Gates recorded under an older list of what Stryker reads: mutation-test's hash, and the one each gate saw, are of that list. */
+  const underAnOlderList = (root: string) => {
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    gates['mutation-test'] = 'older';
+    gates.mutable = Object.fromEntries(ALL.map((gate) => [gate, 'older']));
+    writeFileSync(file, JSON.stringify(gates));
+  };
+
+  it('carries gates recorded under an older list of what Stryker reads onto the commit they were recorded on', () => {
+    // Given five gates recorded on the commit under an older list, then a tooling test edited after them
+    const { root } = gated();
+    underAnOlderList(root);
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+
+    // When they are carried onto that commit
+    run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then mutation-test stands, as it would have had the list been today's (the user's word, 12 December 2026)
+    const { output } = run(root, 'gates', '8');
+    expect(output).toContain('mutation-test ok');
+    expect(output).toContain('code-review stale');
+  });
+
+  it('refuses to carry gates recorded on other code than the commit named', () => {
+    // Given five gates recorded under an older list on code that was never committed
+    const { root } = gated('export const a = 2;\n');
+    underAnOlderList(root);
+
+    // When they are carried onto the commit before it
+    const { status } = run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then they are not, as nothing shows the gates ran on it, and mutation-test is still owed
+    expect(status).toBe(1);
+    expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
+  });
+
+  it('refuses to carry a mutation-test recorded on other code than the gates after it', () => {
+    // Given five gates recorded under an older list, mutation-test on code the four others did not see
+    const { root } = gated();
+    underAnOlderList(root);
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ ...gates, 'mutation-test': 'older still' }));
+
+    // When they are carried onto the commit
+    const { status } = run(root, 'restamp', '8', '--on', 'HEAD');
+
+    // Then they are not, as Stryker did not run on the code the gates after it were recorded on
+    expect(status).toBe(1);
+    expect(run(root, 'gates', '8').output).toContain('mutation-test stale');
+  });
+
+  it('records a gate re-read by hand over a tooling test, once carried onto its commit', () => {
+    // Given five gates recorded on the commit under an older list and carried onto it, then a tooling test edited
+    const { root, snapshot } = gated();
+    underAnOlderList(root);
+    run(root, 'restamp', '8', '--on', 'HEAD');
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+    aged(path.join(root, 'tests/ratchet.test.ts'));
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nNothing new.\n`);
+
+    // When check-adrs is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'check-adrs', '--evidence', snapshot);
+
+    // Then it is recorded, as a re-read over a tooling test is today
+    expect(status).toBe(0);
+  });
+
+  /**
+   * origin/main with `b.ts` added on it, and that file in the working copy as main has it: the gates'
+   * code with a merge of main alone since.
+   */
+  const mainMerged = (root: string) => {
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    writeFileSync(path.join(root, 'b.ts'), 'export const b = 2;\n');
+    git('add', 'b.ts');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'main');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('reset', '-q', '--soft', 'HEAD~1');
+    aged(path.join(root, 'b.ts'));
+  };
+
+  it('records a gate re-read by hand over a merge of origin/main alone', () => {
+    // Given five gates recorded, then a file merged in from origin/main as main has it
+    const { root, snapshot } = gated();
+    mainMerged(root);
+    writeFileSync(
+      snapshot,
+      `${EVIDENCE}\n## Re-read by hand\nMain merged in, nothing of this change's.\n`,
+    );
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is recorded (the user's word, 12 December 2026: re-read over a main merge)
+    expect(status).toBe(0);
+  });
+
+  it('refuses a re-read over a merge of origin/main that the change then edited', () => {
+    // Given five gates recorded, then a file merged in from origin/main and edited after
+    const { root, snapshot } = gated();
+    mainMerged(root);
+    writeFileSync(path.join(root, 'b.ts'), 'export const b = 3;\n');
+    aged(path.join(root, 'b.ts'));
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nMain merged in.\n`);
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is refused, as the change's own code moved under the gate
+    expect(status).toBe(1);
+  });
+
+  it('records a re-read over a main merge on gates carried onto the commit they were recorded on', () => {
+    // Given five gates recorded before trees were kept, carried onto their commit, then main merged in
+    const { root, snapshot } = gated();
+    const file = path.join(root, '.git/break-it/8/gates.json');
+    const gates = JSON.parse(readFileSync(file, 'utf8'));
+    delete gates.tree;
+    writeFileSync(file, JSON.stringify(gates));
+    run(root, 'restamp', '8', '--on', 'HEAD');
+    mainMerged(root);
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nMain merged in.\n`);
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is recorded, as on gates recorded today
+    expect(status).toBe(0);
+  });
+
+  it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
+    // Given five gates recorded, then a tooling test under tests/ edited after them
+    const { root } = gated();
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/ratchet.test.ts'), 'const KNOWN_GAPS = [];\n');
+
+    // When its gates are checked
+    const { status, output } = run(root, 'gates', '8');
+
+    // Then mutation-test still stands (the user's word, 11 December 2026), and the others are owed again
+    expect(status).toBe(1);
+    expect(output).toContain('mutation-test ok');
+    expect(output).toContain('code-review stale');
+  });
+
+  it('runs mutation-test again over a helper under tests/, which screen tests import', () => {
+    // Given five gates recorded, then a helper under tests/ edited after them
+    const { root } = gated();
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    writeFileSync(path.join(root, 'tests/swipe.ts'), 'export const swipe = 1;\n');
+
+    // When its gates are checked
+    const { output } = run(root, 'gates', '8');
+
+    // Then mutation-test is owed again, as for any code the app's tests run
+    expect(output).toContain('mutation-test stale');
+  });
+
   it('refuses a gate it does not know', () => {
     // Given a repo
     const { root } = repo();
@@ -1010,6 +1172,152 @@ describe('charters.mjs gates', () => {
     expect(withPending.status).toBe(0);
   });
 
+  it('refuses simplify on a change that formats a figure on a screen with no Rounding: line naming its half and float-noise test, and records one that has it', () => {
+    // Given a change to app/ that formats a figure with figures.ts (on #489 History's totals rounded 163.6 g to 164 g beside Protein short, and a floor of 124.00000000000001 read 125 g), and criteria.md without a Rounding: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/history.tsx'),
+      'export const totals = (protein) => `${grams(protein)} protein`;\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It totals: app/history.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Rounding: line, one that skips the float noise, one that names the half and the noise, and one that says none is owed
+    const without = stamp('');
+    const halfAlone = stamp(
+      '- Rounding: 163.5 g at the half, read from Today’s ring: app/history.test.tsx\n',
+    );
+    const both = stamp(
+      '- Rounding: 163.5 g at the half and 124.00000000000001 g of float noise, read from Today’s ring: app/history.test.tsx\n',
+    );
+    const noneOwed = stamp('- Rounding: none owed, the figure is a count of days\n');
+
+    // Then the first two are refused, naming Rounding:, and the last two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Rounding:');
+    expect(halfAlone.status).toBe(1);
+    expect(both.status).toBe(0);
+    expect(noneOwed.status).toBe(0);
+  });
+
+  it('refuses simplify on a change that adds a method to a port with no Fake: line naming the fake’s test, and records one that has it', () => {
+    // Given a change that adds a method to a port under src/storage/ (on #488 the fake's removeWeighIn took the signature but removed the last weigh-in the real store refuses, found by check-adrs), and criteria.md without a Fake: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'src/storage'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src/storage/ReviewingStore.ts'),
+      'export interface ReviewingStore {\n  removeWeighIn(day: string, today: string): Promise<void>;\n}\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- A weigh-in is removed: src/storage/store.test.ts\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Fake: line, one naming the fake's test, and one that says none is owed
+    const without = stamp('');
+    const withFake = stamp(
+      '- Fake: InMemoryReviewingStore.removeWeighIn refuses the last weigh-in, as the SQL store does: src/storage/InMemoryReviewingStore.test.ts\n',
+    );
+    const noneOwed = stamp('- Fake: none owed, the method only renames a parameter\n');
+
+    // Then the first is refused, naming Fake:, and the other two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Fake:');
+    expect(withFake.status).toBe(0);
+    expect(noneOwed.status).toBe(0);
+  });
+
+  it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
+    // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    const screen = path.join(root, 'app/progress.tsx');
+    writeFileSync(screen, 'export default function Progress() {\n  return null;\n}\n');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'progress');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    writeFileSync(
+      screen,
+      'export default function Progress() {\n  return <Text>Intake</Text>;\n}\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It shows Intake: app/progress.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Reference: line, one naming a file alone, one naming its commit too, and one saying it is not a port
+    const without = stamp('');
+    const fileAlone = stamp('- Reference: src/views/progress.vue\n');
+    const withCommit = stamp('- Reference: src/views/progress.vue at 1a2b3c4\n');
+    const notAPort = stamp('- Reference: not a port, a screen of its own\n');
+
+    // Then the first two are refused, naming Reference:, and the last two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Reference:');
+    expect(fileAlone.status).toBe(1);
+    expect(withCommit.status).toBe(0);
+    expect(notAPort.status).toBe(0);
+  });
+
+  it('refuses simplify on a change that adds a screen with no Flow: line naming a flow it adds, and records one with its run flow or none owed', () => {
+    // Given a change that adds a screen (on #487 its happy path's flow was written at verify, and simplify rounds 8 to 10 reviewed that YAML alone)
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/history.tsx'),
+      'export default function History() {\n  return <Text>History</Text>;\n}\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It shows History: app/history.test.tsx\n- Reference: not a port\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Flow: line, one naming a flow the change does not add, one saying none is owed, and one naming the flow it adds once its run is recorded
+    const without = stamp('');
+    const elsewhere = stamp('- Flow: e2e/first-food.yaml\n');
+    const noneOwed = stamp('- Flow: none owed, Today’s flow already opens it\n');
+    mkdirSync(path.join(root, 'e2e'));
+    const flow = path.join(root, 'e2e/history.yaml');
+    writeFileSync(flow, '- launchApp\n');
+    run(root, 'flows', '8', '--junit', passingJunit(flow));
+    const withFlow = stamp('- Flow: e2e/history.yaml\n');
+
+    // Then the first two are refused, naming Flow:, and the last two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Flow:');
+    expect(elsewhere.status).toBe(1);
+    expect(noneOwed.status).toBe(0);
+    expect(withFlow.status).toBe(0);
+  });
+
   it.each([
     ['refuses', 'code', 'a.ts', 'export const a = 2;\n', 1],
     ['records', 'prose', 'NOTES.md', '# notes\n', 0],
@@ -1041,6 +1349,56 @@ describe('charters.mjs gates', () => {
       expect(recorded.status).toBe(status);
     },
   );
+
+  it('records a gate run in full over a code delta after an earlier re-read in its report', () => {
+    // Given simplify recorded, then a re-read section, then a code delta, then a full round after the re-read
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(path.join(root, 'a.ts'), 'export const a = 2;\n');
+    utimesSync(
+      path.join(root, 'a.ts'),
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() - 60_000),
+    );
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${REVIEWERS}\n## Re-read by hand\nNothing new.\n\n## Round 2\nNothing to clean.\n${REVIEWERS}`,
+    );
+
+    // When simplify is recorded on the full round
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded: the re-read is history, and the round that stands is the last
+    expect(status).toBe(0);
+  });
+
+  it('records a gate re-read by hand over a delta of a tooling test alone', () => {
+    // Given simplify recorded once, then a tooling test under tests/ edited, then a report that says it was re-read by hand
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    run(root, 'gate', '8', 'simplify', '--evidence', report);
+    mkdirSync(path.join(root, 'tests'), { recursive: true });
+    const tooling = path.join(root, 'tests/ratchet.test.ts');
+    writeFileSync(tooling, 'const KNOWN_GAPS = [];\n');
+    utimesSync(tooling, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${REVIEWERS}\n## Re-read by hand\nNothing new.\n`,
+    );
+
+    // When simplify is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded, as a re-read over prose is (the user's word, 11 December 2026)
+    expect(status).toBe(0);
+  });
 
   it('records a first stamp whose report has a re-read section, as there is no earlier run to compare', () => {
     // Given simplify never recorded, and a report with a re-read section
