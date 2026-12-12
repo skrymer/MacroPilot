@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 
 import type { WindowEntry } from '@/domain/adaptive';
+import type { Goal } from '@/domain/goal';
 import type { Review } from '@/domain/review';
 import {
   caloriesOver,
@@ -54,15 +55,19 @@ function caloriesWords({ calories, budgetKcal, estimated }: DayCalories) {
 }
 
 /**
- * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, and its Calories
- * against the budget that held it.
+ * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, its Calories
+ * against the budget that held it, and its Planned Weight.
  */
-const readout = ({ day, kg: weight, trend }: TimelineDay, calories: DayCalories | undefined) =>
+const readout = (
+  { day, kg: weight, trend, plan }: TimelineDay,
+  calories: DayCalories | undefined,
+) =>
   [
     dayWords(day),
     weight === undefined ? 'no weigh-in' : kg(weight),
     `trend ${kg(trend)}`,
     ...(calories ? [caloriesWords(calories)] : []),
+    ...(plan === undefined ? [] : [`plan ${kg(plan)}`]),
   ].join(' · ');
 
 /**
@@ -74,9 +79,12 @@ export function WeightTimeline({
   weighIns,
   today,
   intake,
+  goal,
 }: {
   weighIns: readonly WeighIn[];
   today: string;
+  /** The running Goal, whose Planned Weight the chart reads. */
+  goal?: Goal;
   /** The entries' days and kcal, and the Weekly Reviews, for one who counts calories. */
   intake?: { entries: readonly WindowEntry[]; reviews: readonly Review[] };
 }) {
@@ -85,7 +93,7 @@ export function WeightTimeline({
   const [width, onLayout] = useWidth();
   // The tapped day by its date, so a midnight that moves the window on still reads it.
   const [tapped, setTapped] = useState<string>();
-  const days = weightTimeline(weighIns, today, Number(daysShown));
+  const days = weightTimeline(weighIns, today, Number(daysShown), goal);
   if (days === undefined) {
     return (
       <Card>

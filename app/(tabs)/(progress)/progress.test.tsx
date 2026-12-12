@@ -8,6 +8,7 @@ import { estimatedEntry } from '@/domain/entry';
 import type { Review } from '@/domain/review';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
+import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
@@ -35,6 +36,7 @@ const openProgress = (
     weighIns?: InMemoryWeighInStore;
     reviews?: InMemoryReviewStore;
     entries?: InMemoryEntryStore;
+    goals?: InMemoryGoalStore;
   } = {},
   clock = onTheDay(),
 ) =>
@@ -885,6 +887,26 @@ describe('Progress’s Your weight', () => {
       }),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/of 3 days logged$/)).not.toBeOnTheScreen();
+  });
+
+  it('reads today’s Planned Weight last, with a Goal running', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set on the 26th from 84 kg down to
+    // 75 kg at 0.7 kg a week
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-26', startKg: 84, targetKg: 75, rateKgPerWeek: 0.7 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends with the plan two days on, 84 − 0.7 × 2 ÷ 7 = 83.8 kg
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged · plan 83.8${nbsp}kg`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
   });
 });
 
