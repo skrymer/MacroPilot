@@ -922,6 +922,28 @@ describe('Progress’s Your weight', () => {
     // Then the key names the plan beside Trend
     expect(await screen.findByText('Plan')).toBeOnTheScreen();
   });
+
+  it('reads no plan and keys none in Maintenance Mode', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set on the 26th, reached today and
+    // ended: Maintenance Mode
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ setOn: '2026-11-26', startKg: 84, targetKg: 82, rateKgPerWeek: 0.7 });
+    await goals.markReached('2026-11-28');
+    await goals.end();
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends at today's Calories, with no plan, and the key has no Plan
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
