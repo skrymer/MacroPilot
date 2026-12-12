@@ -453,6 +453,15 @@ function criteriaMapped(file) {
       `this change formats a figure on a screen: add to ${criteria} a "- Rounding:" line naming the test at the half and at float noise, its expected value read from the other place that shows the figure, or "- Rounding: none owed, <why>" (DESIGN.md, *Figures*)`,
     );
   }
+  const readsEntries = addsToScreens(READS_ENTRIES);
+  if (
+    (readsEntries || addsToScreens(SETS_KCAL)) &&
+    !lines.some((line) => FIGURES.test(line) || (!readsEntries && FIGURES_NONE.test(line)))
+  ) {
+    throw new Stop(
+      `this change works out a figure from Entries on a screen: add to ${criteria} a "- Figures:" line naming the test of each kind DESIGN.md *Figures* sets, weighed, estimated with its about, unknown and zero, an estimate's total with its about included; calories set from no Entry may say "- Figures: none owed, <why>"`,
+    );
+  }
   if (changesAPort() && !lines.some((line) => FAKE.test(line))) {
     throw new Stop(
       `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
@@ -566,7 +575,22 @@ const FORMATS_A_FIGURE = /(?<![\w.])(?:grams|kcal|talliedKcal|wholeUp|wholeDown)
 const ROUNDING =
   /^\s*[-*]\s*Rounding:(?:(?=.*\bhalf\b)(?=.*\bnoise\b)(?=.*\bread from\b).*\.test\.tsx?\b|\s*none owed\W+\w)/i;
 /** A line that says no test is owed, and why: backed by its reason. */
-const OWES_NONE = /^\s*[-*]\s*(?:Rounding|Fake):\s*none owed\W+\w/i;
+const OWES_NONE = /^\s*[-*]\s*(?:Rounding|Fake|Figures):\s*none owed\W+\w/i;
+
+/**
+ * A figure worked out from Entries on a screen is set as DESIGN.md *Figures* sets each kind: weighed
+ * solid, estimated with *about*, unknown in words, a known zero as a figure, and a total takes the
+ * surest kind in it. On #492 a day's Calories against its budget was written fresh beside History's
+ * totals line and dropped *about* for a day of estimates alone; check-adrs found it at gate 4, after
+ * simplify rounds 5 to 8, a Stryker run, a port change and renames. A reader of Entries always owes the
+ * four; a `kcal(` alone may be a Food's figure, and says why none is owed.
+ */
+const READS_ENTRIES =
+  /\b(?:listOn|listBetween|listCaloriesFrom|useCaloriesFrom|useEntriesBetween|useWindowEntries)\(/;
+const SETS_KCAL = /(?<![\w.])(?:kcal|talliedKcal)\(/;
+const FIGURES =
+  /^\s*[-*]\s*Figures:(?=.*\bweighed\b)(?=.*\babout\b)(?=.*\bunknown\b)(?=.*\bzero\b).*\.test\.tsx?\b/i;
+const FIGURES_NONE = /^\s*[-*]\s*Figures:\s*none owed\W+\w/i;
 
 /**
  * A port's fake holds every refusal and rule the real method holds, not its signature alone (ADR 0001):

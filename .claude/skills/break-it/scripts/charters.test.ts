@@ -1277,6 +1277,46 @@ describe('charters.mjs gates', () => {
     expect(noneOwed.status).toBe(0);
   });
 
+  it('refuses simplify on a change that reads Entries on a screen until a Figures: line names the test of each kind of figure', () => {
+    // Given a change to app/ that reads a window's Entries for a figure (on #492 a day's Calories against
+    // its budget, written fresh beside History's, dropped about for a day of estimates alone; check-adrs
+    // found it at gate 4), and criteria.md without a Figures: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/progress.tsx'),
+      'export const useIntake = (from) => useCaloriesFrom(from).entries;\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It reads: app/progress.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Figures: line, one that leaves out the estimate's about, one that
+    // says none is owed, and one that names a test of the weighed, the about, the unknown and the zero
+    const without = stamp('');
+    const noAbout = stamp(
+      '- Figures: weighed solid, unknown as not logged, zero as 0 kcal: app/progress.test.tsx\n',
+    );
+    const noneOwed = stamp('- Figures: none owed, the figure is a count of days\n');
+    const every = stamp(
+      '- Figures: weighed solid, estimates alone about, unknown as not logged, zero as 0 kcal: app/progress.test.tsx\n',
+    );
+
+    // Then the first three are refused, naming Figures:, and the last is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Figures:');
+    expect(noAbout.status).toBe(1);
+    expect(noneOwed.status).toBe(1);
+    expect(every.status).toBe(0);
+  });
+
   it('refuses simplify on a change that adds a method to a port with no Fake: line naming the fake’s test, and records one that has it', () => {
     // Given a change that adds a method to a port under src/storage/ (on #488 the fake's removeWeighIn took the signature but removed the last weigh-in the real store refuses, found by check-adrs), and criteria.md without a Fake: line
     const { root } = repo();
