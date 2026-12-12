@@ -1350,6 +1350,32 @@ describe('charters.mjs gates', () => {
     },
   );
 
+  it('records a gate run in full over a code delta after an earlier re-read in its report', () => {
+    // Given simplify recorded, then a re-read section, then a code delta, then a full round after the re-read
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(path.join(root, 'a.ts'), 'export const a = 2;\n');
+    utimesSync(
+      path.join(root, 'a.ts'),
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() - 60_000),
+    );
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${REVIEWERS}\n## Re-read by hand\nNothing new.\n\n## Round 2\nNothing to clean.\n${REVIEWERS}`,
+    );
+
+    // When simplify is recorded on the full round
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded: the re-read is history, and the round that stands is the last
+    expect(status).toBe(0);
+  });
+
   it('records a gate re-read by hand over a delta of a tooling test alone', () => {
     // Given simplify recorded once, then a tooling test under tests/ edited, then a report that says it was re-read by hand
     const { root } = repo();
