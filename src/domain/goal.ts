@@ -69,7 +69,7 @@ export function reachedOn(
 export function plannedWeightOn(goal: Goal, day: string): number | undefined {
   const days = daysBetween(goal.setOn, day);
   if (days < 0) return undefined;
-  return goal.startKg - (goal.rateKgPerWeek * days) / DAYS_A_WEEK;
+  return Math.max(goal.startKg - (goal.rateKgPerWeek * days) / DAYS_A_WEEK, goal.targetKg);
 }
 
 /** A Goal set on `day`, from the Trend Weight and maintenance then. */

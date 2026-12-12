@@ -35,6 +35,17 @@ describe('plannedWeightOn', () => {
     // Then it is 90 less 2 × 0.5: 89 kg
     expect(planned).toBe(89);
   });
+
+  it('plans the target, never under it, once the weeks would take it past', () => {
+    // Given a Goal set on 1 November 2026 at 90 kg, 0.5 kg a week, down to 85 kg
+    // When the plan is read for 3 January 2027, nine weeks on, and for 28 February 2027, seventeen
+    const atNine = plannedWeightOn(goal, '2027-01-03');
+    const atSeventeen = plannedWeightOn(goal, '2027-02-28');
+
+    // Then nine weeks plan 90 less 4.5, 85.5 kg; seventeen would be 81.5, so it is held at 85 kg
+    expect(atNine).toBe(85.5);
+    expect(atSeventeen).toBe(85);
+  });
 });
 
 describe('newGoal', () => {
