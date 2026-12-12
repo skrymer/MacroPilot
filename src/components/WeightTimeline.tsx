@@ -16,7 +16,7 @@ import type { WeighIn } from '@/domain/weighIn';
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dayWords, monthDayWords } from './dayWords';
 import { kcalOfBudget, talliedCalories } from './entryWords';
-import { kg, talliedKcal } from './figures';
+import { kg } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
 import { barHue, intakePlot } from './intakePlot';
@@ -44,11 +44,15 @@ const WEIGHT_BAND = HEIGHT * 0.55;
 /** The height the tallest bar rises from the chart's foot, in dp. */
 const BAR_BAND = HEIGHT * 0.4;
 
-/** A day's Calories as the readout says them: against its budget, alone before the first review. */
-function caloriesWords({ calories, budgetKcal, estimated = false }: DayCalories) {
+/**
+ * A day's Calories as the readout says them, with *about* for estimates alone: against its budget,
+ * alone before the first review.
+ */
+function caloriesWords({ calories, budgetKcal, estimated }: DayCalories) {
   if (calories === undefined) return 'not logged';
-  if (budgetKcal === undefined) return talliedKcal(calories);
-  return kcalOfBudget(calories, budgetKcal, (figure) => talliedCalories(figure, estimated));
+  const show = (figure: number) => talliedCalories(figure, estimated === true);
+  if (budgetKcal === undefined) return show(calories);
+  return kcalOfBudget(calories, budgetKcal, show);
 }
 
 /**

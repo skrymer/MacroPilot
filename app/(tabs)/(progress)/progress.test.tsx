@@ -753,11 +753,12 @@ describe('Progress’s Your weight', () => {
     // wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1, the 27th
     await user.press(await screen.findByLabelText(/^Your weight over 3 days\./));
 
-    // Then the 27th reads its 1,200 kcal, of no budget
+    // Then the 27th reads its about 1,200 kcal, an estimate, of no budget
     expect(
-      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · 1,200${nbsp}kcal`, {
-        normalizer: (text) => text,
-      }),
+      await screen.findByText(
+        `Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · about 1,200${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
     ).toBeOnTheScreen();
   });
 
