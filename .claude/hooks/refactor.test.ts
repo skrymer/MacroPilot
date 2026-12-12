@@ -344,6 +344,45 @@ describe('refactor.mjs close', () => {
     expect(status).not.toBe(0);
   });
 
+  it('closes on a recorded pixel measurement for a condition whose arms are both className literals', () => {
+    // Given an open window in which src/a.ts gained a condition that only picks a className, which
+    // no Jest test can show (#490: the red-per-condition rule bent such cleanups; the user's word,
+    // 12 December 2026), and a photo of it measured
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.ts'),
+      "export const a = (over) => ({ className: over ? 'text-over' : 'text-ink-mid' });\n",
+    );
+    const photo = path.join(mkdtempSync(path.join(tmpdir(), 'photo-')), 'over.png');
+    writeFileSync(photo, 'png');
+    refactor(root, ['measured', 'src/a.ts', "over ? 'text-over'", photo]);
+
+    // When the window is closed green, with no mutant red run on the condition
+    const { status } = refactor(root, ['close']);
+
+    // Then it closes
+    expect(status).toBe(0);
+    expect(refactor(root, ['status']).stdout).toContain('No refactor window');
+  });
+
+  it('keeps a window open on a measurement of a condition with an arm that is not a className literal', () => {
+    // Given an open window in which src/a.ts gained a condition that picks a number, and a photo of it
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = (over) => (over ? 2 : 3);\n');
+    const photo = path.join(mkdtempSync(path.join(tmpdir(), 'photo-')), 'over.png');
+    writeFileSync(photo, 'png');
+    refactor(root, ['measured', 'src/a.ts', 'over ? 2', photo]);
+
+    // When the window is closed green, with no mutant red run on the condition
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it is refused: a test can show a number, so the condition owes its red
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('over ? 2 : 3');
+  });
+
   it('rolls back and closes on close --roll-back, the way out of a window held open by a condition', () => {
     // Given an open window held open by a guard no red pins
     const root = checkout();

@@ -1842,6 +1842,26 @@ describe('gate-pipe-guard.sh', () => {
     // Then it runs
     expect(status).toBe(0);
   });
+
+  it('refuses npm ci while this checkout’s Metro is up, which empties node_modules under it', () => {
+    // Given a checkout whose Metro is running, as on #487 when npm ci under it killed a 37-minute suite
+    const root = guardedCheckout();
+    const bin = directory('bin');
+    writeFileSync(
+      path.join(bin, 'ps'),
+      `#!/usr/bin/env bash\necho '  PID ARGS'\necho ' 4242 node ${root}/node_modules/.bin/expo start --dev-client --port 8082'\n`,
+    );
+    chmodSync(path.join(bin, 'ps'), 0o755);
+
+    // When npm ci is about to run there
+    const { status, stderr } = runHook(GATE, [], bashCall('npm ci', root), root, {
+      PATH: `${bin}:${process.env.PATH}`,
+    });
+
+    // Then it is refused, and the Metro named by its pid
+    expect(status).toBe(2);
+    expect(stderr).toContain('4242');
+  });
 });
 
 const REFACTOR = path.join(__dirname, 'refactor.mjs');

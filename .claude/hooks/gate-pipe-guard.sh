@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, eleven refusals (3 to 11 are below, beside their checks).
+# PreToolUse on Bash, twelve refusals (3 to 12 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -107,6 +107,20 @@ checkout() {
 }
 
 filter='\|&?[[:space:]]*(tail|head|grep)\b'
+
+# 12. npm ci never runs under this checkout's Metro: it empties node_modules first, so the Metro serves
+#     404s and whatever leans on it dies (#487: a 37-minute suite killed).
+if grep -Eq '(^|[;&|(])[[:space:]]*npm[[:space:]]+ci\b' <<<"$code"; then
+  metro="$("$(dirname "${BASH_SOURCE[0]}")/checkout-metro.sh" "$(checkout)")"
+  if [[ -n "$metro" ]]; then
+    {
+      echo "npm ci empties node_modules under this checkout's Metro, which then serves 404s."
+      echo "Stop it first (kill by pid, never pkill -f), then run npm ci:"
+      awk '{ print "  " $1 }' <<<"$metro"
+    } >&2
+    exit 2
+  fi
+fi
 
 # 6. A commit or push never skips the repo's hooks: on #283 `git commit --no-verify` would have parked
 #    a red test past the pre-commit gate, and only auto mode's classifier stopped it. Skipping them

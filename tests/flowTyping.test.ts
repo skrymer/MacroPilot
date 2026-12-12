@@ -114,6 +114,42 @@ const staleValue = (list: unknown[], at: string, nested = false): string[] =>
     });
   });
 
+/**
+ * Each `assertVisible` that names the element the `scrollUntilVisible` right before it scrolled to: the
+ * scroll already waited for it, so the assertion checks nothing. A card added above pushed three flows'
+ * assertions below the fold (#486, #487), and each scroll written onto the asserted line was found only
+ * at simplify, round after round.
+ */
+const scrolledThenAsserted = (list: unknown[], at: string, nested = false): string[] =>
+  list.flatMap((step, i) => {
+    const where = nested ? `${at}, command ${i + 1}` : `${at}: step ${i + 1}`;
+    const inner = commandsOf(step);
+    if (inner) return scrolledThenAsserted(inner, where, true);
+    if (command(step) !== 'assertVisible' || command(list[i - 1]) !== 'scrollUntilVisible')
+      return [];
+    const scroll = (list[i - 1] as { scrollUntilVisible: { element?: unknown } })
+      .scrollUntilVisible;
+    return (step as { assertVisible: unknown }).assertVisible === scroll.element ? [where] : [];
+  });
+
+describe('the scroll rule', () => {
+  it('names an assertion on the element the scroll before it already waited for', () => {
+    // Given a scroll to Weekly reviews then its assertion, and a scroll to Run review now then Seed
+    const list = [
+      { scrollUntilVisible: { element: 'Weekly reviews', direction: 'DOWN' } },
+      { assertVisible: 'Weekly reviews' },
+      { scrollUntilVisible: { element: 'Run review now' } },
+      { assertVisible: 'Seed' },
+    ];
+
+    // When the assertions are checked
+    const idle = scrolledThenAsserted(list, 'a flow');
+
+    // Then only the assertion on the scroll's own target is named
+    expect(idle).toEqual(['a flow: step 2']);
+  });
+});
+
 describe('the rule', () => {
   it('counts a tap written as a map by its text, so a Log … button that opens a page is no field', () => {
     // Given typing after a tap, written as a map, on the button that opens the weight form
@@ -245,5 +281,16 @@ describe('the flows', () => {
 
     // Then each matches what its retry types
     expect(stale).toEqual([]);
+  });
+
+  it('assert something other than what the scroll before them waited for, so every assertion checks', () => {
+    // Given every flow and shared step
+    const files = flows();
+
+    // When each assertion after a scroll is read
+    const idle = files.flatMap((file) => scrolledThenAsserted(steps(file), file));
+
+    // Then none names the scroll's own target
+    expect(idle).toEqual([]);
   });
 });
