@@ -50,9 +50,42 @@ const MISSING = [
 const missing = new Set(
   MISSING.flatMap((pattern) => [...lastRun.matchAll(pattern)].map((m) => m[1])),
 );
-if (missing.size === 0) process.exit(0);
 
 const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+
+/**
+ * The names each failing test imports from the file being written that the file does not declare: a
+ * call through a destructured import fails as `undefined is not a function`, which names nothing (#490).
+ */
+function importedButUndeclared() {
+  const target = file.replace(/\.(ts|tsx)$/, '');
+  const declared = (name) =>
+    new RegExp(`\\b(?:function|const|let|var|class)\\s+${name.replace(/\$/g, '\\$')}\\b`).test(
+      before,
+    );
+  return [...lastRun.matchAll(/^FAIL\s+(\S+)/gm)].flatMap(([, test]) => {
+    const testFile = path.resolve(test);
+    if (!existsSync(testFile)) return [];
+    const source = ts.createSourceFile(
+      testFile,
+      readFileSync(testFile, 'utf8'),
+      ts.ScriptTarget.Latest,
+    );
+    return source.statements.flatMap((statement) => {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
+        return [];
+      const from = path.resolve(path.dirname(testFile), statement.moduleSpecifier.text);
+      const bindings = statement.importClause?.namedBindings;
+      if (from !== target || !bindings || !ts.isNamedImports(bindings)) return [];
+      return bindings.elements
+        .map((element) => (element.propertyName ?? element.name).text)
+        .filter((name) => !declared(name));
+    });
+  });
+}
+
+if (missing.delete('undefined')) for (const name of importedButUndeclared()) missing.add(name);
+if (missing.size === 0) process.exit(0);
 
 /** The file as it would read after the call, or nothing when the call cannot be applied. */
 function after() {
