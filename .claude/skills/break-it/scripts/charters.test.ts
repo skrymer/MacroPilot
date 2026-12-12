@@ -1094,6 +1094,41 @@ describe('charters.mjs gates', () => {
     expect(ran.status).toBe(0);
   });
 
+  it('refuses simplify while a committed flow that opens, by its link, a screen importing an edited component through another has no passing run', () => {
+    // Given a committed Progress screen importing a card by its @/ path, the card importing the chart
+    // by a relative one, and a committed flow opening Progress by its link, then the chart edited
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app/(tabs)/(progress)'), { recursive: true });
+    mkdirSync(path.join(root, 'src/components'), { recursive: true });
+    mkdirSync(path.join(root, 'e2e'));
+    writeFileSync(
+      path.join(root, 'app/(tabs)/(progress)/progress.tsx'),
+      "import { Card } from '@/components/TimelineCard';\nexport const shown = Card;\n",
+    );
+    writeFileSync(
+      path.join(root, 'src/components/TimelineCard.tsx'),
+      "import { Chart } from './WeightTimeline';\nexport const Card = Chart;\n",
+    );
+    const chart = path.join(root, 'src/components/WeightTimeline.tsx');
+    writeFileSync(chart, 'export const Chart = 1;\n');
+    writeFileSync(
+      path.join(root, 'e2e/goal-progress.yaml'),
+      "appId: x\n---\n- openLink: 'macropilot://progress'\n",
+    );
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'screens');
+    writeFileSync(chart, 'export const Chart = 2;\n');
+    const report = simplifyReport();
+
+    // When simplify is stamped
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the flow that opens Progress
+    expect(status).toBe(1);
+    expect(output).toContain('e2e/goal-progress.yaml');
+  });
+
   it('records simplify when every line of criteria.md names its test or measurement', () => {
     // Given simplify's report, and criteria.md mapping each line to a test or an evidence file
     const { root } = repo();
