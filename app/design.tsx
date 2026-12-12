@@ -13,6 +13,7 @@ import { EntriesPanel } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
+import { MonthJump } from '@/components/MonthJump';
 import { PageRow } from '@/components/PageRow';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
@@ -613,13 +614,19 @@ export default function Design() {
 
       <Section
         title="History"
-        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight. Then the day's Entries, read-only: the verdict a pill beside the heading, the totals of the review's budget and floor, and the rows as Today's; before the first review, the totals alone. Each figure rounds as the pill judges, so the two never disagree; reviews that cannot be read say Couldn’t load your targets, and until they are read nothing of the day shows."
+        note="A row on Progress opens it: a month, Monday first, the picked day filled in ink, a ring under each weighed day and a dot beside it under each logged one; ‹ and › page the months, to tomorrow's, and the month's name opens the twelve months of its year in the calendar's place, the one shown filled and those after tomorrow's dim. Under it, the picked day's weight and Edit, with Delete beside it unless it is the only weigh-in, No weight and Add weight, or for tomorrow, Weigh in on the day itself. A delete asks the system's question first; one that fails says so above the weight. Then the day's Entries, read-only: the verdict a pill beside the heading, the totals of the review's budget and floor, and the rows as Today's; before the first review, the totals alone. Each figure rounds as the pill judges, so the two never disagree; reviews that cannot be read say Couldn’t load your targets, and until they are read nothing of the day shows."
       >
         <Card>
           <PageRow name="History" detail="Every day’s weight" onPress={() => {}} />
         </Card>
         {/* The month with tomorrow in it: no › to page to, its space kept. */}
-        <MonthHeading month="2026-12" last="2026-12-11" onPage={() => {}} />
+        <MonthHeading
+          month="2026-12"
+          last="2026-12-11"
+          onPage={() => {}}
+          onJump={() => {}}
+          jumping={false}
+        />
         <MonthCalendar
           month="2026-12"
           picked="2026-12-10"
@@ -654,7 +661,23 @@ export default function Design() {
         {/* Before the first review: the totals alone, and no verdict. */}
         <EntriesPanel day="2026-11-20" today="2026-12-10" entries={SPECIMEN_DAY_ENTRIES} />
         {/* An earlier month, paged to by ‹: › leads on. */}
-        <MonthHeading month="2026-11" last="2026-12-11" onPage={() => {}} />
+        <MonthHeading
+          month="2026-11"
+          last="2026-12-11"
+          onPage={() => {}}
+          onJump={() => {}}
+          jumping={false}
+        />
+        {/* The heading pressed: the months of October's year in the calendar's place, October
+            filled, November and December after tomorrow's month and dim, and no › to next year. */}
+        <MonthHeading
+          month="2026-10"
+          last="2026-10-16"
+          onPage={() => {}}
+          onJump={() => {}}
+          jumping
+        />
+        <MonthJump month="2026-10" last="2026-10-16" onChoose={() => {}} />
         <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
         <DayWeight day="2026-12-11" today="2026-12-10" onLog={() => {}} />
       </Section>

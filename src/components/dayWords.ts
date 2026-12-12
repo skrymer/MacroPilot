@@ -27,6 +27,11 @@ export function monthWords(month: string): string {
   return `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 }
 
+/** A month, `2026-11`, short as a day's month reads: `Nov`, and September `Sept`. */
+export function shortMonthWords(month: string): string {
+  return `${MONTHS[Number(month.slice(5, 7)) - 1]}`;
+}
+
 /** A day as it is kept, `2026-11-21`, as `21 Nov`, where the weekday and year go without saying. */
 export function monthDayWords(day: string): string {
   const date = new Date(`${day}T00:00:00Z`);

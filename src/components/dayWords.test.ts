@@ -1,4 +1,4 @@
-import { dayWords, monthWords } from './dayWords';
+import { dayWords, monthWords, shortMonthWords } from './dayWords';
 
 describe('dayWords', () => {
   it.each([
@@ -45,6 +45,32 @@ describe('monthWords', () => {
       'October 2027',
       'November 2027',
       'December 2027',
+    ]);
+  });
+});
+
+describe('shortMonthWords', () => {
+  it('names each month short, as the days shorten it, with no year', () => {
+    // Given the twelve months of 2027
+    const months = Array.from({ length: 12 }, (_, n) => `2027-${String(n + 1).padStart(2, '0')}`);
+
+    // When each is put in short words
+    const said = months.map(shortMonthWords);
+
+    // Then each is as a day's month reads, September as Sept
+    expect(said).toEqual([
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sept',
+      'Oct',
+      'Nov',
+      'Dec',
     ]);
   });
 });

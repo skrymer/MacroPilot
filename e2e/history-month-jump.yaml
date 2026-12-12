@@ -1,0 +1,28 @@
+# A Setup completed a week ago, put in by the seed link through the app's own stores. History opens
+# on this month; its name opens the twelve months in the calendar's place, ‹ goes back a year, and
+# January of that year shows its calendar with today still the day shown. The happy path on the
+# device: the jump drawn in the calendar's place and pressed through; Jest drives the same choices
+# and their edges (history.test.tsx).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=85&weighToday=84'
+- extendedWaitUntil:
+    visible: 'Weight today, 84.0 kilograms'
+    timeout: 10000
+- tapOn: 'Progress'
+- tapOn: 'History, Every day.s weight'
+- extendedWaitUntil:
+    visible: '.* [0-9]{4}, choose a month'
+    timeout: 10000
+- tapOn: '.* [0-9]{4}, choose a month'
+- extendedWaitUntil:
+    visible: 'Previous year'
+    timeout: 10000
+- tapOn: 'Previous year'
+- tapOn: 'January [0-9]{4}'
+- extendedWaitUntil:
+    visible: 'January [0-9]{4}, choose a month'
+    timeout: 10000
+- assertNotVisible: 'Previous year'
+- assertVisible: 'Today'
