@@ -1,4 +1,4 @@
-import { weightSpan, weightTimeline } from './timeline';
+import { intakeOn, weightSpan, weightTimeline } from './timeline';
 
 describe('weightTimeline', () => {
   it('has one day for each calendar day of the window, ending today', () => {
@@ -88,5 +88,22 @@ describe('weightSpan', () => {
 
     // Then it runs from 82.6 kg to 84 kg, the day without a weigh-in counting for nothing
     expect(span).toEqual({ lightestKg: 82.6, heaviestKg: 84 });
+  });
+});
+
+describe('intakeOn', () => {
+  it('gives a day its Calories, the sum of its entries', () => {
+    // Given 600 kcal and 450 kcal on 9 December, and 2,000 kcal on the 10th
+    const entries = [
+      { day: '2026-12-09', calories: 600 },
+      { day: '2026-12-09', calories: 450 },
+      { day: '2026-12-10', calories: 2000 },
+    ];
+
+    // When the 9th's intake is read
+    const intake = intakeOn('2026-12-09', entries, []);
+
+    // Then it is 600 + 450 = 1,050 kcal
+    expect(intake.calories).toBe(1050);
   });
 });

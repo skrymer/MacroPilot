@@ -1,4 +1,6 @@
+import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
+import type { Review } from './review';
 import { trendByDay } from './trend';
 import type { WeighIn } from './weighIn';
 
@@ -7,6 +9,21 @@ import type { WeighIn } from './weighIn';
  * the Trend Weight over the Weigh-ins on or before it, unrounded.
  */
 export type TimelineDay = { day: string; kg?: number; trend: number };
+
+/**
+ * A day's Calories on the Weight Timeline (CONTEXT.md), from the entries' days and kcal and the
+ * Weekly Reviews.
+ */
+export function intakeOn(
+  day: string,
+  entries: readonly WindowEntry[],
+  reviews: readonly Review[],
+): { calories?: number } {
+  const calories = entries
+    .filter((entry) => entry.day === day)
+    .reduce((sum, entry) => sum + entry.calories, 0);
+  return { calories };
+}
 
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
 export function weightSpan(days: readonly TimelineDay[]): {
