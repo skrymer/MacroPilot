@@ -175,4 +175,15 @@ describe('intakeOn', () => {
     // Then it is over budget: 2,201 kcal is past 2,000 × 1.1 = 2,200 kcal
     expect(intake.standing).toBe('over budget');
   });
+
+  it('judges no day before the first Weekly Review, which held it to no budget', () => {
+    // Given a first review on 7 December, and 2,600 kcal on the 5th
+    const reviews = [{ ...REVIEW, day: '2026-12-07', budgetKcal: 2000 }];
+
+    // When the 5th's intake is read
+    const intake = intakeOn('2026-12-05', [{ day: '2026-12-05', calories: 2600 }], reviews);
+
+    // Then it has its 2,600 kcal, no budget and no standing (no verdict before Setup)
+    expect(intake).toEqual({ calories: 2600 });
+  });
 });
