@@ -718,7 +718,7 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
-  it('reads a day just past its budget as past it, never as level with it', async () => {
+  it('reads a day just past its budget as past it', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th, held to the review's 2,528.75 kcal, and a
     // feast of 2,529 kcal estimated today, a quarter of a kcal past it
     const stores = await afterSetup(REVIEW);
