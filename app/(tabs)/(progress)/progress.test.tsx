@@ -24,6 +24,9 @@ const onTheDay = () => {
 
 const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
 
+/** The no-break space a figure is joined to its unit by. */
+const nbsp = String.fromCharCode(0xa0);
+
 /** Opens the app on Progress, over the stores given. */
 const openProgress = (
   stores: {
@@ -469,6 +472,227 @@ describe('Progress’s Run review now', () => {
     // Then the review stands, and the failure is gone
     expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s Your weight', () => {
+  it('says the chart appears after the next weigh-in while there is only one', async () => {
+    // Given Setup complete, with its one weigh-in
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then Your weight says the chart comes with the next weigh-in, and offers no Days shown
+    expect(
+      await screen.findByText('Your weight over time appears here after your next weigh-in.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: '28 days' })).not.toBeOnTheScreen();
+  });
+
+  it('heads its card Your weight', async () => {
+    // Given Setup complete, with its one weigh-in
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the card is headed Your weight
+    expect(await screen.findByRole('header', { name: 'Your weight' })).toBeOnTheScreen();
+  });
+
+  it('offers Days shown, 28 days or 90, with 28 chosen, once there are two weigh-ins', async () => {
+    // Given Setup's 82 kg on the 28th, and 83 kg two days before
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then Days shown offers 28 days, chosen, and 90 days, and the wait for a weigh-in is gone
+    expect(await screen.findByRole('radio', { name: '28 days' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '90 days' })).not.toBeChecked();
+    expect(
+      screen.queryByText('Your weight over time appears here after your next weigh-in.'),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('reads today under the chart before it is tapped', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads a today without a weigh-in as no weigh-in, never 0 kg, with the trend carried', async () => {
+    // Given 83 kg on the 26th and 82 kg on the 27th, and none today, the 28th
+    const stores = await afterSetup(REVIEW);
+    stores.weighIns = new InMemoryWeighInStore();
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    await stores.weighIns.save({ day: '2026-11-27', kg: 82 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then today reads no weigh-in, and the trend carried from the 27th, 83 − 0.1 × 1 = 82.9 kg
+    expect(
+      await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads the day a press on the chart lands on', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const user = userEvent.setup();
+    await openProgress(stores);
+
+    // When the user presses the chart
+    await user.press(await screen.findByLabelText(/^Your weight over 3 days\./));
+
+    // Then it reads the 27th, with no weigh-in and the 26th's trend carried, 83.0 kg: Jest lays
+    // nothing out, so the press lands at x 0 of a box 0 wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1
+    expect(
+      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('is heard as its window and the day it reads', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart is heard over its 3 days, from the first weigh-in, with today's readout
+    expect(
+      await screen.findByLabelText(
+        `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('draws the last 90 days once 90 days is chosen', async () => {
+    // Given a first weigh-in on 1 July, long before both windows, and today's 82 kg
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
+    const user = userEvent.setup();
+    await openProgress(stores);
+    expect(await screen.findByLabelText(/^Your weight over 28 days\./)).toBeOnTheScreen();
+
+    // When the user chooses 90 days
+    await user.press(screen.getByRole('radio', { name: '90 days' }));
+
+    // Then the chart is heard over 90 days, and 28 is no longer chosen
+    expect(await screen.findByLabelText(/^Your weight over 90 days\./)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Your weight over 28 days\./)).not.toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '28 days' })).not.toBeChecked();
+  });
+
+  it('reads today again once another window is chosen after a press', async () => {
+    // Given a first weigh-in on 1 July and 82 kg today, the 28th, and the chart pressed off today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
+    const user = userEvent.setup();
+    await openProgress(stores);
+    const today = `Sat 28 Nov · 82.0${nbsp}kg · trend 82.0${nbsp}kg`;
+    await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
+    expect(screen.queryByText(today, { normalizer: (text) => text })).not.toBeOnTheScreen();
+
+    // When the user chooses 90 days
+    await user.press(screen.getByRole('radio', { name: '90 days' }));
+
+    // Then today is read again: its 82 kg, and a trend 150 days on from 90 kg, 90 − (1 − 0.9¹⁵⁰) × 8,
+    // which reads 82.0 kg
+    expect(await screen.findByText(today, { normalizer: (text) => text })).toBeOnTheScreen();
+  });
+
+  it('keeps reading the pressed day when midnight passes with Progress open', async () => {
+    // Given a first weigh-in of 90 kg on 1 July and 82 kg today, the 28th, and the chart pressed on
+    // 15 November: Jest lays nothing out, so the press lands at x 0 of a box 0 wide,
+    // (0 − 4) ÷ ((0 − 8) ÷ 27) = 13.5, day 14 of the 28 from 1 November
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
+    const clock = onTheDay();
+    const user = userEvent.setup();
+    await openProgress(stores, clock);
+    await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
+    const pressed = `Sun 15 Nov · no weigh-in · trend 90.0${nbsp}kg`;
+    expect(await screen.findByText(pressed, { normalizer: (text) => text })).toBeOnTheScreen();
+
+    // When midnight passes, and the window moves on a day
+    await act(async () => clock.advance(12 * 60 * 60_000));
+
+    // Then it still reads 15 November, with no weigh-in and July's 90 kg as its trend
+    expect(await screen.findByText('29 Nov')).toBeOnTheScreen();
+    expect(screen.getByText(pressed, { normalizer: (text) => text })).toBeOnTheScreen();
+  });
+
+  it('keys its line as Trend and its points as Weigh-ins', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the key names both
+    expect(await screen.findByText('Trend')).toBeOnTheScreen();
+    expect(screen.getByText('Weigh-ins')).toBeOnTheScreen();
+  });
+
+  it('labels the top of the chart with the heaviest weight it draws', async () => {
+    // Given 83.4 kg on the 26th and 82 kg today, the 28th: the trend starts at 83.4 kg and falls, so
+    // nothing drawn is heavier than 83.4 kg
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83.4 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart's top reads 83.4 kg
+    expect(
+      await screen.findByText(`83.4${nbsp}kg`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+  });
+
+  it('dates the chart from its first day', async () => {
+    // Given a first Weigh-in on the 25th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-25', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart starts on 25 Nov
+    expect(await screen.findByText('25 Nov')).toBeOnTheScreen();
+  });
+
+  it('dates the chart to today', async () => {
+    // Given a first Weigh-in on the 25th and 82 kg today, the 28th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-25', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the chart ends on 28 Nov, beside Weekly reviews' chart, which ends on the review of the 28th
+    expect(await screen.findAllByText('28 Nov')).toHaveLength(2);
   });
 });
 

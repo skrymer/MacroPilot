@@ -1,0 +1,41 @@
+import { daysBefore, daysBetween } from './day';
+import { trendByDay } from './trend';
+import type { WeighIn } from './weighIn';
+
+/**
+ * One day of the Weight Timeline (CONTEXT.md): its Weigh-in in kg, none on a day without one, and
+ * the Trend Weight over the Weigh-ins on or before it, unrounded.
+ */
+export type TimelineDay = { day: string; kg?: number; trend: number };
+
+/** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
+export function weightSpan(days: readonly TimelineDay[]): {
+  lightestKg: number;
+  heaviestKg: number;
+} {
+  const kgs = days.flatMap(({ kg, trend }) => [kg, trend]).filter((v) => v !== undefined);
+  return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
+}
+
+/**
+ * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
+ * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it. None before the
+ * second Weigh-in, since a line needs two points.
+ */
+export function weightTimeline(
+  weighIns: readonly WeighIn[],
+  today: string,
+  daysShown: number,
+): [TimelineDay, ...TimelineDay[]] | undefined {
+  if (weighIns.length < 2) return undefined;
+  // There are two weigh-ins, so there is a first.
+  const first = weighIns[0] as WeighIn;
+  const length = Math.min(daysShown, daysBetween(first.day, today) + 1);
+  const trendOn = trendByDay(weighIns);
+  // At least the first weigh-in's day; the window starts there at the earliest, so each day has a
+  // weigh-in on or before it.
+  return Array.from({ length }, (_, i) => {
+    const day = daysBefore(today, length - 1 - i);
+    return { day, kg: weighIns.find((weighIn) => weighIn.day === day)?.kg, trend: trendOn(day) };
+  }) as [TimelineDay, ...TimelineDay[]];
+}

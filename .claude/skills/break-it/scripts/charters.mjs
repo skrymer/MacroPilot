@@ -830,7 +830,8 @@ function gate(issue, name, { photos, evidence: report }) {
 
 /**
  * Whether the code changed since `tree` only by a merge of origin/main: each file Stryker reads that
- * differs from it is as main has it, so the change's own code is as the gate saw it.
+ * differs from it is as main has it, or holds the change's own lines as the gate saw them, which
+ * git combined with main's (the user's word, 12 December 2026, epic #11's question 22).
  */
 function mainAlone(tree) {
   if (!tree) return false;
@@ -839,10 +840,34 @@ function mainAlone(tree) {
     .split('\n')
     .filter(Boolean);
   try {
-    return git(['diff', '--name-only', 'origin/main', now, '--', ...changed]) === '';
+    const unlikeMain = git(['diff', '--name-only', 'origin/main', now, '--', ...changed])
+      .split('\n')
+      .filter(Boolean);
+    if (unlikeMain.length === 0) return true;
+    const base = baseOf(tree);
+    return (
+      base !== undefined &&
+      unlikeMain.every((file) => ownLines(base, tree, file) === ownLines('origin/main', now, file))
+    );
   } catch {
     return false;
   }
+}
+
+/** The lines a diff of `file` adds and removes, without where they stand, which main's lines move. */
+const ownLines = (from, to, file) =>
+  git(['diff', '-U0', from, to, '--', file])
+    .split('\n')
+    .filter((line) => /^[-+](?!-- |\+\+ )/.test(line))
+    .join('\n');
+
+/** The main commit the change stood on when its code was `tree`: from the commit holding that tree. */
+function baseOf(tree) {
+  const commit = git(['log', '--format=%H %T', 'HEAD'])
+    .split('\n')
+    .find((line) => line.endsWith(` ${tree}`))
+    ?.split(' ')[0];
+  return commit && git(['merge-base', commit, 'origin/main']);
 }
 
 /** A report's section saying the gate was read again by hand, not run. */

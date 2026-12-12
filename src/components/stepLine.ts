@@ -1,5 +1,7 @@
 import { budgetSpan } from '@/domain/ledger';
 
+import { chartScale } from './chartScale';
+
 /**
  * A step line of budgets, oldest first, in a box of `width` by `height` dp: the points of its polyline
  * and where the newest budget stands. Each budget holds until the next review sets another; the
@@ -7,16 +9,10 @@ import { budgetSpan } from '@/domain/ledger';
  */
 export function stepLine(
   budgets: readonly number[],
-  { width, height, inset }: { width: number; height: number; inset: number },
+  box: { width: number; height: number; inset: number },
 ): { points: string; newest: { x: number; y: number } } {
   const { highestKcal: highest, lowestKcal: lowest } = budgetSpan(budgets);
-  const x = (i: number) =>
-    budgets.length === 1 ? width / 2 : inset + (i / (budgets.length - 1)) * (width - 2 * inset);
-  // A flat line stands in the middle rather than on an edge.
-  const y = (budget: number) =>
-    highest === lowest
-      ? height / 2
-      : inset + ((highest - budget) / (highest - lowest)) * (height - 2 * inset);
+  const { x, y } = chartScale(budgets.length, { lowest, highest }, box);
   const points = budgets.flatMap((budget, i) => {
     const held = budgets[i - 1];
     return held === undefined
