@@ -53,6 +53,7 @@ import { useRipple } from '@/components/useRipple';
 import { useTint } from '@/components/useTint';
 import { WeightTimeline } from '@/components/WeightTimeline';
 import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
+import type { WindowEntry } from '@/domain/adaptive';
 import { daysAfter } from '@/domain/day';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
@@ -505,6 +506,17 @@ const WEIGH_INS: WeighIn[] = Array.from({ length: 50 }, (_, i) => i)
     kg: 84 - 0.06 * i + 0.5 * Math.sin(i * 1.7),
   }));
 
+/**
+ * Fifty days' Calories over the weigh-ins: mostly under the budget, some slightly over, one in five
+ * past the Tolerance, and every seventh day not logged.
+ */
+const TIMELINE_ENTRIES: WindowEntry[] = Array.from({ length: 50 }, (_, i) => i)
+  .filter((i) => i % 7 !== 5)
+  .map((i) => ({
+    day: daysAfter('2026-10-10', i),
+    calories: i % 5 === 2 ? 2900 : i % 3 === 1 ? 2600 : 2100 + 40 * (i % 6),
+  }));
+
 /** From 90 kg to 80 at 0.5 kg a week. */
 const SPECIMEN_GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
 
@@ -862,9 +874,14 @@ export default function Design() {
 
       <Section
         title="Your weight"
-        note="The Weight Timeline over 28 or 90 days: the trend a line in accent-edge, each weigh-in a dot in ink-dim, the heaviest figure at the top and the dates at the ends. A tap reads that day under the chart; before one, today. With one weigh-in, a line saying the chart comes after the next."
+        note="The Weight Timeline over 28 or 90 days: the trend a line in accent-edge, each weigh-in a dot in ink-dim, the heaviest figure at the top and the dates at the ends. A tap reads that day under the chart; before one, today. For one who counts calories, each day's Calories a bar under the weight in its standing's hue (ink-mid before the first review, a tick in line when not logged), the budget a dashed step, and the days logged counted. With one weigh-in, a line saying the chart comes after the next."
       >
         <View className="gap-3">
+          <WeightTimeline
+            weighIns={WEIGH_INS}
+            today="2026-11-28"
+            intake={{ entries: TIMELINE_ENTRIES, reviews: REVIEWS }}
+          />
           <WeightTimeline weighIns={WEIGH_INS} today="2026-11-28" />
           <WeightTimeline weighIns={WEIGH_INS.slice(0, 1)} today="2026-10-10" />
         </View>
