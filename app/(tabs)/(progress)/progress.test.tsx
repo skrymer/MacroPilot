@@ -715,6 +715,28 @@ describe('Progress’s Your weight', () => {
       ),
     ).toBeOnTheScreen();
   });
+
+  it('reads a day before the first review as its Calories alone, held to no budget', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, the day of the first review, and toast of
+    // 1,200 kcal estimated on the 27th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 1200 }, '2026-11-27'));
+    const user = userEvent.setup();
+    await openProgress({ ...stores, entries });
+
+    // When the user presses the chart: Jest lays nothing out, so the press lands at x 0 of a box 0
+    // wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1, the 27th
+    await user.press(await screen.findByLabelText(/^Your weight over 3 days\./));
+
+    // Then the 27th reads its 1,200 kcal, of no budget
+    expect(
+      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · 1,200${nbsp}kcal`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {

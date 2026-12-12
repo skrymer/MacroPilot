@@ -39,9 +39,11 @@ const readout = (
     dayWords(day),
     weight === undefined ? 'no weigh-in' : kg(weight),
     `trend ${kg(trend)}`,
-    intake?.calories === undefined || intake.budgetKcal === undefined
+    intake?.calories === undefined
       ? undefined
-      : `${talliedKcal(intake.calories)} of ${talliedKcal(intake.budgetKcal)}`,
+      : intake.budgetKcal === undefined
+        ? talliedKcal(intake.calories)
+        : `${talliedKcal(intake.calories)} of ${talliedKcal(intake.budgetKcal)}`,
   ]
     .filter((words) => words !== undefined)
     .join(' · ');
