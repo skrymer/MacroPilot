@@ -40,6 +40,8 @@ const HEIGHT = 180;
 const INSET = 4;
 /** The budget's dashes and gaps, in dp. */
 const BUDGET_DASH = '3,3';
+/** The plan's dashes and gaps, in dp: longer than the budget's, so the two are told apart. */
+const PLAN_DASH = '6,4';
 /** The height the weight takes at the top of the chart above the bars, in dp. */
 const WEIGHT_BAND = HEIGHT * 0.55;
 /** The height the tallest bar rises from the chart's foot, in dp. */
@@ -123,6 +125,11 @@ export function WeightTimeline({
     stroke: tint['ink-mid'],
     strokeWidth: 1,
     strokeDasharray: BUDGET_DASH,
+  };
+  const planStroke = {
+    stroke: tint['ink-mid'],
+    strokeWidth: 1.5,
+    strokeDasharray: PLAN_DASH,
   };
   const [first] = days;
   // Today until a tap, and once the tapped day has left the window.
@@ -208,6 +215,11 @@ export function WeightTimeline({
               <Line x1={0} x2={16} y1={5} y2={5} {...budgetStroke} />
             </KeyItem>
           </>
+        ) : null}
+        {goal ? (
+          <KeyItem label="Plan">
+            <Line x1={0} x2={16} y1={5} y2={5} {...planStroke} />
+          </KeyItem>
         ) : null}
       </View>
       {counted ? (
