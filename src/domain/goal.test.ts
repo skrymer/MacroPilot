@@ -46,6 +46,15 @@ describe('plannedWeightOn', () => {
     expect(atNine).toBe(85.5);
     expect(atSeventeen).toBe(85);
   });
+
+  it('plans the start weight on the day the Goal was set', () => {
+    // Given a Goal set on 1 November 2026 at 90 kg
+    // When the plan is read for 1 November itself
+    const planned = plannedWeightOn(goal, '2026-11-01');
+
+    // Then it is the start weight, 90 kg: no week has passed
+    expect(planned).toBe(90);
+  });
 });
 
 describe('newGoal', () => {
