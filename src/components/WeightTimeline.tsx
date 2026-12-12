@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 
 import type { WindowEntry } from '@/domain/adaptive';
 import type { Review } from '@/domain/review';
@@ -26,6 +26,8 @@ const DAYS_SHOWN = [
 const HEIGHT = 180;
 /** Room at each edge for a weigh-in's dot, in dp. */
 const INSET = 4;
+/** The budget's dashes and gaps, in dp. */
+const BUDGET_DASH = '3,3';
 
 /**
  * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, and its Calories
@@ -152,6 +154,30 @@ export function WeightTimeline({
           </Svg>
           <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
         </View>
+        {intakes ? (
+          <>
+            <View className="flex-row items-center gap-1">
+              <Svg width={16} height={10}>
+                <Rect x={5} y={0} width={6} height={10} rx={1} fill={tint.within} />
+              </Svg>
+              <Text className="font-language text-label text-ink-mid">Calories</Text>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <Svg width={16} height={10}>
+                <Line
+                  x1={0}
+                  x2={16}
+                  y1={5}
+                  y2={5}
+                  stroke={tint['ink-mid']}
+                  strokeWidth={1}
+                  strokeDasharray={BUDGET_DASH}
+                />
+              </Svg>
+              <Text className="font-language text-label text-ink-mid">Budget</Text>
+            </View>
+          </>
+        ) : null}
       </View>
       {intakes ? (
         <Text className="font-language text-label text-ink-mid">

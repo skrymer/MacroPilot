@@ -792,6 +792,19 @@ describe('Progress’s Your weight', () => {
     // Then two of its three days are logged
     expect(await screen.findByText('2 of 3 days logged')).toBeOnTheScreen();
   });
+
+  it('keys its bars as Calories and its dashed line as Budget, to a user who counts calories', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the key names both beside Trend
+    expect(await screen.findByText('Calories')).toBeOnTheScreen();
+    expect(screen.getByText('Budget')).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
