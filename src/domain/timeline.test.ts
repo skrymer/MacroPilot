@@ -216,4 +216,33 @@ describe('caloriesOver', () => {
     // Then 2 of its 3 days are logged: the 9th and the 11th, and not the 8th, before it
     expect(loggedDays).toBe(2);
   });
+
+  it('gives each day of the window its Calories against the budget that held it, oldest first', () => {
+    // Given a window of 9 and 10 December, a review on the 7th at 2,000 kcal, and 600 kcal and
+    // 1,700 kcal on the 9th
+    const reviews = [
+      {
+        trendKg: 84,
+        maintenanceKcal: 2500,
+        proteinFloorG: 160,
+        basis: 'seed' as const,
+        day: '2026-12-07',
+        budgetKcal: 2000,
+      },
+    ];
+    const entries = [
+      { day: '2026-12-09', calories: 600 },
+      { day: '2026-12-09', calories: 1700 },
+    ];
+
+    // When the window's Calories are read
+    const { days } = caloriesOver(['2026-12-09', '2026-12-10'], entries, reviews);
+
+    // Then the 9th is 600 + 1,700 = 2,300 kcal of 2,000 kcal, past 2,000 × 1.1 = 2,200 kcal and so
+    // over budget; the 10th, not logged, has its budget alone
+    expect(days).toEqual([
+      { calories: 2300, budgetKcal: 2000, standing: 'over budget' },
+      { budgetKcal: 2000 },
+    ]);
+  });
 });

@@ -42,11 +42,19 @@ export function intakeOn(
 
 /**
  * The Weight Timeline's Calories over its `days`, oldest first, from the entries' days and kcal and
- * the Weekly Reviews: how many of the days are Logged Days (CONTEXT.md).
+ * the Weekly Reviews: each day's, and how many of the days are Logged Days (CONTEXT.md).
  */
-export function caloriesOver(days: readonly string[], entries: readonly WindowEntry[]) {
+export function caloriesOver(
+  days: readonly string[],
+  entries: readonly WindowEntry[],
+  reviews: readonly Review[],
+) {
   const window = new Set(days);
-  return { loggedDays: loggedDays(entries.filter(({ day }) => window.has(day))) };
+  const logged = entries.filter(({ day }) => window.has(day));
+  return {
+    days: days.map((day) => intakeOn(day, logged, reviews)),
+    loggedDays: loggedDays(logged),
+  };
 }
 
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
