@@ -2,6 +2,7 @@ import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
 import { reviewFor } from './heldTo';
 import type { Review } from './review';
+import { pastBudget } from './verdict';
 import { trendByDay } from './trend';
 import type { WeighIn } from './weighIn';
 
@@ -19,13 +20,19 @@ export function intakeOn(
   day: string,
   entries: readonly WindowEntry[],
   reviews: readonly Review[],
-): { calories?: number; budgetKcal?: number; standing?: 'within' } {
+): {
+  calories?: number;
+  budgetKcal?: number;
+  standing?: 'within' | 'slightly over' | 'over budget';
+} {
   const logged = entries.filter((entry) => entry.day === day);
+  const calories =
+    logged.length === 0 ? undefined : logged.reduce((sum, entry) => sum + entry.calories, 0);
+  const budgetKcal = reviewFor(reviews, day)?.budgetKcal;
   return {
-    calories:
-      logged.length === 0 ? undefined : logged.reduce((sum, entry) => sum + entry.calories, 0),
-    budgetKcal: reviewFor(reviews, day)?.budgetKcal,
-    standing: 'within',
+    calories,
+    budgetKcal,
+    standing: pastBudget(calories ?? 0, budgetKcal ?? 0) ?? 'within',
   };
 }
 
