@@ -164,4 +164,15 @@ describe('intakeOn', () => {
     // Then it is slightly over: 2,200 kcal is past 2,000 kcal, and not past 2,000 × 1.1 = 2,200 kcal
     expect(intake.standing).toBe('slightly over');
   });
+
+  it('judges a day more than a tenth past its budget over budget', () => {
+    // Given a review on 7 December at 2,000 kcal, and 2,201 kcal on the 9th
+    const reviews = [{ ...REVIEW, day: '2026-12-07', budgetKcal: 2000 }];
+
+    // When the 9th's intake is read
+    const intake = intakeOn('2026-12-09', [{ day: '2026-12-09', calories: 2201 }], reviews);
+
+    // Then it is over budget: 2,201 kcal is past 2,000 × 1.1 = 2,200 kcal
+    expect(intake.standing).toBe('over budget');
+  });
 });
