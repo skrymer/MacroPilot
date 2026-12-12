@@ -1,8 +1,9 @@
 # A Goal's progress, from Today to Progress: Setup a week ago at 82 kg and a weigh-in of 81 kg today,
 # put in by the seed link (a flow cannot move the phone's clock), make a trend of 81.48 kg. A Goal of
 # 75 kg at 0.5 kg a week starts from it, so Today's day card ends with the goal row: 6.5 kg to go, 0%,
-# and no pace while the first weigh-in is a week old. The row opens Progress, whose Goal card stands
-# above the reviews and waits for two weeks of readings. The happy path of Goal progress (ADR 0011).
+# and no pace while the first weigh-in is a week old. The row opens Progress, whose Goal card waits
+# for two weeks of readings, and the reviews are scrolled to further down the page (their order is
+# goal-card.test.tsx's). The happy path of Goal progress (ADR 0011).
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
@@ -40,4 +41,7 @@ appId: com.skrymer.macropilot
     visible: 'Tracked on your smoothed trend weight'
     timeout: 10000
 - assertVisible: 'Pace available after 2 weeks of readings'
-- assertVisible: 'Weekly reviews'
+- scrollUntilVisible:
+    element: 'Weekly reviews'
+    direction: DOWN
+    timeout: 20000
