@@ -51,4 +51,21 @@ describe('test-refactor.mjs', () => {
     expect(status).toBe(1);
     expect(stderr).toContain('lists a food');
   });
+
+  it('names an assertion the write drops from a test, and does not pass it', () => {
+    // Given the committed file, and a write that drops the second test's check of Skyr
+    const file = committed();
+    const written = COMMITTED.replace(
+      "    expect(screen.getByText('Skyr')).toBeOnTheScreen();\n",
+      '',
+    );
+
+    // When the write is checked as a refactor
+    const { status, stderr } = check(file, written);
+
+    // Then it is no refactor, and the dropped assertion is named with its test
+    expect(status).toBe(1);
+    expect(stderr).toContain("expect(screen.getByText('Skyr')).toBeOnTheScreen()");
+    expect(stderr).toContain('lists two foods');
+  });
 });

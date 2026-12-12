@@ -66,8 +66,27 @@ const tablesOf = (node, tree) => {
     .join('\n');
 };
 
-/** Each test in `source`: its describes and name joined by ›, to the texts of the tests so named. */
-const testsIn = (source, name) => {
+/** A test's whole text, with the tables its `.each` reads. */
+const wholeText = (node, tree) => `${tablesOf(node, tree)}\n${node.getText()}`;
+
+/** Each `expect(…)` statement in a test, its spaces collapsed, as a refactor must keep them. */
+const assertionsOf = (node) => {
+  const found = [];
+  const visit = (child) => {
+    if (ts.isExpressionStatement(child) && calleeName(child.expression) === 'expect') {
+      found.push(child.expression.getText().replace(/\s+/g, ' '));
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return found;
+};
+
+/**
+ * Each test in `source`: its describes and name joined by ›, to what `read` takes of each test so
+ * named (its whole text, by default).
+ */
+const testsIn = (source, name, read = wholeText) => {
   const tree = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found = new Map();
   const visit = (node, describes) => {
@@ -75,8 +94,7 @@ const testsIn = (source, name) => {
       const callee = calleeName(node.expression);
       if (TEST.has(callee)) {
         const key = [...describes, titleOf(node)].join(' › ');
-        const text = `${tablesOf(node, tree)}\n${node.getText()}`;
-        found.set(key, [...(found.get(key) ?? []), text]);
+        found.set(key, [...(found.get(key) ?? []), read(node, tree)]);
         return;
       }
       if (DESCRIBE.has(callee)) {
@@ -98,13 +116,24 @@ export const refactorBreaks = (file, written) => {
   const top = checkoutOf(file);
   const committed = top && git(top, 'show', `HEAD:${path.relative(top, file)}`);
   if (!top || committed === undefined) return ['the file is not committed'];
-  const before = testsIn(committed, file);
-  const now = testsIn(written, file);
+  const before = testsIn(committed, file, assertionsOf);
+  const now = testsIn(written, file, assertionsOf);
+  // Every assertion a test held stays in that test, counted, so none moves into a helper or goes.
+  const dropped = [...before].flatMap(([key, tests]) => {
+    const kept = (now.get(key) ?? []).flat();
+    return tests.flat().flatMap((assertion) => {
+      const at = kept.indexOf(assertion);
+      if (at === -1) return [`an assertion is gone from ${key}: ${assertion}`];
+      kept.splice(at, 1);
+      return [];
+    });
+  });
   return [
     ...[...before.keys()]
       .filter((key) => !now.has(key))
       .map((key) => `a test is gone or renamed: ${key}`),
     ...[...now.keys()].filter((key) => !before.has(key)).map((key) => `a test is new: ${key}`),
+    ...dropped,
   ];
 };
 
