@@ -526,9 +526,10 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress(stores);
 
-    // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg
+    // Then the readout is today's weigh-in and the trend, 83 − (1 − 0.9²) × 1 = 82.81 kg, and today not
+    // logged
     expect(
-      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
@@ -546,7 +547,7 @@ describe('Progress’s Your weight', () => {
 
     // Then today reads no weigh-in, and the trend carried from the 27th, 83 − 0.1 × 1 = 82.9 kg
     expect(
-      await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg`, {
+      await screen.findByText(`Sat 28 Nov · no weigh-in · trend 82.9${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
@@ -565,7 +566,7 @@ describe('Progress’s Your weight', () => {
     // Then it reads the 27th, with no weigh-in and the 26th's trend carried, 83.0 kg: Jest lays
     // nothing out, so the press lands at x 0 of a box 0 wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1
     expect(
-      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg`, {
+      await screen.findByText(`Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · not logged`, {
         normalizer: (text) => text,
       }),
     ).toBeOnTheScreen();
@@ -582,7 +583,7 @@ describe('Progress’s Your weight', () => {
     // Then the chart is heard over its 3 days, from the first weigh-in, with today's readout
     expect(
       await screen.findByLabelText(
-        `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`,
+        `Your weight over 3 days. Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`,
         { normalizer: (text) => text },
       ),
     ).toBeOnTheScreen();
@@ -611,7 +612,7 @@ describe('Progress’s Your weight', () => {
     await stores.weighIns.save({ day: '2026-07-01', kg: 90 });
     const user = userEvent.setup();
     await openProgress(stores);
-    const today = `Sat 28 Nov · 82.0${nbsp}kg · trend 82.0${nbsp}kg`;
+    const today = `Sat 28 Nov · 82.0${nbsp}kg · trend 82.0${nbsp}kg · not logged`;
     await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
     expect(screen.queryByText(today, { normalizer: (text) => text })).not.toBeOnTheScreen();
 
@@ -633,7 +634,7 @@ describe('Progress’s Your weight', () => {
     const user = userEvent.setup();
     await openProgress(stores, clock);
     await user.press(await screen.findByLabelText(/^Your weight over 28 days\./));
-    const pressed = `Sun 15 Nov · no weigh-in · trend 90.0${nbsp}kg`;
+    const pressed = `Sun 15 Nov · no weigh-in · trend 90.0${nbsp}kg · not logged`;
     expect(await screen.findByText(pressed, { normalizer: (text) => text })).toBeOnTheScreen();
 
     // When midnight passes, and the window moves on a day
@@ -694,6 +695,196 @@ describe('Progress’s Your weight', () => {
 
     // Then the chart ends on 28 Nov, beside Weekly reviews' chart, which ends on the review of the 28th
     expect(await screen.findAllByText('28 Nov')).toHaveLength(2);
+  });
+
+  it('reads today’s Calories against the budget that holds it, after the trend', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the 28th's review, and a curry of
+    // 600 kcal estimated today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends about 600 kcal, an estimate, of the review's 2,528.75 kcal, which reads
+    // 2,529 kcal
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · about 600${nbsp}kcal of 2,529${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads a day just past its budget as past it', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the review's 2,528.75 kcal, and a
+    // feast of 2,529 kcal estimated today, a quarter of a kcal past it
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Feast', calories: 2529 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the calories read up and the budget down, about 2,529 kcal of 2,528 kcal, as History reads
+    // them
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · about 2,529${nbsp}kcal of 2,528${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads a day before the first review as its Calories alone, held to no budget', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, the day of the first review, and toast of
+    // 1,200 kcal estimated on the 27th
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 1200 }, '2026-11-27'));
+    const user = userEvent.setup();
+    await openProgress({ ...stores, entries });
+
+    // When the user presses the chart: Jest lays nothing out, so the press lands at x 0 of a box 0
+    // wide, (0 − 4) ÷ ((0 − 8) ÷ 2) = day 1, the 27th
+    await user.press(await screen.findByLabelText(/^Your weight over 3 days\./));
+
+    // Then the 27th reads its about 1,200 kcal, an estimate, of no budget
+    expect(
+      await screen.findByText(
+        `Fri 27 Nov · no weigh-in · trend 83.0${nbsp}kg · about 1,200${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads a weighed day’s Calories against its budget', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the review's 2,528.75 kcal, and
+    // 600 kcal of oats weighed today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore([
+      { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 7 } },
+    ]);
+    await entries.add({ day: '2026-11-28', foodId: 1, grams: 160, calories: 600, protein: 21 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends 600 kcal of 2,529 kcal, as weighed
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 600${nbsp}kcal of 2,529${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads a day without entries as not logged, never 0 kcal', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the 28th's review, and nothing
+    // logged today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then today's readout ends not logged
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('reads no Calories to a user who does not count them', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories, with
+    // a curry of 600 kcal logged today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    await stores.profile.save({ ...DETAILS, countsCalories: false });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends at the trend
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('says how many of the window’s days are logged, under the chart', async () => {
+    // Given a chart of 3 days from 83 kg on the 26th to 82 kg today, the 28th, with toast logged on
+    // the 26th and a curry twice today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-26'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 300 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then two of its three days are logged
+    expect(await screen.findByText('2 of 3 days logged')).toBeOnTheScreen();
+  });
+
+  it('keys its bars as Calories and its dashed line as Budget, to a user who counts calories', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the key names both beside Trend
+    expect(await screen.findByText('Calories')).toBeOnTheScreen();
+    expect(screen.getByText('Budget')).toBeOnTheScreen();
+  });
+
+  it('keys no Calories or Budget, and counts no days logged, to a user who does not count calories', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    await stores.profile.save({ ...DETAILS, countsCalories: false });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the key has Trend alone with the weigh-ins, and nothing says how many days are logged
+    expect(await screen.findByText('Trend')).toBeOnTheScreen();
+    expect(screen.queryByText('Calories')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Budget')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/days logged$/)).not.toBeOnTheScreen();
+  });
+
+  it('claims no day not logged when the entries cannot be read', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories, and entries
+    // that cannot be read
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    entries.unreadable = true;
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends at the trend, claiming nothing of today's Calories, and no days logged
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/of 3 days logged$/)).not.toBeOnTheScreen();
   });
 });
 
@@ -1042,6 +1233,26 @@ describe('Progress’s What you’re eating come back to', () => {
 
     // Then the curry is there
     expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s Your weight come back to', () => {
+  it('counts a day logged while Progress was left, once it is come back to', async () => {
+    // Given a chart of 3 days from 83 kg on the 26th to 82 kg today, the 28th, nothing logged, and
+    // the user gone to Today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await openProgress({ ...stores, entries });
+    expect(await screen.findByText('0 of 3 days logged')).toBeOnTheScreen();
+    await act(() => router.navigate('/'));
+
+    // When a curry is logged today, and the user comes back to Progress
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await act(() => router.navigate('/progress'));
+
+    // Then today is counted logged, one of the three days
+    expect(await screen.findByText('1 of 3 days logged')).toBeOnTheScreen();
   });
 });
 

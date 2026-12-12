@@ -7,8 +7,11 @@ import { basalRate, seedMaintenance } from './maintenance';
 import { trendChangeSince, trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
 
-/** What a review's Adaptive Window reads of an entry: its day and its calories. */
-export type WindowEntry = Pick<Entry, 'day' | 'calories'>;
+/**
+ * What a review's Adaptive Window reads of an entry: its day and its calories; and, for Your weight,
+ * the label an estimate has, none on a weighed entry.
+ */
+export type WindowEntry = Pick<Entry, 'day' | 'calories'> & { label?: string };
 
 /** Why a review held the maintenance before it (CONTEXT.md, *Held Maintenance*). */
 export type HeldReason = 'log and scale disagree' | 'short history' | 'thin log' | 'no weigh-in';

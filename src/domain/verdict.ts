@@ -64,7 +64,7 @@ export function overLine(
 }
 
 /** How far past its budget a day's calories are: within its tenth, beyond it, or not past it at all. */
-function pastBudget(calories: number, budgetKcal: number) {
+export function pastBudget(calories: number, budgetKcal: number) {
   if (!againstBudget(calories, budgetKcal).over) return undefined;
   return calories > budgetKcal * (1 + TOLERANCE) ? 'over budget' : 'slightly over';
 }
