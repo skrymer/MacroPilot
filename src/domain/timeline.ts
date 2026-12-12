@@ -4,9 +4,10 @@ import type { WeighIn } from './weighIn';
 
 /**
  * One day of the Weight Timeline (CONTEXT.md): its Weigh-in in kg, none on a day without one, and
- * the Trend Weight over the Weigh-ins on or before it, unrounded.
+ * the Trend Weight over the Weigh-ins on or before it, unrounded, and the running Goal's Planned
+ * Weight, none on a day without one.
  */
-export type TimelineDay = { day: string; kg?: number; trend: number };
+export type TimelineDay = { day: string; kg?: number; trend: number; plan?: number };
 
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
 export function weightSpan(days: readonly TimelineDay[]): {

@@ -65,6 +65,27 @@ describe('timelinePlot', () => {
     expect(trend[2]?.y).toBeCloseTo(21.48, 10);
   });
 
+  it('draws the plan through each day that has one, on the same scale as the weigh-ins', () => {
+    // Given 84 kg on the first of three days and 83 kg on the last, and a plan from the second day of
+    // 84 kg, then 83.5 kg
+    const { plan } = timelinePlot(
+      [
+        { day: '2026-12-08', kg: 84, trend: 84 },
+        { day: '2026-12-09', trend: 84, plan: 84 },
+        { day: '2026-12-10', kg: 83, trend: 83.81, plan: 83.5 },
+      ],
+      BOX,
+    );
+
+    // When the plan's line is read
+
+    // Then it stands at x 54, y 4 and at x 104, y 4 + 0.5 × 92 = 50; the first day, before it, has none
+    expect(plan).toEqual([
+      { x: 54, y: 4 },
+      { x: 104, y: 50 },
+    ]);
+  });
+
   it('stands a weight that has not moved in the middle, never off the chart', () => {
     // Given 84 kg on two days, so the trend is 84 kg throughout
     const { weighIns } = timelinePlot(

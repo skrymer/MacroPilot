@@ -16,6 +16,7 @@ export function timelinePlot(
 ): {
   weighIns: Point[];
   trend: Point[];
+  plan: Point[];
   heaviest: number;
   x: (index: number) => number;
   nearest: (x: number) => number;
@@ -25,6 +26,7 @@ export function timelinePlot(
   return {
     weighIns: days.flatMap(({ kg }, i) => (kg === undefined ? [] : [{ x: x(i), y: y(kg) }])),
     trend: days.map(({ trend }, i) => ({ x: x(i), y: y(trend) })),
+    plan: days.flatMap(({ plan }, i) => (plan === undefined ? [] : [{ x: x(i), y: y(plan) }])),
     heaviest: highest,
     x,
     nearest,
