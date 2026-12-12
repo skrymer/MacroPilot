@@ -160,10 +160,10 @@ describe('SqliteEntryStore', () => {
     // When the calories from the 14th on are read
     const read = await store.listCaloriesFrom('2026-11-14');
 
-    // Then the 14th's and the 20th's, unrounded
+    // Then the 14th's and the 20th's, unrounded, each with the label an estimate has
     expect(read).toEqual([
-      { day: '2026-11-14', calories: 600 },
-      { day: '2026-11-20', calories: 812.5 },
+      { day: '2026-11-14', calories: 600, label: 'Lunch' },
+      { day: '2026-11-20', calories: 812.5, label: 'Dinner' },
     ]);
   });
 
