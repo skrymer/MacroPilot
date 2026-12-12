@@ -10,6 +10,7 @@ import { Notice } from '@/components/Notice';
 import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
+import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
 import { trendWeight } from '@/domain/trend';
@@ -109,7 +110,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          {Array.isArray(profile) && profile[0]?.countsCalories ? (
+          {Array.isArray(profile) && isCounting(profile[0]) ? (
             <IntakeBreakdown today={today} />
           ) : null}
           <ReviewLedger reviews={reviews} />

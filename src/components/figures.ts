@@ -69,8 +69,8 @@ export const spokenKg = (weight: number) => `${oneDecimal(weight)} kilograms`;
 export const spokenKgAWeek = (rate: number) => `${twoPlacesAtMost(rate)} kilograms a week`;
 
 /**
- * A day's calories in its tally, and in History's totals with the budget they are of: the places
- * calories have their thousands apart.
+ * A day's calories in its tally, in History's totals with the budget they are of, and in what
+ * you're eating's total and shares: the places calories have their thousands apart.
  */
 export const talliedKcal = (calories: number) => `${THOUSANDS.format(whole(calories))}${NBSP}kcal`;
 
