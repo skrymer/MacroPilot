@@ -91,10 +91,10 @@ describe('weightSpan', () => {
   });
 });
 
-describe('intakeOn', () => {
-  /** A Weekly Review's figures but its day and budget. */
-  const REVIEW = { trendKg: 84, maintenanceKcal: 2500, proteinFloorG: 160, basis: 'seed' as const };
+/** A Weekly Review's figures but its day and budget. */
+const REVIEW = { trendKg: 84, maintenanceKcal: 2500, proteinFloorG: 160, basis: 'seed' as const };
 
+describe('intakeOn', () => {
   it('gives a day its Calories, the sum of its entries', () => {
     // Given 600 kcal and 450 kcal on 9 December, and 2,000 kcal on the 10th
     const entries = [
@@ -123,15 +123,9 @@ describe('intakeOn', () => {
 
   it('gives a day the Calorie Budget of the Weekly Review that held it', () => {
     // Given reviews on 30 November at 1,900 kcal and on 7 December at 1,840 kcal
-    const review = {
-      trendKg: 84,
-      maintenanceKcal: 2400,
-      proteinFloorG: 160,
-      basis: 'seed' as const,
-    };
     const reviews = [
-      { ...review, day: '2026-11-30', budgetKcal: 1900 },
-      { ...review, day: '2026-12-07', budgetKcal: 1840 },
+      { ...REVIEW, day: '2026-11-30', budgetKcal: 1900 },
+      { ...REVIEW, day: '2026-12-07', budgetKcal: 1840 },
     ];
 
     // When 6 December's intake is read, and 9 December's
@@ -232,16 +226,7 @@ describe('caloriesOver', () => {
   it('gives each day of the window its Calories against the budget that held it, oldest first', () => {
     // Given a window of 9 and 10 December, a review on the 7th at 2,000 kcal, and 600 kcal and
     // 1,700 kcal on the 9th
-    const reviews = [
-      {
-        trendKg: 84,
-        maintenanceKcal: 2500,
-        proteinFloorG: 160,
-        basis: 'seed' as const,
-        day: '2026-12-07',
-        budgetKcal: 2000,
-      },
-    ];
+    const reviews = [{ ...REVIEW, day: '2026-12-07', budgetKcal: 2000 }];
     const entries = [
       { day: '2026-12-09', calories: 600 },
       { day: '2026-12-09', calories: 1700 },
