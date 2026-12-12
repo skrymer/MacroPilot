@@ -1333,6 +1333,27 @@ describe('Progress’s Your weight come back to', () => {
   });
 });
 
+describe('Progress’s Your weight with a Goal that cannot be read', () => {
+  it('claims no plan when the Goal cannot be read', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal store that cannot be read
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    goals.unreadable = true;
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends at today's Calories, with no plan, and the key has no Plan
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
+  });
+});
+
 describe('Progress’s What you’re eating at 0 kcal', () => {
   it('lists the shares of a window at 0 kcal, with no percent and no bar', async () => {
     // Given water weighed today at 0 kcal, its one Entry
