@@ -18,7 +18,7 @@ import { kcalOfBudget } from './entryWords';
 import { kg, talliedKcal } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
-import { intakePlot } from './intakePlot';
+import { barHue, intakePlot } from './intakePlot';
 import { timelinePlot } from './timelinePlot';
 import { useTint } from './useTint';
 import { useWidth } from './useWidth';
@@ -105,17 +105,6 @@ export function WeightTimeline({
   });
   const bars =
     intakes && intakePlot(intakes, { width, inset: INSET, foot: HEIGHT, band: BAR_BAND });
-  // A day's bar in its standing's hue; before the first review, judged by none; unlogged, a tick.
-  const hue = ({ calories, standing }: DayCalories) =>
-    calories === undefined
-      ? tint.line
-      : standing === 'over budget'
-        ? tint.over
-        : standing === 'slightly over'
-          ? tint['slightly-over']
-          : standing === 'within'
-            ? tint.within
-            : tint['ink-mid'];
   const budgetStroke = {
     stroke: tint['ink-mid'],
     strokeWidth: 1,
@@ -156,7 +145,7 @@ export function WeightTimeline({
                 width={barWidth}
                 height={HEIGHT - top}
                 rx={1}
-                fill={hue(day)}
+                fill={tint[barHue(day)]}
               />
             ))}
             {bars?.budget.map(({ x1, x2, y }) => (
