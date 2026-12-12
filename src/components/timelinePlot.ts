@@ -23,10 +23,16 @@ export function timelinePlot(
 } {
   const { lightestKg: lowest, heaviestKg: highest } = weightSpan(days);
   const { x, y, nearest } = chartScale(days.length, { lowest, highest }, box);
+  // A point for each day that has the kg picked, and none for a day without.
+  const pointsOf = (pick: (day: TimelineDay) => number | undefined) =>
+    days.flatMap((day, i) => {
+      const kg = pick(day);
+      return kg === undefined ? [] : [{ x: x(i), y: y(kg) }];
+    });
   return {
-    weighIns: days.flatMap(({ kg }, i) => (kg === undefined ? [] : [{ x: x(i), y: y(kg) }])),
-    trend: days.map(({ trend }, i) => ({ x: x(i), y: y(trend) })),
-    plan: days.flatMap(({ plan }, i) => (plan === undefined ? [] : [{ x: x(i), y: y(plan) }])),
+    weighIns: pointsOf(({ kg }) => kg),
+    trend: pointsOf(({ trend }) => trend),
+    plan: pointsOf(({ plan }) => plan),
     heaviest: highest,
     x,
     nearest,

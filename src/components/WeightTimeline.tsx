@@ -185,13 +185,9 @@ export function WeightTimeline({
             {plot.weighIns.map(({ x, y }) => (
               <Circle key={x} cx={x} cy={y} r={days.length > 40 ? 2 : 3} fill={tint['ink-dim']} />
             ))}
+            <Polyline points={svgPoints(plot.plan)} fill="none" {...planStroke} />
             <Polyline
-              points={plot.plan.map(({ x, y }) => `${x},${y}`).join(' ')}
-              fill="none"
-              {...planStroke}
-            />
-            <Polyline
-              points={plot.trend.map(({ x, y }) => `${x},${y}`).join(' ')}
+              points={svgPoints(plot.trend)}
               fill="none"
               stroke={tint['accent-edge']}
               strokeWidth={2.5}
@@ -206,7 +202,7 @@ export function WeightTimeline({
       <Text className="font-language text-label text-ink">{words}</Text>
       <View className="flex-row flex-wrap gap-x-grid-2">
         <KeyItem label="Trend">
-          <Line x1={0} x2={16} y1={5} y2={5} stroke={tint['accent-edge']} strokeWidth={3} />
+          <KeyLine stroke={tint['accent-edge']} strokeWidth={3} />
         </KeyItem>
         <KeyItem label="Weigh-ins">
           <Circle cx={8} cy={5} r={3} fill={tint['ink-dim']} />
@@ -217,13 +213,13 @@ export function WeightTimeline({
               <Rect x={5} y={0} width={6} height={10} rx={1} fill={tint.within} />
             </KeyItem>
             <KeyItem label="Budget">
-              <Line x1={0} x2={16} y1={5} y2={5} {...budgetStroke} />
+              <KeyLine {...budgetStroke} />
             </KeyItem>
           </>
         ) : null}
-        {goal ? (
+        {days.some(({ plan }) => plan !== undefined) ? (
           <KeyItem label="Plan">
-            <Line x1={0} x2={16} y1={5} y2={5} {...planStroke} />
+            <KeyLine {...planStroke} />
           </KeyItem>
         ) : null}
       </View>
@@ -234,6 +230,15 @@ export function WeightTimeline({
       ) : null}
     </Card>
   );
+}
+
+/** A line's points as SVG writes them, `x,y` a point. */
+const svgPoints = (points: readonly { x: number; y: number }[]) =>
+  points.map(({ x, y }) => `${x},${y}`).join(' ');
+
+/** A line across the key's swatch, in the stroke of the line it names. */
+function KeyLine(stroke: { stroke: string; strokeWidth: number; strokeDasharray?: string }) {
+  return <Line x1={0} x2={16} y1={5} y2={5} {...stroke} />;
 }
 
 /** One mark of the chart's key, drawn in a 16 by 10 dp swatch, beside its name. */
