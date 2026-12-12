@@ -1,9 +1,7 @@
 import { weightSpan, type TimelineDay } from '@/domain/timeline';
 
 import { chartScale } from './chartScale';
-
-/** A point in the box, in dp from its top left. */
-type Point = { x: number; y: number };
+import type { Point } from './svgPoints';
 
 /**
  * The Weight Timeline's days, oldest first, laid out in a box of `width` by `height` dp with `inset`
