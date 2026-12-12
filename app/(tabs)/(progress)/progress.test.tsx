@@ -762,7 +762,7 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
-  it('reads a weighed day’s Calories as they are, never about', async () => {
+  it('reads a weighed day’s Calories against its budget', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th, held to the review's 2,528.75 kcal, and
     // 600 kcal of oats weighed today
     const stores = await afterSetup(REVIEW);
@@ -775,7 +775,7 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress({ ...stores, entries });
 
-    // Then the readout ends 600 kcal of 2,529 kcal, weighed, with no about
+    // Then the readout ends 600 kcal of 2,529 kcal, as weighed
     expect(
       await screen.findByText(
         `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 600${nbsp}kcal of 2,529${nbsp}kcal`,
