@@ -6,7 +6,8 @@ import type { GoalProgress } from '@/domain/progress';
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dateWords } from './DateField';
 import { FIGURE_SET } from './figureSet';
-import { kg, kgAWeek, percent, whole } from './figures';
+import { Bar } from './Bar';
+import { kg, kgAWeek, percent } from './figures';
 import { PACE_WORDS } from './paceWords';
 import { Pill } from './Pill';
 import { Text } from './Text';
@@ -44,15 +45,7 @@ export function GoalCard({
       </View>
       <Text className={`text-figure ${FIGURE_SET.weighed}`}>{percent(progress.percent)}</Text>
       {/* The way from the start to the target, filled in `within` as far as the trend has come. */}
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel="Goal completion"
-        accessibilityValue={{ min: 0, max: 100, now: whole(progress.percent) }}
-        className="h-grid-1 overflow-hidden rounded-full bg-line"
-      >
-        <View className="h-full rounded-full bg-within" style={{ width: `${progress.percent}%` }} />
-      </View>
+      <Bar percent={progress.percent} fill="bg-within" label="Goal completion" />
       <View className="flex-row gap-grid-1 pt-grid-1">
         <Stop label="Start" weight={goal.startKg} />
         <Stop label="Now" weight={nowKg} />

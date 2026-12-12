@@ -108,9 +108,15 @@ export class InMemoryEntryStore implements EntryStore {
   }
 
   async listOn(day: string): Promise<LoggedEntry[]> {
+    return this.listBetween(day, day);
+  }
+
+  /** Held by `holdNextRead`, and unreadable as it was when asked, as the phone's read would be. */
+  async listBetween(from: string, to: string): Promise<LoggedEntry[]> {
     const { unreadable, readable } = this;
     const read = this.entries
-      .filter((entry) => entry.day === day)
+      .filter((entry) => entry.day >= from && entry.day <= to)
+      .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id))
       .map((entry) => ({ ...entry, name: this.nameOf(entry, entry.name) }));
     this.readable = Promise.resolve();
     await readable;

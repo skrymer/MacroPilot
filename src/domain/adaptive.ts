@@ -1,5 +1,5 @@
 import { daysBefore } from './day';
-import type { Entry } from './entry';
+import { loggedDays, type Entry } from './entry';
 import type { Profile } from './profile';
 import { reviewFor } from './heldTo';
 import type { Review } from './review';
@@ -49,8 +49,8 @@ export function reviewMaintenance({
 }): ReviewMaintenance {
   const start = daysBefore(day, ADAPTIVE_WINDOW_DAYS);
   const inWindow = entries.filter((entry) => entry.day >= start && entry.day < day);
-  // A Logged Day is a day with an entry; one without is left out, never counted as 0 kcal.
-  const loggedDays = new Set(inWindow.map((entry) => entry.day)).size;
+  // A day without an entry is left out, never counted as 0 kcal.
+  const logged = loggedDays(inWindow);
   const eaten = inWindow.reduce((sum, entry) => sum + entry.calories, 0);
   const before = reviewFor(reviews, daysBefore(day, 1));
   const weighed = weighIns.filter((weighIn) => weighIn.day <= day);
@@ -59,13 +59,12 @@ export function reviewMaintenance({
   // From the latest weigh-in on or before the window's first day: none, and there is no anchor.
   const change = trendChangeSince(weighed, start);
   // Enough Logged Days, and calories in them: a log of nothing but 0 kcal teaches nothing.
-  const logUsable = loggedDays >= MIN_LOGGED_DAYS && eaten > 0;
+  const logUsable = logged >= MIN_LOGGED_DAYS && eaten > 0;
   const weighedInside = weighed.some((weighIn) => weighIn.day > start);
   const canAdapt = change !== undefined && logUsable && weighedInside;
   if (canAdapt) {
     const kcal =
-      eaten / loggedDays +
-      (-change.kg * KCAL_PER_KG) / Math.max(change.overDays, ADAPTIVE_WINDOW_DAYS);
+      eaten / logged + (-change.kg * KCAL_PER_KG) / Math.max(change.overDays, ADAPTIVE_WINDOW_DAYS);
     // Under the basal rate, or at 0 kcal or less, no body burns: the log and the scale disagree, and
     // it is refused. The second is not the first where details give a basal rate under 0.
     if (kcal >= basalRate(profile, trendKg, day) && kcal > 0) {

@@ -31,6 +31,8 @@ import { GoalFrame } from '@/components/GoalFrame';
 import { GoalRow } from '@/components/GoalRow';
 import { HeldLine } from '@/components/HeldLine';
 import { IngredientCard } from '@/components/IngredientCard';
+import { BreakdownCard } from '@/components/IntakeBreakdown';
+import type { IntakeWindow } from '@/domain/intakeBreakdown';
 import { IngredientRow } from '@/components/IngredientRow';
 import { Link } from '@/components/Link';
 import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
@@ -81,6 +83,34 @@ const Card = ({ children }: { children: ReactNode }) => (
 
 /** The no-break space between a figure and its unit (DESIGN.md, *Figures*). */
 const NBSP = String.fromCharCode(0xa0);
+
+/** A week eaten, today the 28th: oats weighed each morning, two dinners estimated, one stating no protein. */
+const EATEN = [
+  ...['2026-11-24', '2026-11-26', '2026-11-28'].map((day) => ({
+    day,
+    foodId: 1,
+    grams: 80,
+    calories: 303,
+    protein: 10.6,
+    name: 'Oats',
+  })),
+  { day: '2026-11-26', label: 'Curry', calories: 850, protein: 38, name: 'Curry' },
+  { day: '2026-11-28', label: 'Pizza', calories: 1100, name: 'Pizza' },
+];
+
+/** What you're eating over a specimen week, with its own window, as Progress has it. */
+function Breakdown() {
+  const [window, setWindow] = useState<IntakeWindow>('week');
+  return (
+    <BreakdownCard
+      entries={EATEN}
+      today="2026-11-28"
+      window={window}
+      onWindow={setWindow}
+      onRetry={() => undefined}
+    />
+  );
+}
 
 /** What failed, where it failed: the app's own `Failure`, `fault` with the warning sign. */
 const Failed = ({ words }: { words: string }) => (
@@ -838,6 +868,13 @@ export default function Design() {
           <WeightTimeline weighIns={WEIGH_INS} today="2026-11-28" />
           <WeightTimeline weighIns={WEIGH_INS.slice(0, 1)} today="2026-10-10" />
         </View>
+      </Section>
+
+      <Section
+        title="What you’re eating"
+        note="On Progress, for a user who counts calories: the window's Calories, Today or Last 7 days, then each share largest first, its percent of what was eaten, a bar in ink as long as its share of the largest, its kcal and its protein where stated. Eight, then Show all."
+      >
+        <Breakdown />
       </Section>
 
       <Section

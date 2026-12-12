@@ -7,10 +7,11 @@
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
-- openLink: 'macropilot://seed?setupWeekAgo=85&weighToday=84'
-- extendedWaitUntil:
-    visible: 'Weight today, 84.0 kilograms'
-    timeout: 10000
+- runFlow:
+    file: steps/seed-week.yaml
+    env:
+      SETUP: '85'
+      WEIGHT: '84'
 - tapOn: 'Progress'
 - tapOn: 'History, Every day.s weight'
 # Edit is History's alone, and names the picked day: Today's tab label is always on the screen.

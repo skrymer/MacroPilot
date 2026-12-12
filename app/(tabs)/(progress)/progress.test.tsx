@@ -1,4 +1,5 @@
 import { act, screen, userEvent, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -717,5 +718,361 @@ describe('Progress’s History row', () => {
 
     // Then the History page opens
     expect(screen).toHavePathname('/history');
+  });
+});
+
+/** *Food 1* at 100 kcal up to *Food <count>* at <count> × 100, all estimated on the day. */
+const foodsEstimatedToday = async (count: number) => {
+  const entries = new InMemoryEntryStore();
+  for (let n = 1; n <= count; n++) {
+    await entries.add(estimatedEntry({ label: `Food ${n}`, calories: n * 100 }, '2026-11-28'));
+  }
+  return entries;
+};
+
+describe('Progress’s What you’re eating', () => {
+  it('shows What you’re eating to a user who counts calories', async () => {
+    // Given Setup complete for a user who counts calories, with its first review
+    const stores = await afterSetup(REVIEW);
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then What you're eating stands on the page
+    expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
+  });
+
+  it('shows no What you’re eating to a user who does not count calories', async () => {
+    // Given Setup complete for a user who does not count calories, with its first review
+    const stores = await afterSetup(REVIEW);
+    await stores.profile.save({ ...DETAILS, countsCalories: false });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the ledger stands, and no What you're eating
+    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'What you’re eating' })).not.toBeOnTheScreen();
+  });
+
+  it('opens on Last 7 days', async () => {
+    // Given Setup complete for a user who counts calories
+    // When the user opens Progress
+    await openProgress(await afterSetup(REVIEW));
+
+    // Then Last 7 days is the window chosen
+    expect(
+      await screen.findByRole('radio', { name: 'Last 7 days', checked: true }),
+    ).toBeOnTheScreen();
+  });
+
+  it('names what was eaten', async () => {
+    // Given Setup complete, and a curry estimated today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the curry is named under What you're eating, and Nothing logged yet is not
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing logged yet')).not.toBeOnTheScreen();
+  });
+
+  it('is heard as one row a share, its protein in grams of protein as every row says it', async () => {
+    // Given a curry estimated today at 600 kcal with 30 g of protein
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600, protein: 30 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the row is heard as its name, the whole of what was eaten, its kcal and its protein
+    expect(
+      await screen.findByLabelText(
+        'Curry, 100 percent, 600 calories, 30 grams of protein, estimate',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('names a share in sentence case, as every row names it', async () => {
+    // Given an estimate typed *rolled OATS* today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'rolled OATS', calories: 300 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then it is shown and heard as *Rolled oats*, as Today's row names it
+    expect(await screen.findByText('Rolled oats')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Rolled oats, 100 percent/)).toBeOnTheScreen();
+  });
+
+  it('hears a share whose protein is not stated without its protein', async () => {
+    // Given toast estimated today at 200 kcal, stating no protein
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the toast is heard as its share and kcal, its protein left out as it is shown
+    expect(
+      await screen.findByLabelText('Toast, 100 percent, 200 calories, estimate'),
+    ).toBeOnTheScreen();
+  });
+
+  it('gives each share its percent of the Calories eaten, its kcal, and its protein only where stated', async () => {
+    // Given a curry estimated today at 600 kcal with 30 g of protein, and toast at 200 kcal with none
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600, protein: 30 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-28'));
+    const nbsp = String.fromCharCode(0xa0);
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the curry is 600 ÷ 800 = 75%, with its protein, and the toast 25%, with none
+    const curry = within(await screen.findByLabelText(/^Curry,/));
+    expect(curry.getByText('75%')).toBeOnTheScreen();
+    expect(
+      curry.getByText(`600${nbsp}kcal · 30${nbsp}g protein · estimate`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    const toast = within(screen.getByLabelText(/^Toast,/));
+    expect(toast.getByText('25%')).toBeOnTheScreen();
+    expect(
+      toast.getByText(`200${nbsp}kcal · estimate`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+  });
+
+  it('says how many of the last 7 days are logged', async () => {
+    // Given toast estimated on the 22nd, the window's first day, and a curry twice today
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-22'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 300 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then two of the seven days are logged
+    expect(await screen.findByText('2 of 7 days logged')).toBeOnTheScreen();
+  });
+
+  it('covers today alone once Today is chosen', async () => {
+    // Given toast estimated yesterday and a curry today, both shown over the last 7 days
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-27'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByText('Toast')).toBeOnTheScreen();
+
+    // When the user chooses Today
+    await userEvent.press(screen.getByRole('radio', { name: 'Today' }));
+
+    // Then the curry is there, and yesterday's toast is not
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText('Toast')).not.toBeOnTheScreen();
+  });
+
+  it('says no days logged over Today', async () => {
+    // Given a curry estimated today, and the last 7 days' line shown
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByText('1 of 7 days logged')).toBeOnTheScreen();
+
+    // When the user chooses Today
+    await userEvent.press(screen.getByRole('radio', { name: 'Today' }));
+
+    // Then the curry is there, with no line of days logged
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+    expect(screen.queryByText(/days? logged$/)).not.toBeOnTheScreen();
+  });
+
+  it('shows the eight biggest shares and offers the rest', async () => {
+    // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900
+    const entries = await foodsEstimatedToday(9);
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then Food 9 to Food 2 show, Food 1 does not, and Show all 9 is offered
+    expect(await screen.findByText('Food 2')).toBeOnTheScreen();
+    expect(screen.queryByText('Food 1')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show all 9' })).toBeOnTheScreen();
+  });
+
+  it('shows eight shares whole, with nothing more to offer', async () => {
+    // Given eight things estimated today, *Food 1* at 100 kcal up to *Food 8* at 800
+    const entries = await foodsEstimatedToday(8);
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then all eight show, and no Show all is offered
+    expect(await screen.findByText('Food 1')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeOnTheScreen();
+  });
+
+  it('draws each share’s bar as long as its share of the largest', async () => {
+    // Given a curry estimated today at 600 kcal and toast at 200
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the curry's bar is full, and the toast's a third of it (200 of 600)
+    const curry = within(await screen.findByLabelText(/^Curry,/));
+    expect(curry.getByRole('progressbar')).toHaveAccessibilityValue({ min: 0, max: 100, now: 100 });
+    const toast = within(screen.getByLabelText(/^Toast,/));
+    expect(toast.getByRole('progressbar')).toHaveAccessibilityValue({ min: 0, max: 100, now: 33 });
+  });
+
+  it('shows every share on Show all, and offers fewer', async () => {
+    // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900
+    const entries = await foodsEstimatedToday(9);
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // When the user presses Show all 9
+    await userEvent.press(await screen.findByRole('button', { name: 'Show all 9' }));
+
+    // Then Food 1 shows, and Show fewer is offered in its place
+    expect(await screen.findByText('Food 1')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show fewer' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Show all 9' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the eight biggest again once the window changes', async () => {
+    // Given nine things estimated today, *Food 1* at 100 kcal up to *Food 9* at 900, all shown
+    const entries = await foodsEstimatedToday(9);
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    await userEvent.press(await screen.findByRole('button', { name: 'Show all 9' }));
+    expect(await screen.findByText('Food 1')).toBeOnTheScreen();
+
+    // When the user chooses Today
+    await userEvent.press(screen.getByRole('radio', { name: 'Today' }));
+
+    // Then Food 1 is folded away again, and Show all 9 is offered
+    expect(await screen.findByRole('button', { name: 'Show all 9' })).toBeOnTheScreen();
+    expect(screen.queryByText('Food 1')).not.toBeOnTheScreen();
+  });
+
+  it('reads Nothing logged yet over a window with no Entries', async () => {
+    // Given Setup complete, and nothing logged
+    // When the user opens Progress
+    await openProgress(await afterSetup(REVIEW));
+
+    // Then What you're eating says nothing is logged
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+  });
+
+  it('says what was eaten could not be read, claiming no figure, and reads it again on Retry', async () => {
+    // Given a curry estimated today, in entries that cannot be read
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    entries.unreadable = true;
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load what you’ve eaten');
+    const nothing = `0${String.fromCharCode(0xa0)}kcal`;
+    expect(screen.queryByText(nothing, { normalizer: (text) => text })).not.toBeOnTheScreen();
+
+    // When the entries can be read again, and the user retries
+    entries.unreadable = false;
+    await userEvent.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the curry is there
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+
+  it('gives the window’s Calories as its figure, a share’s and the whole in thousands', async () => {
+    // Given a curry estimated today at 1200 kcal and toast at 800.4
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 1200 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 800.4 }, '2026-11-28'));
+    const nbsp = String.fromCharCode(0xa0);
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then the card's figure is 2000.4 kcal to the whole, and the curry's 1,200 kcal
+    const figure = `2,000${nbsp}kcal`;
+    expect(await screen.findByText(figure, { normalizer: (text) => text })).toBeOnTheScreen();
+    const curry = within(screen.getByLabelText(/^Curry,/));
+    expect(
+      curry.getByText(`1,200${nbsp}kcal · estimate`, { normalizer: (text) => text }),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s What you’re eating past midnight', () => {
+  it('covers the new day once midnight passes with Progress open', async () => {
+    // Given Today chosen ten seconds before midnight on the 28th, and a curry already logged for the 29th
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-29'));
+    const clock = new ScriptedClock();
+    clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
+    await openProgress({ ...(await afterSetup(REVIEW)), entries }, clock);
+    await userEvent.press(await screen.findByRole('radio', { name: 'Today' }));
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+
+    // When twenty seconds pass, into the 29th
+    await act(async () => clock.advance(20_000));
+
+    // Then Today is the 29th, and the curry is there
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s What you’re eating come back to', () => {
+  it('shows what was logged while Progress was left, once it is come back to', async () => {
+    // Given Progress open with nothing logged, and the user gone to Today
+    const entries = new InMemoryEntryStore();
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+    expect(await screen.findByText('Nothing logged yet')).toBeOnTheScreen();
+    await act(() => router.navigate('/'));
+
+    // When a curry is logged today, and the user comes back to Progress
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await act(() => router.navigate('/progress'));
+
+    // Then the curry is there
+    expect(await screen.findByText('Curry')).toBeOnTheScreen();
+  });
+});
+
+describe('Progress’s What you’re eating at 0 kcal', () => {
+  it('lists the shares of a window at 0 kcal, with no percent and no bar', async () => {
+    // Given water weighed today at 0 kcal, its one Entry
+    const entries = new InMemoryEntryStore([
+      { id: 1, name: 'Water', macros: { protein: 0, carbohydrate: 0, fat: 0 } },
+    ]);
+    await entries.add({ day: '2026-11-28', foodId: 1, grams: 250, calories: 0, protein: 0 });
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then water is listed, with no percent of nothing, and no bar
+    const water = within(await screen.findByLabelText(/^Water,/));
+    expect(water.queryByText(/%$/)).not.toBeOnTheScreen();
+    expect(water.queryByRole('progressbar')).not.toBeOnTheScreen();
+  });
+
+  it('hears a share of a window at 0 kcal with no percent', async () => {
+    // Given water weighed today at 0 kcal, its one Entry
+    const entries = new InMemoryEntryStore([
+      { id: 1, name: 'Water', macros: { protein: 0, carbohydrate: 0, fat: 0 } },
+    ]);
+    await entries.add({ day: '2026-11-28', foodId: 1, grams: 250, calories: 0, protein: 0 });
+
+    // When the user opens Progress
+    await openProgress({ ...(await afterSetup(REVIEW)), entries });
+
+    // Then water is heard as its kcal and its protein, with no percent of nothing
+    expect(await screen.findByLabelText('Water, 0 calories, 0 grams of protein')).toBeOnTheScreen();
   });
 });

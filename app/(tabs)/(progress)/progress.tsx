@@ -5,11 +5,13 @@ import { ScrollView, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Failure } from '@/components/Failure';
 import { GoalCard } from '@/components/GoalCard';
+import { IntakeBreakdown } from '@/components/IntakeBreakdown';
 import { Notice } from '@/components/Notice';
 import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
 import { WeightTimeline } from '@/components/WeightTimeline';
+import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
 import { trendWeight } from '@/domain/trend';
@@ -83,6 +85,7 @@ export default function Progress() {
   const today = useToday();
   const { goal } = useGoal();
   const { weighIns } = useWeighIns();
+  const { profile } = useProfile();
   // Where the trend stands on the running Goal, in the card above the reviews.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const progress =
@@ -109,6 +112,9 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
+          {Array.isArray(profile) && isCounting(profile[0]) ? (
+            <IntakeBreakdown today={today} />
+          ) : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>

@@ -3,15 +3,16 @@
 # Today has caught up with a review dated today and tells the change above the day card. A man of
 # 181 cm born 14 March 1984: with no weigh-in a fortnight back the review holds the first's 2445 kcal
 # for a short history, and says so under the verdict, while his floor moves from 164 g with the trend.
-# See your review opens Progress, two reviews in its chart; Close takes the card away. The happy path
-# of the catch-up and the foreground Jest cannot drive (ADR 0011).
+# See your review opens Progress, two reviews in its chart below the fold; Close takes the card away.
+# The happy path of the catch-up and the foreground Jest cannot drive (ADR 0011).
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
-- openLink: 'macropilot://seed?setupWeekAgo=82&weighToday=90'
-- extendedWaitUntil:
-    visible: 'Weight today, 90.0 kilograms'
-    timeout: 10000
+- runFlow:
+    file: steps/seed-week.yaml
+    env:
+      SETUP: '82'
+      WEIGHT: '90'
 - pressKey: Home
 - launchApp
 - extendedWaitUntil:
@@ -22,11 +23,10 @@ appId: com.skrymer.macropilot
 - assertNotVisible: 'Calorie Budget.*'
 - assertVisible: 'Your calorie budget is being held steady. Keep weighing in — MacroPilot needs a fortnight of readings to adapt it.'
 - tapOn: 'See your review'
-- extendedWaitUntil:
-    visible: 'Budget over 2 reviews.*'
-    timeout: 10000
-- tapOn:
-    text: 'Today'
-    index: 0
+# Your weight's chart and What you're eating stand above the reviews.
+- scrollUntilVisible:
+    element: 'Budget over 2 reviews.*'
+# Back to Today by its link: Progress's What you're eating has a Today of its own.
+- openLink: 'macropilot://'
 - tapOn: 'Close'
 - assertNotVisible: 'Your weekly review changed your targets'

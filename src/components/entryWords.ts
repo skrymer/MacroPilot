@@ -1,8 +1,18 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
+import type { Share } from '@/domain/intakeBreakdown';
 import { againstBudget, againstFloor } from '@/domain/verdict';
 
-import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
+import {
+  grams,
+  kcal,
+  spokenGrams,
+  spokenKcal,
+  spokenPercent,
+  talliedKcal,
+  wholeDown,
+  wholeUp,
+} from './figures';
 import { shortOfFloor } from './proteinWords';
 
 const protein = (stated?: number) =>
@@ -87,6 +97,25 @@ export function entryFigures(entry: Entry) {
       ...(estimated ? [] : [spokenGrams(entry.grams)]),
       spoken,
       ...(stated ? [spokenProtein(entry.protein)] : []),
+    ].join(', '),
+  };
+}
+
+/** A share of what was eaten as its row shows it, and as a screen reader says it under the name it is shown by. */
+export function shareWords(
+  name: string,
+  { calories, protein: stated, estimated, percent: of }: Share,
+) {
+  const said = stated !== undefined;
+  const estimate = estimated ? ['estimate'] : [];
+  return {
+    shown: [talliedKcal(calories), ...(said ? [protein(stated)] : []), ...estimate].join(' · '),
+    spoken: [
+      name,
+      ...(of === undefined ? [] : [spokenPercent(of)]),
+      spokenKcal(calories),
+      ...(said ? [spokenProtein(stated)] : []),
+      ...estimate,
     ].join(', '),
   };
 }

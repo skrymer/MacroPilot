@@ -7,10 +7,11 @@
 appId: com.skrymer.macropilot
 ---
 - runFlow: steps/start.yaml
-- openLink: 'macropilot://seed?setupWeekAgo=82&weighToday=81'
-- extendedWaitUntil:
-    visible: 'Weight today, 81.0 kilograms'
-    timeout: 10000
+- runFlow:
+    file: steps/seed-week.yaml
+    env:
+      SETUP: '82'
+      WEIGHT: '81'
 - tapOn:
     text: 'Profile'
     rightOf: 'Foods'
