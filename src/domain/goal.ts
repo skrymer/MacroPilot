@@ -1,4 +1,4 @@
-import { DAYS_A_WEEK } from './day';
+import { DAYS_A_WEEK, daysBetween } from './day';
 import { setsTargets } from './maintenance';
 import { trendWeight } from './trend';
 import type { WeighIn } from './weighIn';
@@ -67,7 +67,9 @@ export function reachedOn(
  * Weight*). None before the day it was set.
  */
 export function plannedWeightOn(goal: Goal, day: string): number | undefined {
-  return undefined;
+  const days = daysBetween(goal.setOn, day);
+  if (days < 0) return undefined;
+  return goal.startKg - (goal.rateKgPerWeek * days) / DAYS_A_WEEK;
 }
 
 /** A Goal set on `day`, from the Trend Weight and maintenance then. */

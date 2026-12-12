@@ -26,6 +26,15 @@ describe('plannedWeightOn', () => {
     // Then there is none: the plan did not exist yet
     expect(planned).toBeUndefined();
   });
+
+  it('plans the start weight less the rate for each week since the Goal was set', () => {
+    // Given a Goal set on 1 November 2026 at 90 kg, 0.5 kg a week
+    // When the plan is read for 15 November, two weeks on
+    const planned = plannedWeightOn(goal, '2026-11-15');
+
+    // Then it is 90 less 2 × 0.5: 89 kg
+    expect(planned).toBe(89);
+  });
 });
 
 describe('newGoal', () => {
