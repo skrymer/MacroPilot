@@ -9,7 +9,7 @@ set -uo pipefail
 # live session owns is still refused below.
 node "$(git rev-parse --show-toplevel)/.claude/hooks/owned-procs.mjs" sweep || true
 
-metro=$(ps -eo pid,args | grep -F "$PWD/node_modules" | grep -E 'expo start|nativewind/dist/metro' | grep -v grep)
+metro=$("$(dirname "${BASH_SOURCE[0]}")/../../../hooks/checkout-metro.sh" "$PWD")
 if [ -n "$metro" ]; then
   echo "preflight.sh: this checkout's Metro is up; stop it before a mutation run (kill by pid, never pkill -f):" >&2
   echo "$metro" | awk '{ print "  " $1 }' >&2
