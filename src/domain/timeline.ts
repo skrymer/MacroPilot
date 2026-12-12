@@ -75,6 +75,14 @@ export function weightSpan(days: readonly TimelineDay[]): {
   return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
 }
 
+/** The most kcal the days' Calories and budgets reach, the top of the scale their bars stand on. */
+export function caloriesSpan(days: readonly DayCalories[]): { highestKcal: number } {
+  const kcals = days
+    .flatMap(({ calories, budgetKcal }) => [calories, budgetKcal])
+    .filter((v) => v !== undefined);
+  return { highestKcal: Math.max(...kcals) };
+}
+
 /**
  * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
  * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it. None before the

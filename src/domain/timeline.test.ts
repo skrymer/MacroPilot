@@ -1,4 +1,11 @@
-import { caloriesOver, intakeOn, timelineFrom, weightSpan, weightTimeline } from './timeline';
+import {
+  caloriesOver,
+  caloriesSpan,
+  intakeOn,
+  timelineFrom,
+  weightSpan,
+  weightTimeline,
+} from './timeline';
 
 describe('weightTimeline', () => {
   it('has one day for each calendar day of the window, ending today', () => {
@@ -88,6 +95,19 @@ describe('weightSpan', () => {
 
     // Then it runs from 82.6 kg to 84 kg, the day without a weigh-in counting for nothing
     expect(span).toEqual({ lightestKg: 82.6, heaviestKg: 84 });
+  });
+});
+
+describe('caloriesSpan', () => {
+  it('runs up to the most eaten or the highest budget, a day with neither counting for nothing', () => {
+    // Given 2,300 kcal against 2,000, a day not logged under a budget of 2,450, and a day with neither
+    const days = [{ calories: 2300, budgetKcal: 2000 }, { budgetKcal: 2450 }, {}];
+
+    // When their span is taken
+    const span = caloriesSpan(days);
+
+    // Then it runs up to the 2,450 kcal budget, above the 2,300 eaten
+    expect(span).toEqual({ highestKcal: 2450 });
   });
 });
 
