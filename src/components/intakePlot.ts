@@ -1,11 +1,23 @@
 import type { DayCalories } from '@/domain/timeline';
 
 import { chartScale } from './chartScale';
+import type { Standing } from './DayRing';
 
 /** How far a day not logged rises from the foot, in dp: a tick, never a bar of 0. */
 const TICK = 2;
 /** The room between two bars, in dp. */
 const GAP = 2;
+
+/** The hue of a logged day's bar by its standing against its budget, as Today's ring has them. */
+const STANDING_HUE = {
+  within: 'within',
+  'slightly over': 'slightly-over',
+  'over budget': 'over',
+} as const satisfies Record<NonNullable<DayCalories['standing']>, Standing>;
+
+/** The tint a day's bar is drawn in. */
+export const barHue = ({ standing }: DayCalories) =>
+  STANDING_HUE[standing as keyof typeof STANDING_HUE];
 
 /**
  * Each day's Calories on Your weight, oldest first, as bars standing on `foot` and rising at most

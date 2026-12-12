@@ -1,4 +1,4 @@
-import { intakePlot } from './intakePlot';
+import { barHue, intakePlot } from './intakePlot';
 
 /** Three days across 108 dp with 4 dp at each end, so at x 4, 54 and 104; bars from y 100 up to y 60. */
 const BOX = { width: 108, inset: 4, foot: 100, band: 40 };
@@ -66,5 +66,22 @@ describe('intakePlot', () => {
 
     // Then it is (128 − 8) ÷ 3 − 2 = 38 dp wide, from 64 − 19 = 45
     expect(bars[1]).toMatchObject({ x: 45, width: 38 });
+  });
+});
+
+describe('barHue', () => {
+  it('hues a logged day by its standing against its budget', () => {
+    // Given days within, slightly over and over budget
+    const days = [
+      { calories: 1900, standing: 'within' as const },
+      { calories: 2100, standing: 'slightly over' as const },
+      { calories: 2500, standing: 'over budget' as const },
+    ];
+
+    // When their hues are read
+    const hues = days.map(barHue);
+
+    // Then each is its standing's colour, as Today's ring has them
+    expect(hues).toEqual(['within', 'slightly-over', 'over']);
   });
 });
