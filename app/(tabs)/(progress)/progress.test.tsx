@@ -762,6 +762,28 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
+  it('reads a weighed day’s Calories as they are, never about', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, held to the review's 2,528.75 kcal, and
+    // 600 kcal of oats weighed today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore([
+      { id: 1, name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 7 } },
+    ]);
+    await entries.add({ day: '2026-11-28', foodId: 1, grams: 160, calories: 600, protein: 21 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends 600 kcal of 2,529 kcal, weighed, with no about
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 600${nbsp}kcal of 2,529${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('reads a day without entries as not logged, never 0 kcal', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th, held to the 28th's review, and nothing
     // logged today
