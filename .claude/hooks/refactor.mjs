@@ -15,11 +15,18 @@
 //                                                         condition the window put in has no red
 //                                                         mutant-red.sh recorded against its file
 //                                                         (one only re-indented is not put in)
+//   node .claude/hooks/refactor.mjs open --tests <test path>...
+//                                                         the same, and the named tests are refactored
+//                                                         themselves: a write to one goes through when
+//                                                         test-refactor.mjs finds the same tests, every
+//                                                         assertion kept in its own test and none
+//                                                         skipped or focused; close asks no red for a
+//                                                         condition in them (#468)
 //   node .claude/hooks/refactor.mjs close --roll-back     restores the snapshot and closes
 //   node .claude/hooks/refactor.mjs status
 //
 // While a window is open, probity.sh lets a write to that checkout through unjudged, except a write
-// to a test, which it judges as ever. A window lasts 30 minutes; after that probity judges again,
+// to a test, which it judges as ever unless the window was opened with --tests on it. A window lasts 30 minutes; after that probity judges again,
 // and only `close` ends it.
 //
 // - The checkout is the one the command is run from (`git rev-parse --show-toplevel` of the working
