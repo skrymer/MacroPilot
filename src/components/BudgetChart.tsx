@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
@@ -10,6 +9,7 @@ import { kcal, spokenKcal, spokenKcalFromTo } from './figures';
 import { stepLine } from './stepLine';
 import { Text } from './Text';
 import { useTint } from './useTint';
+import { useWidth } from './useWidth';
 
 /** The line's height, in dp. */
 const HEIGHT = 120;
@@ -23,7 +23,7 @@ const INSET = 6;
  */
 export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
   const tint = useTint();
-  const [width, setWidth] = useState(0);
+  const [width, onLayout] = useWidth();
   const budgets = reviews.map(({ budgetKcal }) => budgetKcal);
   const { lowestKcal, highestKcal } = budgetSpan(budgets);
   const first = reviews[0];
@@ -41,10 +41,7 @@ export function BudgetChart({ reviews }: { reviews: readonly Review[] }) {
       className="gap-1 px-grid-2 pb-grid-2"
     >
       <Text className="font-language text-label text-ink-mid">{kcal(highestKcal)}</Text>
-      <View
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={{ height: HEIGHT }}
-      >
+      <View onLayout={onLayout} style={{ height: HEIGHT }}>
         {width > 0 ? (
           <Svg width={width} height={HEIGHT}>
             <Polyline points={points} fill="none" stroke={tint['ink-mid']} strokeWidth={2} />

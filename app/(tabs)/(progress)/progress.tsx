@@ -10,6 +10,7 @@ import { Notice } from '@/components/Notice';
 import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
+import { WeightTimeline } from '@/components/WeightTimeline';
 import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
@@ -103,6 +104,7 @@ export default function Progress() {
           {running && progress && nowKg !== undefined ? (
             <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
+          {Array.isArray(weighIns) ? <WeightTimeline weighIns={weighIns} today={today} /> : null}
           <View className="overflow-hidden rounded-card bg-surface">
             <PageRow
               name="History"
