@@ -10,11 +10,11 @@ import { Notice } from '@/components/Notice';
 import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
-import { LONGEST_WINDOW_DAYS, WeightTimeline } from '@/components/WeightTimeline';
-import { daysBefore } from '@/domain/day';
+import { WeightTimeline } from '@/components/WeightTimeline';
 import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
+import { timelineFrom } from '@/domain/timeline';
 import { trendWeight } from '@/domain/trend';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
@@ -89,7 +89,7 @@ export default function Progress() {
   const { weighIns } = useWeighIns();
   const { profile } = useProfile();
   // The Calories under Your weight, from the first day of its longest window.
-  const { entries } = useCaloriesFrom(daysBefore(today, LONGEST_WINDOW_DAYS - 1));
+  const { entries } = useCaloriesFrom(timelineFrom(today));
   // Where the trend stands on the running Goal, in the card above the reviews.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const progress =

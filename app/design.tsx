@@ -506,16 +506,17 @@ const WEIGH_INS: WeighIn[] = Array.from({ length: 50 }, (_, i) => i)
     kg: 84 - 0.06 * i + 0.5 * Math.sin(i * 1.7),
   }));
 
-/**
- * Fifty days' Calories over the weigh-ins: mostly under the budget, some slightly over, one in five
- * past the Tolerance, and every seventh day not logged.
- */
+/** A specimen day's Calories: one day in five past the Tolerance, some slightly over, the rest under. */
+function specimenKcal(i: number) {
+  if (i % 5 === 2) return 2900;
+  if (i % 3 === 1) return 2600;
+  return 2100 + 40 * (i % 6);
+}
+
+/** Fifty days' Calories over the weigh-ins, every seventh day not logged. */
 const TIMELINE_ENTRIES: WindowEntry[] = Array.from({ length: 50 }, (_, i) => i)
   .filter((i) => i % 7 !== 5)
-  .map((i) => ({
-    day: daysAfter('2026-10-10', i),
-    calories: i % 5 === 2 ? 2900 : i % 3 === 1 ? 2600 : 2100 + 40 * (i % 6),
-  }));
+  .map((i) => ({ day: daysAfter('2026-10-10', i), calories: specimenKcal(i) }));
 
 /** From 90 kg to 80 at 0.5 kg a week. */
 const SPECIMEN_GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };

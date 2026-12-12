@@ -14,18 +14,21 @@ import type { WeighIn } from './weighIn';
 export type TimelineDay = { day: string; kg?: number; trend: number };
 
 /**
- * A day's Calories on the Weight Timeline (CONTEXT.md), from the entries' days and kcal and the
- * Weekly Reviews.
+ * A day's Calories on the Weight Timeline (CONTEXT.md): none on a day not logged; the Calorie Budget
+ * of the Weekly Review that held it, none before the first; and its standing against that budget.
  */
+export type DayCalories = {
+  calories?: number;
+  budgetKcal?: number;
+  standing?: 'within' | 'slightly over' | 'over budget';
+};
+
+/** A day's Calories, from the entries' days and kcal and the Weekly Reviews. */
 export function intakeOn(
   day: string,
   entries: readonly WindowEntry[],
   reviews: readonly Review[],
-): {
-  calories?: number;
-  budgetKcal?: number;
-  standing?: 'within' | 'slightly over' | 'over budget';
-} {
+): DayCalories {
   const logged = entries.filter((entry) => entry.day === day);
   const calories =
     logged.length === 0 ? undefined : logged.reduce((sum, entry) => sum + entry.calories, 0);
