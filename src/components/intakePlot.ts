@@ -15,9 +15,14 @@ const STANDING_HUE = {
   'over budget': 'over',
 } as const satisfies Record<NonNullable<DayCalories['standing']>, Standing>;
 
-/** The tint a day's bar is drawn in: before the first review, judged by no budget, `ink-mid`. */
-export const barHue = ({ standing }: DayCalories) =>
-  standing ? STANDING_HUE[standing] : 'ink-mid';
+/**
+ * The tint a day's bar is drawn in: not logged, `line`, for a tick; before the first review, judged by
+ * no budget, `ink-mid`.
+ */
+export function barHue({ calories, standing }: DayCalories) {
+  if (calories === undefined) return 'line';
+  return standing ? STANDING_HUE[standing] : 'ink-mid';
+}
 
 /**
  * Each day's Calories on Your weight, oldest first, as bars standing on `foot` and rising at most

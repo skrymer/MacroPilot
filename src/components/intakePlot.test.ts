@@ -93,4 +93,13 @@ describe('barHue', () => {
     // Then it is ink-mid, no standing's colour
     expect(hue).toBe('ink-mid');
   });
+
+  it('hues a day not logged as a line, though a budget held it', () => {
+    // Given a day held to 2,000 kcal with nothing logged
+    // When its hue is read
+    const hue = barHue({ budgetKcal: 2000 });
+
+    // Then it is the line's colour, a tick and no bar
+    expect(hue).toBe('line');
+  });
 });
