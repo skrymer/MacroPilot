@@ -1,4 +1,5 @@
 import { daysBefore, daysBetween } from './day';
+import { plannedWeightOn, type Goal } from './goal';
 import { trendByDay } from './trend';
 import type { WeighIn } from './weighIn';
 
@@ -22,13 +23,14 @@ export function weightSpan(days: readonly TimelineDay[]): {
 
 /**
  * The Weight Timeline over `daysShown` days ending `today`, as `2026-12-10`, from weigh-ins oldest
- * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it. None before the
- * second Weigh-in, since a line needs two points.
+ * first (CONTEXT.md): a window that opens before the first Weigh-in starts at it, each day with
+ * `goal`'s Planned Weight. None before the second Weigh-in, since a line needs two points.
  */
 export function weightTimeline(
   weighIns: readonly WeighIn[],
   today: string,
   daysShown: number,
+  goal?: Goal,
 ): [TimelineDay, ...TimelineDay[]] | undefined {
   if (weighIns.length < 2) return undefined;
   // There are two weigh-ins, so there is a first.
@@ -39,6 +41,11 @@ export function weightTimeline(
   // weigh-in on or before it.
   return Array.from({ length }, (_, i) => {
     const day = daysBefore(today, length - 1 - i);
-    return { day, kg: weighIns.find((weighIn) => weighIn.day === day)?.kg, trend: trendOn(day) };
+    return {
+      day,
+      kg: weighIns.find((weighIn) => weighIn.day === day)?.kg,
+      trend: trendOn(day),
+      plan: goal && plannedWeightOn(goal, day),
+    };
   }) as [TimelineDay, ...TimelineDay[]];
 }
