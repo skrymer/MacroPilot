@@ -1312,6 +1312,25 @@ describe('Progress’s Your weight come back to', () => {
     // Then today is counted logged, one of the three days
     expect(await screen.findByText('1 of 3 days logged')).toBeOnTheScreen();
   });
+
+  it('draws a Goal set while Progress was left, once it is come back to', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, no Goal, Progress open, and the user gone to
+    // Today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await openProgress({ ...stores, goals });
+    expect(await screen.findByText('0 of 3 days logged')).toBeOnTheScreen();
+    await act(() => router.navigate('/'));
+
+    // When a Goal is set on the 26th from 84 kg down to 75 kg at 0.7 kg a week, and the user comes
+    // back to Progress
+    await goals.save({ setOn: '2026-11-26', startKg: 84, targetKg: 75, rateKgPerWeek: 0.7 });
+    await act(() => router.navigate('/progress'));
+
+    // Then the key names the plan
+    expect(await screen.findByText('Plan')).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s What you’re eating at 0 kcal', () => {
