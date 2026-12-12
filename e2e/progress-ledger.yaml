@@ -38,7 +38,7 @@ appId: com.skrymer.macropilot
     visible: 'Weekly reviews'
     timeout: 10000
 - scrollUntilVisible:
-    element: 'kcal budget'
+    element: 'Run review now'
 - assertVisible: 'Seed'
 - assertVisible: '2529'
 - assertVisible: 'kcal budget'
