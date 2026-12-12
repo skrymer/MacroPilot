@@ -54,4 +54,17 @@ describe('intakePlot', () => {
       { x1: 79, x2: 108, y: 80 },
     ]);
   });
+
+  it('centres each bar on its day, as wide as its share of the plot less a 2 dp gap', () => {
+    // Given three days across 128 dp with 4 dp at each end, so at x 4, 64 and 124
+    const { bars } = intakePlot([{ calories: 1 }, { calories: 1 }, { calories: 1 }], {
+      ...BOX,
+      width: 128,
+    });
+
+    // When the middle bar is read
+
+    // Then it is (128 − 8) ÷ 3 − 2 = 38 dp wide, from 64 − 19 = 45
+    expect(bars[1]).toMatchObject({ x: 45, width: 38 });
+  });
 });
