@@ -1,6 +1,7 @@
 import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
-import { isEstimated, loggedDays } from './entry';
+import { totalsOf } from './dailyLog';
+import { loggedDays } from './entry';
 import { reviewFor } from './heldTo';
 import type { Review } from './review';
 import { pastBudget } from './verdict';
@@ -32,8 +33,8 @@ export function intakeOn(
   reviews: readonly Review[],
 ): DayCalories {
   const logged = entries.filter((entry) => entry.day === day);
-  const calories =
-    logged.length === 0 ? undefined : logged.reduce((sum, entry) => sum + entry.calories, 0);
+  const totals = totalsOf(logged);
+  const calories = logged.length === 0 ? undefined : totals.calories;
   const budgetKcal = reviewFor(reviews, day)?.budgetKcal;
   return {
     calories,
@@ -42,7 +43,7 @@ export function intakeOn(
       budgetKcal === undefined || calories === undefined
         ? undefined
         : (pastBudget(calories, budgetKcal) ?? 'within'),
-    estimated: logged.length > 0 && logged.every(isEstimated) ? true : undefined,
+    estimated: totals.estimated || undefined,
   };
 }
 
