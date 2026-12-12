@@ -14,4 +14,14 @@ describe('intakePlot', () => {
     expect(bars[0]?.top).toBe(60);
     expect(bars[2]?.top).toBe(80);
   });
+
+  it('stands a short tick on a day not logged, never a bar of 0', () => {
+    // Given 2,000 kcal, a day not logged, and 1,000 kcal
+    const { bars } = intakePlot([{ calories: 2000 }, {}, { calories: 1000 }], BOX);
+
+    // When the second day's mark is read
+
+    // Then it rises 2 dp from the foot, to y 98, where 0 kcal would rise none
+    expect(bars[1]?.top).toBe(98);
+  });
 });
