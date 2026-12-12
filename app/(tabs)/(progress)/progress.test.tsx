@@ -1211,6 +1211,26 @@ describe('Progress’s What you’re eating come back to', () => {
   });
 });
 
+describe('Progress’s Your weight come back to', () => {
+  it('counts a day logged while Progress was left, once it is come back to', async () => {
+    // Given a chart of 3 days from 83 kg on the 26th to 82 kg today, the 28th, nothing logged, and
+    // the user gone to Today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await openProgress({ ...stores, entries });
+    expect(await screen.findByText('0 of 3 days logged')).toBeOnTheScreen();
+    await act(() => router.navigate('/'));
+
+    // When a curry is logged today, and the user comes back to Progress
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await act(() => router.navigate('/progress'));
+
+    // Then today is counted logged, one of the three days
+    expect(await screen.findByText('1 of 3 days logged')).toBeOnTheScreen();
+  });
+});
+
 describe('Progress’s What you’re eating at 0 kcal', () => {
   it('lists the shares of a window at 0 kcal, with no percent and no bar', async () => {
     // Given water weighed today at 0 kcal, its one Entry
