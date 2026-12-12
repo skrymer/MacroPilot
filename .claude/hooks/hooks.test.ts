@@ -1974,6 +1974,38 @@ describe('probity.sh in a refactor window', () => {
     expect(status).toBe(0);
     expect(stderr).toContain('refactor window');
   });
+
+  it('judges a write to a test the window names that drops an assertion, though the window was opened on its tests', () => {
+    // Given a window opened to refactor src/a.test.ts, which holds two committed tests
+    const root = windowCheckout();
+    const committed = readFileSync(path.join(__dirname, 'fixtures/foods-tests.txt'), 'utf8');
+    writeFileSync(path.join(root, 'src/a.test.ts'), committed);
+    git(root, 'add', '-A');
+    git(root, 'commit', '-qm', 'test');
+    refactorWindow(root, ['open', '--tests', 'src/a.test.ts']);
+
+    // When src/a.test.ts is written with the check of Skyr dropped
+    const { status, stderr } = runHook(
+      PROBITY,
+      [],
+      JSON.stringify({
+        tool_name: 'Write',
+        tool_input: {
+          file_path: path.join(root, 'src/a.test.ts'),
+          content: committed.replace(
+            "    expect(screen.getByText('Skyr')).toBeOnTheScreen();\n",
+            '',
+          ),
+        },
+      }),
+      root,
+    );
+
+    // Then probity judges it, and the reason it is no refactor is said
+    expect(stderr).toContain('an assertion is gone');
+    expect(stderr).toContain('probity ran');
+    expect(status).toBe(2);
+  });
 });
 
 describe('bash-write-guard.sh and the refactor window', () => {
