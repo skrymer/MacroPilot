@@ -27,15 +27,18 @@ const onTheDay = () => {
   return clock;
 };
 
-/** Opens the app on History, over the weigh-ins given. */
-const openHistory = (
-  weighIns = new InMemoryWeighInStore(),
-  clock = onTheDay(),
-  ask = new ScriptedAsk(),
-  entries = new InMemoryEntryStore(),
-  profile = new InMemoryProfileStore(),
-  reviews = new InMemoryReviewStore(),
-) =>
+/** The stores and ports a test hands History; each one left out is TestProviders' quiet default. */
+type Given = {
+  weighIns?: InMemoryWeighInStore;
+  clock?: ScriptedClock;
+  ask?: ScriptedAsk;
+  entries?: InMemoryEntryStore;
+  profile?: InMemoryProfileStore;
+  reviews?: InMemoryReviewStore;
+};
+
+/** Opens the app on History, over what is given, at noon on the 28th unless another clock is. */
+const openHistory = ({ clock = onTheDay(), ...given }: Given = {}) =>
   renderRouter(
     {
       '(progress)/_layout': progressLayout,
@@ -46,14 +49,7 @@ const openHistory = (
     {
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders
-          weighIns={weighIns}
-          clock={clock}
-          ask={ask}
-          entries={entries}
-          profile={profile}
-          reviews={reviews}
-        >
+        <TestProviders clock={clock} {...given}>
           {children}
         </TestProviders>
       ),
@@ -71,7 +67,7 @@ const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
   weighIns.unwritable = unwritable;
   const release = held ? weighIns.holdWrites() : () => {};
   const ask = new ScriptedAsk();
-  await openHistory(weighIns, undefined, ask);
+  await openHistory({ weighIns, ask });
   await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
   await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
   return { weighIns, ask, release };
@@ -203,7 +199,7 @@ describe('History', () => {
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
 
     // When the user opens History
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
 
     // Then the 27th is heard as weighed, and the 26th as its date alone
     expect(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' })).toBeOnTheScreen();
@@ -216,7 +212,7 @@ describe('History', () => {
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
 
     // When the user opens History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
 
     // Then the 26th is heard as logged, and the 25th as its date alone
     expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
@@ -231,7 +227,7 @@ describe('History', () => {
     await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
 
     // When the user opens History
-    await openHistory(undefined, undefined, undefined, entries, profile);
+    await openHistory({ entries, profile });
 
     // Then the 26th is heard as its date alone
     expect(await screen.findByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
@@ -244,7 +240,7 @@ describe('History', () => {
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then its entry is listed
@@ -257,7 +253,7 @@ describe('History', () => {
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then it reads as an estimate, its protein not stated (never 0 g), about 600 kcal
@@ -281,7 +277,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
 
     // When the user picks the 26th on History, on the 28th
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then the day is over, within its budget and short of its floor (CONTEXT.md, *Day's verdict*)
@@ -304,7 +300,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then its calories read of the budget, and its protein of the floor
@@ -329,7 +325,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-28', label: 'Lunch', calories: 1520, protein: 40 });
     const clock = new ScriptedClock();
     clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
-    await openHistory(undefined, clock, undefined, entries, undefined, reviews);
+    await openHistory({ clock, entries, reviews });
     await screen.findByText('In progress');
 
     // When midnight passes, and History looks at the clock again
@@ -355,7 +351,7 @@ describe('History', () => {
     await entries.add(estimatedEntry({ label: 'Dinner', calories: 800 }, '2026-11-26'));
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then Breakfast stands above Dinner
@@ -371,7 +367,7 @@ describe('History', () => {
     entries.unreadable = true;
 
     // When the user opens History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
 
     // Then it says so, and no total stands in for them
     expect(await screen.findByText('Couldn’t load your entries')).toBeOnTheScreen();
@@ -386,7 +382,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then it says so, and no total stands as if the day were held to nothing
@@ -409,7 +405,7 @@ describe('History', () => {
     reviews.unreadable = true;
     const entries = new InMemoryEntryStore();
     await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
     await screen.findByText('Couldn’t load your targets');
 
@@ -440,7 +436,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
 
     // When the user picks the 26th on History before the reviews are read
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
     await act(async () => {});
 
@@ -457,7 +453,7 @@ describe('History', () => {
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
     entries.unreadable = true;
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await screen.findByText('Couldn’t load your entries');
 
     // When the entries can be read again, and the user retries
@@ -474,7 +470,7 @@ describe('History', () => {
     await entries.add(estimatedEntry({ label: 'Breakfast', calories: 450 }, '2026-11-29'));
 
     // When the user picks tomorrow on History, on the 28th
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Sun 29 Nov, logged' }));
 
     // Then it is listed
@@ -497,7 +493,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-28', label: 'Lunch', calories: 1520, protein: 40 });
 
     // When the user opens History, on today
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
 
     // Then the day is still going (CONTEXT.md, *Day's verdict*)
     expect(await screen.findByText('In progress')).toBeOnTheScreen();
@@ -517,7 +513,7 @@ describe('History', () => {
     });
 
     // When the user picks the 26th on History, on the 28th
-    await openHistory(undefined, undefined, undefined, undefined, undefined, reviews);
+    await openHistory({ reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov' }));
 
     // Then the day is over with nothing in it (CONTEXT.md, *Day's verdict*)
@@ -531,7 +527,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Lunch', calories: 1520, protein: 40 });
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then its totals stand alone, and no verdict is given (CONTEXT.md: none before Setup)
@@ -555,7 +551,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Snack', calories: 210 });
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then its protein is not stated
@@ -581,7 +577,7 @@ describe('History', () => {
     await entries.add({ day: '2026-11-26', label: 'Snack', calories: 210 });
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries, undefined, reviews);
+    await openHistory({ entries, reviews });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
 
     // Then its protein is at least the 40 g stated
@@ -596,7 +592,7 @@ describe('History', () => {
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
 
     // When the user picks the 26th on History
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await userEvent.press(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' }));
     await screen.findByText('Lunch');
 
@@ -612,7 +608,7 @@ describe('History', () => {
     await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
 
     // When the user opens History, on today
-    await openHistory(undefined, undefined, undefined, entries, profile);
+    await openHistory({ entries, profile });
     await screen.findByText('November 2026');
 
     // Then no entry is listed
@@ -636,7 +632,7 @@ describe('History', () => {
     // Given an estimate on 20 October, for a user who counts calories, on History in November
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-10-20'));
-    await openHistory(undefined, undefined, undefined, entries);
+    await openHistory({ entries });
     await screen.findByText('November 2026');
 
     // When the user presses Previous month
@@ -847,7 +843,7 @@ describe('History', () => {
     // Given 31 December 2026, whose tomorrow is 1 January 2027
     const clock = new ScriptedClock();
     clock.advance(Date.UTC(2026, 11, 31, 12));
-    await openHistory(undefined, clock);
+    await openHistory({ clock });
     await userEvent.press(
       await screen.findByRole('button', { name: 'December 2026, choose a month' }),
     );
@@ -889,7 +885,7 @@ describe('History', () => {
     // Given History open at 23:59:50 on 28 November 2026, with the 30th out of reach
     const clock = new ScriptedClock();
     clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
-    await openHistory(undefined, clock);
+    await openHistory({ clock });
     expect(await screen.findByRole('button', { name: 'Mon 30 Nov' })).toBeDisabled();
 
     // When midnight passes, and History looks at the clock again
@@ -929,7 +925,7 @@ describe('History', () => {
     // Given a weigh-in of 82.4 kg on 27 November
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
 
     // When the user picks the 27th
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
@@ -942,7 +938,7 @@ describe('History', () => {
     // Given a weigh-in of 82.4 kg on 27 November
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
 
     // When the user picks the 27th
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
@@ -957,7 +953,7 @@ describe('History', () => {
     weighIns.unreadable = true;
 
     // When the user opens History
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
 
     // Then it says so, and claims no day unweighed
     expect(await screen.findByText('Couldn’t load your weight')).toBeOnTheScreen();
@@ -969,7 +965,7 @@ describe('History', () => {
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 84 });
     weighIns.unreadable = true;
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
     await screen.findByText('Couldn’t load your weight');
 
     // When the weigh-ins can be read again, and the user retries
@@ -986,7 +982,7 @@ describe('History', () => {
     weighIns.holdReads();
 
     // When the user opens History
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
     await screen.findByRole('header', { name: 'History' });
 
     // Then neither No weight nor Add weight shows while they are read
@@ -1034,7 +1030,7 @@ describe('History', () => {
     // Given the 27th picked, weighed at 82.4 kg
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
 
     // When the user presses Edit
@@ -1050,7 +1046,7 @@ describe('History', () => {
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
     await weighIns.save({ day: '2026-11-28', kg: 83 });
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
 
     // When the user picks the 27th
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
@@ -1065,7 +1061,7 @@ describe('History', () => {
     await weighIns.save({ day: '2026-11-28', kg: 83 });
 
     // When the user opens History, today picked
-    await openHistory(weighIns);
+    await openHistory({ weighIns });
 
     // Then Edit is offered, and Delete is not (CONTEXT.md, *Weigh-in*)
     expect(
@@ -1082,7 +1078,7 @@ describe('History', () => {
     await weighIns.save({ day: '2026-11-27', kg: 82.4 });
     await weighIns.save({ day: '2026-11-28', kg: 83 });
     const ask = new ScriptedAsk();
-    await openHistory(weighIns, undefined, ask);
+    await openHistory({ weighIns, ask });
     await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
 
     // When the user presses Delete
