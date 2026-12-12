@@ -63,6 +63,19 @@ if [ -n "$file" ] && [ -f "$window" ] && [[ ! "$(basename "$file")" =~ \.test\. 
     exit 0
   fi
 fi
+# A window opened on its tests (`refactor.mjs open --tests`) lets a write to one of them through when
+# test-refactor.mjs finds every test and assertion kept (#468; the user's word, 9 December 2026). Any
+# other write to a test is judged as ever.
+if [ -n "$file" ] && [ -f "$window" ] && [[ "$(basename "$file")" =~ \.test\. ]]; then
+  named="$(jq -r --arg root "$root" --arg rel "${file#"$root"/}" \
+    'select(.root == $root and .refactorsTests == true and (.tests | index($rel))) | .openedAt' "$window" 2>/dev/null)"
+  if [ -n "$named" ] && [ $((${REFACTOR_NOW:-$(date +%s)} - named)) -lt 1800 ]; then
+    if node "$(dirname "${BASH_SOURCE[0]}")/test-refactor.mjs" <<<"$input"; then
+      echo "The refactor window let $file through unjudged: every test and assertion kept; refactor.mjs close reruns it." >&2
+      exit 0
+    fi
+  fi
+fi
 
 cd "$root" || exit 2
 if [ ! -x node_modules/.bin/probity ]; then

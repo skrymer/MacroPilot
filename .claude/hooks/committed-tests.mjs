@@ -66,8 +66,40 @@ const tablesOf = (node, tree) => {
     .join('\n');
 };
 
-/** Each test in `source`: its describes and name joined by ›, to the texts of the tests so named. */
-const testsIn = (source, name) => {
+/** A test's whole text, with the tables its `.each` reads. */
+const wholeText = (node, tree) => `${tablesOf(node, tree)}\n${node.getText()}`;
+
+/** Each `expect(…)` statement in a test, its spaces collapsed, as a refactor must keep them. */
+const assertionsOf = (node) => {
+  const found = [];
+  const visit = (child) => {
+    if (ts.isExpressionStatement(child) && calleeName(child.expression) === 'expect') {
+      found.push(child.expression.getText().replace(/\s+/g, ' '));
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  return found;
+};
+
+/** The modifiers on a test's call, `skip`, `only`, `todo`, joined: `it.skip(…)` is `skip`. */
+const modifiersOf = (node) => {
+  const found = [];
+  for (let at = node.expression; at;) {
+    if (ts.isPropertyAccessExpression(at)) {
+      if (['skip', 'only', 'todo', 'failing'].includes(at.name.text)) found.push(at.name.text);
+      at = at.expression;
+    } else if (ts.isCallExpression(at)) at = at.expression;
+    else at = undefined;
+  }
+  return found.sort().join('.');
+};
+
+/**
+ * Each test in `source`: its describes and name joined by ›, to what `read` takes of each test so
+ * named (its whole text, by default).
+ */
+const testsIn = (source, name, read = wholeText) => {
   const tree = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found = new Map();
   const visit = (node, describes) => {
@@ -75,8 +107,7 @@ const testsIn = (source, name) => {
       const callee = calleeName(node.expression);
       if (TEST.has(callee)) {
         const key = [...describes, titleOf(node)].join(' › ');
-        const text = `${tablesOf(node, tree)}\n${node.getText()}`;
-        found.set(key, [...(found.get(key) ?? []), text]);
+        found.set(key, [...(found.get(key) ?? []), read(node, tree)]);
         return;
       }
       if (DESCRIBE.has(callee)) {
@@ -88,6 +119,46 @@ const testsIn = (source, name) => {
   };
   visit(tree, []);
   return found;
+};
+
+/**
+ * Why `written` is no refactor of the tests in `file` as committed at HEAD, one reason a line; empty
+ * when it is one (#468; the user's word, 9 December 2026, *as long as it can't be used as a loophole*).
+ */
+export const refactorBreaks = (file, written) => {
+  const top = checkoutOf(file);
+  const committed = top && git(top, 'show', `HEAD:${path.relative(top, file)}`);
+  if (!top || committed === undefined) return ['the file is not committed'];
+  const before = testsIn(committed, file, assertionsOf);
+  const now = testsIn(written, file, assertionsOf);
+  // Every assertion a test held stays in that test, counted, so none moves into a helper or goes.
+  const dropped = [...before].flatMap(([key, tests]) => {
+    const kept = (now.get(key) ?? []).flat();
+    return tests.flat().flatMap((assertion) => {
+      const at = kept.indexOf(assertion);
+      if (at === -1) return [`an assertion is gone from ${key}: ${assertion}`];
+      kept.splice(at, 1);
+      return [];
+    });
+  });
+  // A test skipped, focused or marked todo runs otherwise than it did, its text kept or not.
+  const modifiersBefore = testsIn(committed, file, modifiersOf);
+  const modifiersNow = testsIn(written, file, modifiersOf);
+  const turned = [...modifiersNow]
+    .filter(
+      ([key, flags]) => flags.sort().join() !== (modifiersBefore.get(key) ?? flags).sort().join(),
+    )
+    .map(
+      ([key, flags]) => `a test now runs as ${flags.filter(Boolean).join(', ') || 'plain'}: ${key}`,
+    );
+  return [
+    ...[...before.keys()]
+      .filter((key) => !now.has(key))
+      .map((key) => `a test is gone or renamed: ${key}`),
+    ...[...now.keys()].filter((key) => !before.has(key)).map((key) => `a test is new: ${key}`),
+    ...dropped,
+    ...turned,
+  ];
 };
 
 /**

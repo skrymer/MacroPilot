@@ -15,11 +15,18 @@
 //                                                         condition the window put in has no red
 //                                                         mutant-red.sh recorded against its file
 //                                                         (one only re-indented is not put in)
+//   node .claude/hooks/refactor.mjs open --tests <test path>...
+//                                                         the same, and the named tests are refactored
+//                                                         themselves: a write to one goes through when
+//                                                         test-refactor.mjs finds the same tests, every
+//                                                         assertion kept in its own test and none
+//                                                         skipped or focused; close asks no red for a
+//                                                         condition in them (#468)
 //   node .claude/hooks/refactor.mjs close --roll-back     restores the snapshot and closes
 //   node .claude/hooks/refactor.mjs status
 //
 // While a window is open, probity.sh lets a write to that checkout through unjudged, except a write
-// to a test, which it judges as ever. A window lasts 30 minutes; after that probity judges again,
+// to a test, which it judges as ever unless the window was opened with --tests on it. A window lasts 30 minutes; after that probity judges again,
 // and only `close` ends it.
 //
 // - The checkout is the one the command is run from (`git rev-parse --show-toplevel` of the working
@@ -115,7 +122,11 @@ const changedTests = () => {
   return paths.filter((p) => TEST.test(p));
 };
 
-const open = (tests) => {
+const open = (args) => {
+  // `--tests`: the named tests are themselves refactored, each write to one let through when
+  // test-refactor.mjs finds every test and assertion kept (#468).
+  const refactorsTests = args.includes('--tests');
+  const tests = args.filter((arg) => arg !== '--tests');
   const state = readState();
   if (state)
     refuse(
@@ -142,9 +153,12 @@ const open = (tests) => {
   rmSync(RESTORED, { force: true });
   rmSync(REDS, { force: true });
   rmSync(MEASURED, { force: true });
-  writeFileSync(STATE, JSON.stringify({ root, tests, openedAt: now(), snapshot }, null, 2));
+  writeFileSync(
+    STATE,
+    JSON.stringify({ root, tests, refactorsTests, openedAt: now(), snapshot }, null, 2),
+  );
   console.log(
-    `Refactor window open in ${root} for ${LIFETIME / 60} minutes: probity lets production writes through unjudged, tests excepted.\nClose it with: node .claude/hooks/refactor.mjs close (it reruns ${tests.join(' ')}, tsc and ESLint, and rolls back if any fails).`,
+    `Refactor window open in ${root} for ${LIFETIME / 60} minutes: probity lets production writes through unjudged, ${refactorsTests ? `and a write to ${tests.join(' ')} that keeps every test and assertion` : 'tests excepted'}.\nClose it with: node .claude/hooks/refactor.mjs close (it reruns ${tests.join(' ')}, tsc and ESLint, and rolls back if any fails).`,
   );
 };
 
@@ -302,8 +316,13 @@ const close = (args) => {
     for (const [, diff] of diffs) console.log(diff);
     // A condition the window put in stays open until a test is shown to notice it: on six of epic 5's
     // issues one rode in unpinned, and Stryker or code review found it later.
+    // A test the window was opened on is not asked: Stryker never mutates a test, and its own run,
+    // green before and after, is its check (#468).
+    const refactoredTests = state.refactorsTests ? state.tests : [];
     const open = unpinned(
-      diffs.flatMap(([p, diff]) => conditionsPutIn(p, diff)),
+      diffs
+        .filter(([p]) => !refactoredTests.includes(p))
+        .flatMap(([p, diff]) => conditionsPutIn(p, diff)),
       reds(),
       measurements(),
     );

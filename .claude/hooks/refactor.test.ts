@@ -443,6 +443,38 @@ describe('refactor.mjs close', () => {
     expect(status).toBe(0);
   });
 
+  it('asks no red for a condition put into a test the window was opened on, which Stryker never mutates', () => {
+    // Given a window opened on its tests, in which src/a.test.ts gained a helper with a condition
+    const root = checkout();
+    refactor(root, ['open', '--tests', 'src/a.test.ts']);
+    writeFileSync(
+      path.join(root, 'src/a.test.ts'),
+      `const open = (foods) => foods.length > 0 && foods;\n${ORIGINAL}`,
+    );
+
+    // When the window is closed green, with no mutant red run on the condition
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it closes: the tests that ran green before and after are its check
+    expect(stderr).not.toContain('Conditions the window put in');
+    expect(status).toBe(0);
+  });
+
+  it('rolls a test the window was opened on back to the window’s start when it closes red', () => {
+    // Given a window opened on its tests, in which src/a.test.ts was rewritten, and a Jest that fails
+    const root = checkout();
+    refactor(root, ['open', '--tests', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.test.ts'), REFACTORED);
+    standIn(root, 'jest', 'echo "jest: failed" >&2\nexit 1');
+
+    // When the window is closed
+    const { status } = refactor(root, ['close']);
+
+    // Then the test is as the window found it
+    expect(status).not.toBe(0);
+    expect(read(root, 'src/a.test.ts')).toBe(ORIGINAL);
+  });
+
   it('says no condition was put in when a window changed none', () => {
     // Given an open window in which src/a.ts was refactored without a condition
     const root = checkout();
