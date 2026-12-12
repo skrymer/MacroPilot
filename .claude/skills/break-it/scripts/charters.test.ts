@@ -709,6 +709,40 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(0);
   });
 
+  it('records a re-read over a main merge that git combined into a file the change also edits', () => {
+    // Given a.ts's foot edited and committed, five gates recorded on it, then origin/main's edit of its head merged in by git
+    const { root, snapshot } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    const author = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
+    // a.ts's head and foot, two lines apart, so git merges an edit of each without a conflict
+    const write = (head: number, foot: number) =>
+      writeFileSync(
+        path.join(root, 'a.ts'),
+        `export const a = ${head};\nexport const b = 1;\nexport const c = 1;\nexport const d = ${foot};\n`,
+      );
+    write(1, 1);
+    git(...author, 'commit', '-qam', 'base');
+    git('branch', 'main-side');
+    write(1, 2);
+    git(...author, 'commit', '-qam', 'change');
+    writeFileSync(snapshot, `${EVIDENCE}${REVIEWERS}`);
+    for (const gate of ALL) run(root, 'gate', '8', gate, '--evidence', snapshot);
+    git('checkout', '-q', 'main-side');
+    write(2, 1);
+    git(...author, 'commit', '-qam', 'main');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('checkout', '-q', '-');
+    git(...author, 'merge', '-q', '--no-edit', 'origin/main');
+    aged(path.join(root, 'a.ts'));
+    writeFileSync(snapshot, `${EVIDENCE}\n## Re-read by hand\nMain merged in.\n`);
+
+    // When mutation-test is recorded on the re-read
+    const { status } = run(root, 'gate', '8', 'mutation-test', '--evidence', snapshot);
+
+    // Then it is recorded: the change's own lines are as the gates saw them (the user's word, 12 December 2026, epic #11's question 22)
+    expect(status).toBe(0);
+  });
+
   it('keeps mutation-test on a change to a tooling test alone, which touches no app code', () => {
     // Given five gates recorded, then a tooling test under tests/ edited after them
     const { root } = gated();
