@@ -838,6 +838,23 @@ describe('charters.mjs gates', () => {
     expect(unbacked.output).toContain('The torch is filled in accent when on');
   });
 
+  it('checks criteria.md on its own, before simplify has a report, as simplify’s stamp would', () => {
+    // Given a gates folder holding criteria.md alone, first with a line backed by nothing, then mapped
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- The torch is filled in accent when on: looked at\n');
+
+    // When it is checked, each time
+    const unbacked = run(root, 'criteria', '8', '--evidence', criteria);
+    writeFileSync(criteria, '- New recipe opens (happy path): e2e/new-recipe.yaml\n');
+    const mapped = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then the first is refused, naming its line, and the second passes
+    expect([unbacked.status, mapped.status]).toEqual([1, 0]);
+    expect(unbacked.output).toContain('The torch is filled in accent when on');
+  });
+
   it('refuses a criteria.md line backed by nothing though it is not bulleted (#389)', () => {
     // Given criteria.md whose unbacked line is written as plain text, under a heading
     const { root } = repo();

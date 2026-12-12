@@ -181,6 +181,17 @@ describe("probity's rules", () => {
     expect(told).toContain('worked out the way the code under test works it out');
   });
 
+  it('ask a new test for an expected value worked out by hand or from the reference', () => {
+    // Given the config's rule
+
+    // When it judges a write
+    const told = prompt();
+
+    // Then the fault names only the code's own sum, and says the hand-worked literal is what it asks for
+    expect(told).toContain('A literal worked out by hand or from the reference');
+    expect(told).toContain('is what this asks for, and is never refused under it');
+  });
+
   it('hold a new test’s name to the behaviour it pins, said positively, keeping the unknown that is never a zero', () => {
     // Given the config's rule
 
