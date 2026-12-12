@@ -68,4 +68,20 @@ describe('test-refactor.mjs', () => {
     expect(stderr).toContain("expect(screen.getByText('Skyr')).toBeOnTheScreen()");
     expect(stderr).toContain('lists two foods');
   });
+
+  it('names an assertion the write moves out of its test into a helper, and does not pass it', () => {
+    // Given the committed file, and a write that moves the check of Oats into a helper both tests call
+    const file = committed();
+    const check1 = "    expect(screen.getByText('Oats')).toBeOnTheScreen();\n";
+    const written = `const seesOats = (screen) => {\n  expect(screen.getByText('Oats')).toBeOnTheScreen();\n};\n\n${COMMITTED.split(
+      check1,
+    ).join('    seesOats(screen);\n')}`;
+
+    // When the write is checked as a refactor
+    const { status, stderr } = check(file, written);
+
+    // Then it is no refactor: a helper may hold setup, never a test's assertion
+    expect(status).toBe(1);
+    expect(stderr).toContain('lists a food');
+  });
 });
