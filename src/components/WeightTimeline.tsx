@@ -218,7 +218,7 @@ export function WeightTimeline({
             </KeyItem>
           </>
         ) : null}
-        {plot.plan.length > 0 ? (
+        {plot.plan.length > 1 ? (
           <KeyItem label="Plan">
             <KeyLine {...planStroke} />
           </KeyItem>

@@ -986,6 +986,21 @@ describe('Progress’s Your weight', () => {
       ),
     ).toBeOnTheScreen();
   });
+
+  it('keys no Plan for a Goal set today, whose one day draws no line', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set today from the trend, 82.8 kg
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ ...RUNNING_GOAL, setOn: '2026-11-28', startKg: 82.8 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the key names Trend and no Plan, as the chart draws no plan line
+    expect(await screen.findByText('Trend')).toBeOnTheScreen();
+    expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
