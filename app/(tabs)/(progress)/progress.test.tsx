@@ -708,10 +708,11 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress({ ...stores, entries });
 
-    // Then the readout ends 600 kcal of the review's 2,528.75 kcal, which reads 2,529 kcal
+    // Then the readout ends about 600 kcal, an estimate, of the review's 2,528.75 kcal, which reads
+    // 2,529 kcal
     expect(
       await screen.findByText(
-        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 600${nbsp}kcal of 2,529${nbsp}kcal`,
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · about 600${nbsp}kcal of 2,529${nbsp}kcal`,
         { normalizer: (text) => text },
       ),
     ).toBeOnTheScreen();
@@ -728,10 +729,11 @@ describe('Progress’s Your weight', () => {
     // When the user opens Progress
     await openProgress({ ...stores, entries });
 
-    // Then the calories read up and the budget down, 2,529 kcal of 2,528 kcal, as History reads them
+    // Then the calories read up and the budget down, about 2,529 kcal of 2,528 kcal, as History reads
+    // them
     expect(
       await screen.findByText(
-        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · 2,529${nbsp}kcal of 2,528${nbsp}kcal`,
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · about 2,529${nbsp}kcal of 2,528${nbsp}kcal`,
         { normalizer: (text) => text },
       ),
     ).toBeOnTheScreen();

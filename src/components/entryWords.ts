@@ -28,6 +28,10 @@ const calorieWords = (calories: number, estimated: boolean, show = kcal) => ({
   kind: (estimated ? 'estimated' : 'weighed') as 'weighed' | 'estimated',
 });
 
+/** Calories tallied over entries, with *about* when they are estimates alone. */
+export const talliedCalories = (calories: number, estimated: boolean) =>
+  calorieWords(calories, estimated, talliedKcal).shown;
+
 /** What some entries left out is not known, so a day's protein is at least what was stated. */
 const atLeastOf = (proteinStated: Totals['proteinStated']) =>
   proteinStated === 'some' ? 'at least ' : '';

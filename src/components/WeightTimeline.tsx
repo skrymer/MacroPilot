@@ -15,7 +15,7 @@ import type { WeighIn } from '@/domain/weighIn';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dayWords, monthDayWords } from './dayWords';
-import { kcalOfBudget } from './entryWords';
+import { kcalOfBudget, talliedCalories } from './entryWords';
 import { kg, talliedKcal } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
@@ -45,10 +45,10 @@ const WEIGHT_BAND = HEIGHT * 0.55;
 const BAR_BAND = HEIGHT * 0.4;
 
 /** A day's Calories as the readout says them: against its budget, alone before the first review. */
-function caloriesWords({ calories, budgetKcal }: DayCalories) {
+function caloriesWords({ calories, budgetKcal, estimated = false }: DayCalories) {
   if (calories === undefined) return 'not logged';
   if (budgetKcal === undefined) return talliedKcal(calories);
-  return kcalOfBudget(calories, budgetKcal);
+  return kcalOfBudget(calories, budgetKcal, (figure) => talliedCalories(figure, estimated));
 }
 
 /**
