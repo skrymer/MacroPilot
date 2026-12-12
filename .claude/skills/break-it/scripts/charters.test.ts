@@ -1057,6 +1057,78 @@ describe('charters.mjs gates', () => {
     expect(status).toBe(1);
   });
 
+  it('refuses simplify while a committed flow that taps the tab of a screen the change edits has no passing run, and records it once one has', () => {
+    // Given a committed Progress screen and two committed flows, one tapping Progress's tab and one
+    // opening Foods by its link (on #492 your-weight.yaml asserted the readout the change extended, was
+    // first run in verify's suite, and failed), then the screen edited
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app/(tabs)/(progress)'), { recursive: true });
+    mkdirSync(path.join(root, 'e2e'));
+    const screen = path.join(root, 'app/(tabs)/(progress)/progress.tsx');
+    writeFileSync(screen, 'export const shown = 1;\n');
+    const weight = path.join(root, 'e2e/your-weight.yaml');
+    writeFileSync(
+      weight,
+      "appId: x\n---\n- tapOn:\n    text: 'Progress'\n    rightOf: 'Today'\n- assertVisible: 'Days shown'\n",
+    );
+    writeFileSync(
+      path.join(root, 'e2e/edit-food.yaml'),
+      "appId: x\n---\n- openLink: 'macropilot://foods'\n",
+    );
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'flows');
+    writeFileSync(screen, 'export const shown = 2;\n');
+    const report = simplifyReport();
+
+    // When simplify is stamped, then again once the tab's flow has a passing run recorded
+    const unrun = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    run(root, 'flows', '8', '--junit', passingJunit(weight));
+    const ran = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused, naming the flow that taps Progress and not the one that opens Foods,
+    // and the second is recorded
+    expect(unrun.status).toBe(1);
+    expect(unrun.output).toContain('e2e/your-weight.yaml');
+    expect(unrun.output).not.toContain('e2e/edit-food.yaml');
+    expect(ran.status).toBe(0);
+  });
+
+  it('refuses simplify while a committed flow that opens, by its link, a screen importing an edited component through another has no passing run', () => {
+    // Given a committed Progress screen importing a card by its @/ path, the card importing the chart
+    // by a relative one, and a committed flow opening Progress by its link, then the chart edited
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app/(tabs)/(progress)'), { recursive: true });
+    mkdirSync(path.join(root, 'src/components'), { recursive: true });
+    mkdirSync(path.join(root, 'e2e'));
+    writeFileSync(
+      path.join(root, 'app/(tabs)/(progress)/progress.tsx'),
+      "import { Card } from '@/components/TimelineCard';\nexport const shown = Card;\n",
+    );
+    writeFileSync(
+      path.join(root, 'src/components/TimelineCard.tsx'),
+      "import { Chart } from './WeightTimeline';\nexport const Card = Chart;\n",
+    );
+    const chart = path.join(root, 'src/components/WeightTimeline.tsx');
+    writeFileSync(chart, 'export const Chart = 1;\n');
+    writeFileSync(
+      path.join(root, 'e2e/goal-progress.yaml'),
+      "appId: x\n---\n- openLink: 'macropilot://progress'\n",
+    );
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'screens');
+    writeFileSync(chart, 'export const Chart = 2;\n');
+    const report = simplifyReport();
+
+    // When simplify is stamped
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the flow that opens Progress
+    expect(status).toBe(1);
+    expect(output).toContain('e2e/goal-progress.yaml');
+  });
+
   it('records simplify when every line of criteria.md names its test or measurement', () => {
     // Given simplify's report, and criteria.md mapping each line to a test or an evidence file
     const { root } = repo();
@@ -1274,6 +1346,76 @@ describe('charters.mjs gates', () => {
     expect(without.output).toContain('Rounding:');
     expect(halfAlone.status).toBe(1);
     expect(both.status).toBe(0);
+    expect(noneOwed.status).toBe(0);
+  });
+
+  it('refuses simplify on a change that reads Entries on a screen until a Figures: line names the test of each kind of figure', () => {
+    // Given a change to app/ that reads a window's Entries for a figure (on #492 a day's Calories against
+    // its budget, written fresh beside History's, dropped about for a day of estimates alone; check-adrs
+    // found it at gate 4), and criteria.md without a Figures: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/progress.tsx'),
+      'export const useIntake = (from) => useCaloriesFrom(from).entries;\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It reads: app/progress.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Figures: line, one that leaves out the estimate's about, one that
+    // says none is owed, and one that names a test of the weighed, the about, the unknown and the zero
+    const without = stamp('');
+    const noAbout = stamp(
+      '- Figures: weighed solid, unknown as not logged, zero as 0 kcal: app/progress.test.tsx\n',
+    );
+    const noneOwed = stamp('- Figures: none owed, the figure is a count of days\n');
+    const every = stamp(
+      '- Figures: weighed solid, estimates alone about, unknown as not logged, zero as 0 kcal: app/progress.test.tsx\n',
+    );
+
+    // Then the first three are refused, naming Figures:, and the last is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Figures:');
+    expect(noAbout.status).toBe(1);
+    expect(noneOwed.status).toBe(1);
+    expect(every.status).toBe(0);
+  });
+
+  it('takes Figures: none owed for calories set on a screen from no Entry', () => {
+    // Given a change to src/components/ that sets a Food's calories per 100 g with kcal(), reading no
+    // Entry, and criteria.md whose Rounding: line says none is owed
+    const { root } = repo();
+    mkdirSync(path.join(root, 'src/components'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src/components/foodWords.ts'),
+      'export const per100 = (food) => kcal(food.kcalPer100g);\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It reads: src/components/foodWords.test.ts\n- Rounding: none owed, beside no judgement\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Figures: line, and with one that says none is owed and why
+    const without = stamp('');
+    const noneOwed = stamp('- Figures: none owed, a Food’s figure, not a total of Entries\n');
+
+    // Then the first is refused, naming Figures:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Figures:');
     expect(noneOwed.status).toBe(0);
   });
 

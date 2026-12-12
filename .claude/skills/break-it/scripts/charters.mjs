@@ -14,7 +14,10 @@
 //   charters.mjs flows <issue> --junit <report>
 //                                           records each flow the suite's report says passed, by its
 //                                           content; simplify is refused while a flow the change adds
-//                                           or edits has no such run over its content as it stands
+//                                           or edits, or a committed one that drives a screen it
+//                                           touches (by the screen's link or its tab, `routesDriven`;
+//                                           its limits are there), has no such run over its content
+//                                           as it stands
 //   charters.mjs restamp <issue> --on <commit>
 //                                           carries gates recorded under an older list of what Stryker
 //                                           reads onto today's, over the commit they were recorded on
@@ -453,6 +456,15 @@ function criteriaMapped(file) {
       `this change formats a figure on a screen: add to ${criteria} a "- Rounding:" line naming the test at the half and at float noise, its expected value read from the other place that shows the figure, or "- Rounding: none owed, <why>" (DESIGN.md, *Figures*)`,
     );
   }
+  const readsEntries = addsToScreens(READS_ENTRIES);
+  if (
+    (readsEntries || addsToScreens(SETS_KCAL)) &&
+    !lines.some((line) => FIGURES.test(line) || (!readsEntries && FIGURES_NONE.test(line)))
+  ) {
+    throw new Stop(
+      `this change works out a figure from Entries on a screen: add to ${criteria} a "- Figures:" line naming the test of each kind DESIGN.md *Figures* sets, weighed, estimated with its about, unknown and zero, an estimate's total with its about included; calories set from no Entry may say "- Figures: none owed, <why>"`,
+    );
+  }
   if (changesAPort() && !lines.some((line) => FAKE.test(line))) {
     throw new Stop(
       `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
@@ -566,7 +578,22 @@ const FORMATS_A_FIGURE = /(?<![\w.])(?:grams|kcal|talliedKcal|wholeUp|wholeDown)
 const ROUNDING =
   /^\s*[-*]\s*Rounding:(?:(?=.*\bhalf\b)(?=.*\bnoise\b)(?=.*\bread from\b).*\.test\.tsx?\b|\s*none owed\W+\w)/i;
 /** A line that says no test is owed, and why: backed by its reason. */
-const OWES_NONE = /^\s*[-*]\s*(?:Rounding|Fake):\s*none owed\W+\w/i;
+const OWES_NONE = /^\s*[-*]\s*(?:Rounding|Fake|Figures):\s*none owed\W+\w/i;
+
+/**
+ * A figure worked out from Entries on a screen is set as DESIGN.md *Figures* sets each kind: weighed
+ * solid, estimated with *about*, unknown in words, a known zero as a figure, and a total takes the
+ * surest kind in it. On #492 a day's Calories against its budget was written fresh beside History's
+ * totals line and dropped *about* for a day of estimates alone; check-adrs found it at gate 4, after
+ * simplify rounds 5 to 8, a Stryker run, a port change and renames. A reader of Entries always owes the
+ * four; a `kcal(` alone may be a Food's figure, and says why none is owed.
+ */
+const READS_ENTRIES =
+  /\b(?:listOn|listBetween|listCaloriesFrom|useCaloriesFrom|useEntriesBetween|useWindowEntries)\(/;
+const SETS_KCAL = /(?<![\w.])(?:kcal|talliedKcal)\(/;
+const FIGURES =
+  /^\s*[-*]\s*Figures:(?=.*\bweighed\b)(?=.*\babout\b)(?=.*\bunknown\b)(?=.*\bzero\b).*\.test\.tsx?\b/i;
+const FIGURES_NONE = /^\s*[-*]\s*Figures:\s*none owed\W+\w/i;
 
 /**
  * A port's fake holds every refusal and rule the real method holds, not its signature alone (ADR 0001):
@@ -660,19 +687,149 @@ function flowsChanged() {
 
 /**
  * Refuses simplify while a flow the change adds or edits has no passing run over its content as it
- * stands (#390: a flow written in the build was first run at verify, and failed).
+ * stands (#390: a flow written in the build was first run at verify, and failed), and while a flow
+ * that drives a screen the change touches has none (#492: `your-weight.yaml` asserted the readout the
+ * change extended, was first run in verify's 36-minute suite, and failed, voiding all five stamps).
  */
 function flowsRun(issue) {
   const top = git(['rev-parse', '--show-toplevel']);
   const passed = existsSync(flowsFile(issue))
     ? JSON.parse(readFileSync(flowsFile(issue), 'utf8'))
     : {};
-  const unrun = flowsChanged().filter((file) => passed[file] !== contentOf(top, file));
+  const owed = [...new Set([...flowsChanged(), ...flowsDriving(screensTouched())])];
+  const unrun = owed.filter((file) => passed[file] !== contentOf(top, file));
   if (unrun.length > 0) {
     throw new Stop(
-      `no passing run over these flows as they stand: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
+      `no passing run over these flows as they stand, each one the change adds or edits or one that drives a screen it touches: ${unrun.join(', ')}. Run them, then charters.mjs flows ${issue} --junit <report>`,
     );
   }
+}
+
+/** Each tab by the label a flow taps, and the route of the screen it opens. */
+const TABS = { Today: '', Progress: 'progress', Foods: 'foods', Profile: 'profile' };
+const SCHEME = 'macropilot://';
+
+/** The route an app/ file is opened at: its path with its groups, `index` and extension left out. */
+const routeOf = (file) =>
+  file
+    .replace(/^app\//, '')
+    .replace(/\.tsx?$/, '')
+    .split('/')
+    .filter((part) => !/^\(.*\)$/.test(part) && part !== 'index')
+    .join('/');
+
+/** The file an import names, from the checkout's top and without its extension; none for a package. */
+function importedFile(from, spec) {
+  if (spec.startsWith('@/')) return `src/${spec.slice(2)}`;
+  if (spec.startsWith('.')) return path.posix.join(path.posix.dirname(from), spec);
+  return undefined;
+}
+
+const SOURCE_FILE = /\.tsx?$/;
+const withoutExtension = (file) => file.replace(SOURCE_FILE, '');
+
+/**
+ * The routes of the screens the change touches: a screen under app/ it edits or adds, and one that
+ * imports, directly or through other components, a file under src/components/ it edits or adds.
+ *
+ * Limits, kept so the mapping stays one a test can hold: a layout (`_layout`) or `+` file is no
+ * screen here; an import is followed only by its `@/` or relative path, never a package or an index
+ * file; and a change under src/domain/ or src/storage/ touches no screen here, though one shows it.
+ */
+function screensTouched() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const where = [':/app', ':/src/components'];
+  const sources = (args) =>
+    git(args)
+      .split('\n')
+      .filter(
+        (file) =>
+          SOURCE_FILE.test(file) && !/\.test\./.test(file) && existsSync(path.join(top, file)),
+      );
+  const changed = [
+    ...sources(['diff', '--name-only', branchPoint(), '--', ...where]),
+    ...sources(['ls-files', '--others', '--exclude-standard', '--', ...where]),
+  ];
+  const touched = new Set(
+    changed.filter((file) => file.startsWith('src/components/')).map(withoutExtension),
+  );
+  if (touched.size === 0 && !changed.some((file) => file.startsWith('app/'))) return [];
+  const all = [
+    ...new Set(sources(['ls-files', '--cached', '--others', '--exclude-standard', '--', ...where])),
+  ];
+  const imports = new Map(
+    all.map((file) => [
+      file,
+      [...readFileSync(path.join(top, file), 'utf8').matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)]
+        .map(([, spec]) => importedFile(file, spec))
+        .filter(Boolean),
+    ]),
+  );
+  const importsTouched = (file) => imports.get(file).some((named) => touched.has(named));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const file of all) {
+      if (file.startsWith('src/components/') && !touched.has(withoutExtension(file))) {
+        if (importsTouched(file)) {
+          touched.add(withoutExtension(file));
+          grew = true;
+        }
+      }
+    }
+  }
+  const screens = all.filter(
+    (file) =>
+      file.startsWith('app/') &&
+      !/^[_+]/.test(path.posix.basename(file)) &&
+      (changed.includes(file) || importsTouched(file)),
+  );
+  return [...new Set(screens.map(routeOf))];
+}
+
+/**
+ * The routes a flow drives: each it, or a step it runs, opens by its link (`openLink:
+ * 'macropilot://history'`) or by tapping its tab's label (`tapOn: 'Progress'`).
+ *
+ * Limits: a screen reached by a press inside another (History from Progress's row, Log from Today's
+ * +) is driven only by a flow that opens its link; and Today, where steps/start.yaml lands every flow,
+ * is driven only by one that opens `macropilot://` or taps its tab, since counting the landing would
+ * owe the whole suite for every change to it.
+ */
+function routesDriven(flow) {
+  const routes = new Set();
+  const visit = (node) => {
+    if (Array.isArray(node)) node.forEach(visit);
+    else if (node && typeof node === 'object') {
+      for (const [key, value] of Object.entries(node)) {
+        const named = typeof value === 'string' ? value : (value?.link ?? value?.text);
+        if (key === 'openLink' && named?.startsWith(SCHEME)) {
+          routes.add(
+            named
+              .slice(SCHEME.length)
+              .split(/[?#]/)[0]
+              .replace(/^\/+|\/+$/g, ''),
+          );
+        }
+        if (key === 'tapOn' && Object.hasOwn(TABS, named ?? '')) routes.add(TABS[named]);
+        visit(value);
+      }
+    }
+  };
+  for (const file of [flow, ...stepsOf(flow)]) visit(yaml.loadAll(readFileSync(file, 'utf8')));
+  return routes;
+}
+
+/** The flows under e2e/, not their steps, that drive one of these routes. */
+function flowsDriving(routes) {
+  if (routes.length === 0) return [];
+  const top = git(['rev-parse', '--show-toplevel']);
+  return git(['ls-files', '--cached', '--others', '--exclude-standard', '--', ':/e2e'])
+    .split('\n')
+    .filter((file) => /^e2e\/[^/]+\.ya?ml$/.test(file) && existsSync(path.join(top, file)))
+    .filter((file) => {
+      const driven = routesDriven(path.join(top, file));
+      return routes.some((route) => driven.has(route));
+    });
 }
 
 const ANGLES = ['reuse', 'simplification', 'efficiency', 'altitude'];
