@@ -6,6 +6,7 @@ import type { WindowEntry } from '@/domain/adaptive';
 import type { Review } from '@/domain/review';
 import {
   caloriesOver,
+  LONGEST_TIMELINE_DAYS,
   weightTimeline,
   type DayCalories,
   type TimelineDay,
@@ -23,10 +24,13 @@ import { timelinePlot } from './timelinePlot';
 import { useTint } from './useTint';
 import { useWidth } from './useWidth';
 
-/** The windows *Days shown* offers, in days ending today. */
+/**
+ * The windows *Days shown* offers, in days ending today: the longest is the domain's, so the Calories
+ * Progress reads always reach back as far as the chart draws.
+ */
 const DAYS_SHOWN = [
   { label: '28 days', value: '28' },
-  { label: '90 days', value: '90' },
+  { label: `${LONGEST_TIMELINE_DAYS} days`, value: `${LONGEST_TIMELINE_DAYS}` },
 ] as const;
 
 /** The chart's height, in dp. */
@@ -75,7 +79,7 @@ export function WeightTimeline({
   intake?: { entries: readonly WindowEntry[]; reviews: readonly Review[] };
 }) {
   const tint = useTint();
-  const [daysShown, setDaysShown] = useState<'28' | '90'>('28');
+  const [daysShown, setDaysShown] = useState<(typeof DAYS_SHOWN)[number]['value']>('28');
   const [width, onLayout] = useWidth();
   // The tapped day by its date, so a midnight that moves the window on still reads it.
   const [tapped, setTapped] = useState<string>();

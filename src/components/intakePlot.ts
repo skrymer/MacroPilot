@@ -29,11 +29,11 @@ export function barHue({ calories, standing }: DayCalories) {
  * `band` dp, across `width` dp with `inset` at each end, each with the day it stands for; and the
  * budget as a step across each day a review held, half a day to either side, cut at the box's edges.
  */
-export function intakePlot<Day extends Pick<DayCalories, 'calories' | 'budgetKcal'>>(
-  days: readonly Day[],
+export function intakePlot(
+  days: readonly DayCalories[],
   box: { width: number; inset: number; foot: number; band: number },
 ): {
-  bars: { x: number; width: number; top: number; day: Day }[];
+  bars: { x: number; width: number; top: number; day: DayCalories }[];
   budget: { x1: number; x2: number; y: number }[];
 } {
   const highest = Math.max(
