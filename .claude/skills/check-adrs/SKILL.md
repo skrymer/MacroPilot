@@ -30,7 +30,7 @@ Every trap here produces a **plausible wrong number** rather than an error: an u
    | **Constant** | an energy factor, a window's length in days — chosen, and recorded with its reason |
    | **Domain term** | a `CONTEXT.md` term; code must spell it exactly |
 
-4. **Check each against the code**, preferring reading it over assuming. A constraint the diff should have implemented and didn't is itself a finding.
+4. **Check each against the code**, preferring reading it over assuming. **Read a source with Read and search with Grep, never `cat`, `sed`, `head` or `tail` through Bash**: `gate-pipe-guard.sh`'s refusal 11 refuses those on `src/`, `app/`, `eslint-rules/`, `tests/` and `e2e/`, and each refusal costs a turn (on #489 the agent was refused twice, and again on #492). The brief that spawns this gate's agent says so. A constraint the diff should have implemented and didn't is itself a finding.
 
    - **PASS** — cite the `file:line` that honours it
    - **FAIL** — cite the offending `file:line` and the doc line it contradicts

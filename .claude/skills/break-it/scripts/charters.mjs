@@ -14,7 +14,10 @@
 //   charters.mjs flows <issue> --junit <report>
 //                                           records each flow the suite's report says passed, by its
 //                                           content; simplify is refused while a flow the change adds
-//                                           or edits has no such run over its content as it stands
+//                                           or edits, or a committed one that drives a screen it
+//                                           touches (by the screen's link or its tab, `routesDriven`;
+//                                           its limits are there), has no such run over its content
+//                                           as it stands
 //   charters.mjs restamp <issue> --on <commit>
 //                                           carries gates recorded under an older list of what Stryker
 //                                           reads onto today's, over the commit they were recorded on
