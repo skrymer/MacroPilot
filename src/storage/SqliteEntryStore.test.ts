@@ -167,7 +167,7 @@ describe('SqliteEntryStore', () => {
     ]);
   });
 
-  it('gives a weighed entry’s calories with no label, never a null one', async () => {
+  it('gives a weighed entry’s calories with no label', async () => {
     // Given 80 g of oats weighed on the 24th
     const { db, food } = await withFood(OATS);
     const store = new SqliteEntryStore(db);
