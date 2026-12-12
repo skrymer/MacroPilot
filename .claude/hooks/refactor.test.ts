@@ -366,6 +366,23 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('No refactor window');
   });
 
+  it('keeps a window open on a measurement of a condition with an arm that is not a className literal', () => {
+    // Given an open window in which src/a.ts gained a condition that picks a number, and a photo of it
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = (over) => (over ? 2 : 3);\n');
+    const photo = path.join(mkdtempSync(path.join(tmpdir(), 'photo-')), 'over.png');
+    writeFileSync(photo, 'png');
+    refactor(root, ['measured', 'src/a.ts', 'over ? 2', photo]);
+
+    // When the window is closed green, with no mutant red run on the condition
+    const { status, stderr } = refactor(root, ['close']);
+
+    // Then it is refused: a test can show a number, so the condition owes its red
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('over ? 2 : 3');
+  });
+
   it('rolls back and closes on close --roll-back, the way out of a window held open by a condition', () => {
     // Given an open window held open by a guard no red pins
     const root = checkout();
