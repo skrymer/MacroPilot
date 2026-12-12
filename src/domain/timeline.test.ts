@@ -78,12 +78,12 @@ describe('weightTimeline', () => {
     const goal = { setOn: '2026-12-09', startKg: 84, targetKg: 80, rateKgPerWeek: 0.7 };
 
     // When the timeline is taken over 28 days ending 10 December, with the Goal
-    const plans = weightTimeline(weighIns, '2026-12-10', 28, goal)?.map(({ planned }) => planned);
+    const planned = weightTimeline(weighIns, '2026-12-10', 28, goal)?.map((day) => day.planned);
 
-    // Then the 8th has no plan, the 9th 84 kg, and the 10th 84 − 0.7 ÷ 7 = 83.9 kg
-    expect(plans?.[0]).toBeUndefined();
-    expect(plans?.[1]).toBe(84);
-    expect(plans?.[2]).toBeCloseTo(83.9, 10);
+    // Then the 8th has no Planned Weight, the 9th 84 kg, and the 10th 84 − 0.7 ÷ 7 = 83.9 kg
+    expect(planned?.[0]).toBeUndefined();
+    expect(planned?.[1]).toBe(84);
+    expect(planned?.[2]).toBeCloseTo(83.9, 10);
   });
 
   it('is not drawn before the second weigh-in, since a line needs two points', () => {
