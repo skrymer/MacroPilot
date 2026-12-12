@@ -40,6 +40,12 @@ export function intakeOn(
   };
 }
 
+/** The longest window the Weight Timeline is shown over, in days ending today. */
+export const LONGEST_TIMELINE_DAYS = 90;
+
+/** The first day of the Weight Timeline's longest window ending `today`, as `2026-12-12`. */
+export const timelineFrom = (today: string) => daysBefore(today, LONGEST_TIMELINE_DAYS - 1);
+
 /**
  * The Weight Timeline's Calories over its `days`, oldest first, from the entries' days and kcal and
  * the Weekly Reviews: each day's, and how many of the days are Logged Days (CONTEXT.md).

@@ -1,4 +1,4 @@
-import { caloriesOver, intakeOn, weightSpan, weightTimeline } from './timeline';
+import { caloriesOver, intakeOn, timelineFrom, weightSpan, weightTimeline } from './timeline';
 
 describe('weightTimeline', () => {
   it('has one day for each calendar day of the window, ending today', () => {
@@ -196,6 +196,18 @@ describe('intakeOn', () => {
 
     // Then it has its budget, and neither Calories nor a standing: an unlogged day is not within
     expect(intake).toEqual({ budgetKcal: 2000 });
+  });
+});
+
+describe('timelineFrom', () => {
+  it('opens the longest window 90 days back, today being its last', () => {
+    // Given today, 12 December
+    // When the longest window's first day is read
+    const from = timelineFrom('2026-12-12');
+
+    // Then it is 89 days before: 12 back to 30 November, 30 to 31 October, 31 to 30 September, and
+    // 16 to 14 September
+    expect(from).toBe('2026-09-14');
   });
 });
 
