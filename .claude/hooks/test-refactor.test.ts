@@ -1,0 +1,54 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const SCRIPT = path.join(__dirname, 'test-refactor.mjs');
+
+/** The environment without git's own variables, which would point the throwaway repo at the real one. */
+const ISOLATED = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+);
+
+/** Two committed tests, each opening the screen by hand before its assertions. */
+const COMMITTED = readFileSync(path.join(__dirname, 'fixtures/foods-tests.txt'), 'utf8');
+
+/** A checkout with `src/foods.test.tsx` committed as COMMITTED; its path. */
+const committed = () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'committed-'));
+  const git = (...args: string[]) =>
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+      cwd: root,
+      env: ISOLATED,
+    });
+  git('init', '-q');
+  mkdirSync(path.join(root, 'src'));
+  const file = path.join(root, 'src/foods.test.tsx');
+  writeFileSync(file, COMMITTED);
+  git('add', '-A');
+  git('commit', '-qm', 'start');
+  return file;
+};
+
+/** Checks a Write of `content` to `file` as a refactor of its committed tests. */
+const check = (file: string, content: string) =>
+  spawnSync('node', [SCRIPT], {
+    input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: file, content } }),
+    env: ISOLATED,
+    encoding: 'utf8',
+  });
+
+describe('test-refactor.mjs', () => {
+  it('names a test the write renames, and does not pass it', () => {
+    // Given the committed file, and a write that renames its first test
+    const file = committed();
+    const written = COMMITTED.replace("'lists a food'", "'shows a food'");
+
+    // When the write is checked as a refactor
+    const { status, stderr } = check(file, written);
+
+    // Then it is no refactor, and the rename is named
+    expect(status).toBe(1);
+    expect(stderr).toContain('lists a food');
+  });
+});

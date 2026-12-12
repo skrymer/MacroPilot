@@ -91,6 +91,24 @@ const testsIn = (source, name) => {
 };
 
 /**
+ * Why `written` is no refactor of the tests in `file` as committed at HEAD, one reason a line; empty
+ * when it is one (#468; the user's word, 9 December 2026, *as long as it can't be used as a loophole*).
+ */
+export const refactorBreaks = (file, written) => {
+  const top = checkoutOf(file);
+  const committed = top && git(top, 'show', `HEAD:${path.relative(top, file)}`);
+  if (!top || committed === undefined) return ['the file is not committed'];
+  const before = testsIn(committed, file);
+  const now = testsIn(written, file);
+  return [
+    ...[...before.keys()]
+      .filter((key) => !now.has(key))
+      .map((key) => `a test is gone or renamed: ${key}`),
+    ...[...now.keys()].filter((key) => !before.has(key)).map((key) => `a test is new: ${key}`),
+  ];
+};
+
+/**
  * The names of the tests in `file` as committed at HEAD that `written`, the file as a write would
  * leave it, changes or removes; empty when the file is in no checkout or not committed.
  */

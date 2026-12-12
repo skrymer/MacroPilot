@@ -1,0 +1,12 @@
+describe('Foods', () => {
+  it('lists a food', async () => {
+    const screen = await render(Foods, { foods: [oats] });
+    expect(screen.getByText('Oats')).toBeOnTheScreen();
+  });
+
+  it('lists two foods', async () => {
+    const screen = await render(Foods, { foods: [oats, skyr] });
+    expect(screen.getByText('Oats')).toBeOnTheScreen();
+    expect(screen.getByText('Skyr')).toBeOnTheScreen();
+  });
+});
