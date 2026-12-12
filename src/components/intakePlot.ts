@@ -9,7 +9,9 @@ export function intakePlot(
   intakes: readonly { calories?: number; budgetKcal?: number }[],
   box: { width: number; inset: number; foot: number; band: number },
 ): { bars: { top: number }[] } {
-  const highest = Math.max(...intakes.map(({ calories }) => calories ?? 0));
+  const highest = Math.max(
+    ...intakes.flatMap(({ calories, budgetKcal }) => [calories ?? 0, budgetKcal ?? 0]),
+  );
   return {
     bars: intakes.map(({ calories }) => ({
       top: calories === undefined ? box.foot - TICK : box.foot - (calories / highest) * box.band,

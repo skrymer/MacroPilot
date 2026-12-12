@@ -24,4 +24,20 @@ describe('intakePlot', () => {
     // Then it rises 2 dp from the foot, to y 98, where 0 kcal would rise none
     expect(bars[1]?.top).toBe(98);
   });
+
+  it('scales the bars to hold a budget above every day’s Calories', () => {
+    // Given 1,000 kcal and 1,500 kcal on two days held to a budget of 2,000 kcal
+    const { bars } = intakePlot(
+      [
+        { calories: 1000, budgetKcal: 2000 },
+        { calories: 1500, budgetKcal: 2000 },
+      ],
+      BOX,
+    );
+
+    // When the bars' tops are read
+
+    // Then 2,000 kcal is the band's top, so 1,000 kcal reaches y 80 and 1,500 kcal y 70
+    expect(bars.map(({ top }) => top)).toEqual([80, 70]);
+  });
 });
