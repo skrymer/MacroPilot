@@ -209,8 +209,8 @@ For a write that adds a test, or adds an assertion to one, refuse it, saying whi
     the alternatives absent (\`queryBy…\` and \`.not.toBeOnTheScreen()\`) answers it. Where no such
     source is in the session, this is not judged.
   - Its expected value is worked out the way the code under test works it out (a helper or a
-    formula it shares), never a literal from a hand calculation or the reference, written in the
-    then comment.
+    formula it shares). A literal worked out by hand or from the reference, written in the then
+    comment, is what this asks for, and is never refused under it.
   - Its name does not state the behaviour it pins, positively: it ends in
     a tail naming one output it excludes (", never about", ", never Discard this ingredient?"), or
     it carries an issue number ("(#394)"). The alternatives a state excludes are asserted absent in the test, not listed in its
