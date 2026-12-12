@@ -8,11 +8,25 @@ import {
   leavesFood,
   maintenanceSince,
   newGoal,
+  plannedWeightOn,
   reachedChange,
   ratePast,
   reachedOn,
   roomForGoal,
 } from './goal';
+
+describe('plannedWeightOn', () => {
+  const goal = { setOn: '2026-11-01', startKg: 90, targetKg: 85, rateKgPerWeek: 0.5 };
+
+  it('plans no weight on a day before the Goal was set', () => {
+    // Given a Goal set on 1 November 2026
+    // When the plan is read for 31 October
+    const planned = plannedWeightOn(goal, '2026-10-31');
+
+    // Then there is none: the plan did not exist yet
+    expect(planned).toBeUndefined();
+  });
+});
 
 describe('newGoal', () => {
   it('starts from the trend weight on the day it is set', () => {
