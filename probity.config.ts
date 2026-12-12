@@ -193,7 +193,9 @@ whose rows pin different behaviours is that many new tests, judged as such.`;
  * screen tests passed that bar and pinned less: a name's label no assertion read, a state asserted
  * with its alternative left unasserted, and a no-break space the default normalizer folded away (that
  * last is `testing/seen-nbsp`'s; the user's word, 11 December 2026: "make sure that tests are relevant
- * and test what they are meant to").
+ * and test what they are meant to"). A name is held too: on #492 a test was named for the *about* it
+ * left out, and the user said "rename it and make sure that test names makes sense going forward" (12
+ * December 2026), then "keep them" for the names that say an unknown is never a zero.
  */
 const PINS_WHAT_IT_CLAIMS_RULE = `### A test that pins what it claims
 
@@ -209,6 +211,11 @@ For a write that adds a test, or adds an assertion to one, refuse it, saying whi
   - Its expected value is worked out the way the code under test works it out (a helper or a
     formula it shares), never a literal from a hand calculation or the reference, written in the
     then comment.
+  - Its name does not state the behaviour it pins, positively: it ends in
+    a tail naming one output it excludes (", never about", ", never Discard this ingredient?"), or
+    it carries an issue number ("(#394)"). The alternatives a state excludes are asserted absent in the test, not listed in its
+    name. A name saying an unknown is never a zero ("never 0 kcal", "never a bar of 0") is not this:
+    that one stands.
 
 Anything else in the write is judged by the rules above.`;
 
