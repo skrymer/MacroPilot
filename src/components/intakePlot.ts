@@ -15,9 +15,9 @@ const STANDING_HUE = {
   'over budget': 'over',
 } as const satisfies Record<NonNullable<DayCalories['standing']>, Standing>;
 
-/** The tint a day's bar is drawn in. */
+/** The tint a day's bar is drawn in: before the first review, judged by no budget, `ink-mid`. */
 export const barHue = ({ standing }: DayCalories) =>
-  STANDING_HUE[standing as keyof typeof STANDING_HUE];
+  standing ? STANDING_HUE[standing] : 'ink-mid';
 
 /**
  * Each day's Calories on Your weight, oldest first, as bars standing on `foot` and rising at most

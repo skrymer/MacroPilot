@@ -84,4 +84,13 @@ describe('barHue', () => {
     // Then each is its standing's colour, as Today's ring has them
     expect(hues).toEqual(['within', 'slightly-over', 'over']);
   });
+
+  it('hues a day logged before the first review, judged by no budget, in ink-mid', () => {
+    // Given 2,600 kcal on a day no review held
+    // When its hue is read
+    const hue = barHue({ calories: 2600 });
+
+    // Then it is ink-mid, no standing's colour
+    expect(hue).toBe('ink-mid');
+  });
 });
