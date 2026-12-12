@@ -141,6 +141,24 @@ describe('intakeOn', () => {
     expect(intake.calories).toBeUndefined();
   });
 
+  it('says a day of estimates alone is estimated, and a day with a weighed entry is not', () => {
+    // Given two estimates on 9 December, and an estimate beside a weighed entry on the 10th
+    const entries = [
+      { day: '2026-12-09', calories: 600, label: 'Curry' },
+      { day: '2026-12-09', calories: 450, label: 'Toast' },
+      { day: '2026-12-10', calories: 300, label: 'Soup' },
+      { day: '2026-12-10', calories: 230 },
+    ];
+
+    // When each day's intake is read
+    const ninth = intakeOn('2026-12-09', entries, []);
+    const tenth = intakeOn('2026-12-10', entries, []);
+
+    // Then the 9th is estimated, and the 10th, partly weighed, is not
+    expect(ninth.estimated).toBe(true);
+    expect(tenth.estimated).toBeUndefined();
+  });
+
   it('gives a day the Calorie Budget of the Weekly Review that held it', () => {
     // Given reviews on 30 November at 1,900 kcal and on 7 December at 1,840 kcal
     const reviews = [

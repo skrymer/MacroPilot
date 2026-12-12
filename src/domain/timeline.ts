@@ -1,6 +1,6 @@
 import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
-import { loggedDays } from './entry';
+import { isEstimated, loggedDays } from './entry';
 import { reviewFor } from './heldTo';
 import type { Review } from './review';
 import { pastBudget } from './verdict';
@@ -15,12 +15,14 @@ export type TimelineDay = { day: string; kg?: number; trend: number };
 
 /**
  * A day's Calories on the Weight Timeline (CONTEXT.md): none on a day not logged; the Calorie Budget
- * of the Weekly Review that held it, none before the first; and its standing against that budget.
+ * of the Weekly Review that held it, none before the first; its standing against that budget; and
+ * whether its Entries are estimates alone.
  */
 export type DayCalories = {
   calories?: number;
   budgetKcal?: number;
   standing?: 'within' | 'slightly over' | 'over budget';
+  estimated?: true;
 };
 
 /** A day's Calories, from the entries' days and kcal and the Weekly Reviews. */
@@ -40,6 +42,7 @@ export function intakeOn(
       budgetKcal === undefined || calories === undefined
         ? undefined
         : (pastBudget(calories, budgetKcal) ?? 'within'),
+    estimated: logged.length > 0 && logged.every(isEstimated) ? true : undefined,
   };
 }
 
