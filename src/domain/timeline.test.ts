@@ -186,4 +186,15 @@ describe('intakeOn', () => {
     // Then it has its 2,600 kcal, no budget and no standing (no verdict before Setup)
     expect(intake).toEqual({ calories: 2600 });
   });
+
+  it('judges no day without entries, though a budget held it', () => {
+    // Given a review on 7 December at 2,000 kcal, and nothing logged on the 9th
+    const reviews = [{ ...REVIEW, day: '2026-12-07', budgetKcal: 2000 }];
+
+    // When the 9th's intake is read
+    const intake = intakeOn('2026-12-09', [], reviews);
+
+    // Then it has its budget, and neither Calories nor a standing: an unlogged day is not within
+    expect(intake).toEqual({ budgetKcal: 2000 });
+  });
 });

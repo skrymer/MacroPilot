@@ -33,7 +33,9 @@ export function intakeOn(
     calories,
     budgetKcal,
     standing:
-      budgetKcal === undefined ? undefined : (pastBudget(calories ?? 0, budgetKcal) ?? 'within'),
+      budgetKcal === undefined || calories === undefined
+        ? undefined
+        : (pastBudget(calories, budgetKcal) ?? 'within'),
   };
 }
 
