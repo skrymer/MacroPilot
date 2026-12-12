@@ -966,6 +966,26 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText('Plan')).not.toBeOnTheScreen();
   });
+
+  it('reads the start weight as today’s plan, with a Goal set today', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and a Goal set today from the trend, 82.8 kg,
+    // down to 75 kg at 0.7 kg a week
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const goals = new InMemoryGoalStore();
+    await goals.save({ ...RUNNING_GOAL, setOn: '2026-11-28', startKg: 82.8 });
+
+    // When the user opens Progress
+    await openProgress({ ...stores, goals });
+
+    // Then the readout ends with the plan on the day it was set, its start: 82.8 kg
+    expect(
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · not logged · plan 82.8${nbsp}kg`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
