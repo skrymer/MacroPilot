@@ -12,6 +12,7 @@ import { dayWords, monthDayWords } from './dayWords';
 import { kg, talliedKcal } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
+import { intakePlot } from './intakePlot';
 import { timelinePlot } from './timelinePlot';
 import { useTint } from './useTint';
 import { useWidth } from './useWidth';
@@ -28,6 +29,10 @@ const HEIGHT = 180;
 const INSET = 4;
 /** The budget's dashes and gaps, in dp. */
 const BUDGET_DASH = '3,3';
+/** The height the weight takes at the top of the chart above the bars, in dp. */
+const WEIGHT_BAND = HEIGHT * 0.55;
+/** The height the tallest bar rises from the chart's foot, in dp. */
+const BAR_BAND = HEIGHT * 0.4;
 
 /**
  * A day read under the chart: the day, its Weigh-in or *no weigh-in*, the trend, and its Calories
@@ -85,12 +90,30 @@ export function WeightTimeline({
       </Card>
     );
   }
-  const plot = timelinePlot(days, { width, height: HEIGHT, inset: INSET });
+  const intakes = intake && days.map(({ day }) => intakeOn(day, intake.entries, intake.reviews));
+  // The weight keeps the top of the chart, and the bars the foot.
+  const plot = timelinePlot(days, {
+    width,
+    height: intakes ? WEIGHT_BAND : HEIGHT,
+    inset: INSET,
+  });
+  const bars =
+    intakes && intakePlot(intakes, { width, inset: INSET, foot: HEIGHT, band: BAR_BAND });
+  // A day's bar in its standing's hue; before the first review, judged by none; unlogged, a tick.
+  const hue = ({ calories, standing }: (typeof intakes & {})[number]) =>
+    calories === undefined
+      ? tint.line
+      : standing === 'over budget'
+        ? tint.over
+        : standing === 'slightly over'
+          ? tint['slightly-over']
+          : standing === 'within'
+            ? tint.within
+            : tint['ink-mid'];
   const [first] = days;
   // Today until a tap, and once the tapped day has left the window.
   const tappedAt = days.findIndex(({ day }) => day === tapped);
   const shown = tappedAt < 0 ? days.length - 1 : tappedAt;
-  const intakes = intake && days.map(({ day }) => intakeOn(day, intake.entries, intake.reviews));
   const words = readout(days[shown] as TimelineDay, intakes?.[shown]);
   return (
     <Card>
@@ -114,6 +137,31 @@ export function WeightTimeline({
       >
         {width > 0 ? (
           <Svg width={width} height={HEIGHT}>
+            {intakes && bars
+              ? bars.bars.map(({ x, width: barWidth, top }, i) => (
+                  <Rect
+                    key={x}
+                    x={x}
+                    y={top}
+                    width={barWidth}
+                    height={HEIGHT - top}
+                    rx={1}
+                    fill={hue(intakes[i] as (typeof intakes)[number])}
+                  />
+                ))
+              : null}
+            {bars?.budget.map(({ x1, x2, y }) => (
+              <Line
+                key={x1}
+                x1={x1}
+                x2={x2}
+                y1={y}
+                y2={y}
+                stroke={tint['ink-mid']}
+                strokeWidth={1}
+                strokeDasharray={BUDGET_DASH}
+              />
+            ))}
             {tapped === undefined ? null : (
               <Line
                 x1={plot.x(shown)}
