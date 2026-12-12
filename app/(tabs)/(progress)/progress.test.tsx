@@ -775,6 +775,23 @@ describe('Progress’s Your weight', () => {
       }),
     ).toBeOnTheScreen();
   });
+
+  it('says how many of the window’s days are logged, under the chart', async () => {
+    // Given a chart of 3 days from 83 kg on the 26th to 82 kg today, the 28th, with toast logged on
+    // the 26th and a curry twice today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Toast', calories: 200 }, '2026-11-26'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 300 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then two of its three days are logged
+    expect(await screen.findByText('2 of 3 days logged')).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {

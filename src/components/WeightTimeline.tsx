@@ -88,8 +88,8 @@ export function WeightTimeline({
   // Today until a tap, and once the tapped day has left the window.
   const tappedAt = days.findIndex(({ day }) => day === tapped);
   const shown = tappedAt < 0 ? days.length - 1 : tappedAt;
-  const shownDay = days[shown] as TimelineDay;
-  const words = readout(shownDay, intake && intakeOn(shownDay.day, intake.entries, intake.reviews));
+  const intakes = intake && days.map(({ day }) => intakeOn(day, intake.entries, intake.reviews));
+  const words = readout(days[shown] as TimelineDay, intakes?.[shown]);
   return (
     <Card>
       <Segments
@@ -153,6 +153,11 @@ export function WeightTimeline({
           <Text className="font-language text-label text-ink-mid">Weigh-ins</Text>
         </View>
       </View>
+      {intakes ? (
+        <Text className="font-language text-label text-ink-mid">
+          {`${intakes.filter(({ calories }) => calories !== undefined).length} of ${days.length} days logged`}
+        </Text>
+      ) : null}
     </Card>
   );
 }
