@@ -68,7 +68,10 @@ export const spokenKg = (weight: number) => `${oneDecimal(weight)} kilograms`;
 /** A Goal's rate as a screen reader says it, to two places at most: `0.12 kilograms a week`. */
 export const spokenKgAWeek = (rate: number) => `${twoPlacesAtMost(rate)} kilograms a week`;
 
-/** A day's calories in its tally, the one place they have their thousands apart. */
+/**
+ * A day's calories in its tally, and in History's totals with the budget they are of: the places
+ * calories have their thousands apart.
+ */
 export const talliedKcal = (calories: number) => `${THOUSANDS.format(whole(calories))}${NBSP}kcal`;
 
 /** One for every figure: a formatter is slow to make, and a list shows hundreds. */

@@ -17,12 +17,15 @@ export function MonthCalendar({
   month,
   picked,
   weighed,
+  logged,
   last,
   onPick,
 }: {
   month: string;
   picked: string;
   weighed: readonly string[];
+  /** The days with an entry, each marked with a dot and heard as logged. */
+  logged: readonly string[];
   last: string;
   onPick: (day: string) => void;
 }) {
@@ -47,9 +50,7 @@ export function MonthCalendar({
             <Pressable
               key={day}
               accessibilityRole="button"
-              accessibilityLabel={
-                weighed.includes(day) ? `${dayWords(day)}, weighed` : dayWords(day)
-              }
+              accessibilityLabel={`${dayWords(day)}${weighed.includes(day) ? ', weighed' : ''}${logged.includes(day) ? ', logged' : ''}`}
               // Pressable's own `disabled` is heard as disabled too.
               accessibilityState={{ selected: day === picked }}
               disabled={day > last}
@@ -68,6 +69,9 @@ export function MonthCalendar({
               <View className="h-2 flex-row items-center">
                 {weighed.includes(day) ? (
                   <View className="h-1.5 w-1.5 rounded-full border border-accent-edge" />
+                ) : null}
+                {logged.includes(day) ? (
+                  <View className="h-1.5 w-1.5 rounded-full bg-accent-edge" />
                 ) : null}
               </View>
             </Pressable>

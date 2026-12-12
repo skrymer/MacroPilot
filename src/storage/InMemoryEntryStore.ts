@@ -95,6 +95,12 @@ export class InMemoryEntryStore implements EntryStore {
     return [...tallies.values()];
   }
 
+  async daysLoggedBetween(from: string, to: string): Promise<string[]> {
+    if (this.unreadable) throw new Error('The entries cannot be read');
+    const days = this.entries.map(({ day }) => day).filter((day) => day >= from && day <= to);
+    return [...new Set(days)].sort();
+  }
+
   /** For a fake's own use: the entries dated on or after `from`, as the phone's window reads them. */
   async listCaloriesFrom(from: string): Promise<WindowEntry[]> {
     if (this.unreadable) throw new Error('The entries cannot be read');

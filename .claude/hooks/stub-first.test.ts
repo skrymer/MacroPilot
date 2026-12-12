@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const SCRIPT = path.join(__dirname, 'stub-first.mjs');
-const ROOT = path.join(__dirname, '../..');
+const ROOT = mkdtempSync(path.join(tmpdir(), 'checkout-'));
 
 /** A transcript whose last tool result is a Jest run that printed `output`, as Claude Code writes it. */
 const transcript = (output: string) => {

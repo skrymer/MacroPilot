@@ -1,0 +1,28 @@
+# A Setup completed a week ago (85 kg) and a weigh-in today (84 kg), put in by the seed link through
+# the app's own stores, then an estimate logged today from Log. On History today carries the logged
+# dot, heard as logged, and under its weight the Entries: the verdict, the totals against the review's
+# budget, and the row as Today's, with no action. The happy path on the device: the dot and the pill
+# drawn on the native page; Jest drives every state (history.test.tsx).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://seed?setupWeekAgo=85&weighToday=84'
+- extendedWaitUntil:
+    visible: 'Weight today, 84.0 kilograms'
+    timeout: 10000
+- openLink: 'macropilot://log'
+- runFlow:
+    file: steps/log-estimate.yaml
+    env:
+      LABEL: Pub lunch
+      CALORIES: '850'
+- openLink: 'macropilot://'
+- tapOn: 'Progress'
+- tapOn: 'History, Every day.s weight'
+- extendedWaitUntil:
+    visible: 'Entries'
+    timeout: 10000
+- assertVisible: '.*, weighed, logged'
+- assertVisible: 'In progress'
+- assertVisible: 'about 850.kcal of .*kcal · protein not stated'
+- assertVisible: 'Pub lunch, estimate, about 850 calories, protein not stated'

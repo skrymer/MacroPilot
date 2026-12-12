@@ -1,7 +1,9 @@
 import type { Totals } from '@/domain/dailyLog';
 import { isEstimated, type Entry } from '@/domain/entry';
+import { againstBudget, againstFloor } from '@/domain/verdict';
 
-import { grams, kcal, spokenGrams, spokenKcal, talliedKcal } from './figures';
+import { grams, kcal, spokenGrams, spokenKcal, talliedKcal, wholeDown, wholeUp } from './figures';
+import { shortOfFloor } from './proteinWords';
 
 const protein = (stated?: number) =>
   stated === undefined ? 'protein not stated' : `${grams(stated)} protein`;
@@ -16,9 +18,13 @@ const calorieWords = (calories: number, estimated: boolean, show = kcal) => ({
   kind: (estimated ? 'estimated' : 'weighed') as 'weighed' | 'estimated',
 });
 
+/** What some entries left out is not known, so a day's protein is at least what was stated. */
+const atLeastOf = (proteinStated: Totals['proteinStated']) =>
+  proteinStated === 'some' ? 'at least ' : '';
+
 /** A day's totals as its card shows them, and as a screen reader says them. */
 export function totalsWords({ calories, protein: stated, proteinStated, estimated }: Totals) {
-  const atLeast = proteinStated === 'some' ? 'at least ' : '';
+  const atLeast = atLeastOf(proteinStated);
   const { shown, kind } = calorieWords(calories, estimated);
   // The kinds of figure in DESIGN.md, *Figures*.
   const proteinKind: 'weighed' | 'notStated' = stated === undefined ? 'notStated' : 'weighed';
@@ -39,6 +45,31 @@ export function tallyWords(count: number, { calories, estimated }: Totals) {
   const entries = `${count} ${count === 1 ? 'entry' : 'entries'}`;
   const { shown, spoken, kind } = calorieWords(calories, estimated, talliedKcal);
   return { count: entries, calories: shown, caloriesKind: kind, spoken: `${entries}, ${spoken}` };
+}
+
+/**
+ * A day's totals in a line, of the budget and floor of the review that held it; before the first,
+ * the totals alone. Protein not stated has no floor to be of.
+ */
+export function heldTotalsWords(
+  totals: Totals,
+  held?: { budgetKcal: number; proteinFloorG: number },
+) {
+  const { protein: stated } = totalsWords(totals);
+  const calories = (figure: number) => calorieWords(figure, totals.estimated, talliedKcal).shown;
+  if (!held) return `${calories(totals.calories)} · ${stated}`;
+  // Calories within the budget read to the nearest kcal; past it, they read up and the budget down,
+  // so they never read as within it.
+  const over = againstBudget(totals.calories, held.budgetKcal).over;
+  const spent = calories(over ? wholeUp(totals.calories) : totals.calories);
+  const ofBudget = `${spent} of ${talliedKcal(over ? wholeDown(held.budgetKcal) : held.budgetKcal)}`;
+  if (totals.protein === undefined) return `${ofBudget} · ${stated}`;
+  // A floor met reads to the nearest gram, as Today's totals do; one not yet met, as Today's ring.
+  const { known, floor } =
+    againstFloor(totals, held.proteinFloorG).standing === 'met'
+      ? { known: totals.protein, floor: held.proteinFloorG }
+      : shortOfFloor(totals.protein, held.proteinFloorG);
+  return `${ofBudget} · ${atLeastOf(totals.proteinStated)}${protein(known)} of ${grams(floor)}`;
 }
 
 /** An entry's figures in a line: an estimate's without the protein it does not state. */

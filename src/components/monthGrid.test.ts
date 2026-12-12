@@ -1,4 +1,4 @@
-import { monthGrid } from './monthGrid';
+import { monthGrid, monthGridSpan } from './monthGrid';
 
 describe('monthGrid', () => {
   it('starts on the Monday on or before the month’s first day', () => {
@@ -30,5 +30,17 @@ describe('monthGrid', () => {
 
     // Then it starts on Monday 26 October
     expect(days[0]).toBe('2026-10-26');
+  });
+});
+
+describe('monthGridSpan', () => {
+  it('spans the grid, its first day to its last', () => {
+    // Given November 2026, whose grid starts on Monday 26 October
+
+    // When its span is taken
+    const span = monthGridSpan('2026-11');
+
+    // Then it runs from 26 October to Sunday 6 December, the 42nd day
+    expect(span).toEqual({ from: '2026-10-26', to: '2026-12-06' });
   });
 });
