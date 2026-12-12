@@ -821,6 +821,26 @@ describe('Progress’s Your weight', () => {
     expect(screen.queryByText('Budget')).not.toBeOnTheScreen();
     expect(screen.queryByText(/days logged$/)).not.toBeOnTheScreen();
   });
+
+  it('claims no day not logged when the entries cannot be read', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories, and entries
+    // that cannot be read
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    const entries = new InMemoryEntryStore();
+    entries.unreadable = true;
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends at the trend, claiming nothing of today's Calories, and no days logged
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/of 3 days logged$/)).not.toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
