@@ -14,11 +14,13 @@ import { WeightTimeline } from '@/components/WeightTimeline';
 import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
+import { timelineFrom } from '@/domain/timeline';
 import { trendWeight } from '@/domain/trend';
 import { useClock } from '@/lifecycle/ClockContext';
 import { dayAt } from '@/lifecycle/dayAt';
 import { useToday } from '@/lifecycle/useToday';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
+import { useCaloriesFrom } from '@/storage/useCaloriesFrom';
 import { useGoal } from '@/storage/useGoal';
 import { useProfile } from '@/storage/useProfile';
 import { useReviews } from '@/storage/useReviews';
@@ -86,11 +88,14 @@ export default function Progress() {
   const { goal } = useGoal();
   const { weighIns } = useWeighIns();
   const { profile } = useProfile();
+  // The Calories under Your weight, from the first day of its longest window.
+  const { entries } = useCaloriesFrom(timelineFrom(today));
   // Where the trend stands on the running Goal, in the card above the reviews.
   const running = Array.isArray(goal) ? goal[0] : undefined;
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, today) : undefined;
   const nowKg = Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
+  const counting = Array.isArray(profile) && isCounting(profile[0]);
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -104,7 +109,13 @@ export default function Progress() {
           {running && progress && nowKg !== undefined ? (
             <GoalCard goal={running} progress={progress} nowKg={nowKg} />
           ) : null}
-          {Array.isArray(weighIns) ? <WeightTimeline weighIns={weighIns} today={today} /> : null}
+          {Array.isArray(weighIns) ? (
+            <WeightTimeline
+              weighIns={weighIns}
+              today={today}
+              intake={counting && Array.isArray(entries) ? { entries, reviews } : undefined}
+            />
+          ) : null}
           <View className="overflow-hidden rounded-card bg-surface">
             <PageRow
               name="History"
@@ -112,9 +123,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          {Array.isArray(profile) && isCounting(profile[0]) ? (
-            <IntakeBreakdown today={today} />
-          ) : null}
+          {counting ? <IntakeBreakdown today={today} /> : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>

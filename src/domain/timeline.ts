@@ -1,5 +1,11 @@
+import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
+import { totalsOf } from './dailyLog';
+import { loggedDays } from './entry';
 import { plannedWeightOn, type Goal } from './goal';
+import { reviewFor } from './heldTo';
+import type { Review } from './review';
+import { pastBudget } from './verdict';
 import { trendByDay } from './trend';
 import type { WeighIn } from './weighIn';
 
@@ -10,6 +16,62 @@ import type { WeighIn } from './weighIn';
  */
 export type TimelineDay = { day: string; kg?: number; trend: number; plan?: number };
 
+/**
+ * A day's Calories on the Weight Timeline (CONTEXT.md): none on a day not logged; the Calorie Budget
+ * of the Weekly Review that held it, none before the first; its standing against that budget; and
+ * whether its Entries are estimates alone.
+ */
+export type DayCalories = {
+  calories?: number;
+  budgetKcal?: number;
+  standing?: 'within' | 'slightly over' | 'over budget';
+  estimated?: true;
+};
+
+/** A day's Calories, from the entries' days and kcal and the Weekly Reviews. */
+export function intakeOn(
+  day: string,
+  entries: readonly WindowEntry[],
+  reviews: readonly Review[],
+): DayCalories {
+  const logged = entries.filter((entry) => entry.day === day);
+  const totals = totalsOf(logged);
+  const calories = logged.length === 0 ? undefined : totals.calories;
+  const budgetKcal = reviewFor(reviews, day)?.budgetKcal;
+  return {
+    calories,
+    budgetKcal,
+    standing:
+      budgetKcal === undefined || calories === undefined
+        ? undefined
+        : (pastBudget(calories, budgetKcal) ?? 'within'),
+    estimated: totals.estimated || undefined,
+  };
+}
+
+/** The longest window the Weight Timeline is shown over, in days ending today. */
+export const LONGEST_TIMELINE_DAYS = 90;
+
+/** The first day of the Weight Timeline's longest window ending `today`, as `2026-12-12`. */
+export const timelineFrom = (today: string) => daysBefore(today, LONGEST_TIMELINE_DAYS - 1);
+
+/**
+ * The Weight Timeline's Calories over its `days`, oldest first, from the entries' days and kcal and
+ * the Weekly Reviews: each day's, and how many of the days are Logged Days (CONTEXT.md).
+ */
+export function caloriesOver(
+  days: readonly string[],
+  entries: readonly WindowEntry[],
+  reviews: readonly Review[],
+) {
+  const window = new Set(days);
+  const logged = entries.filter(({ day }) => window.has(day));
+  return {
+    days: days.map((day) => intakeOn(day, logged, reviews)),
+    loggedDays: loggedDays(logged),
+  };
+}
+
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */
 export function weightSpan(days: readonly TimelineDay[]): {
   lightestKg: number;
@@ -19,6 +81,14 @@ export function weightSpan(days: readonly TimelineDay[]): {
     .flatMap(({ kg, trend, plan }) => [kg, trend, plan])
     .filter((v) => v !== undefined);
   return { lightestKg: Math.min(...kgs), heaviestKg: Math.max(...kgs) };
+}
+
+/** The most kcal the days' Calories and budgets reach, the top of the scale their bars stand on. */
+export function caloriesSpan(days: readonly DayCalories[]): { highestKcal: number } {
+  const kcals = days
+    .flatMap(({ calories, budgetKcal }) => [calories, budgetKcal])
+    .filter((v) => v !== undefined);
+  return { highestKcal: Math.max(...kcals) };
 }
 
 /**

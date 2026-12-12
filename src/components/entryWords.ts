@@ -58,6 +58,18 @@ export function tallyWords(count: number, { calories, estimated }: Totals) {
 }
 
 /**
+ * A day's calories, tallied, of the budget that held it; before the first review, alone. *About*
+ * when they are estimates alone. Within the budget, both to the nearest kcal; past it, the calories
+ * up and the budget down, so they never read as within it.
+ */
+export function heldCaloriesWords(calories: number, estimated: boolean, budgetKcal?: number) {
+  const show = (figure: number) => calorieWords(figure, estimated, talliedKcal).shown;
+  if (budgetKcal === undefined) return show(calories);
+  const over = againstBudget(calories, budgetKcal).over;
+  return `${show(over ? wholeUp(calories) : calories)} of ${talliedKcal(over ? wholeDown(budgetKcal) : budgetKcal)}`;
+}
+
+/**
  * A day's totals in a line, of the budget and floor of the review that held it; before the first,
  * the totals alone. Protein not stated has no floor to be of.
  */
@@ -66,14 +78,8 @@ export function heldTotalsWords(
   held?: { budgetKcal: number; proteinFloorG: number },
 ) {
   const { protein: stated } = totalsWords(totals);
-  const calories = (figure: number) => calorieWords(figure, totals.estimated, talliedKcal).shown;
-  if (!held) return `${calories(totals.calories)} · ${stated}`;
-  // Calories within the budget read to the nearest kcal; past it, they read up and the budget down,
-  // so they never read as within it.
-  const over = againstBudget(totals.calories, held.budgetKcal).over;
-  const spent = calories(over ? wholeUp(totals.calories) : totals.calories);
-  const ofBudget = `${spent} of ${talliedKcal(over ? wholeDown(held.budgetKcal) : held.budgetKcal)}`;
-  if (totals.protein === undefined) return `${ofBudget} · ${stated}`;
+  const ofBudget = heldCaloriesWords(totals.calories, totals.estimated, held?.budgetKcal);
+  if (!held || totals.protein === undefined) return `${ofBudget} · ${stated}`;
   // A floor met reads to the nearest gram, as Today's totals do; one not yet met, as Today's ring.
   const { known, floor } =
     againstFloor(totals, held.proteinFloorG).standing === 'met'
