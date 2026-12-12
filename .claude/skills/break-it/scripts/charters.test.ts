@@ -1317,6 +1317,36 @@ describe('charters.mjs gates', () => {
     expect(every.status).toBe(0);
   });
 
+  it('takes Figures: none owed for calories set on a screen from no Entry', () => {
+    // Given a change to src/components/ that sets a Food's calories per 100 g with kcal(), reading no
+    // Entry, and criteria.md whose Rounding: line says none is owed
+    const { root } = repo();
+    mkdirSync(path.join(root, 'src/components'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src/components/foodWords.ts'),
+      'export const per100 = (food) => kcal(food.kcalPer100g);\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- It reads: src/components/foodWords.test.ts\n- Rounding: none owed, beside no judgement\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Figures: line, and with one that says none is owed and why
+    const without = stamp('');
+    const noneOwed = stamp('- Figures: none owed, a Food’s figure, not a total of Entries\n');
+
+    // Then the first is refused, naming Figures:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Figures:');
+    expect(noneOwed.status).toBe(0);
+  });
+
   it('refuses simplify on a change that adds a method to a port with no Fake: line naming the fake’s test, and records one that has it', () => {
     // Given a change that adds a method to a port under src/storage/ (on #488 the fake's removeWeighIn took the signature but removed the last weigh-in the real store refuses, found by check-adrs), and criteria.md without a Fake: line
     const { root } = repo();
