@@ -95,6 +95,7 @@ export default function Progress() {
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, today) : undefined;
   const nowKg = Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
+  const counting = Array.isArray(profile) && isCounting(profile[0]);
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -112,7 +113,7 @@ export default function Progress() {
             <WeightTimeline
               weighIns={weighIns}
               today={today}
-              intake={Array.isArray(entries) ? { entries, reviews } : undefined}
+              intake={counting && Array.isArray(entries) ? { entries, reviews } : undefined}
             />
           ) : null}
           <View className="overflow-hidden rounded-card bg-surface">
@@ -122,9 +123,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          {Array.isArray(profile) && isCounting(profile[0]) ? (
-            <IntakeBreakdown today={today} />
-          ) : null}
+          {counting ? <IntakeBreakdown today={today} /> : null}
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>

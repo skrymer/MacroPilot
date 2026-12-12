@@ -755,6 +755,26 @@ describe('Progress’s Your weight', () => {
       }),
     ).toBeOnTheScreen();
   });
+
+  it('reads no Calories to a user who does not count them', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories, with
+    // a curry of 600 kcal logged today
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    await stores.profile.save({ ...DETAILS, countsCalories: false });
+    const entries = new InMemoryEntryStore();
+    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+
+    // When the user opens Progress
+    await openProgress({ ...stores, entries });
+
+    // Then the readout ends at the trend
+    expect(
+      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+        normalizer: (text) => text,
+      }),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
