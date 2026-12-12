@@ -84,4 +84,22 @@ describe('test-refactor.mjs', () => {
     expect(status).toBe(1);
     expect(stderr).toContain('lists a food');
   });
+
+  it.each([
+    ['skips', 'it.skip'],
+    ['focuses', 'it.only'],
+    ['crosses out', 'xit'],
+  ])('names a test the write %s, and does not pass it', (_, callee) => {
+    // Given the committed file, and a write that keeps the second test's text but turns it off or
+    // makes it the only one
+    const file = committed();
+    const written = COMMITTED.replace(/\bit(?=\('lists two)/, callee);
+
+    // When the write is checked as a refactor
+    const { status, stderr } = check(file, written);
+
+    // Then it is no refactor, and the test is named
+    expect(status).toBe(1);
+    expect(stderr).toContain('lists two foods');
+  });
 });

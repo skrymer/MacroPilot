@@ -82,6 +82,19 @@ const assertionsOf = (node) => {
   return found;
 };
 
+/** The modifiers on a test's call, `skip`, `only`, `todo`, joined: `it.skip(…)` is `skip`. */
+const modifiersOf = (node) => {
+  const found = [];
+  for (let at = node.expression; at;) {
+    if (ts.isPropertyAccessExpression(at)) {
+      if (['skip', 'only', 'todo', 'failing'].includes(at.name.text)) found.push(at.name.text);
+      at = at.expression;
+    } else if (ts.isCallExpression(at)) at = at.expression;
+    else at = undefined;
+  }
+  return found.sort().join('.');
+};
+
 /**
  * Each test in `source`: its describes and name joined by ›, to what `read` takes of each test so
  * named (its whole text, by default).
@@ -128,12 +141,23 @@ export const refactorBreaks = (file, written) => {
       return [];
     });
   });
+  // A test skipped, focused or marked todo runs otherwise than it did, its text kept or not.
+  const modifiersBefore = testsIn(committed, file, modifiersOf);
+  const modifiersNow = testsIn(written, file, modifiersOf);
+  const turned = [...modifiersNow]
+    .filter(
+      ([key, flags]) => flags.sort().join() !== (modifiersBefore.get(key) ?? flags).sort().join(),
+    )
+    .map(
+      ([key, flags]) => `a test now runs as ${flags.filter(Boolean).join(', ') || 'plain'}: ${key}`,
+    );
   return [
     ...[...before.keys()]
       .filter((key) => !now.has(key))
       .map((key) => `a test is gone or renamed: ${key}`),
     ...[...now.keys()].filter((key) => !before.has(key)).map((key) => `a test is new: ${key}`),
     ...dropped,
+    ...turned,
   ];
 };
 
