@@ -167,6 +167,21 @@ describe('SqliteEntryStore', () => {
     ]);
   });
 
+  it('gives a weighed entry’s calories with no label, never a null one', async () => {
+    // Given 80 g of oats weighed on the 24th
+    const { db, food } = await withFood(OATS);
+    const store = new SqliteEntryStore(db);
+    const entry = weighedEntry(food, 80, '2026-11-24');
+    await store.add(entry);
+
+    // When the calories from the 24th on are read
+    const read = await store.listCaloriesFrom('2026-11-24');
+
+    // Then the oats' day and calories, as logged, and no label at all
+    expect(read).toEqual([{ day: '2026-11-24', calories: entry.calories }]);
+    expect(read[0]).not.toHaveProperty('label');
+  });
+
   it('lists the entries between two days, both ends kept, none outside', async () => {
     // Given oats weighed on 4, 5 and 11 Dec, and an estimate on the 12th, each its own figures
     const { db, food } = await withFood(OATS);

@@ -35,10 +35,12 @@ function entryOf(row: Row): LoggedEntry {
  * The calories of every entry dated on or after `from`, as `2026-11-15`, and an estimate's label:
  * what a review's window and Your weight read.
  */
-export function listCaloriesFrom(db: SqlStatements, from: string): Promise<WindowEntry[]> {
-  return db.getAllAsync('SELECT day, calories, label FROM entries WHERE day >= ? ORDER BY day', [
-    from,
-  ]);
+export async function listCaloriesFrom(db: SqlStatements, from: string): Promise<WindowEntry[]> {
+  const rows = await db.getAllAsync<{ day: string; calories: number; label: string | null }>(
+    'SELECT day, calories, label FROM entries WHERE day >= ? ORDER BY day',
+    [from],
+  );
+  return rows.map(({ label, ...entry }) => (label === null ? entry : { ...entry, label }));
 }
 
 export class SqliteEntryStore implements EntryStore {
