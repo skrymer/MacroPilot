@@ -115,7 +115,11 @@ const changedTests = () => {
   return paths.filter((p) => TEST.test(p));
 };
 
-const open = (tests) => {
+const open = (args) => {
+  // `--tests`: the named tests are themselves refactored, each write to one let through when
+  // test-refactor.mjs finds every test and assertion kept (#468).
+  const refactorsTests = args.includes('--tests');
+  const tests = args.filter((arg) => arg !== '--tests');
   const state = readState();
   if (state)
     refuse(
@@ -141,9 +145,12 @@ const open = (tests) => {
   writeFileSync(snapshot, [...hashes(true)].map(([p, blob]) => `${p}\t${blob}\n`).join(''));
   rmSync(RESTORED, { force: true });
   rmSync(REDS, { force: true });
-  writeFileSync(STATE, JSON.stringify({ root, tests, openedAt: now(), snapshot }, null, 2));
+  writeFileSync(
+    STATE,
+    JSON.stringify({ root, tests, refactorsTests, openedAt: now(), snapshot }, null, 2),
+  );
   console.log(
-    `Refactor window open in ${root} for ${LIFETIME / 60} minutes: probity lets production writes through unjudged, tests excepted.\nClose it with: node .claude/hooks/refactor.mjs close (it reruns ${tests.join(' ')}, tsc and ESLint, and rolls back if any fails).`,
+    `Refactor window open in ${root} for ${LIFETIME / 60} minutes: probity lets production writes through unjudged, ${refactorsTests ? `and a write to ${tests.join(' ')} that keeps every test and assertion` : 'tests excepted'}.\nClose it with: node .claude/hooks/refactor.mjs close (it reruns ${tests.join(' ')}, tsc and ESLint, and rolls back if any fails).`,
   );
 };
 
