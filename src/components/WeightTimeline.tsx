@@ -15,7 +15,7 @@ import type { WeighIn } from '@/domain/weighIn';
 
 import { CardHeading, HEADING_ICON } from './CardHeading';
 import { dayWords, monthDayWords } from './dayWords';
-import { kcalOfBudget, talliedCalories } from './entryWords';
+import { heldCaloriesWords } from './entryWords';
 import { kg } from './figures';
 import { Segments } from './Segments';
 import { Text } from './Text';
@@ -50,9 +50,7 @@ const BAR_BAND = HEIGHT * 0.4;
  */
 function caloriesWords({ calories, budgetKcal, estimated }: DayCalories) {
   if (calories === undefined) return 'not logged';
-  const show = (figure: number) => talliedCalories(figure, estimated === true);
-  if (budgetKcal === undefined) return show(calories);
-  return kcalOfBudget(calories, budgetKcal, show);
+  return heldCaloriesWords(calories, estimated === true, budgetKcal);
 }
 
 /**
