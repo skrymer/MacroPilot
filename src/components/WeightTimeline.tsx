@@ -19,6 +19,7 @@ import { dayWords, monthDayWords } from './dayWords';
 import { heldCaloriesWords } from './entryWords';
 import { kg } from './figures';
 import { Segments } from './Segments';
+import { svgPoints } from './svgPoints';
 import { Text } from './Text';
 import { barHue, intakePlot } from './intakePlot';
 import { timelinePlot } from './timelinePlot';
@@ -217,7 +218,7 @@ export function WeightTimeline({
             </KeyItem>
           </>
         ) : null}
-        {days.some(({ plan }) => plan !== undefined) ? (
+        {plot.plan.length > 0 ? (
           <KeyItem label="Plan">
             <KeyLine {...planStroke} />
           </KeyItem>
@@ -231,10 +232,6 @@ export function WeightTimeline({
     </Card>
   );
 }
-
-/** A line's points as SVG writes them, `x,y` a point. */
-const svgPoints = (points: readonly { x: number; y: number }[]) =>
-  points.map(({ x, y }) => `${x},${y}`).join(' ');
 
 /** A line across the key's swatch, in the stroke of the line it names. */
 function KeyLine(stroke: { stroke: string; strokeWidth: number; strokeDasharray?: string }) {

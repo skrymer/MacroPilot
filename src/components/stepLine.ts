@@ -1,6 +1,7 @@
 import { budgetSpan } from '@/domain/ledger';
 
 import { chartScale } from './chartScale';
+import { svgPoints } from './svgPoints';
 
 /**
  * A step line of budgets, oldest first, in a box of `width` by `height` dp: the points of its polyline
@@ -16,9 +17,12 @@ export function stepLine(
   const points = budgets.flatMap((budget, i) => {
     const held = budgets[i - 1];
     return held === undefined
-      ? [`${x(i)},${y(budget)}`]
-      : [`${x(i)},${y(held)}`, `${x(i)},${y(budget)}`];
+      ? [{ x: x(i), y: y(budget) }]
+      : [
+          { x: x(i), y: y(held) },
+          { x: x(i), y: y(budget) },
+        ];
   });
   const last = budgets.length - 1;
-  return { points: points.join(' '), newest: { x: x(last), y: y(budgets[last] ?? lowest) } };
+  return { points: svgPoints(points), newest: { x: x(last), y: y(budgets[last] ?? lowest) } };
 }
