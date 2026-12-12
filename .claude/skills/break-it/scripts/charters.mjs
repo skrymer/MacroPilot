@@ -1137,6 +1137,16 @@ function checkGates(issue) {
   console.log(`${GATES.length} gates, every one on this code`);
 }
 
+/**
+ * Runs simplify's stamp's checks on criteria.md alone, at sign-off's entry, so a line backed by
+ * nothing is found before the reviewers' rounds are paid for (on #491 two rounds, eight reviewers).
+ */
+function criteria(_issue, { evidence: file }) {
+  if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
+  criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
+  console.log(`${file}: every line backed`);
+}
+
 function check(issue) {
   const { charters } = loadOnThisCode(issue);
   for (const { key, text, result } of charters) {
@@ -1172,9 +1182,10 @@ try {
   else if (command === 'gates') checkGates(issueOf(first));
   else if (command === 'flows') flows(issueOf(first), values);
   else if (command === 'restamp') restamp(issueOf(first), values);
+  else if (command === 'criteria') criteria(issueOf(first), values);
   else
     throw new Stop(
-      'usage: charters.mjs head | charter | record | check | gate | gates | flows | restamp',
+      'usage: charters.mjs head | charter | record | check | gate | gates | flows | restamp | criteria',
     );
 } catch (error) {
   console.error(error instanceof Stop ? error.message : error);
