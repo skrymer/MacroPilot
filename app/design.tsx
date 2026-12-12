@@ -513,10 +513,13 @@ function specimenKcal(i: number) {
   return 2100 + 40 * (i % 6);
 }
 
-/** Fifty days' Calories over the weigh-ins, every seventh day not logged. */
-const TIMELINE_ENTRIES: WindowEntry[] = Array.from({ length: 50 }, (_, i) => i)
-  .filter((i) => i % 7 !== 5)
-  .map((i) => ({ day: daysAfter('2026-10-10', i), calories: specimenKcal(i) }));
+/** Fifty days' Calories over the weigh-ins, every seventh day not logged, the last an estimate. */
+const TIMELINE_ENTRIES: WindowEntry[] = [
+  ...Array.from({ length: 49 }, (_, i) => i)
+    .filter((i) => i % 7 !== 5)
+    .map((i) => ({ day: daysAfter('2026-10-10', i), calories: specimenKcal(i) })),
+  { day: daysAfter('2026-10-10', 49), calories: specimenKcal(49), label: 'Dinner out' },
+];
 
 /** From 90 kg to 80 at 0.5 kg a week. */
 const SPECIMEN_GOAL = { setOn: '2026-11-01', startKg: 90, targetKg: 80, rateKgPerWeek: 0.5 };
