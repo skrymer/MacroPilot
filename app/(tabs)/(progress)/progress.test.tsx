@@ -805,6 +805,22 @@ describe('Progress’s Your weight', () => {
     expect(await screen.findByText('Calories')).toBeOnTheScreen();
     expect(screen.getByText('Budget')).toBeOnTheScreen();
   });
+
+  it('keys no Calories or Budget, and counts no days logged, to a user who does not count calories', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories
+    const stores = await afterSetup(REVIEW);
+    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
+    await stores.profile.save({ ...DETAILS, countsCalories: false });
+
+    // When the user opens Progress
+    await openProgress(stores);
+
+    // Then the key has Trend alone with the weigh-ins, and nothing says how many days are logged
+    expect(await screen.findByText('Trend')).toBeOnTheScreen();
+    expect(screen.queryByText('Calories')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Budget')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/days logged$/)).not.toBeOnTheScreen();
+  });
 });
 
 describe('Progress’s History row', () => {
