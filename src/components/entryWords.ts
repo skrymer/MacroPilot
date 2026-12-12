@@ -61,7 +61,7 @@ export function tallyWords(count: number, { calories, estimated }: Totals) {
  * Calories of a budget: within it, to the nearest kcal; past it, the calories up and the budget down,
  * so they never read as within it.
  */
-export function kcalOfBudget(calories: number, budgetKcal: number, show = talliedKcal) {
+function kcalOfBudget(calories: number, budgetKcal: number, show: (figure: number) => string) {
   const over = againstBudget(calories, budgetKcal).over;
   return `${show(over ? wholeUp(calories) : calories)} of ${talliedKcal(over ? wholeDown(budgetKcal) : budgetKcal)}`;
 }
