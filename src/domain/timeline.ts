@@ -1,5 +1,6 @@
 import type { WindowEntry } from './adaptive';
 import { daysBefore, daysBetween } from './day';
+import { reviewFor } from './heldTo';
 import type { Review } from './review';
 import { trendByDay } from './trend';
 import type { WeighIn } from './weighIn';
@@ -18,10 +19,13 @@ export function intakeOn(
   day: string,
   entries: readonly WindowEntry[],
   reviews: readonly Review[],
-): { calories?: number } {
+): { calories?: number; budgetKcal?: number } {
   const logged = entries.filter((entry) => entry.day === day);
-  if (logged.length === 0) return {};
-  return { calories: logged.reduce((sum, entry) => sum + entry.calories, 0) };
+  return {
+    calories:
+      logged.length === 0 ? undefined : logged.reduce((sum, entry) => sum + entry.calories, 0),
+    budgetKcal: reviewFor(reviews, day)?.budgetKcal,
+  };
 }
 
 /** The lightest and heaviest kg the Weight Timeline's days hold, over their Weigh-ins and trend. */

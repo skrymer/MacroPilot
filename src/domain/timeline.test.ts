@@ -117,4 +117,26 @@ describe('intakeOn', () => {
     // Then it has none: the day was not logged
     expect(intake.calories).toBeUndefined();
   });
+
+  it('gives a day the Calorie Budget of the Weekly Review that held it', () => {
+    // Given reviews on 30 November at 1,900 kcal and on 7 December at 1,840 kcal
+    const review = {
+      trendKg: 84,
+      maintenanceKcal: 2400,
+      proteinFloorG: 160,
+      basis: 'seed' as const,
+    };
+    const reviews = [
+      { ...review, day: '2026-11-30', budgetKcal: 1900 },
+      { ...review, day: '2026-12-07', budgetKcal: 1840 },
+    ];
+
+    // When 6 December's intake is read, and 9 December's
+    const sixth = intakeOn('2026-12-06', [], reviews);
+    const ninth = intakeOn('2026-12-09', [], reviews);
+
+    // Then the 6th is held to 30 November's 1,900 kcal, and the 9th to 7 December's 1,840 kcal
+    expect(sixth.budgetKcal).toBe(1900);
+    expect(ninth.budgetKcal).toBe(1840);
+  });
 });
