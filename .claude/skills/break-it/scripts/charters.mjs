@@ -813,6 +813,7 @@ function gate(issue, name, { photos, evidence: report }) {
       fourReviewers(file);
     }
     reReadOverProse(issue, name, file);
+    sectionsKept(issue, name, file);
   }
   if (photos) {
     const stale = stalePhotos(photos);
@@ -825,7 +826,36 @@ function gate(issue, name, { photos, evidence: report }) {
   gates[name] = codeOf(name);
   gates.mutable = { ...gates.mutable, [name]: codeNow(MUTABLE) };
   gates.tree = { ...gates.tree, [name]: treeNow() };
+  if (report) {
+    const [file] = evidence({ snapshot: report });
+    const headings = sectionsOf(readFileSync(file, 'utf8')).map((s) => s.split('\n')[0]);
+    gates.sections = { ...gates.sections, [name]: { file, hashes: sectionHashes(file), headings } };
+  }
   writeFileSync(gatesFile(issue), JSON.stringify(gates, null, 2));
+}
+
+/** A report's rounds: its sections from each `##` heading, not the text before the first. */
+const sectionsOf = (text) => text.split(/^(?=##\s)/m).filter((s) => /^##\s/.test(s));
+
+const sectionHashes = (file) =>
+  sectionsOf(readFileSync(file, 'utf8')).map((section) =>
+    createHash('sha256').update(section.trimEnd()).digest('hex'),
+  );
+
+/**
+ * A report's sections that an earlier stamp of the gate read stand as they were: a round is added
+ * below them, never written over (#486, #487, #490: headings renamed to get a stamp, the sixth check
+ * met by wording).
+ */
+function sectionsKept(issue, name, file) {
+  const earlier = loadGates(issue).sections?.[name];
+  if (!earlier || earlier.file !== file) return;
+  const now = sectionHashes(file);
+  const rewritten = earlier.hashes.findIndex((hash, i) => now[i] !== hash);
+  if (rewritten === -1) return;
+  throw new Stop(
+    `${file}: a section an earlier ${name} stamp read was rewritten (${earlier.headings[rewritten]}); put it back as it was and add the new round below`,
+  );
 }
 
 /**
