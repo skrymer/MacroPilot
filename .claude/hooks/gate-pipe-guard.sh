@@ -89,7 +89,7 @@ if grep -Eq '(^|[;&|(])[[:space:]]*(cat|head|tail|sed[[:space:]]+-n)[^;&|]*[[:sp
   exit 2
 fi
 
-[[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
+[[ "$command" =~ (git[[:space:]]+(commit|push)|git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?worktree[[:space:]]+add|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
 
 # The checkout a command runs in: the guarded one it cds into first, as a session in the main checkout
 # runs its worktree's commands (epic 6's bug bash, where refusal 2 read the clean main checkout and never

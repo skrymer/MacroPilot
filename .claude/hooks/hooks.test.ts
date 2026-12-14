@@ -2143,4 +2143,21 @@ describe('gate-pipe-guard.sh and worktrees', () => {
     expect(status).toBe(2);
     expect(stderr).toContain(merged);
   });
+
+  it('refuses it by a relative path too, whatever else the command names', () => {
+    // Given the same merged, clean worktree beside the main checkout
+    const { clone } = cloneOfOrigin();
+    git(clone, 'worktree', 'add', '-q', '-b', 'slice', '../slice', 'origin/main');
+
+    // When the next worktree is about to be made beside it, named as a session names it
+    const { status } = runHook(
+      GATE,
+      [],
+      bashCall('git worktree add -b next ../next origin/main', clone),
+      clone,
+    );
+
+    // Then it is refused (the guard once let through every command it did not take for a gate)
+    expect(status).toBe(2);
+  });
 });
