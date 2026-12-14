@@ -38,6 +38,18 @@ const reviewersFor = (angles: string[]) => {
   return `Reviewers: ${ids.join(' ')}\n`;
 };
 
+/** Reviewers as `reviewersFor` makes them, each transcript's first line stamped with when it started. */
+const reviewersStartedAt = (angles: string[], timestamp: string) => {
+  const line = reviewersFor(angles);
+  const subagents = path.join(TRANSCRIPTS, 'project', 'session', 'subagents');
+  for (const id of line.replace('Reviewers:', '').trim().split(' ')) {
+    const transcript = path.join(subagents, `agent-${id}.jsonl`);
+    const first = JSON.parse(readFileSync(transcript, 'utf8').split('\n')[0] ?? '');
+    writeFileSync(transcript, `${JSON.stringify({ ...first, timestamp })}\n`);
+  }
+  return line;
+};
+
 /** Four reviewers, one an angle, as simplify's report names them. */
 const REVIEWERS = reviewersFor(['reuse', 'simplification', 'efficiency', 'altitude']);
 
@@ -853,6 +865,49 @@ describe('charters.mjs gates', () => {
     // Then the first is refused, naming its line, and the second passes
     expect([unbacked.status, mapped.status]).toEqual([1, 0]);
     expect(unbacked.output).toContain('The torch is filled in accent when on');
+  });
+
+  it('refuses simplify whose reviewers started before criteria.md was checked on its own', () => {
+    // Given a backed criteria.md never checked by `criteria`, and four reviewers whose transcripts
+    // carry the time each started, as Claude Code writes them
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(path.join(gates, 'criteria.md'), '- a stays 1: a.test.ts\n');
+    const started = new Date().toISOString();
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${reviewersStartedAt(['reuse', 'simplification', 'efficiency', 'altitude'], started)}`,
+    );
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the check that comes before the reviewers
+    expect(status).toBe(1);
+    expect(output).toContain('charters.mjs criteria');
+  });
+
+  it('records simplify whose reviewers started after criteria.md passed on its own', () => {
+    // Given criteria.md checked by `criteria` and passing, then four reviewers started a minute later
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- a stays 1: a.test.ts\n');
+    run(root, 'criteria', '8', '--evidence', criteria);
+    const started = new Date(Date.now() + 60_000).toISOString();
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${reviewersStartedAt(['reuse', 'simplification', 'efficiency', 'altitude'], started)}`,
+    );
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded
+    expect(output).not.toContain('charters.mjs criteria');
+    expect(status).toBe(0);
   });
 
   it('refuses a criteria.md line backed by nothing though it is not bulleted (#389)', () => {

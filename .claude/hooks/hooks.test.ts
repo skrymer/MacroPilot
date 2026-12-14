@@ -215,6 +215,21 @@ describe('.claude/settings.json', () => {
     expect(said).toContain('every file is unread');
   });
 
+  it('runs stale-checkout.sh when a session starts, resumes or is compacted', () => {
+    // Given the hooks Claude Code runs when a session starts
+    const settings = JSON.parse(readFileSync(path.join(__dirname, '../settings.json'), 'utf8')) as {
+      hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
+    };
+
+    // When the matchers that run stale-checkout.sh are listed
+    const matchers = (settings.hooks.SessionStart ?? [])
+      .filter(({ hooks }) => hooks.some(({ command }) => command.includes('stale-checkout.sh')))
+      .map(({ matcher }) => matcher);
+
+    // Then it runs on all three
+    expect(matchers).toEqual(['startup|resume|compact']);
+  });
+
   it.each(configuredCommands())(
     'shows only its script and a refusal, so a refusal does not read as a missing hook: %s',
     (command) => {
@@ -265,6 +280,7 @@ describe('.claude/settings.json', () => {
         'lint-edited-file.sh',
         'session-end.sh',
         'after-compact.sh',
+        'stale-checkout.sh',
       ]) {
         const file = path.join(projectDir, '.claude/hooks', script);
         writeFileSync(file, `#!/usr/bin/env bash\necho "${script} $* <$(cat)>" >&2\n`);
@@ -2069,5 +2085,97 @@ describe('bash-write-guard.sh and the refactor window', () => {
     // Then the guard rolls it back
     expect(status).toBe(2);
     expect(srcA(root)).toBe(AT_OPEN);
+  });
+});
+
+const STALE = path.join(__dirname, 'stale-checkout.sh');
+
+/** A clone of a fresh origin with one commit, so the clone's HEAD is origin/main. */
+const cloneOfOrigin = () => {
+  const origin = directory('origin');
+  git(origin, 'init', '-q', '-b', 'main');
+  commitFile(origin, '.claude/hooks/a.sh');
+  const clone = path.join(directory('main-checkout'), 'clone');
+  git(path.dirname(clone), 'clone', '-q', origin, clone);
+  return { origin, clone };
+};
+
+describe('stale-checkout.sh', () => {
+  it('warns a starting session when origin/main has hooks the main checkout lacks', () => {
+    // Given a main checkout one commit behind an origin/main that changed .claude
+    const { origin, clone } = cloneOfOrigin();
+    commitFile(origin, '.claude/hooks/b.sh');
+
+    // When a session starts in it
+    const { status, stdout } = runHook(STALE, [], '{"source":"startup"}', clone);
+
+    // Then it is told, with how far behind and how to bring it up to date
+    expect(status).toBe(0);
+    expect(stdout).toContain('1 commit behind origin/main');
+    expect(stdout).toContain('git merge --ff-only origin/main');
+  });
+
+  it('says nothing to a session whose main checkout is at origin/main', () => {
+    // Given a main checkout at origin/main
+    const { clone } = cloneOfOrigin();
+
+    // When a session starts in it
+    const { status, stdout } = runHook(STALE, [], '{"source":"startup"}', clone);
+
+    // Then nothing is added to the session's context
+    expect(status).toBe(0);
+    expect(stdout).toBe('');
+  });
+});
+
+describe('gate-pipe-guard.sh and worktrees', () => {
+  it('refuses a new worktree while a clean one stands on a branch merged into origin/main', () => {
+    // Given a main checkout with a slice's worktree whose branch origin/main already holds, left clean
+    const { clone } = cloneOfOrigin();
+    const merged = path.join(path.dirname(clone), 'slice');
+    git(clone, 'worktree', 'add', '-q', '-b', 'slice', merged, 'origin/main');
+
+    // When the next slice's worktree is about to be made
+    const command = `git worktree add -b next ${path.join(path.dirname(clone), 'next')} origin/main`;
+    const { status, stderr } = runHook(GATE, [], bashCall(command, clone), clone);
+
+    // Then it is refused, naming the merged worktree to remove first
+    expect(status).toBe(2);
+    expect(stderr).toContain(merged);
+  });
+
+  it('refuses it by a relative path too, whatever else the command names', () => {
+    // Given the same merged, clean worktree beside the main checkout
+    const { clone } = cloneOfOrigin();
+    git(clone, 'worktree', 'add', '-q', '-b', 'slice', '../slice', 'origin/main');
+
+    // When the next worktree is about to be made beside it, named as a session names it
+    const { status } = runHook(
+      GATE,
+      [],
+      bashCall('git worktree add -b next ../next origin/main', clone),
+      clone,
+    );
+
+    // Then it is refused (the guard once let through every command it did not take for a gate)
+    expect(status).toBe(2);
+  });
+
+  it('lets a new worktree through beside one whose branch holds work origin/main lacks', () => {
+    // Given a worktree whose branch has a commit of its own, not yet merged
+    const { clone } = cloneOfOrigin();
+    git(clone, 'worktree', 'add', '-q', '-b', 'slice', '../slice', 'origin/main');
+    commitFile(path.join(path.dirname(clone), 'slice'), 'src/b.ts');
+
+    // When the next worktree is about to be made
+    const { status } = runHook(
+      GATE,
+      [],
+      bashCall('git worktree add -b next ../next origin/main', clone),
+      clone,
+    );
+
+    // Then it is let through: that worktree's work is not in origin/main yet
+    expect(status).toBe(0);
   });
 });

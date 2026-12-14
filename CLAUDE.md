@@ -8,7 +8,20 @@ MacroPilot is a personal macro and calorie tracker for **iOS and Android**. Ever
 
 ## Status
 
-**Epics 1 to 4 have passed** the user's test on the iPhone (26 and 30 November, 2 and 4 December 2026). Epic 4, *Log faster* (#8, PRD #279), is #281–#286 (PRs #290–#312, post-mortems #292, #297, #301, #306, #313); every decision on it is settled, and its one change, Add food's Tags into the form, is #302's for the bug bash. Its epic post-mortem follows. Low-priority findings wait for a bug bash branch (#210–#214, epic 3's on #7, and epic 4's on #8). Tabs: Today (the day's ring, totals and entries, tomorrow's entries, the goal row), Progress (the Goal card and the Weekly Review ledger), Foods (a list with each food's Tags, Add food with its Tags, and Manage tags from the bar), Profile (the details, the Goal and past Goals) and Developer (development builds only); Log is a sheet opened by Today's + (#199): Frequent foods, the filter, the tag chips, a weighed food or an estimate, for today or tomorrow. The EAS project is `@skrymer/macropilot`; its iOS development build is of 4 December, on Expo 58.1.1 (#305), and epic 4 added no native package.
+**Epics 1 to 7 have passed** the user's test on the iPhone (26 and 30 November, 2, 4, 7, 9 and 14 December 2026). Epic 7, *Look back* (#11, PRD #483), is #485–#492; its epic post-mortem follows its pass. Its break-it found #544 and #545, which wait on the user's word (Questions 14 and 33 on #11). Low-priority findings wait for a bug bash branch (#210–#214, and each epic's list on its issue: #7, #8, #9 and #11).
+
+Tabs:
+- **Today:** the day's ring, totals and entries, tomorrow's entries, and the goal row.
+- **Progress:** the Goal card, Your weight (the Weight Timeline, with each day's Calories against its budget and the Planned Weight), the History row (a calendar, and any past day's weight and Entries), What you're eating (the Intake Breakdown) and the Weekly Review ledger.
+- **Foods:** a list with each food's Tags; Add food, with a barcode scan; a food's edit and delete; Recipes (added, finished and weighed); and Manage tags from the bar.
+
+A logged Entry is corrected from Today.
+- **Profile:** the details, the Goal and past Goals.
+- **Developer:** development builds only.
+
+Log is a sheet opened by Today's + (#199): Frequent foods, the filter, the tag chips, a weighed food or an estimate, for today or tomorrow.
+
+The EAS project is `@skrymer/macropilot`. Its iOS development build is of 14 December, on Expo 58.1.3 (#530). For the user's test, Metro serves `main` on its own port: another project's Metro may hold 8081.
 
 ## Communication
 

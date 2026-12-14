@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, twelve refusals (3 to 12 are below, beside their checks).
+# PreToolUse on Bash, thirteen refusals (3 to 13 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -89,7 +89,7 @@ if grep -Eq '(^|[;&|(])[[:space:]]*(cat|head|tail|sed[[:space:]]+-n)[^;&|]*[[:sp
   exit 2
 fi
 
-[[ "$command" =~ (git[[:space:]]+(commit|push)|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
+[[ "$command" =~ (git[[:space:]]+(commit|push)|git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?worktree[[:space:]]+add|gh[[:space:]]+pr[[:space:]]+create|jest|npm|mutant-red|stryker) ]] || exit 0
 
 # The checkout a command runs in: the guarded one it cds into first, as a session in the main checkout
 # runs its worktree's commands (epic 6's bug bash, where refusal 2 read the clean main checkout and never
@@ -117,6 +117,25 @@ if grep -Eq '(^|[;&|(])[[:space:]]*npm[[:space:]]+ci\b' <<<"$code"; then
       echo "npm ci empties node_modules under this checkout's Metro, which then serves 404s."
       echo "Stop it first (kill by pid, never pkill -f), then run npm ci:"
       awk '{ print "  " $1 }' <<<"$metro"
+    } >&2
+    exit 2
+  fi
+fi
+
+# 13. No new worktree while a clean one stands whose HEAD origin/main already holds: each holds about
+#     2.4 GB of node_modules, and on #492 merged slices' worktrees filled the disk twice (the user's
+#     word, 14 December 2026). The main checkout, the list's first, is never one to remove.
+if grep -Eq '(^|[;&|(])[[:space:]]*git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+worktree[[:space:]]+add\b' <<<"$code"; then
+  stale=()
+  while read -r tree; do
+    [[ -d "$tree" ]] || continue
+    git -C "$tree" merge-base --is-ancestor HEAD origin/main 2>/dev/null || continue
+    [[ -z "$(git -C "$tree" status --porcelain 2>/dev/null)" ]] && stale+=("$tree")
+  done < <(git -C "$(checkout)" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | tail -n +2)
+  if [[ ${#stale[@]} -gt 0 ]]; then
+    {
+      echo "Remove each clean worktree origin/main already holds before making another (memory remove-merged-worktrees):"
+      printf '  git worktree remove %s\n' "${stale[@]}"
     } >&2
     exit 2
   fi

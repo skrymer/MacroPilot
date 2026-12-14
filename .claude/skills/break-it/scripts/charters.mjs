@@ -854,6 +854,42 @@ function angleOf(id) {
   return undefined;
 }
 
+/** When a reviewer started, from its transcript's first line; none where the transcript gives none. */
+function startOf(id) {
+  for (const project of readdirSync(TRANSCRIPTS)) {
+    for (const session of readdirSync(path.join(TRANSCRIPTS, project))) {
+      const transcript = path.join(TRANSCRIPTS, project, session, 'subagents', `agent-${id}.jsonl`);
+      if (!existsSync(transcript)) continue;
+      const { timestamp } = JSON.parse(readFileSync(transcript, 'utf8').split('\n')[0]);
+      return timestamp ? Date.parse(timestamp) : undefined;
+    }
+  }
+  return undefined;
+}
+
+const criteriaFile = (issue) => path.join(dirOf(issue), 'criteria.json');
+
+/**
+ * Refuses simplify whose first reviewer started before `criteria` last passed on its own (the user's
+ * word, 14 December 2026: on #323, #489 and #491 reviewers were sent over an unbacked criteria.md, and
+ * the rounds were paid for again).
+ */
+function criteriaFirst(issue, file) {
+  const starts = [...readFileSync(file, 'utf8').matchAll(/^Reviewers:(.*)$/gm)]
+    .flatMap(([, ids]) => ids.trim().split(/\s+/).filter(Boolean))
+    .map(startOf)
+    .filter((start) => start !== undefined);
+  if (starts.length === 0) return;
+  const passed = existsSync(criteriaFile(issue))
+    ? JSON.parse(readFileSync(criteriaFile(issue), 'utf8')).passed
+    : undefined;
+  if (passed === undefined || passed > Math.min(...starts)) {
+    throw new Stop(
+      `criteria.md is checked before simplify's first reviewer starts: run charters.mjs criteria ${issue} --evidence <gates>/criteria.md, then the reviewers`,
+    );
+  }
+}
+
 /**
  * Refuses simplify unless each round named four simplify-reviewer agents, one an angle (the user's
  * word, 6 and 10 December 2026: on #467 three rounds sent one reviewer every angle).
@@ -968,6 +1004,7 @@ function gate(issue, name, { photos, evidence: report }) {
       flowsRun(issue);
       formatted();
       fourReviewers(file);
+      criteriaFirst(issue, file);
     }
     reReadOverProse(issue, name, file);
     sectionsKept(issue, name, file);
@@ -1141,9 +1178,11 @@ function checkGates(issue) {
  * Runs simplify's stamp's checks on criteria.md alone, at sign-off's entry, so a line backed by
  * nothing is found before the reviewers' rounds are paid for (on #491 two rounds, eight reviewers).
  */
-function criteria(_issue, { evidence: file }) {
+function criteria(issue, { evidence: file }) {
   if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
   criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
+  mkdirSync(dirOf(issue), { recursive: true });
+  writeFileSync(criteriaFile(issue), JSON.stringify({ passed: Date.now() }));
   console.log(`${file}: every line backed`);
 }
 
