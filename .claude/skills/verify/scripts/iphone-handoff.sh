@@ -14,3 +14,13 @@ if [ "$behind" -gt 0 ]; then
   echo "$dir is $behind $commits behind origin/main: serve main from a checkout at origin/main (git merge --ff-only origin/main, or a worktree at it)." >&2
   exit 1
 fi
+
+# The native code against the last iOS build's, by Expo's fingerprint: a build is asked for only when
+# they differ (the user's EAS builds are counted).
+record="$dir/.claude/skills/verify/ios-build.json"
+fingerprint="${HANDOFF_FINGERPRINT:-npx fingerprint fingerprint:generate --platform ios}"
+now=$(cd "$dir" && eval "$fingerprint" 2>/dev/null | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>console.log(JSON.parse(s).hash))')
+built=$(node -e 'try{const r=require(process.argv[1]);console.log(r.hash+" "+r.built)}catch{}' "$record")
+if [ "${built%% *}" != "$now" ]; then
+  echo "Step 0: the native code is not the iOS build's of ${built#* }, so start with a new build: eas build --profile development --platform ios. Once installed, record it: echo '{\"hash\":\"$now\",\"built\":\"<date>\"}' > .claude/skills/verify/ios-build.json, committed."
+fi

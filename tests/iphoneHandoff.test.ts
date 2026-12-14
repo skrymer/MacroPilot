@@ -51,4 +51,24 @@ describe('iphone-handoff.sh', () => {
     expect(status).toBe(1);
     expect(stderr).toContain('1 commit behind origin/main');
   });
+
+  it('asks for a new iOS build when the native fingerprint differs from the last build’s', () => {
+    // Given the last iOS build recorded at one fingerprint, and main's native code at another
+    const { origin, clone } = cloneOfOrigin();
+    mkdirSync(path.join(origin, '.claude/skills/verify'), { recursive: true });
+    writeFileSync(
+      path.join(origin, '.claude/skills/verify/ios-build.json'),
+      JSON.stringify({ hash: 'aaaa', built: '2026-12-14' }),
+    );
+    git(origin, 'add', '-A');
+    git(origin, 'commit', '-qm', 'the last build');
+    git(clone, 'pull', '-q');
+
+    // When the iPhone handoff is prepared
+    const { stdout } = handoff(clone, { HANDOFF_FINGERPRINT: 'echo \'{"hash":"bbbb"}\'' });
+
+    // Then Step 0 starts with a new EAS build, naming the build it replaces
+    expect(stdout).toContain('eas build --profile development --platform ios');
+    expect(stdout).toContain('2026-12-14');
+  });
 });
