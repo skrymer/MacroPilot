@@ -71,4 +71,19 @@ describe('iphone-handoff.sh', () => {
     expect(stdout).toContain('eas build --profile development --platform ios');
     expect(stdout).toContain('2026-12-14');
   });
+
+  it('stops, saying how to start one, while no Metro answers on its port', () => {
+    // Given a checkout at origin/main, and nothing listening on the Metro port
+    const { clone } = cloneOfOrigin();
+
+    // When the iPhone handoff is prepared
+    const { status, stderr } = handoff(clone, {
+      HANDOFF_FINGERPRINT: 'echo \'{"hash":"aaaa"}\'',
+      METRO_PORT: '1',
+    });
+
+    // Then it stops before Step 0, naming the start command for that port
+    expect(status).toBe(1);
+    expect(stderr).toContain('METRO_PORT=1 .claude/skills/debug/scripts/metro.sh');
+  });
 });
