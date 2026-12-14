@@ -44,7 +44,7 @@ const reviewersStartedAt = (angles: string[], timestamp: string) => {
   const subagents = path.join(TRANSCRIPTS, 'project', 'session', 'subagents');
   for (const id of line.replace('Reviewers:', '').trim().split(' ')) {
     const transcript = path.join(subagents, `agent-${id}.jsonl`);
-    const first = JSON.parse(readFileSync(transcript, 'utf8').split('\n')[0]);
+    const first = JSON.parse(readFileSync(transcript, 'utf8').split('\n')[0] ?? '');
     writeFileSync(transcript, `${JSON.stringify({ ...first, timestamp })}\n`);
   }
   return line;
