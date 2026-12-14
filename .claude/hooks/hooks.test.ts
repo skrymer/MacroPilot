@@ -2071,3 +2071,31 @@ describe('bash-write-guard.sh and the refactor window', () => {
     expect(srcA(root)).toBe(AT_OPEN);
   });
 });
+
+const STALE = path.join(__dirname, 'stale-checkout.sh');
+
+/** A clone of a fresh origin with one commit, so the clone's HEAD is origin/main. */
+const cloneOfOrigin = () => {
+  const origin = directory('origin');
+  git(origin, 'init', '-q', '-b', 'main');
+  commitFile(origin, '.claude/hooks/a.sh');
+  const clone = path.join(directory('main-checkout'), 'clone');
+  git(path.dirname(clone), 'clone', '-q', origin, clone);
+  return { origin, clone };
+};
+
+describe('stale-checkout.sh', () => {
+  it('warns a starting session when origin/main has hooks the main checkout lacks', () => {
+    // Given a main checkout one commit behind an origin/main that changed .claude
+    const { origin, clone } = cloneOfOrigin();
+    commitFile(origin, '.claude/hooks/b.sh');
+
+    // When a session starts in it
+    const { status, stdout } = runHook(STALE, [], '{"source":"startup"}', clone);
+
+    // Then it is told, with how far behind and how to bring it up to date
+    expect(status).toBe(0);
+    expect(stdout).toContain('1 commit behind origin/main');
+    expect(stdout).toContain('git merge --ff-only origin/main');
+  });
+});
