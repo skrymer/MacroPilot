@@ -888,6 +888,28 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('charters.mjs criteria');
   });
 
+  it('records simplify whose reviewers started after criteria.md passed on its own', () => {
+    // Given criteria.md checked by `criteria` and passing, then four reviewers started a minute later
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- a stays 1: a.test.ts\n');
+    run(root, 'criteria', '8', '--evidence', criteria);
+    const started = new Date(Date.now() + 60_000).toISOString();
+    writeFileSync(
+      report,
+      `# /simplify\nNothing to clean.\n${reviewersStartedAt(['reuse', 'simplification', 'efficiency', 'altitude'], started)}`,
+    );
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded
+    expect(output).not.toContain('charters.mjs criteria');
+    expect(status).toBe(0);
+  });
+
   it('refuses a criteria.md line backed by nothing though it is not bulleted (#389)', () => {
     // Given criteria.md whose unbacked line is written as plain text, under a heading
     const { root } = repo();

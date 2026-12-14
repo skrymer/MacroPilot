@@ -1178,9 +1178,11 @@ function checkGates(issue) {
  * Runs simplify's stamp's checks on criteria.md alone, at sign-off's entry, so a line backed by
  * nothing is found before the reviewers' rounds are paid for (on #491 two rounds, eight reviewers).
  */
-function criteria(_issue, { evidence: file }) {
+function criteria(issue, { evidence: file }) {
   if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
   criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
+  mkdirSync(dirOf(issue), { recursive: true });
+  writeFileSync(criteriaFile(issue), JSON.stringify({ passed: Date.now() }));
   console.log(`${file}: every line backed`);
 }
 
