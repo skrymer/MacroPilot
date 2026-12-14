@@ -2160,4 +2160,22 @@ describe('gate-pipe-guard.sh and worktrees', () => {
     // Then it is refused (the guard once let through every command it did not take for a gate)
     expect(status).toBe(2);
   });
+
+  it('lets a new worktree through beside one whose branch holds work origin/main lacks', () => {
+    // Given a worktree whose branch has a commit of its own, not yet merged
+    const { clone } = cloneOfOrigin();
+    git(clone, 'worktree', 'add', '-q', '-b', 'slice', '../slice', 'origin/main');
+    commitFile(path.join(path.dirname(clone), 'slice'), 'src/b.ts');
+
+    // When the next worktree is about to be made
+    const { status } = runHook(
+      GATE,
+      [],
+      bashCall('git worktree add -b next ../next origin/main', clone),
+      clone,
+    );
+
+    // Then it is let through: that worktree's work is not in origin/main yet
+    expect(status).toBe(0);
+  });
 });
