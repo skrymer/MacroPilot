@@ -117,7 +117,7 @@ _Avoid_: average weight, smoothed weight
 
 **Goal**:
 A target weight below the **Trend Weight** and a rate of loss in kg a week, 0.05 to 1.5. It starts from the Trend Weight when it is set, and asks a daily deficit of rate × 7700 ÷ 7 kcal. There is one at a time; setting another replaces it, and the one replaced is kept as a past Goal. Without one, the **Calorie Budget** is maintenance.
-_Avoid_: target (alone), plan
+_Avoid_: target (alone), plan (which is the **Planned Weight**'s short form)
 
 **Reached**:
 A **Goal** is reached once the **Trend Weight** is at or below its target, judged on the trend as it stands today whenever a **Weigh-in** on any day is added, corrected or removed, and dated today, never the Weigh-in's own day. Reached today, it is judged again at each such change that day, and cleared if the trend is back above the target, so a mistyped weight does not stand (the user's decisions of 1 December 2026, #251, and 10 December 2026, epic 7's grilling, for past days; the reference latches it). From the next day it stays reached, the day kept, whatever the trend does after. Reaching changes nothing by itself: the Goal and its deficit run on until the user switches to **Maintenance Mode** or sets a lower Goal.
@@ -131,7 +131,7 @@ What the user's weight did over a window of days ending today: each **Weigh-in**
 _Avoid_: weight chart, weight graph
 
 **Planned Weight**:
-Where a running **Goal** plans the **Trend Weight** to be on a day: its start weight less its rate for each week since it was set, never under its target. None before the day it was set, and none for a past Goal or in **Maintenance Mode**. It is the plan as set, so it is not the planned finish of **Goal Progress**, which runs from today.
+Where a running **Goal** plans the **Trend Weight** to be on a day: its start weight less its rate for each week since it was set, never under its target. None before the day it was set, and none for a past Goal or in **Maintenance Mode**. It is the plan as set, so it is not the planned finish of **Goal Progress**, which runs from today. Its short form is *the plan*, as the screen's readout (*plan 81.5 kg*) and key (*Plan*) say it; *plan* never names the **Goal** itself (the user's decision of 14 December 2026, epic 7's Question 32).
 
 **Observed Rate**:
 How fast the **Trend Weight** is actually falling, in kg a week: its move, the smoothing's lag undone, from the latest **Weigh-in** on or before 28 days ago (or the first) to the newest, over the days from that one to today. None until the first **Weigh-in** is 14 days old. A gain is a rate under 0.
