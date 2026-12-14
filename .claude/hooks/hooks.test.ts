@@ -2098,4 +2098,16 @@ describe('stale-checkout.sh', () => {
     expect(stdout).toContain('1 commit behind origin/main');
     expect(stdout).toContain('git merge --ff-only origin/main');
   });
+
+  it('says nothing to a session whose main checkout is at origin/main', () => {
+    // Given a main checkout at origin/main
+    const { clone } = cloneOfOrigin();
+
+    // When a session starts in it
+    const { status, stdout } = runHook(STALE, [], '{"source":"startup"}', clone);
+
+    // Then nothing is added to the session's context
+    expect(status).toBe(0);
+    expect(stdout).toBe('');
+  });
 });
