@@ -215,6 +215,21 @@ describe('.claude/settings.json', () => {
     expect(said).toContain('every file is unread');
   });
 
+  it('runs stale-checkout.sh when a session starts, resumes or is compacted', () => {
+    // Given the hooks Claude Code runs when a session starts
+    const settings = JSON.parse(readFileSync(path.join(__dirname, '../settings.json'), 'utf8')) as {
+      hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
+    };
+
+    // When the matchers that run stale-checkout.sh are listed
+    const matchers = (settings.hooks.SessionStart ?? [])
+      .filter(({ hooks }) => hooks.some(({ command }) => command.includes('stale-checkout.sh')))
+      .map(({ matcher }) => matcher);
+
+    // Then it runs on all three
+    expect(matchers).toEqual(['startup|resume|compact']);
+  });
+
   it.each(configuredCommands())(
     'shows only its script and a refusal, so a refusal does not read as a missing hook: %s',
     (command) => {
@@ -265,6 +280,7 @@ describe('.claude/settings.json', () => {
         'lint-edited-file.sh',
         'session-end.sh',
         'after-compact.sh',
+        'stale-checkout.sh',
       ]) {
         const file = path.join(projectDir, '.claude/hooks', script);
         writeFileSync(file, `#!/usr/bin/env bash\necho "${script} $* <$(cat)>" >&2\n`);
