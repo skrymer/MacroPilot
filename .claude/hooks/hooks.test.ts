@@ -2127,3 +2127,20 @@ describe('stale-checkout.sh', () => {
     expect(stdout).toBe('');
   });
 });
+
+describe('gate-pipe-guard.sh and worktrees', () => {
+  it('refuses a new worktree while a clean one stands on a branch merged into origin/main', () => {
+    // Given a main checkout with a slice's worktree whose branch origin/main already holds, left clean
+    const { clone } = cloneOfOrigin();
+    const merged = path.join(path.dirname(clone), 'slice');
+    git(clone, 'worktree', 'add', '-q', '-b', 'slice', merged, 'origin/main');
+
+    // When the next slice's worktree is about to be made
+    const command = `git worktree add -b next ${path.join(path.dirname(clone), 'next')} origin/main`;
+    const { status, stderr } = runHook(GATE, [], bashCall(command, clone), clone);
+
+    // Then it is refused, naming the merged worktree to remove first
+    expect(status).toBe(2);
+    expect(stderr).toContain(merged);
+  });
+});
