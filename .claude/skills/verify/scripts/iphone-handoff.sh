@@ -32,3 +32,8 @@ if ! curl -s -m 3 "http://localhost:$port/status" | grep -q 'packager-status:run
   echo "No Metro answers on $port. Start it from $dir, in the background, and run this again: METRO_PORT=$port .claude/skills/debug/scripts/metro.sh <log>" >&2
   exit 1
 fi
+
+ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+[ -n "$ip" ] || ip='<the address of this machine>'
+owner=$(ps -eo pid,args | grep -E 'expo start|metro' | grep -E -- '--port[ =]?8081|:8081' | grep -v grep | head -1)
+echo "Step 0: in the development build, enter http://$ip:$port as the URL, never 8081${owner:+ (8081 is another Metro: $owner)}."

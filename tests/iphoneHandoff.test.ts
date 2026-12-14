@@ -1,5 +1,7 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -85,5 +87,41 @@ describe('iphone-handoff.sh', () => {
     // Then it stops before Step 0, naming the start command for that port
     expect(status).toBe(1);
     expect(stderr).toContain('METRO_PORT=1 .claude/skills/debug/scripts/metro.sh');
+  });
+
+  it('prints Step 0 with the URL to open, on Metro’s own port, once Metro answers', async () => {
+    // Given a checkout at origin/main, its native code the last build's, and a Metro answering
+    const { clone } = cloneOfOrigin();
+    mkdirSync(path.join(clone, '.claude/skills/verify'), { recursive: true });
+    writeFileSync(
+      path.join(clone, '.claude/skills/verify/ios-build.json'),
+      JSON.stringify({ hash: 'aaaa', built: '2026-12-14' }),
+    );
+    const metro = createServer((_, response) => response.end('packager-status:running'));
+    await new Promise<void>((resolve) => metro.listen(0, resolve));
+    const { port } = metro.address() as AddressInfo;
+
+    // When the iPhone handoff is prepared
+    const { status, stdout } = await new Promise<{ status: number | null; stdout: string }>(
+      (resolve) => {
+        let out = '';
+        const child = spawn(SCRIPT, [clone], {
+          env: {
+            ...ISOLATED,
+            HANDOFF_FINGERPRINT: 'echo \'{"hash":"aaaa"}\'',
+            METRO_PORT: `${port}`,
+          },
+        });
+        child.stdout.on('data', (chunk) => (out += chunk));
+        child.on('close', (code) => resolve({ status: code, stdout: out }));
+      },
+    );
+    metro.close();
+
+    // Then Step 0 names the URL on that port, asks for no build, and warns off 8081
+    expect(status).toBe(0);
+    expect(stdout).toMatch(new RegExp(`Step 0: .*http://[0-9.]+:${port}`));
+    expect(stdout).not.toContain('eas build');
+    expect(stdout).toContain('8081');
   });
 });
