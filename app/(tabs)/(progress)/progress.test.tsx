@@ -12,8 +12,6 @@ import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
-import type { ProfileStore } from '@/storage/ProfileStore';
-import { storedAsWeightOnly } from '@/storage/storedAsWeightOnly';
 
 import TabsLayout from '../_layout';
 import ProgressStack from './_layout';
@@ -42,8 +40,6 @@ const openProgress = (
     reviews?: InMemoryReviewStore;
     entries?: InMemoryEntryStore;
     goals?: InMemoryGoalStore;
-    /** The phone's own store of the profile, in place of the fake's. */
-    storedProfile?: ProfileStore;
   } = {},
   clock = onTheDay(),
 ) =>

@@ -12,8 +12,6 @@ import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
-import type { ProfileStore } from '@/storage/ProfileStore';
-import { storedAsWeightOnly } from '@/storage/storedAsWeightOnly';
 
 import LogWeight from '../../log-weight';
 
@@ -29,9 +27,6 @@ const onTheDay = () => {
   return clock;
 };
 
-/** A profile's details, as saved before every user counted calories. */
-const DETAILS = { sex: 'male', born: '1992-05-01', heightCm: 180 } as const;
-
 /** The stores and ports a test hands History; each one left out is TestProviders' quiet default. */
 type Given = {
   weighIns?: InMemoryWeighInStore;
@@ -40,8 +35,6 @@ type Given = {
   entries?: InMemoryEntryStore;
   profile?: InMemoryProfileStore;
   reviews?: InMemoryReviewStore;
-  /** The phone's own store of the profile, in place of the fake's. */
-  storedProfile?: ProfileStore;
 };
 
 /** Opens the app on History, over what is given, at noon on the 28th unless another clock is. */
