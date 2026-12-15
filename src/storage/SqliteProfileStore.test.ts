@@ -1,6 +1,7 @@
 import { BetterSqliteDatabase } from './BetterSqliteDatabase';
 import { SqliteProfileStore, writeProfile } from './SqliteProfileStore';
 import { withSchema } from './schema';
+import { storedAsWeightOnly } from './storedAsWeightOnly';
 
 const PROFILE = {
   sex: 'female',
@@ -37,14 +38,10 @@ describe('SqliteProfileStore', () => {
 
   it('reads a profile stored as weight only as its sex, birth date and height alone', async () => {
     // Given a profile saved as weight only before every user counted calories
-    const db = await withSchema(new BetterSqliteDatabase());
-    await db.runAsync(
-      'INSERT INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, 0)',
-      ['male', '1992-05-01', 180],
-    );
+    const store = await storedAsWeightOnly({ sex: 'male', born: '1992-05-01', heightCm: 180 });
 
     // When the profile is read
-    const read = await new SqliteProfileStore(db).read();
+    const read = await store.read();
 
     // Then it holds the details alone, with nothing of the old setting (CONTEXT.md, *Profile*)
     expect(read).toEqual({ sex: 'male', born: '1992-05-01', heightCm: 180 });

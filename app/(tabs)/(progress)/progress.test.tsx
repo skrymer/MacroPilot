@@ -7,15 +7,13 @@ import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry } from '@/domain/entry';
 import type { Review } from '@/domain/review';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
-import { BetterSqliteDatabase } from '@/storage/BetterSqliteDatabase';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
-import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
-import { withSchema } from '@/storage/schema';
-import { SqliteProfileStore } from '@/storage/SqliteProfileStore';
+import type { ProfileStore } from '@/storage/ProfileStore';
+import { storedAsWeightOnly } from '@/storage/storedAsWeightOnly';
 
 import TabsLayout from '../_layout';
 import ProgressStack from './_layout';
@@ -45,7 +43,7 @@ const openProgress = (
     entries?: InMemoryEntryStore;
     goals?: InMemoryGoalStore;
     /** The phone's own store of the profile, in place of the fake's. */
-    storedProfile?: SqliteProfileStore;
+    storedProfile?: ProfileStore;
   } = {},
   clock = onTheDay(),
 ) =>
@@ -64,30 +62,13 @@ const openProgress = (
     },
     {
       initialUrl: '/progress',
-      wrapper: ({ children }: { children: ReactNode }) => {
-        const { storedProfile, ...fakes } = stores;
-        return (
-          <TestProviders {...fakes} clock={clock}>
-            {storedProfile ? (
-              <ProfileStoreProvider store={storedProfile}>{children}</ProfileStoreProvider>
-            ) : (
-              children
-            )}
-          </TestProviders>
-        );
-      },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders {...stores} clock={clock}>
+          {children}
+        </TestProviders>
+      ),
     },
   );
-
-/** The phone's own store, over a profile saved as weight only before every user counted calories. */
-const storedAsWeightOnly = async () => {
-  const db = await withSchema(new BetterSqliteDatabase());
-  await db.runAsync(
-    'INSERT INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, 0)',
-    ['male', '1984-03-14', 181],
-  );
-  return new SqliteProfileStore(db);
-};
 
 describe('Progress before Setup', () => {
   it('says there are no reviews yet, and that details and a weight are missing', async () => {
@@ -836,7 +817,7 @@ describe('Progress’s Your weight', () => {
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
-    const storedProfile = await storedAsWeightOnly();
+    const storedProfile = await storedAsWeightOnly(DETAILS);
 
     // When the user opens Progress
     await openProgress({ ...stores, entries, storedProfile });
@@ -1080,7 +1061,7 @@ describe('Progress’s What you’re eating', () => {
     // Given Setup complete with its first review, and a profile the phone's store holds as weight
     // only
     const stores = await afterSetup(REVIEW);
-    const storedProfile = await storedAsWeightOnly();
+    const storedProfile = await storedAsWeightOnly(DETAILS);
 
     // When the user opens Progress
     await openProgress({ ...stores, storedProfile });

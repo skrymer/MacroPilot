@@ -17,7 +17,7 @@ import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useReading } from '@/storage/useReading';
 import { useWeighIns } from '@/storage/useWeighIns';
 
-/** History: a calendar of the user's days, and the picked day's weight. */
+/** History: a calendar of the user's days, each logged one marked, and the picked day's weight and Entries. */
 export default function History() {
   const today = useToday();
   const tomorrow = dateOf('tomorrow', today);

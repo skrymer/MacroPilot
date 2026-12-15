@@ -22,6 +22,7 @@ import { InMemoryReviewingStore } from '@/storage/InMemoryReviewingStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryTagStore } from '@/storage/InMemoryTagStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
+import type { ProfileStore } from '@/storage/ProfileStore';
 import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
 import { ReviewingStoreProvider } from '@/storage/ReviewingStoreContext';
 import { ReviewStoreProvider } from '@/storage/ReviewStoreContext';
@@ -43,6 +44,7 @@ export function TestProviders({
   recipes,
   entries,
   profile,
+  storedProfile,
   weighIns,
   reviews,
   goals,
@@ -57,6 +59,8 @@ export function TestProviders({
   recipes?: InMemoryRecipeStore;
   entries?: InMemoryEntryStore;
   profile?: InMemoryProfileStore;
+  /** The phone's own store of the profile, which screens read in place of the fake's; reviews still read the fake. */
+  storedProfile?: ProfileStore;
   weighIns?: InMemoryWeighInStore;
   reviews?: InMemoryReviewStore;
   goals?: InMemoryGoalStore;
@@ -100,7 +104,7 @@ export function TestProviders({
       <FoodStoreProvider store={foods ?? noFoods}>
         <TagStoreProvider store={tagStore}>
           <EntryStoreProvider store={entries ?? noEntries}>
-            <ProfileStoreProvider store={tables.profile}>
+            <ProfileStoreProvider store={storedProfile ?? tables.profile}>
               <WeighInStoreProvider store={tables.weighIns}>
                 <ReviewStoreProvider store={tables.reviews}>
                   <GoalStoreProvider store={tables.goals}>
