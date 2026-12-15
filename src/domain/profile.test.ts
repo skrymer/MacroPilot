@@ -47,7 +47,7 @@ describe('birthDateFault', () => {
   });
 });
 
-const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 describe('newProfile', () => {
   it('gives back a profile that is one, as it was given', () => {

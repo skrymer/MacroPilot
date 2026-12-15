@@ -1,6 +1,6 @@
 import { reviewMaintenance } from './adaptive';
 
-const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 /** The day the review is for; its Adaptive Window is the 15th to the 28th. */
 const DAY = '2026-11-29';
@@ -222,7 +222,6 @@ describe('reviewMaintenance', () => {
       sex: 'female',
       born: '1940-03-14',
       heightCm: 1,
-      countsCalories: true,
     } as const;
     const weighIns = [
       { day: '2026-11-15', kg: 20 },

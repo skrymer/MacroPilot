@@ -67,7 +67,7 @@ describe('Profile’s goal card', () => {
   it('says what to do before Setup, and offers no way to set a goal', async () => {
     // Given details saved and no weight logged
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
 
     // When the user opens Profile
     await openProfile(profile, new InMemoryWeighInStore());
@@ -83,7 +83,7 @@ describe('Profile’s goal card', () => {
   it('says since when the user is maintaining, once a reached Goal ended, and offers to cut again', async () => {
     // Given details, today's weight and review, and a Goal reached on the 20th and since ended
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -112,7 +112,7 @@ describe('Profile’s goal card', () => {
   it('lists the past Goals newest first, opening to each one’s figures, while one runs', async () => {
     // Given a Goal of 1 October (90 → 86 kg), one of 1 November (85.5 → 83 kg), and one running
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -145,7 +145,7 @@ describe('Profile’s goal card', () => {
   it('holds back past Goals beyond the fifth until the user asks for all of them', async () => {
     // Given six ended Goals, set on the 1st of June to November, and one running
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -180,7 +180,7 @@ describe('Profile’s goal card', () => {
   it('keeps the past Goals out of the row’s name once it is open, heard as open', async () => {
     // Given two ended Goals and one running
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -201,7 +201,7 @@ describe('Profile’s goal card', () => {
   it('reads each past Goal to a screen reader as one line, in words', async () => {
     // Given a Goal of 1 October, 90 → 86 kg at 0.75 kg a week, ended, and one running
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -223,7 +223,7 @@ describe('Profile’s goal card', () => {
   it('lists five past Goals whole, with no Show all', async () => {
     // Given five ended Goals, set on the 1st of July to November, and one running
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -251,7 +251,7 @@ describe('Profile’s goal card', () => {
   it('lists no past Goals while the first Goal runs', async () => {
     // Given details, today's weight and review, and the one Goal ever set, running
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -270,7 +270,7 @@ describe('Profile’s goal card', () => {
   it('says the budget is maintenance with no goal, and offers to set one', async () => {
     // Given details, today's weight and today's review of 2529 kcal, and no Goal
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -292,7 +292,7 @@ describe('Profile’s goal card', () => {
   it('shows the goal set: start to target, and its rate and deficit', async () => {
     // Given Setup complete, and a goal of 75 kg at 0.5 kg a week set from 82 kg
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -314,7 +314,7 @@ describe('Profile’s goal card', () => {
   it('shows a rate typed with many decimals to two places, as the reference app does', async () => {
     // Given Setup complete, and a goal at 0.123456789 kg a week (136 kcal a day)
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -339,7 +339,7 @@ describe('Profile’s goal card', () => {
   it('says nothing of a reduced deficit: the goal’s rate and deficit as ever', async () => {
     // Given today's review of a maintenance of 1535 kcal, and a goal of 1.4 kg a week (1540 a day)
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 150, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 150 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 47 });
     const reviews = new InMemoryReviewStore();
@@ -360,7 +360,7 @@ describe('Profile’s goal card', () => {
     // Given a woman of 80 at 150 cm weighed at 36 kg, whose maintenance today is 1031.1 kcal, a
     // review held from before at 1120, and no goal
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 36 });
     const reviews = new InMemoryReviewStore();
@@ -382,7 +382,7 @@ describe('Profile’s goal card', () => {
     // Given a review of the 21st at 1040 kcal, held from it today with no weigh-in a fortnight back:
     // under the 1055 kcal the slowest rate, 0.05 kg a week, needs above the floor
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -401,7 +401,7 @@ describe('Profile’s goal card', () => {
     // Given a review held from before, details changed since to 1 cm and a weigh-in of 20 kg, and no
     // goal: a maintenance today not above 0
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 20 });
     const reviews = new InMemoryReviewStore();
@@ -423,7 +423,7 @@ describe('Profile’s goal card', () => {
   it('shows the goal card once the reviews are read, the goal read before them', async () => {
     // Given Setup complete and a goal, and reviews slow to be read
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -444,7 +444,7 @@ describe('Profile’s goal card', () => {
   it('offers no goal before the weigh-ins are read, where they leave no room for one', async () => {
     // Given a woman whose maintenance today leaves no room, and weigh-ins slow to be read
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1946-11-28', heightCm: 150 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 36 });
     const release = weighIns.holdReads();
@@ -464,7 +464,7 @@ describe('Profile’s goal card', () => {
   it('still offers a goal when the weigh-ins cannot be read, today’s maintenance unknown', async () => {
     // Given details, today's review of 2529 kcal, no Goal, and weigh-ins that cannot be read
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     weighIns.unreadable = true;
     const reviews = new InMemoryReviewStore();
@@ -483,7 +483,7 @@ describe('Profile’s goal card', () => {
   it('reads the goal again on Retry, and shows the card once it can be read', async () => {
     // Given Profile opened over a goal store that could not be read, and since can be
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -505,7 +505,7 @@ describe('Profile’s goal card', () => {
   it('says the goal could not be read, with a way to try again, and still shows the details', async () => {
     // Given Setup complete over a goal store that cannot be read
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -545,7 +545,7 @@ describe('Profile', () => {
   it('says nothing before the profile is read, not even that there is none', async () => {
     // Given a profile saved, whose read has not come back
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const release = profile.holdNextRead();
 
     // When the user opens Profile
@@ -561,7 +561,7 @@ describe('Profile', () => {
   it('says a profile that cannot be read could not be, and reads it again when asked', async () => {
     // Given a profile saved in a store that cannot be read, and Profile open on it
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     profile.unreadable = true;
     await openProfile(profile);
     expect(await screen.findByText('Couldn’t load your profile')).toBeOnTheScreen();
@@ -578,7 +578,7 @@ describe('Profile', () => {
   it('writes the birth date with its month short, as dates are written across the app', async () => {
     // Given a profile born in September
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1990-09-03', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1990-09-03', heightCm: 181 });
 
     // When the user opens Profile
     await openProfile(profile);
@@ -590,7 +590,7 @@ describe('Profile', () => {
   it('shows a saved profile as its three rows under its heading, each read out as one', async () => {
     // Given a profile saved
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
 
     // When the user opens Profile
     await openProfile(profile);

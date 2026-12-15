@@ -1,6 +1,6 @@
 import { basalRate, seedMaintenance } from './maintenance';
 
-const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 describe('basalRate', () => {
   it('is Mifflin-St Jeor on the trend and the age that day, unrounded', () => {

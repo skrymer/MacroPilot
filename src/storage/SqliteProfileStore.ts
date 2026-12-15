@@ -8,7 +8,6 @@ type Row = {
   sex: Profile['sex'];
   born: string;
   height_cm: number;
-  counts_calories: number;
 };
 
 /** The one Profile, or undefined before one is saved. */

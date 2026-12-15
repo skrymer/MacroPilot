@@ -7,7 +7,7 @@ import { detailsForm } from '@/components/detailsForm';
 import { FormField } from '@/components/FormField';
 import { FormHeader } from '@/components/FormHeader';
 import { FormPage } from '@/components/FormPage';
-import { SEXES, TRACKING } from '@/components/profileWords';
+import { SEXES } from '@/components/profileWords';
 import { Segments } from '@/components/Segments';
 import { Unreadable } from '@/components/Unreadable';
 import { useFormSave } from '@/components/useSave';
@@ -25,15 +25,14 @@ function DetailsForm({ saved }: { saved?: Profile }) {
   const today = useToday();
   const form = useTrimForm(
     detailsForm(today),
-    // From the top, as the form shows them. Calorie tracking is on unless the user says otherwise.
+    // From the top, as the form shows them.
     saved
       ? {
           sex: saved.sex,
           born: saved.born,
           heightCm: String(saved.heightCm),
-          countsCalories: saved.countsCalories,
         }
-      : { sex: undefined, born: '', heightCm: '', countsCalories: true },
+      : { sex: undefined, born: '', heightCm: '' },
   );
   const { control, fault, scroll, onLayoutOf } = form;
   const leave = () => router.dismissTo('/profile');

@@ -83,12 +83,7 @@ describe('Your details', () => {
   it('opens filled with the saved details when they are to be changed', async () => {
     // Given a profile saved, and Profile open on it
     const profile = new InMemoryProfileStore();
-    await profile.save({
-      sex: 'female',
-      born: '1984-03-14',
-      heightCm: 168.5,
-      countsCalories: false,
-    });
+    await profile.save({ sex: 'female', born: '1984-03-14', heightCm: 168.5 });
     await openApp('/profile', profile);
     const user = userEvent.setup();
 
@@ -105,7 +100,7 @@ describe('Your details', () => {
   it('asks before changed details are left, and leaves them as they were once told to', async () => {
     // Given the saved details opened to be changed, a height changed, and the form left
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const ask = new ScriptedAsk();
     await openApp('/profile', profile, ask);
     const user = userEvent.setup();
@@ -244,7 +239,7 @@ describe('Your details', () => {
   it('runs no review when a height is changed, the week’s review still standing', async () => {
     // Given details, yesterday's weigh-in and its review, and the details opened to be changed
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-26', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -290,7 +285,7 @@ describe('Your details', () => {
   it('opens the wheels on the saved birth date, and leaves a form untouched without asking', async () => {
     // Given the saved details opened to be changed, and the birth date's wheels opened and shut
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const ask = new ScriptedAsk();
     await openApp('/profile', profile, ask);
     const user = userEvent.setup();
@@ -313,7 +308,7 @@ describe('Your details', () => {
   it('says the saved details could not be read, with the way out and a retry', async () => {
     // Given a profile saved in a store that cannot be read
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     profile.unreadable = true;
 
     // When the form opens

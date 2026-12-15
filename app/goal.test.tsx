@@ -26,7 +26,7 @@ const onTheDay = () => {
 /** Setup complete: a man of 30 and 181 cm, weighed at 82.4 kg today, and today's review of it. */
 const setUp = async () => {
   const profile = new InMemoryProfileStore();
-  await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+  await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
   const weighIns = new InMemoryWeighInStore();
   await weighIns.save({ day: '2026-11-28', kg: 82.4 });
   const reviews = new InMemoryReviewStore();

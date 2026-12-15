@@ -6,8 +6,6 @@ export type Profile = {
   /** As `1984-03-14`. */
   born: string;
   heightCm: number;
-  /** On unless the user says they track their weight only. */
-  countsCalories: boolean;
 };
 
 /** The oldest anyone can be: past it a birth date is a slip, not a life. */

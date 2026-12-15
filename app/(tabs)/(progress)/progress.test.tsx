@@ -28,7 +28,7 @@ const onTheDay = () => {
   return clock;
 };
 
-const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 /** A Goal set on the 26th from 84 kg down to 75 kg at 0.7 kg a week: 83.8 kg planned on the 28th. */
 const RUNNING_GOAL = { setOn: '2026-11-26', startKg: 84, targetKg: 75, rateKgPerWeek: 0.7 };

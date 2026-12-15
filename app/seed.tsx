@@ -11,7 +11,7 @@ import { useFoodStore } from '@/storage/FoodStoreContext';
 import { useReviewingStore } from '@/storage/ReviewingStoreContext';
 
 /** The details a seeded Setup is completed with: a man of 181 cm, born 14 March 1984. */
-const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 /**
  * Test data for a flow or a walk-through, by a link in a development build, kept through the app's own
