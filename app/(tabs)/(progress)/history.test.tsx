@@ -7,11 +7,15 @@ import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry } from '@/domain/entry';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { BetterSqliteDatabase } from '@/storage/BetterSqliteDatabase';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
+import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
+import { withSchema } from '@/storage/schema';
+import { SqliteProfileStore } from '@/storage/SqliteProfileStore';
 
 import LogWeight from '../../log-weight';
 
@@ -35,10 +39,12 @@ type Given = {
   entries?: InMemoryEntryStore;
   profile?: InMemoryProfileStore;
   reviews?: InMemoryReviewStore;
+  /** The phone's own store of the profile, in place of the fake's. */
+  storedProfile?: SqliteProfileStore;
 };
 
 /** Opens the app on History, over what is given, at noon on the 28th unless another clock is. */
-const openHistory = ({ clock = onTheDay(), ...given }: Given = {}) =>
+const openHistory = ({ clock = onTheDay(), storedProfile, ...given }: Given = {}) =>
   renderRouter(
     {
       '(progress)/_layout': progressLayout,
@@ -50,11 +56,25 @@ const openHistory = ({ clock = onTheDay(), ...given }: Given = {}) =>
       initialUrl: '/history',
       wrapper: ({ children }: { children: ReactNode }) => (
         <TestProviders clock={clock} {...given}>
-          {children}
+          {storedProfile ? (
+            <ProfileStoreProvider store={storedProfile}>{children}</ProfileStoreProvider>
+          ) : (
+            children
+          )}
         </TestProviders>
       ),
     },
   );
+
+/** The phone's own store, over a profile saved as weight only before every user counted calories. */
+const storedAsWeightOnly = async () => {
+  const db = await withSchema(new BetterSqliteDatabase());
+  await db.runAsync(
+    'INSERT INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, 0)',
+    ['male', '1992-05-01', 180],
+  );
+  return new SqliteProfileStore(db);
+};
 
 /**
  * Opens History over 82.4 kg on the 27th and 83.0 kg today, picks the 27th and presses its Delete,
@@ -219,19 +239,18 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Wed 25 Nov' })).toBeOnTheScreen();
   });
 
-  it('marks no day logged for a user who does not count calories', async () => {
-    // Given an estimate on 26 November, for a user who tracks their weight only
+  it('marks each day with an entry logged for a profile stored as weight only, as every user counts calories', async () => {
+    // Given an estimate on 26 November, and a profile the phone's store holds as weight only
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
+    const storedProfile = await storedAsWeightOnly();
 
     // When the user opens History
-    await openHistory({ entries, profile });
+    await openHistory({ entries, storedProfile });
 
-    // Then the 26th is heard as its date alone
-    expect(await screen.findByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Thu 26 Nov, logged' })).not.toBeOnTheScreen();
+    // Then the 26th is heard as logged (CONTEXT.md, *Profile*)
+    expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Thu 26 Nov' })).not.toBeOnTheScreen();
   });
 
   it('lists the picked day’s entries', async () => {

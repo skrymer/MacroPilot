@@ -79,7 +79,7 @@ export default function History() {
           month={month}
           picked={picked}
           weighed={weighIns.map(({ day }) => day)}
-          logged={counting && Array.isArray(logged) ? logged : []}
+          logged={Array.isArray(logged) ? logged : []}
           last={tomorrow}
           onPick={setPicked}
         />
