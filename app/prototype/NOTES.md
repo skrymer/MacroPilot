@@ -23,6 +23,6 @@ Pick a Common food and the grams form opens as a stand-in. *Log* makes it a Food
 - The Food is made when its Entry is saved, and cancelling makes none.
 - A Common food that is already a Food (not Retired) is listed only as that Food.
 
-**Verdict:** _pending._
+**Verdict (16 December 2026):** **A, with short names.** Common foods are a card below the user's matching Foods, shown only while a filter is typed. They are named short (*Broccoli*), not as the AFCD has them. This is recorded in DESIGN.md (*Lists and rows*, *Navigation*) and CONTEXT.md (**Common food**). The filter now stands on an empty catalog too.
 
 **Teardown:** `app/prototype/common-foods.tsx`, this file and `app/prototype/` with `exempt.sh off`, and the *Common foods prototype* link in `app/design.tsx`.
