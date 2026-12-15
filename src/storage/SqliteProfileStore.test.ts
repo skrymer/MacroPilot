@@ -22,7 +22,7 @@ describe('SqliteProfileStore', () => {
     expect(read).toEqual(PROFILE);
   });
 
-  it('keeps only the last profile saved, calorie tracking and all', async () => {
+  it('keeps only the last profile saved, sex, birth date and height all', async () => {
     // Given a profile saved, and then another
     const db = await withSchema(new BetterSqliteDatabase());
     await writeProfile(db, PROFILE);
