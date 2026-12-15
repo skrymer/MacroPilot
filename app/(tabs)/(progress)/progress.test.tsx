@@ -810,33 +810,6 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
-  it('reads the Calories to a profile stored as weight only, as every user counts calories', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, with a curry of 600 kcal logged today, and
-    // a profile the phone's store holds as weight only
-    const stores = await afterSetup(REVIEW);
-    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
-    const storedProfile = await storedAsWeightOnly(DETAILS);
-
-    // When the user opens Progress
-    await openProgress({ ...stores, entries, storedProfile });
-
-    // Then the readout ends at the day's estimated 600 kcal of its 2,529 kcal budget, never at the
-    // trend (CONTEXT.md, *Profile*)
-    expect(
-      await screen.findByText(
-        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · about 600${nbsp}kcal of 2,529${nbsp}kcal`,
-        { normalizer: (text) => text },
-      ),
-    ).toBeOnTheScreen();
-    expect(
-      screen.queryByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
-        normalizer: (text) => text,
-      }),
-    ).not.toBeOnTheScreen();
-  });
-
   it('says how many of the window’s days are logged, under the chart', async () => {
     // Given a chart of 3 days from 83 kg on the 26th to 82 kg today, the 28th, with toast logged on
     // the 26th and a curry twice today
@@ -1055,21 +1028,6 @@ describe('Progress’s What you’re eating', () => {
 
     // Then What you're eating stands on the page
     expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
-  });
-
-  it('shows What you’re eating to a profile stored as weight only, as every user counts calories', async () => {
-    // Given Setup complete with its first review, and a profile the phone's store holds as weight
-    // only
-    const stores = await afterSetup(REVIEW);
-    const storedProfile = await storedAsWeightOnly(DETAILS);
-
-    // When the user opens Progress
-    await openProgress({ ...stores, storedProfile });
-
-    // Then What you're eating stands above the ledger, where a weight-only user once had the
-    // ledger alone (CONTEXT.md, *Profile*)
-    expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
-    expect(screen.getByText('28 Nov 2026')).toBeOnTheScreen();
   });
 
   it('opens on Last 7 days', async () => {

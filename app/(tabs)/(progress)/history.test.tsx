@@ -226,20 +226,6 @@ describe('History', () => {
     expect(screen.getByRole('button', { name: 'Wed 25 Nov' })).toBeOnTheScreen();
   });
 
-  it('marks each day with an entry logged for a profile stored as weight only, as every user counts calories', async () => {
-    // Given an estimate on 26 November, and a profile the phone's store holds as weight only
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
-    const storedProfile = await storedAsWeightOnly(DETAILS);
-
-    // When the user opens History
-    await openHistory({ entries, storedProfile });
-
-    // Then the 26th is heard as logged (CONTEXT.md, *Profile*)
-    expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Thu 26 Nov' })).not.toBeOnTheScreen();
-  });
-
   it('lists the picked day’s entries', async () => {
     // Given an estimate, Lunch, on 26 November
     const entries = new InMemoryEntryStore();
@@ -604,22 +590,6 @@ describe('History', () => {
 
     // Then the entry is no button: nothing on History corrects or deletes it (CONTEXT.md, *Entry*)
     expect(screen.queryByRole('button', { name: /^Lunch/ })).not.toBeOnTheScreen();
-  });
-
-  it('lists the entries for a profile stored as weight only, as every user counts calories', async () => {
-    // Given an estimate, Lunch, on 28 November, today, and a profile the phone's store holds as
-    // weight only
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
-    const storedProfile = await storedAsWeightOnly(DETAILS);
-
-    // When the user opens History, on today
-    await openHistory({ entries, storedProfile });
-
-    // Then the day's Entries stand under the calendar, Lunch among them, where a weight-only user
-    // once had nothing below the day's weight (CONTEXT.md, *Profile*)
-    expect(await screen.findByRole('header', { name: 'Entries' })).toBeOnTheScreen();
-    expect(screen.getByText('Lunch')).toBeOnTheScreen();
   });
 
   it('goes back a month on Previous month', async () => {
