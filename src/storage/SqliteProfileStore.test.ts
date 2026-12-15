@@ -6,7 +6,6 @@ const PROFILE = {
   sex: 'female',
   born: '1984-03-14',
   heightCm: 168.5,
-  countsCalories: false,
 } as const;
 
 describe('SqliteProfileStore', () => {
@@ -27,18 +26,28 @@ describe('SqliteProfileStore', () => {
     // Given a profile saved, and then another
     const db = await withSchema(new BetterSqliteDatabase());
     await writeProfile(db, PROFILE);
-    await writeProfile(db, {
-      sex: 'male',
-      born: '1990-01-02',
-      heightCm: 181,
-      countsCalories: true,
-    });
+    await writeProfile(db, { sex: 'male', born: '1990-01-02', heightCm: 181 });
 
     // When the profile is read
     const read = await new SqliteProfileStore(db).read();
 
     // Then it is the second
-    expect(read).toEqual({ sex: 'male', born: '1990-01-02', heightCm: 181, countsCalories: true });
+    expect(read).toEqual({ sex: 'male', born: '1990-01-02', heightCm: 181 });
+  });
+
+  it('reads a profile stored as weight only as its sex, birth date and height alone', async () => {
+    // Given a profile saved as weight only before every user counted calories
+    const db = await withSchema(new BetterSqliteDatabase());
+    await db.runAsync(
+      'INSERT INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, 0)',
+      ['male', '1992-05-01', 180],
+    );
+
+    // When the profile is read
+    const read = await new SqliteProfileStore(db).read();
+
+    // Then it holds the details alone, with nothing of the old setting (CONTEXT.md, *Profile*)
+    expect(read).toEqual({ sex: 'male', born: '1992-05-01', heightCm: 180 });
   });
 
   it('has none before one is saved', async () => {

@@ -15,8 +15,8 @@ type Row = {
 export async function readProfile(db: SqlStatements): Promise<Profile | undefined> {
   const [row] = await db.getAllAsync<Row>('SELECT * FROM profile WHERE id = 1', []);
   if (row === undefined) return undefined;
-  const { sex, born, height_cm, counts_calories } = row;
-  return { sex, born, heightCm: height_cm, countsCalories: counts_calories === 1 };
+  const { sex, born, height_cm } = row;
+  return { sex, born, heightCm: height_cm };
 }
 
 /** Keeps `profile` in place of the one before. */
