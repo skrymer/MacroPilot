@@ -15,4 +15,15 @@ describe('screen tests over the fakes', () => {
     // Then the import is refused
     expect(reported).toContain('no-restricted-imports');
   });
+
+  it('still refuses a modal in a screen test, as every app file does', () => {
+    // Given a screen test importing Alert, which APP_IMPORTS refuses
+    const source = `import { Alert } from 'react-native';`;
+
+    // When it is linted
+    const reported = lint(source, 'app/(tabs)/(progress)/history.test.tsx');
+
+    // Then the import is refused
+    expect(reported).toContain('no-restricted-imports');
+  });
 });
