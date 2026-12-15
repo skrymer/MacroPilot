@@ -20,9 +20,16 @@ Before this, a **Food** got into MacroPilot only through Add food: typed in, or 
 
 FSANZ licenses the AFCD under its Data User Licence Agreement, which is based on **Creative Commons Attribution-ShareAlike 3.0 Australia**:
 
-- The app credits FSANZ and the AFCD by name, with a link to the licence, and never implies that FSANZ endorses it.
 - The curated subset is a derivative work, so the catalog data is distributed under that same licence. The app's code is not part of the derivative work.
-- The FSANZ logo is never used.
+- The FSANZ logo is never used, and nothing implies that FSANZ endorses the app.
+
+**The credit stands in three places** (the user's decision of 16 December 2026):
+
+1. **An *About* page, opened by a row at the foot of Profile.** It credits *Australian Food Composition Database, Release 3, © Food Standards Australia New Zealand*, under CC BY-SA 3.0 AU with a link to the licence, for the Common foods. It also credits Open Food Facts, under the Open Database License, for product lookups: ADR 0015's source asks for attribution too, and the app had given none.
+2. **A *Data sources* section in `README.md`**, naming both, for anyone reading the repository.
+3. **A licence notice beside the catalog's data file**, saying it is derived from AFCD Release 3 and is distributed under CC BY-SA 3.0 AU. The repository is public and carries no licence of its own, so without this notice a copy of the file would carry no sign that the share-alike terms apply to it.
+
+The credits stay off the screens where food is logged: Add food's note says *Filled from a common food*, in the app's own term, rather than naming the source.
 
 ## Alternatives rejected
 
@@ -32,5 +39,9 @@ FSANZ licenses the AFCD under its Data User Licence Agreement, which is based on
 
 ## Consequences
 
+- **The agent curates about 250 Common foods, and the user reviews the list on its issue before it ships** (the user's decision of 16 December 2026). It takes every common fresh fruit and vegetable, raw, plus the usual cooked form where cooking changes the figures noticeably (boiled potato, steamed broccoli). It takes the common cuts of meat, poultry and fish, raw and in one cooked form each. It takes a handful of deli and bakery foods sold by weight (ham off the bone, a bread roll, a croissant). Each is named short, as `CONTEXT.md` says.
 - The catalog is fixed data that ships inside the app. A new AFCD release reaches the phone only with an app update, and this ADR names the release in use.
-- The AFCD's figures are taken as given. How they become a Food's **Macros** (rounding, and a figure the AFCD leaves out) is settled where the catalog is built.
+- **How an AFCD figure becomes a Common food's Macros** (the user's decision of 16 December 2026). Each figure is rounded to the nearest tenth of a gram, as the Lookup rounds Open Food Facts' figures.
+  - **Carbohydrate** is the AFCD's *available carbohydrate*, which leaves dietary fibre out, as a **Carbohydrate** here always does. So there is no **Folded-in fibre** to judge. A third-party catalogue says available carbohydrate excludes fibre, but FSANZ's own Release 3 Nutrient Details file was not read when this was decided, so the issue that builds the catalog confirms it there first.
+  - **Fibre** is the AFCD's *total dietary fibre*, and **Not stated** where the AFCD gives none, never 0.
+  - **Alcohol** is **Not stated** for every Common food, since none of them is a drink.
