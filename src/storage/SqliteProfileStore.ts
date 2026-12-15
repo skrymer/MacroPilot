@@ -22,11 +22,12 @@ export async function readProfile(db: SqlStatements): Promise<Profile | undefine
 /** Keeps `profile` in place of the one before. */
 export async function writeProfile(
   db: SqlStatements,
-  { sex, born, heightCm, countsCalories }: Profile,
+  { sex, born, heightCm }: Profile,
 ): Promise<void> {
+  // Every user counts calories: the column outlives the setting it held.
   await db.runAsync(
-    'INSERT OR REPLACE INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, ?)',
-    [sex, born, heightCm, countsCalories ? 1 : 0],
+    'INSERT OR REPLACE INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, 1)',
+    [sex, born, heightCm],
   );
 }
 

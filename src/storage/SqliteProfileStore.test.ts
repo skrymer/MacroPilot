@@ -50,6 +50,21 @@ describe('SqliteProfileStore', () => {
     expect(read).toEqual({ sex: 'male', born: '1992-05-01', heightCm: 180 });
   });
 
+  it('stores every profile saved as counting calories, the column the schema still holds', async () => {
+    // Given a database
+    const db = await withSchema(new BetterSqliteDatabase());
+
+    // When a profile is saved
+    await writeProfile(db, PROFILE);
+
+    // Then its row counts calories (CONTEXT.md, *Profile*)
+    const rows = await db.getAllAsync<{ counts_calories: number }>(
+      'SELECT counts_calories FROM profile',
+      [],
+    );
+    expect(rows).toEqual([{ counts_calories: 1 }]);
+  });
+
   it('has none before one is saved', async () => {
     // Given a database nothing was saved in
     const store = new SqliteProfileStore(new BetterSqliteDatabase());
