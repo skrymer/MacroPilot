@@ -45,6 +45,6 @@ Tags and *Save food* are stand-ins.
 
 **Settled while grilling (16 December 2026):** Common food (`CONTEXT.md`), and Log's verdict A above. Add food fills for review, as *Filled from Open Food Facts* does (DESIGN.md, *Forms*).
 
-**Verdict:** _pending._
+**Verdict (16 December 2026):** **B, its own button.** *Fill from a common food*, under *Scan barcode*, opens the catalog on its own page, chosen because it makes plain that a food can be added from the catalog (the user's word; the agent recommended A). The note's title is *Filled from a common food*, which matches the button and uses the app's own term. The FSANZ credit goes elsewhere, once. This is recorded in DESIGN.md (*Forms*) and CONTEXT.md (**Common food**).
 
 **Teardown:** `app/prototype/add-food-common.tsx`, this section, and the *Add food from a common food prototype* link in `app/design.tsx`.
