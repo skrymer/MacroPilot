@@ -1076,17 +1076,19 @@ describe('Progress’s What you’re eating', () => {
     expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
   });
 
-  it('shows no What you’re eating to a user who does not count calories', async () => {
-    // Given Setup complete for a user who does not count calories, with its first review
+  it('shows What you’re eating to a profile stored as weight only, as every user counts calories', async () => {
+    // Given Setup complete with its first review, and a profile the phone's store holds as weight
+    // only
     const stores = await afterSetup(REVIEW);
-    await stores.profile.save({ ...DETAILS, countsCalories: false });
+    const storedProfile = await storedAsWeightOnly();
 
     // When the user opens Progress
-    await openProgress(stores);
+    await openProgress({ ...stores, storedProfile });
 
-    // Then the ledger stands, and no What you're eating
-    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
-    expect(screen.queryByRole('header', { name: 'What you’re eating' })).not.toBeOnTheScreen();
+    // Then What you're eating stands above the ledger, where a weight-only user once had the
+    // ledger alone (CONTEXT.md, *Profile*)
+    expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
+    expect(screen.getByText('28 Nov 2026')).toBeOnTheScreen();
   });
 
   it('opens on Last 7 days', async () => {

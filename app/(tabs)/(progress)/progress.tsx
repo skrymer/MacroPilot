@@ -124,7 +124,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          {counting ? <IntakeBreakdown today={today} /> : null}
+          <IntakeBreakdown today={today} />
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>
