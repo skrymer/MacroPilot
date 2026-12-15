@@ -1,0 +1,28 @@
+# PROTOTYPE — Common foods in Log (throwaway)
+
+**Question:** where Common foods show in Log, and what they are called there. The options are: below the user's own Foods while typing, mixed into one list, or on a page of their own. The names are either the AFCD's own or shortened. A second question is what a new user with no Foods sees. Not in question: what a Common food is, and where its figures come from (below).
+
+**Run:** design page › **Common foods prototype**, or `macropilot://prototype/common-foods?variant=A` (`A` | `B` | `C`).
+
+**Variants:**
+- **A — below yours.** Typing in the filter lists the matching Foods, then a *Common foods* card under them. With nothing typed, only the user's own Foods show.
+- **B — one list.** Matching Foods and Common foods share one card in name order, and a Common food's row says *Common food* under it.
+- **C — own page.** A *Browse common foods* button under the filter opens the catalog on its own page, with its own filter. Log's list stays the user's own Foods.
+
+**The floating bar:**
+- *Variant*: A, B or C.
+- *Names*: **Short** (*Broccoli*, *Chicken breast*) or **As the AFCD has them** (*Broccoli, fresh, raw*).
+- *Your Foods*: **Six**, as a few weeks of logging leaves them, or **None yet**, as on the first day.
+- *Type*: puts nothing, *broc*, *chicken* or *quinoa* (no match) in the filter. The filter can also be typed in.
+
+Pick a Common food and the grams form opens as a stand-in. *Log* makes it a Food: it then lists under your own Foods, and leaves the catalog.
+
+**Settled while grilling (16 December 2026):**
+- Common food (`CONTEXT.md`): a read-only catalog that ships with the app, and picking one makes it a Food.
+- The figures are the AFCD's (ADR 0019), with no food that carries a brand's barcode.
+- The Food is made when its Entry is saved, and cancelling makes none.
+- A Common food that is already a Food (not Retired) is listed only as that Food.
+
+**Verdict:** _pending._
+
+**Teardown:** `app/prototype/common-foods.tsx`, this file and `app/prototype/` with `exempt.sh off`, and the *Common foods prototype* link in `app/design.tsx`.

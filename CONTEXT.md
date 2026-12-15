@@ -24,6 +24,10 @@ A **Food** the user deleted. It leaves Foods, Log and the **Lookup**, and stays 
 _Avoid_: archived, hidden, soft-deleted
 _Avoid_: product, item, ingredient (a role a Food plays in a recipe)
 
+**Common food**:
+An everyday food (broccoli, carrots, tomatoes) with its **Macros** per 100 g, in a catalog that ships with the app and is never changed on the phone. Its figures are FSANZ's (the AFCD, [`0019`](./docs/adr/0019-common-foods-come-from-the-afcd-and-leave-packaged-food-to-the-scan.md)). The catalog holds no food that carries a brand's product barcode, such as milk, eggs, rice or packaged bread, since the scan finds those. It does hold food sold by weight: loose fruit and vegetables, and meat, fish, deli and bakery items from the counter or a store-labelled tray, whose barcode is the store's weight-and-price label and changes with every pack, so the **Lookup** never knows it (the user's word, 16 December 2026). It is not a **Food**: picking one makes it one, an ordinary Food from then on, so Foods holds only what the user eats and none of the catalog is copied in unasked (the user's decision of 16 December 2026; the reference has no catalog).
+_Avoid_: generic food, seed food, default food
+
 **Macros**:
 Protein, carbohydrate, fat, fibre and alcohol, in grams per 100 g of a **Food**; the first three are always stated, and fibre and alcohol may be **Not stated**.
 _Avoid_: nutrients, nutrition facts
