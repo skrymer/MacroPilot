@@ -25,4 +25,26 @@ Pick a Common food and the grams form opens as a stand-in. *Log* makes it a Food
 
 **Verdict (16 December 2026):** **A, with short names.** Common foods are a card below the user's matching Foods, shown only while a filter is typed. They are named short (*Broccoli*), not as the AFCD has them. This is recorded in DESIGN.md (*Lists and rows*, *Navigation*) and CONTEXT.md (**Common food**). The filter now stands on an empty catalog too.
 
-**Teardown:** `app/prototype/common-foods.tsx`, this file and `app/prototype/` with `exempt.sh off`, and the *Common foods prototype* link in `app/design.tsx`.
+**Teardown:** `app/prototype/common-foods.tsx`, this file and `app/prototype/` with `exempt.sh off`, and the *Common foods prototype* link in `app/design.tsx`. The Add food prototype below imports its catalog and bar from this file, so the two go together.
+
+# PROTOTYPE — Add food filled from a Common food (throwaway)
+
+**Question:** how Add food offers a Common food to fill the form from: as suggestions under *Name*, or behind a button of its own. Also, what the note says once the form is filled. Not in question: that picking one fills the form for review, the way a scan does, and that saving makes the Food.
+
+**Run:** design page › **Add food from a common food prototype**, or `macropilot://prototype/add-food-common?variant=A` (`A` | `B`).
+
+**Variants:**
+- **A — under Name.** Typing two letters or more in *Name* lists up to five matching Common foods under the field, and pressing one fills the form.
+- **B — its own button.** *Fill from a common food*, under *Scan barcode*, opens the catalog on a page with its own filter, and picking one fills the form.
+
+**The floating bar:**
+- *Note*: **Filled from a common food** or **Filled from the AFCD**, the note's title once filled.
+- *Your Foods*: **No broccoli**, or **Broccoli already yours**, which leaves Broccoli out of the catalog.
+
+Tags and *Save food* are stand-ins.
+
+**Settled while grilling (16 December 2026):** Common food (`CONTEXT.md`), and Log's verdict A above. Add food fills for review, as *Filled from Open Food Facts* does (DESIGN.md, *Forms*).
+
+**Verdict:** _pending._
+
+**Teardown:** `app/prototype/add-food-common.tsx`, this section, and the *Add food from a common food prototype* link in `app/design.tsx`.

@@ -590,6 +590,14 @@ export default function Design() {
           Common foods prototype
         </Link>
       ) : null}
+      {__DEV__ ? (
+        <Link
+          href="/prototype/add-food-common"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Add food from a common food prototype
+        </Link>
+      ) : null}
 
       <Section
         title="The day ring"

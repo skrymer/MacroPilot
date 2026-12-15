@@ -28,7 +28,7 @@ const m = (protein: number, carbohydrate: number, fat: number, fibre?: number): 
   fibre,
 });
 
-const CATALOG: Common[] = [
+export const CATALOG: Common[] = [
   { id: 1001, afcd: 'Broccoli, fresh, raw', short: 'Broccoli', macros: m(4.4, 2, 0.4, 4.1) },
   {
     id: 1002,
@@ -161,7 +161,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-function Choice<T extends string>({
+export function Choice<T extends string>({
   title,
   options,
   value,
@@ -184,9 +184,9 @@ function Choice<T extends string>({
 
 // ---------- The lists ----------
 
-const COMMON_ICON = { ios: 'leaf.fill', android: 'eco' } as const;
+export const COMMON_ICON = { ios: 'leaf.fill', android: 'eco' } as const;
 
-function Card({
+export function Card({
   title,
   icon,
   foods,
