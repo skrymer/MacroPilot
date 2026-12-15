@@ -824,7 +824,7 @@ describe('Progress’s Your weight', () => {
   });
 
   it('keys its bars as Calories and its dashed line as Budget', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories
+    // Given 83 kg on the 26th and 82 kg today, the 28th
     const stores = await afterSetup(REVIEW);
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
 
@@ -837,8 +837,7 @@ describe('Progress’s Your weight', () => {
   });
 
   it('claims no day not logged when the entries cannot be read', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories, and entries
-    // that cannot be read
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and entries that cannot be read
     const stores = await afterSetup(REVIEW);
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
     const entries = new InMemoryEntryStore();
@@ -1016,7 +1015,7 @@ const foodsEstimatedToday = async (count: number) => {
 
 describe('Progress’s What you’re eating', () => {
   it('shows What you’re eating once Setup is complete', async () => {
-    // Given Setup complete for a user who counts calories, with its first review
+    // Given Setup complete, with its first review
     const stores = await afterSetup(REVIEW);
 
     // When the user opens Progress
@@ -1027,7 +1026,7 @@ describe('Progress’s What you’re eating', () => {
   });
 
   it('opens on Last 7 days', async () => {
-    // Given Setup complete for a user who counts calories
+    // Given Setup complete
     // When the user opens Progress
     await openProgress(await afterSetup(REVIEW));
 

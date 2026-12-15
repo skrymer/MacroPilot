@@ -207,7 +207,7 @@ describe('History', () => {
   });
 
   it('marks each day with an entry, heard as logged', async () => {
-    // Given an estimate on 26 November, for a user who counts calories, and none on the 25th
+    // Given an estimate on 26 November, and none on the 25th
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
 
@@ -599,7 +599,7 @@ describe('History', () => {
   });
 
   it('marks the days logged in a month paged back to', async () => {
-    // Given an estimate on 20 October, for a user who counts calories, on History in November
+    // Given an estimate on 20 October, on History in November
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-10-20'));
     await openHistory({ entries });
