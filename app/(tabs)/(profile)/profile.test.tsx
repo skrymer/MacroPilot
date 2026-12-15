@@ -587,7 +587,7 @@ describe('Profile', () => {
     expect(await screen.findByText('3 Sept 1990')).toBeOnTheScreen();
   });
 
-  it('shows a saved profile as rows under its heading, each read out as one', async () => {
+  it('shows a saved profile as its three rows under its heading, each read out as one', async () => {
     // Given a profile saved
     const profile = new InMemoryProfileStore();
     await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
@@ -595,12 +595,13 @@ describe('Profile', () => {
     // When the user opens Profile
     await openProfile(profile);
 
-    // Then each detail is a row, and the way to change them is under them
+    // Then sex, birth date and height are rows, with no Calorie tracking row, since every user
+    // counts calories (CONTEXT.md, *Profile*), and the way to change them is under them
     expect(await screen.findByRole('header', { name: 'Your details' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Sex, Male')).toBeOnTheScreen();
     expect(screen.getByLabelText('Birth date, 14 Mar 1984')).toBeOnTheScreen();
     expect(screen.getByLabelText('Height, 181 centimetres')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Calorie tracking, Calories and weight')).toBeOnTheScreen();
+    expect(screen.queryByText('Calorie tracking')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Change details' })).toBeOnTheScreen();
     expect(screen.queryByText('No details yet')).not.toBeOnTheScreen();
   });

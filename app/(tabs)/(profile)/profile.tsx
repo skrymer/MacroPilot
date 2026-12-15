@@ -130,8 +130,6 @@ function Saved({ details }: { details: Details }) {
         <Detail label="Birth date" value={dateWords(details.born)} />
         <Hairline />
         <Detail label="Height" value={cm(details.heightCm)} spoken={spokenCm(details.heightCm)} />
-        <Hairline />
-        <Detail label="Calorie tracking" value={wordsOf(TRACKING, details.countsCalories)} />
       </View>
       <Button label="Change details" onPress={() => router.navigate('/details')} secondary />
     </>
