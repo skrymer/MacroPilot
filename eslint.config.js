@@ -288,6 +288,38 @@ const FORMS_BY_THE_HOOK = {
 };
 
 /**
+ * Above the adapter, screen tests use the in-memory fake of the store's port, and only the adapter's
+ * own test touches SQL (ADR 0008). On #548 an issue's sentence asked for screen tests "through the real
+ * store", and four were built over better-sqlite3 before check-adrs refused them. This entry replaces
+ * APP_IMPORTS' list for the tests it reaches, so it carries that list too.
+ */
+const SQL_STAYS_IN_STORAGE = {
+  group: [
+    '@/storage/BetterSqliteDatabase',
+    '**/storage/BetterSqliteDatabase',
+    '@/storage/Sqlite*',
+    '**/storage/Sqlite*',
+    '@/storage/schema',
+    '**/storage/schema',
+  ],
+  message:
+    'A screen test uses the in-memory fake of the store (ADR 0008). Only the adapter’s own test, under src/storage/, touches SQL.',
+};
+
+const SCREEN_TESTS_OVER_FAKES = {
+  files: ['app/**/*.test.tsx'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: APP_IMPORTS.rules['no-restricted-imports'][1].paths,
+        patterns: [SQL_STAYS_IN_STORAGE],
+      },
+    ],
+  },
+};
+
+/**
  * A no-break space keeps a figure with its unit, and typed as the character it looks like any space:
  * a rewrite of the line lost one unseen. In strings, templates and JSX text too, so it is written
  * `\u00a0`, where it can be seen.
@@ -318,6 +350,7 @@ module.exports = defineConfig([
   SYSTEM_CLOCK,
   APP_IMPORTS,
   FORMS_BY_THE_HOOK,
+  SCREEN_TESTS_OVER_FAKES,
   prettierConfig,
   {
     ignores: ['dist/*', '.expo/*'],

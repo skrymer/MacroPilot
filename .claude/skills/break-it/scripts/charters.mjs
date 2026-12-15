@@ -415,6 +415,7 @@ function criteriaMapped(file) {
         !REFERENCE_LINE.test(line) &&
         !FLOW_LINE.test(line) &&
         !OWES_NONE.test(line) &&
+        !RETIRES.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
@@ -423,6 +424,7 @@ function criteriaMapped(file) {
   if (bare.length > 0) {
     throw new Stop(`in ${criteria}, a line backed by nothing:\n  ${bare.join('\n  ')}`);
   }
+  retiredGone(criteria);
   const lines = readFileSync(criteria, 'utf8').split('\n');
   const flowAlone = lines.filter(
     (line) =>
@@ -496,6 +498,50 @@ function criteriaMapped(file) {
  * into its first tests (rn-dev): on #282 and again on #487 they were read only after the build.
  */
 const REFERENCE_LINE = /^\s*[-*]\s*Reference:/i;
+
+/** `- Retires: <phrase>, <phrase>`: the phrases a decision leaves setting nothing apart. */
+const RETIRES = /^\s*[-*]\s*Retires:\s*(.+)$/i;
+
+/**
+ * Refuses criteria.md while a test's name or its Given still holds a phrase the change retires. On
+ * #388 *for good* outlived the decision that retired it, and on #548 *to a user who counts calories*
+ * stood in two names and six Givens after the other side was gone, found by a fourth simplify round.
+ */
+function retiredGone(criteria) {
+  const phrases = readFileSync(criteria, 'utf8')
+    .split('\n')
+    .flatMap((line) => RETIRES.exec(line)?.[1].split(',') ?? [])
+    .map((phrase) => phrase.trim().toLowerCase())
+    .filter(Boolean);
+  if (phrases.length === 0) return;
+  const top = git(['rev-parse', '--show-toplevel']);
+  const tests = git([
+    'ls-files',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '*.test.ts',
+    '*.test.tsx',
+  ])
+    .split('\n')
+    .filter(Boolean);
+  const held = tests.flatMap((file) =>
+    readFileSync(path.join(top, file), 'utf8')
+      .split('\n')
+      .map((line, i) => ({ line, at: `${file}:${i + 1}` }))
+      .filter(
+        ({ line }) =>
+          /\b(?:it|test|describe)(?:\.each\(.*?\))?\(\s*['"`]|\/\/\s*Given\b/.test(line) &&
+          phrases.some((phrase) => line.toLowerCase().includes(phrase)),
+      )
+      .map(({ line, at }) => `${at}: ${line.trim()}`),
+  );
+  if (held.length > 0) {
+    throw new Stop(
+      `a phrase criteria.md retires still names a test or its Given:\n  ${held.join('\n  ')}`,
+    );
+  }
+}
 const REFERENCE = /^\s*[-*]\s*Reference:\s*(?:\S*\w\.\w+\b.*\b[0-9a-f]{7,40}\b|not a port\b)/i;
 
 /**

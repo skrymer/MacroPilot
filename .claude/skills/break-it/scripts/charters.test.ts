@@ -867,6 +867,29 @@ describe('charters.mjs gates', () => {
     expect(unbacked.output).toContain('The torch is filled in accent when on');
   });
 
+  it('refuses criteria.md while a test’s name or Given still holds a phrase it retires, and passes once none does', () => {
+    // Given criteria.md retiring a phrase, and a test whose name and Given still hold it
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- Retires: for a user who counts calories\n');
+    const test = path.join(root, 'a.test.ts');
+    const call = 'it';
+    writeFileSync(
+      test,
+      `${call}('shows the card, for a user who counts calories', () => {\n  // Given Setup, for a user who counts calories\n});\n`,
+    );
+
+    // When it is checked, then checked again with the phrase gone
+    const held = run(root, 'criteria', '8', '--evidence', criteria);
+    writeFileSync(test, `${call}('shows the card', () => {\n  // Given Setup\n});\n`);
+    const gone = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then the first is refused, naming the test file, and the second passes
+    expect([held.status, gone.status]).toEqual([1, 0]);
+    expect(held.output).toContain('a.test.ts');
+  });
+
   it('refuses simplify whose reviewers started before criteria.md was checked on its own', () => {
     // Given a backed criteria.md never checked by `criteria`, and four reviewers whose transcripts
     // carry the time each started, as Claude Code writes them
