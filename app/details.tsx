@@ -96,18 +96,6 @@ function DetailsForm({ saved }: { saved?: Profile }) {
           keyboardType="decimal-pad"
         />
       </View>
-      <Controller
-        control={control}
-        name="countsCalories"
-        render={({ field }) => (
-          <Segments
-            label="Calorie tracking"
-            options={TRACKING}
-            value={field.value}
-            onChange={field.onChange}
-          />
-        )}
-      />
     </FormPage>
   );
 }
