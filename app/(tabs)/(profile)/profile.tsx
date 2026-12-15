@@ -10,7 +10,7 @@ import { PastGoals } from '@/components/PastGoals';
 import { cm, kcal, kgAWeek, kgFromTo, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
 import { Notice } from '@/components/Notice';
-import { SEXES, TRACKING, wordsOf } from '@/components/profileWords';
+import { SEXES, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
 import { dailyDeficit, goalRoom, maintenanceSince } from '@/domain/goal';
@@ -130,8 +130,6 @@ function Saved({ details }: { details: Details }) {
         <Detail label="Birth date" value={dateWords(details.born)} />
         <Hairline />
         <Detail label="Height" value={cm(details.heightCm)} spoken={spokenCm(details.heightCm)} />
-        <Hairline />
-        <Detail label="Calorie tracking" value={wordsOf(TRACKING, details.countsCalories)} />
       </View>
       <Button label="Change details" onPress={() => router.navigate('/details')} secondary />
     </>

@@ -11,7 +11,6 @@ import { PageRow } from '@/components/PageRow';
 import { ReviewLedger } from '@/components/ReviewLedger';
 import { Unreadable } from '@/components/Unreadable';
 import { WeightTimeline } from '@/components/WeightTimeline';
-import { isCounting } from '@/domain/profile';
 import { goalProgress } from '@/domain/progress';
 import { missingForSetup } from '@/domain/setup';
 import { timelineFrom } from '@/domain/timeline';
@@ -87,7 +86,6 @@ export default function Progress() {
   const today = useToday();
   const { goal } = useGoal();
   const { weighIns } = useWeighIns();
-  const { profile } = useProfile();
   // The Calories under Your weight, from the first day of its longest window.
   const { entries } = useCaloriesFrom(timelineFrom(today));
   // Where the trend stands on the running Goal, in the card above the reviews.
@@ -95,7 +93,6 @@ export default function Progress() {
   const progress =
     running && Array.isArray(weighIns) ? goalProgress(running, weighIns, today) : undefined;
   const nowKg = Array.isArray(weighIns) ? trendWeight(weighIns) : undefined;
-  const counting = Array.isArray(profile) && isCounting(profile[0]);
   return (
     // The page's root, or iOS's large title does not follow its scroll.
     <ScrollView
@@ -114,7 +111,7 @@ export default function Progress() {
               weighIns={weighIns}
               today={today}
               goal={running}
-              intake={counting && Array.isArray(entries) ? { entries, reviews } : undefined}
+              intake={Array.isArray(entries) ? { entries, reviews } : undefined}
             />
           ) : null}
           <View className="overflow-hidden rounded-card bg-surface">
@@ -124,7 +121,7 @@ export default function Progress() {
               onPress={() => router.navigate('/history')}
             />
           </View>
-          {counting ? <IntakeBreakdown today={today} /> : null}
+          <IntakeBreakdown today={today} />
           <ReviewLedger reviews={reviews} />
           <RunReview />
         </>

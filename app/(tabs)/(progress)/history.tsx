@@ -11,15 +11,13 @@ import { monthGridSpan, monthOf } from '@/components/monthGrid';
 import { Unreadable } from '@/components/Unreadable';
 import { useWeighInDelete } from '@/components/useWeighInDelete';
 import { dateOf } from '@/domain/day';
-import { isCounting } from '@/domain/profile';
 import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
-import { useProfile } from '@/storage/useProfile';
 import { useReading } from '@/storage/useReading';
 import { useWeighIns } from '@/storage/useWeighIns';
 
-/** History: a calendar of the user's days, and the picked day's weight. */
+/** History: a calendar of the user's days, each logged one marked, and the picked day's weight and Entries. */
 export default function History() {
   const today = useToday();
   const tomorrow = dateOf('tomorrow', today);
@@ -36,9 +34,6 @@ export default function History() {
     return store.daysLoggedBetween(from, to);
   }, [store, month]);
   const { found: logged } = useReading(listLogged);
-  // Entries are for one who counts calories; until the details are read, no day is claimed logged.
-  const { profile } = useProfile();
-  const counting = Array.isArray(profile) && isCounting(profile[0]);
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
@@ -79,7 +74,7 @@ export default function History() {
           month={month}
           picked={picked}
           weighed={weighIns.map(({ day }) => day)}
-          logged={counting && Array.isArray(logged) ? logged : []}
+          logged={Array.isArray(logged) ? logged : []}
           last={tomorrow}
           onPick={setPicked}
         />
@@ -92,7 +87,7 @@ export default function History() {
         onLog={() => router.navigate({ pathname: '/log-weight', params: { day: picked } })}
         onDelete={weighIn && isRemovable(weighIns) ? () => void deletion.begin(weighIn) : undefined}
       />
-      {counting ? <DayEntries day={picked} today={today} /> : null}
+      <DayEntries day={picked} today={today} />
     </ScrollView>
   );
 }

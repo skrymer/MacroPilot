@@ -35,7 +35,8 @@ appId: com.skrymer.macropilot
     visible: 'Sex, Male'
     timeout: 10000
 - assertVisible: 'Height, 181 centimetres'
-- assertVisible: 'Calorie tracking, Calories and weight'
+# Every user counts calories: the details are three rows, with no Calorie tracking (CONTEXT.md, *Profile*).
+- assertNotVisible: 'Calorie tracking.*'
 - tapOn: 'Change details'
 - assertVisible:
     text: 'Change details'

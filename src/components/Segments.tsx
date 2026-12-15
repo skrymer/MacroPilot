@@ -6,10 +6,9 @@ import { useRipple } from './useRipple';
 
 /**
  * One answer of two or more, chosen side by side: a segmented choice outlined in ink, the chosen one
- * filled, heard as a radio group. None is chosen until the user chooses. What the chosen answer means,
- * where it says, stands under the choice.
+ * filled, heard as a radio group. None is chosen until the user chooses.
  */
-export function Segments<Value extends string | boolean>({
+export function Segments<Value extends string>({
   label,
   options,
   value,
@@ -17,14 +16,13 @@ export function Segments<Value extends string | boolean>({
   fault,
 }: {
   label: string;
-  options: readonly { label: string; value: Value; detail?: string }[];
+  options: readonly { label: string; value: Value }[];
   value: Value | undefined;
   onChange: (value: Value) => void;
   /** Why what is chosen will not do, said under the label. */
   fault?: string;
 }) {
   const ripple = useRipple('ink');
-  const detail = options.find((option) => option.value === value)?.detail;
   return (
     <FieldFrame label={label} fault={fault}>
       <View
@@ -37,7 +35,7 @@ export function Segments<Value extends string | boolean>({
           const chosen = option.value === value;
           return (
             <Pressable
-              key={String(option.value)}
+              key={option.value}
               accessibilityRole="radio"
               accessibilityLabel={option.label}
               accessibilityState={{ checked: chosen }}
@@ -54,7 +52,6 @@ export function Segments<Value extends string | boolean>({
           );
         })}
       </View>
-      {detail ? <Text className="font-language text-label text-ink-mid">{detail}</Text> : null}
     </FieldFrame>
   );
 }

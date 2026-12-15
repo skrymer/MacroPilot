@@ -326,7 +326,6 @@ describe('reviewDue', () => {
       sex: 'female',
       born: '1996-11-28',
       heightCm: 1,
-      countsCalories: true,
     } as const;
     const weighIns = [{ day: '2026-11-28', kg: 20 }];
 
@@ -339,7 +338,7 @@ describe('reviewDue', () => {
 
   it('runs none from details that seed a maintenance of exactly 0', () => {
     // Given a man of 46 and 4 cm, weighed at 20 kg: a seed of 1.4 × (200 + 25 − 230 + 5)
-    const profile = { sex: 'male', born: '1980-11-28', heightCm: 4, countsCalories: true } as const;
+    const profile = { sex: 'male', born: '1980-11-28', heightCm: 4 } as const;
     const weighIns = [{ day: '2026-11-28', kg: 20 }];
 
     // When it is asked whether the first review is due
@@ -411,12 +410,12 @@ describe('reviewFor', () => {
   });
 });
 
-const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const PROFILE = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 describe('maintenanceOn', () => {
   it('is the seed on a day from the trend of the weigh-ins, and nothing without one', () => {
     // Given a man of 181 cm born on 28 November 1996, weighed at 82 kg
-    const man = { sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true } as const;
+    const man = { sex: 'male', born: '1996-11-28', heightCm: 181 } as const;
 
     // When his maintenance on 28 November 2026 is asked, and with no weigh-ins
     const seeded = maintenanceOn(man, [{ day: '2026-11-28', kg: 82 }], '2026-11-28');
@@ -518,7 +517,6 @@ describe('newReview', () => {
       sex: 'female',
       born: '1940-11-28',
       heightCm: 150,
-      countsCalories: true,
     } as const;
     const weighIns = [{ day: '2026-11-28', kg: 40 }];
     const goal = { setOn: '2026-11-01', startKg: 45, targetKg: 38, rateKgPerWeek: 1.5 };
@@ -538,7 +536,6 @@ describe('newReview', () => {
       sex: 'female',
       born: '1936-11-28',
       heightCm: 145,
-      countsCalories: true,
     } as const;
     const weighIns = [{ day: '2026-11-28', kg: 38 }];
     const goal = { setOn: '2026-11-01', startKg: 42, targetKg: 36, rateKgPerWeek: 0.5 };

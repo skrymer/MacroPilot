@@ -26,7 +26,7 @@ const atNoon = () => {
  */
 const aDay = async () => {
   const profile = new InMemoryProfileStore();
-  await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+  await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
   const reviews = new InMemoryReviewStore();
   for (const review of [
     { day: '2026-12-05', budgetKcal: 2500, basis: 'seed' as const },

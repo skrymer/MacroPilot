@@ -207,7 +207,7 @@ describe('History', () => {
   });
 
   it('marks each day with an entry, heard as logged', async () => {
-    // Given an estimate on 26 November, for a user who counts calories, and none on the 25th
+    // Given an estimate on 26 November, and none on the 25th
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
 
@@ -217,21 +217,6 @@ describe('History', () => {
     // Then the 26th is heard as logged, and the 25th as its date alone
     expect(await screen.findByRole('button', { name: 'Thu 26 Nov, logged' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Wed 25 Nov' })).toBeOnTheScreen();
-  });
-
-  it('marks no day logged for a user who does not count calories', async () => {
-    // Given an estimate on 26 November, for a user who tracks their weight only
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-26'));
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
-
-    // When the user opens History
-    await openHistory({ entries, profile });
-
-    // Then the 26th is heard as its date alone
-    expect(await screen.findByRole('button', { name: 'Thu 26 Nov' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Thu 26 Nov, logged' })).not.toBeOnTheScreen();
   });
 
   it('lists the picked day’s entries', async () => {
@@ -600,21 +585,6 @@ describe('History', () => {
     expect(screen.queryByRole('button', { name: /^Lunch/ })).not.toBeOnTheScreen();
   });
 
-  it('lists no entries for a user who does not count calories', async () => {
-    // Given an estimate, Lunch, on 28 November, today, for a user who tracks their weight only
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
-
-    // When the user opens History, on today
-    await openHistory({ entries, profile });
-    await screen.findByText('November 2026');
-
-    // Then no entry is listed
-    expect(screen.queryByText('Lunch')).not.toBeOnTheScreen();
-  });
-
   it('goes back a month on Previous month', async () => {
     // Given History open on November 2026
     await openHistory();
@@ -629,7 +599,7 @@ describe('History', () => {
   });
 
   it('marks the days logged in a month paged back to', async () => {
-    // Given an estimate on 20 October, for a user who counts calories, on History in November
+    // Given an estimate on 20 October, on History in November
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-10-20'));
     await openHistory({ entries });

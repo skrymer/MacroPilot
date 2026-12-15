@@ -9,7 +9,7 @@ import { SqliteReviewStore, writeReview } from './SqliteReviewStore';
 import { SqliteWeighInStore, writeWeighIn } from './SqliteWeighInStore';
 import { withSchema } from './schema';
 
-const PROFILE = { sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true } as const;
+const PROFILE = { sex: 'male', born: '1996-11-28', heightCm: 181 } as const;
 const GOAL = { setOn: '2026-11-28', startKg: 82, targetKg: 75, rateKgPerWeek: 0.5 };
 
 /** A phone whose Setup is complete: a profile, a weigh-in of 82 kg, and the review it made. */

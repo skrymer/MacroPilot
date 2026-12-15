@@ -31,5 +31,4 @@ export const detailsForm = (today: string) =>
         const fault = heightFault(cm);
         if (fault) context.addIssue(HEIGHT_FAULTS[fault]);
       }),
-    countsCalories: z.boolean(),
   });

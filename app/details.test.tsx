@@ -71,25 +71,19 @@ describe('Your details', () => {
     // When the user saves it
     await user.press(screen.getByRole('button', { name: 'Save profile' }));
 
-    // Then Profile shows it, calorie tracking on, and the form is gone
+    // Then Profile shows it, and the form is gone
     expect(await screen.findByLabelText('Sex, Female')).toBeOnTheScreen();
     expect(screen.getByLabelText('Birth date, 14 Mar 1984')).toBeOnTheScreen();
     expect(screen.getByLabelText('Height, 168.5 centimetres')).toBeOnTheScreen();
     // Its figure joined to its unit by a no-break space, which `\s` matches.
     expect(screen.getByText(/^168\.5\scm$/)).toBeOnTheScreen();
-    expect(screen.getByLabelText('Calorie tracking, Calories and weight')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save profile' })).not.toBeOnTheScreen();
   });
 
   it('opens filled with the saved details when they are to be changed', async () => {
     // Given a profile saved, and Profile open on it
     const profile = new InMemoryProfileStore();
-    await profile.save({
-      sex: 'female',
-      born: '1984-03-14',
-      heightCm: 168.5,
-      countsCalories: false,
-    });
+    await profile.save({ sex: 'female', born: '1984-03-14', heightCm: 168.5 });
     await openApp('/profile', profile);
     const user = userEvent.setup();
 
@@ -100,14 +94,13 @@ describe('Your details', () => {
     expect(await screen.findByRole('header', { name: 'Change details' })).toBeOnTheScreen();
     expect(await screen.findByDisplayValue('168.5')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Female' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Weight only' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Birth date, 14 Mar 1984' })).toBeOnTheScreen();
   });
 
   it('asks before changed details are left, and leaves them as they were once told to', async () => {
     // Given the saved details opened to be changed, a height changed, and the form left
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const ask = new ScriptedAsk();
     await openApp('/profile', profile, ask);
     const user = userEvent.setup();
@@ -246,7 +239,7 @@ describe('Your details', () => {
   it('runs no review when a height is changed, the week’s review still standing', async () => {
     // Given details, yesterday's weigh-in and its review, and the details opened to be changed
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-26', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -274,29 +267,6 @@ describe('Your details', () => {
     expect((await reviews.list()).map(({ day }) => day)).toEqual(['2026-11-26']);
   });
 
-  it('keeps calorie tracking off when the user chooses weight only', async () => {
-    // Given the form filled, and weight only chosen
-    const profile = new InMemoryProfileStore();
-    await openApp('/details', profile);
-    const user = userEvent.setup();
-    await user.press(await screen.findByRole('radio', { name: 'Male' }));
-    await pickDate(user, '1990-01-02');
-    await user.type(screen.getByLabelText('Height (cm)'), '181');
-    await user.press(screen.getByRole('radio', { name: 'Weight only' }));
-
-    // When the user saves it
-    await user.press(screen.getByRole('button', { name: 'Save profile' }));
-
-    // Then it is kept so
-    expect(await screen.findByLabelText('Calorie tracking, Weight only')).toBeOnTheScreen();
-    expect(await profile.read()).toEqual({
-      sex: 'male',
-      born: '1990-01-02',
-      heightCm: 181,
-      countsCalories: false,
-    });
-  });
-
   it('opens with nothing chosen, the wheels shut, and says it adds the details', async () => {
     // Given no profile saved
     const profile = new InMemoryProfileStore();
@@ -315,7 +285,7 @@ describe('Your details', () => {
   it('opens the wheels on the saved birth date, and leaves a form untouched without asking', async () => {
     // Given the saved details opened to be changed, and the birth date's wheels opened and shut
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const ask = new ScriptedAsk();
     await openApp('/profile', profile, ask);
     const user = userEvent.setup();
@@ -338,7 +308,7 @@ describe('Your details', () => {
   it('says the saved details could not be read, with the way out and a retry', async () => {
     // Given a profile saved in a store that cannot be read
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     profile.unreadable = true;
 
     // When the form opens
@@ -384,25 +354,19 @@ describe('Your details', () => {
     expect(screen.queryByRole('button', { name: 'Birth date, Choose a date' })).toBeOnTheScreen();
   });
 
-  it('says what each way of tracking means, under the choice', async () => {
-    // Given the empty form, which says what counting calories means
+  it('asks for sex, birth date and height alone, as every user counts calories', async () => {
+    // Given no profile saved
     const profile = new InMemoryProfileStore();
+
+    // When the form opens
     await openApp('/details', profile);
-    const user = userEvent.setup();
-    expect(
-      await screen.findByText('Log what you eat against a calorie budget and a protein floor.'),
-    ).toBeOnTheScreen();
 
-    // When weight only is chosen
-    await user.press(screen.getByRole('radio', { name: 'Weight only' }));
-
-    // Then it says what that means instead
-    expect(
-      screen.queryByText('Weigh in and track your goal. MacroPilot never asks what you ate.'),
-    ).toBeOnTheScreen();
-    expect(
-      screen.queryByText('Log what you eat against a calorie budget and a protein floor.'),
-    ).not.toBeOnTheScreen();
+    // Then height is its last field, and there is no Calorie tracking to choose (CONTEXT.md,
+    // *Profile*)
+    expect(await screen.findByLabelText('Height (cm)')).toBeOnTheScreen();
+    expect(screen.queryByText('Calorie tracking')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Calories and weight' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Weight only' })).not.toBeOnTheScreen();
   });
 
   it('asks for a date in the empty birth date field', async () => {

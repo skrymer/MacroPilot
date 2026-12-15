@@ -1,7 +1,7 @@
 import { detailsForm } from './detailsForm';
 
 const TODAY = '2026-11-27';
-const GIVEN = { sex: 'male', born: '1984-03-14', heightCm: '181', countsCalories: true };
+const GIVEN = { sex: 'male', born: '1984-03-14', heightCm: '181' };
 
 describe('detailsForm', () => {
   it.each([

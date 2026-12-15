@@ -24,7 +24,7 @@ const onTheDay = () => {
   return clock;
 };
 
-const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true } as const;
+const DETAILS = { sex: 'male', born: '1984-03-14', heightCm: 181 } as const;
 
 /** A Goal set on the 26th from 84 kg down to 75 kg at 0.7 kg a week: 83.8 kg planned on the 28th. */
 const RUNNING_GOAL = { setOn: '2026-11-26', startKg: 84, targetKg: 75, rateKgPerWeek: 0.7 };
@@ -806,26 +806,6 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
-  it('reads no Calories to a user who does not count them', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories, with
-    // a curry of 600 kcal logged today
-    const stores = await afterSetup(REVIEW);
-    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
-    await stores.profile.save({ ...DETAILS, countsCalories: false });
-    const entries = new InMemoryEntryStore();
-    await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
-
-    // When the user opens Progress
-    await openProgress({ ...stores, entries });
-
-    // Then the readout ends at the trend
-    expect(
-      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
-        normalizer: (text) => text,
-      }),
-    ).toBeOnTheScreen();
-  });
-
   it('says how many of the window’s days are logged, under the chart', async () => {
     // Given a chart of 3 days from 83 kg on the 26th to 82 kg today, the 28th, with toast logged on
     // the 26th and a curry twice today
@@ -843,8 +823,8 @@ describe('Progress’s Your weight', () => {
     expect(await screen.findByText('2 of 3 days logged')).toBeOnTheScreen();
   });
 
-  it('keys its bars as Calories and its dashed line as Budget, to a user who counts calories', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories
+  it('keys its bars as Calories and its dashed line as Budget', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th
     const stores = await afterSetup(REVIEW);
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
 
@@ -856,25 +836,8 @@ describe('Progress’s Your weight', () => {
     expect(screen.getByText('Budget')).toBeOnTheScreen();
   });
 
-  it('keys no Calories or Budget, and counts no days logged, to a user who does not count calories', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories
-    const stores = await afterSetup(REVIEW);
-    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
-    await stores.profile.save({ ...DETAILS, countsCalories: false });
-
-    // When the user opens Progress
-    await openProgress(stores);
-
-    // Then the key has Trend alone with the weigh-ins, and nothing says how many days are logged
-    expect(await screen.findByText('Trend')).toBeOnTheScreen();
-    expect(screen.queryByText('Calories')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Budget')).not.toBeOnTheScreen();
-    expect(screen.queryByText(/days logged$/)).not.toBeOnTheScreen();
-  });
-
   it('claims no day not logged when the entries cannot be read', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories, and entries
-    // that cannot be read
+    // Given 83 kg on the 26th and 82 kg today, the 28th, and entries that cannot be read
     const stores = await afterSetup(REVIEW);
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
     const entries = new InMemoryEntryStore();
@@ -1051,8 +1014,8 @@ const foodsEstimatedToday = async (count: number) => {
 };
 
 describe('Progress’s What you’re eating', () => {
-  it('shows What you’re eating to a user who counts calories', async () => {
-    // Given Setup complete for a user who counts calories, with its first review
+  it('shows What you’re eating once Setup is complete', async () => {
+    // Given Setup complete, with its first review
     const stores = await afterSetup(REVIEW);
 
     // When the user opens Progress
@@ -1062,21 +1025,8 @@ describe('Progress’s What you’re eating', () => {
     expect(await screen.findByRole('header', { name: 'What you’re eating' })).toBeOnTheScreen();
   });
 
-  it('shows no What you’re eating to a user who does not count calories', async () => {
-    // Given Setup complete for a user who does not count calories, with its first review
-    const stores = await afterSetup(REVIEW);
-    await stores.profile.save({ ...DETAILS, countsCalories: false });
-
-    // When the user opens Progress
-    await openProgress(stores);
-
-    // Then the ledger stands, and no What you're eating
-    expect(await screen.findByText('28 Nov 2026')).toBeOnTheScreen();
-    expect(screen.queryByRole('header', { name: 'What you’re eating' })).not.toBeOnTheScreen();
-  });
-
   it('opens on Last 7 days', async () => {
-    // Given Setup complete for a user who counts calories
+    // Given Setup complete
     // When the user opens Progress
     await openProgress(await afterSetup(REVIEW));
 

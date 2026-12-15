@@ -873,7 +873,7 @@ export default function Design() {
 
       <Section
         title="Your weight"
-        note="The Weight Timeline over 28 or 90 days: the trend a line in accent-edge, each weigh-in a dot in ink-dim, the heaviest figure at the top and the dates at the ends. A tap reads that day under the chart; before one, today. For one who counts calories, each day's Calories a bar under the weight in its standing's hue (ink-mid before the first review, a tick in line when not logged), the budget a dashed step, and the days logged counted. With a Goal running, its Planned Weight a longer dashed line in ink-mid from the day it was set, read as plan in the readout and keyed Plan once it is a line. With one weigh-in, a line saying the chart comes after the next."
+        note="The Weight Timeline over 28 or 90 days: the trend a line in accent-edge, each weigh-in a dot in ink-dim, the heaviest figure at the top and the dates at the ends. A tap reads that day under the chart; before one, today. Each day's Calories a bar under the weight in its standing's hue (ink-mid before the first review, a tick in line when not logged), the budget a dashed step, and the days logged counted; entries that cannot be read leave weight and trend alone, as the second shows. With a Goal running, its Planned Weight a longer dashed line in ink-mid from the day it was set, read as plan in the readout and keyed Plan once it is a line. With one weigh-in, a line saying the chart comes after the next."
       >
         <View className="gap-3">
           <WeightTimeline
@@ -889,7 +889,7 @@ export default function Design() {
 
       <Section
         title="What you’re eating"
-        note="On Progress, for a user who counts calories: the window's Calories, Today or Last 7 days, then each share largest first, its percent of what was eaten, a bar in ink as long as its share of the largest, its kcal and its protein where stated. Eight, then Show all."
+        note="On Progress: the window's Calories, Today or Last 7 days, then each share largest first, its percent of what was eaten, a bar in ink as long as its share of the largest, its kcal and its protein where stated. Eight, then Show all."
       >
         <Breakdown />
       </Section>

@@ -156,7 +156,6 @@ describe('Today before Setup', () => {
           sex: 'male',
           born: '1984-03-14',
           heightCm: 181,
-          countsCalories: true,
         });
       }
       const weighIns = new InMemoryWeighInStore();
@@ -176,7 +175,7 @@ describe('Today when the details give no budget', () => {
   it('says so in the setup line’s place, with the way to Profile', async () => {
     // Given a woman of 30 at 1 cm, weighed at 20 kg: a maintenance not above 0, so no review
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 20 });
 
@@ -197,7 +196,7 @@ describe('Today when the details give no budget, a weight among them', () => {
   it('offers Log weight beside Profile, since Profile cannot change a weight', async () => {
     // Given a woman of 30 at 1 cm, weighed at 20 kg today: a maintenance not above 0, so no review
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-24', kg: 20 });
 
@@ -241,7 +240,7 @@ describe('Today when details changed since a review give no budget', () => {
   it('keeps the held review’s ring, and says nothing of no budget', async () => {
     // Given a review held from before, and details changed since to 1 cm, which give none
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1, countsCalories: true });
+    await profile.save({ sex: 'female', born: '1996-11-28', heightCm: 1 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-24', kg: 20 });
     const reviews = new InMemoryReviewStore();
@@ -521,7 +520,7 @@ describe('Today before its reads', () => {
   it('says nothing about setup until the profile has been read', async () => {
     // Given a profile and no weigh-in, the profile's read not come back
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const release = profile.holdNextRead();
 
     // When the user opens Today
@@ -545,7 +544,7 @@ describe('Today’s catch-up', () => {
   it('runs a review dated today when the latest is a week old, and shows its budget', async () => {
     // Given a man of 42 and 181 cm weighed at 82 kg on the 17th, with that day's review at 2000 kcal
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-17', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -573,7 +572,7 @@ describe('Today’s catch-up', () => {
   it('catches up when midnight passes with Today open, the latest review turning a week old', async () => {
     // Given the 18th's review at 2000 kcal, and Today open at 23:59 on the 24th
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-18', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -745,7 +744,7 @@ describe('Today after Setup', () => {
   it('says nothing about setup once there are details and a weigh-in', async () => {
     // Given a profile and a weigh-in yesterday
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-23', kg: 82 });
 

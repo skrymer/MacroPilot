@@ -92,7 +92,7 @@ describe('Log weight', () => {
   it('opens from the setup line when details are saved and only a weigh-in is missing', async () => {
     // Given Today with details and no weigh-in
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     await openApp('/', new InMemoryWeighInStore(), onTheDay(), profile);
     const line = await screen.findByText('Log your weight to see your calorie budget');
     const [fromLine] = screen.getAllByRole('button', { name: 'Log weight' });
@@ -108,7 +108,7 @@ describe('Log weight', () => {
   it('runs the first review when this weigh-in completes Setup, from the weight kept', async () => {
     // Given details saved, and the form opened from Today with a weight typed
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const reviews = new InMemoryReviewStore();
     await openApp('/log-weight', new InMemoryWeighInStore(), onTheDay(), profile, reviews);
     const user = userEvent.setup();
@@ -131,7 +131,7 @@ describe('Log weight', () => {
   it('runs today’s review again when today’s weigh-in is replaced, a typo of 320 fixed to 82', async () => {
     // Given today's weigh-in typed as 320 kg in error (820 is refused), and today's review set from it
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-28', kg: 320 });
     const reviews = new InMemoryReviewStore();
@@ -159,7 +159,7 @@ describe('Log weight', () => {
   it('runs today’s review on a first weigh-in when the week’s review waits for one', async () => {
     // Given a weigh-in on 1 November, and yesterday's review held for no weigh-in since
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-01', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -188,7 +188,7 @@ describe('Log weight', () => {
   it('runs no review for a new day’s first weigh-in, the week’s review still standing', async () => {
     // Given yesterday's weigh-in and its review, and the form opened from Today with today's weight
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const weighIns = new InMemoryWeighInStore();
     await weighIns.save({ day: '2026-11-27', kg: 82 });
     const reviews = new InMemoryReviewStore();
@@ -217,7 +217,7 @@ describe('Log weight', () => {
   it('shows the ring on Today though the user left before the first review landed', async () => {
     // Given details saved, the form over Today with a weight typed, and slow storage for reviews
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
     const reviews = new InMemoryReviewStore();
     const release = reviews.holdWrites();
     await openApp('/', new InMemoryWeighInStore(), onTheDay(), profile, reviews);
@@ -334,7 +334,7 @@ describe('Log weight', () => {
   it('keeps no weight when the review it completes cannot be written, and says it was not saved', async () => {
     // Given details saved, no weigh-in yet, and a reviews store that cannot be written
     const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181, countsCalories: true });
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
     const reviews = new InMemoryReviewStore();
     reviews.unwritable = true;
     const weighIns = new InMemoryWeighInStore();

@@ -88,7 +88,7 @@ export function WeightTimeline({
   today: string;
   /** The running Goal, whose Planned Weight the chart reads. */
   goal?: Goal;
-  /** The entries' days and kcal, and the Weekly Reviews, for one who counts calories. */
+  /** The entries' days and kcal, and the Weekly Reviews; undefined until the entries are read, or when they cannot be. */
   intake?: { entries: readonly WindowEntry[]; reviews: readonly Review[] };
 }) {
   const tint = useTint();

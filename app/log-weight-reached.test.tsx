@@ -23,7 +23,7 @@ const onTheDay = () => {
 /** Setup complete at 82 kg on the 27th, its review, and a Goal for 81.95 kg not yet reached. */
 const aDay = async () => {
   const profile = new InMemoryProfileStore();
-  await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181, countsCalories: true });
+  await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
   const weighIns = new InMemoryWeighInStore();
   await weighIns.save({ day: '2026-11-27', kg: 82 });
   const reviews = new InMemoryReviewStore();
