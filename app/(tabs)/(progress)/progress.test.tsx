@@ -1015,7 +1015,7 @@ const foodsEstimatedToday = async (count: number) => {
 };
 
 describe('Progress’s What you’re eating', () => {
-  it('shows What you’re eating to a user who counts calories', async () => {
+  it('shows What you’re eating once Setup is complete', async () => {
     // Given Setup complete for a user who counts calories, with its first review
     const stores = await afterSetup(REVIEW);
 
