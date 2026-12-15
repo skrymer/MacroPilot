@@ -619,19 +619,20 @@ describe('History', () => {
     expect(screen.queryByRole('button', { name: /^Lunch/ })).not.toBeOnTheScreen();
   });
 
-  it('lists no entries for a user who does not count calories', async () => {
-    // Given an estimate, Lunch, on 28 November, today, for a user who tracks their weight only
+  it('lists the entries for a profile stored as weight only, as every user counts calories', async () => {
+    // Given an estimate, Lunch, on 28 November, today, and a profile the phone's store holds as
+    // weight only
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Lunch', calories: 600 }, '2026-11-28'));
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1992-05-01', heightCm: 180, countsCalories: false });
+    const storedProfile = await storedAsWeightOnly();
 
     // When the user opens History, on today
-    await openHistory({ entries, profile });
-    await screen.findByText('November 2026');
+    await openHistory({ entries, storedProfile });
 
-    // Then no entry is listed
-    expect(screen.queryByText('Lunch')).not.toBeOnTheScreen();
+    // Then the day's Entries stand under the calendar, Lunch among them, where a weight-only user
+    // once had nothing below the day's weight (CONTEXT.md, *Profile*)
+    expect(await screen.findByRole('header', { name: 'Entries' })).toBeOnTheScreen();
+    expect(screen.getByText('Lunch')).toBeOnTheScreen();
   });
 
   it('goes back a month on Previous month', async () => {
