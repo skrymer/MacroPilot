@@ -823,7 +823,7 @@ describe('Progress’s Your weight', () => {
     expect(await screen.findByText('2 of 3 days logged')).toBeOnTheScreen();
   });
 
-  it('keys its bars as Calories and its dashed line as Budget, to a user who counts calories', async () => {
+  it('keys its bars as Calories and its dashed line as Budget', async () => {
     // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who counts calories
     const stores = await afterSetup(REVIEW);
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
