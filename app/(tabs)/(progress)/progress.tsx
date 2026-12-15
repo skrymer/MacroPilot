@@ -114,7 +114,7 @@ export default function Progress() {
               weighIns={weighIns}
               today={today}
               goal={running}
-              intake={counting && Array.isArray(entries) ? { entries, reviews } : undefined}
+              intake={Array.isArray(entries) ? { entries, reviews } : undefined}
             />
           ) : null}
           <View className="overflow-hidden rounded-card bg-surface">

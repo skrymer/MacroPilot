@@ -7,11 +7,15 @@ import { TestProviders } from '@/components/TestProviders';
 import { estimatedEntry } from '@/domain/entry';
 import type { Review } from '@/domain/review';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
+import { BetterSqliteDatabase } from '@/storage/BetterSqliteDatabase';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryGoalStore } from '@/storage/InMemoryGoalStore';
 import { InMemoryProfileStore } from '@/storage/InMemoryProfileStore';
 import { InMemoryReviewStore } from '@/storage/InMemoryReviewStore';
 import { InMemoryWeighInStore } from '@/storage/InMemoryWeighInStore';
+import { ProfileStoreProvider } from '@/storage/ProfileStoreContext';
+import { withSchema } from '@/storage/schema';
+import { SqliteProfileStore } from '@/storage/SqliteProfileStore';
 
 import TabsLayout from '../_layout';
 import ProgressStack from './_layout';
@@ -40,6 +44,8 @@ const openProgress = (
     reviews?: InMemoryReviewStore;
     entries?: InMemoryEntryStore;
     goals?: InMemoryGoalStore;
+    /** The phone's own store of the profile, in place of the fake's. */
+    storedProfile?: SqliteProfileStore;
   } = {},
   clock = onTheDay(),
 ) =>
@@ -58,13 +64,30 @@ const openProgress = (
     },
     {
       initialUrl: '/progress',
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders {...stores} clock={clock}>
-          {children}
-        </TestProviders>
-      ),
+      wrapper: ({ children }: { children: ReactNode }) => {
+        const { storedProfile, ...fakes } = stores;
+        return (
+          <TestProviders {...fakes} clock={clock}>
+            {storedProfile ? (
+              <ProfileStoreProvider store={storedProfile}>{children}</ProfileStoreProvider>
+            ) : (
+              children
+            )}
+          </TestProviders>
+        );
+      },
     },
   );
+
+/** The phone's own store, over a profile saved as weight only before every user counted calories. */
+const storedAsWeightOnly = async () => {
+  const db = await withSchema(new BetterSqliteDatabase());
+  await db.runAsync(
+    'INSERT INTO profile (id, sex, born, height_cm, counts_calories) VALUES (1, ?, ?, ?, 0)',
+    ['male', '1984-03-14', 181],
+  );
+  return new SqliteProfileStore(db);
+};
 
 describe('Progress before Setup', () => {
   it('says there are no reviews yet, and that details and a weight are missing', async () => {
@@ -806,24 +829,31 @@ describe('Progress’s Your weight', () => {
     ).toBeOnTheScreen();
   });
 
-  it('reads no Calories to a user who does not count them', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories, with
-    // a curry of 600 kcal logged today
+  it('reads the Calories to a profile stored as weight only, as every user counts calories', async () => {
+    // Given 83 kg on the 26th and 82 kg today, the 28th, with a curry of 600 kcal logged today, and
+    // a profile the phone's store holds as weight only
     const stores = await afterSetup(REVIEW);
     await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
-    await stores.profile.save({ ...DETAILS, countsCalories: false });
     const entries = new InMemoryEntryStore();
     await entries.add(estimatedEntry({ label: 'Curry', calories: 600 }, '2026-11-28'));
+    const storedProfile = await storedAsWeightOnly();
 
     // When the user opens Progress
-    await openProgress({ ...stores, entries });
+    await openProgress({ ...stores, entries, storedProfile });
 
-    // Then the readout ends at the trend
+    // Then the readout ends at the day's estimated 600 kcal of its 2,529 kcal budget, never at the
+    // trend (CONTEXT.md, *Profile*)
     expect(
-      await screen.findByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
+      await screen.findByText(
+        `Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg · about 600${nbsp}kcal of 2,529${nbsp}kcal`,
+        { normalizer: (text) => text },
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText(`Sat 28 Nov · 82.0${nbsp}kg · trend 82.8${nbsp}kg`, {
         normalizer: (text) => text,
       }),
-    ).toBeOnTheScreen();
+    ).not.toBeOnTheScreen();
   });
 
   it('says how many of the window’s days are logged, under the chart', async () => {
@@ -854,22 +884,6 @@ describe('Progress’s Your weight', () => {
     // Then the key names both beside Trend
     expect(await screen.findByText('Calories')).toBeOnTheScreen();
     expect(screen.getByText('Budget')).toBeOnTheScreen();
-  });
-
-  it('keys no Calories or Budget, and counts no days logged, to a user who does not count calories', async () => {
-    // Given 83 kg on the 26th and 82 kg today, the 28th, for a user who does not count calories
-    const stores = await afterSetup(REVIEW);
-    await stores.weighIns.save({ day: '2026-11-26', kg: 83 });
-    await stores.profile.save({ ...DETAILS, countsCalories: false });
-
-    // When the user opens Progress
-    await openProgress(stores);
-
-    // Then the key has Trend alone with the weigh-ins, and nothing says how many days are logged
-    expect(await screen.findByText('Trend')).toBeOnTheScreen();
-    expect(screen.queryByText('Calories')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Budget')).not.toBeOnTheScreen();
-    expect(screen.queryByText(/days logged$/)).not.toBeOnTheScreen();
   });
 
   it('claims no day not logged when the entries cannot be read', async () => {
