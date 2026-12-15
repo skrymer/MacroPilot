@@ -11,11 +11,9 @@ import { monthGridSpan, monthOf } from '@/components/monthGrid';
 import { Unreadable } from '@/components/Unreadable';
 import { useWeighInDelete } from '@/components/useWeighInDelete';
 import { dateOf } from '@/domain/day';
-import { isCounting } from '@/domain/profile';
 import { isRemovable, weighInOn } from '@/domain/weighIn';
 import { useToday } from '@/lifecycle/useToday';
 import { useEntryStore } from '@/storage/EntryStoreContext';
-import { useProfile } from '@/storage/useProfile';
 import { useReading } from '@/storage/useReading';
 import { useWeighIns } from '@/storage/useWeighIns';
 
@@ -36,9 +34,6 @@ export default function History() {
     return store.daysLoggedBetween(from, to);
   }, [store, month]);
   const { found: logged } = useReading(listLogged);
-  // Entries are for one who counts calories; until the details are read, no day is claimed logged.
-  const { profile } = useProfile();
-  const counting = Array.isArray(profile) && isCounting(profile[0]);
   if (weighIns === 'unreadable') {
     return (
       <ScrollView
