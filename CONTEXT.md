@@ -104,7 +104,7 @@ _Avoid_: total protein
 ### Targets
 
 **Profile**:
-What the targets are worked out from: sex, birth date and height in cm, and whether the user counts calories (on unless they say otherwise).
+What the targets are worked out from: sex, birth date and height in cm. Every user counts calories: there is no weight-only use, since no **Intended User** wants the app without logging what was eaten (the user's decision of 15 December 2026, epic 8's grilling; the reference offers *Weight only*, and the setting MacroPilot carried for it is removed).
 _Avoid_: account, settings, user details
 
 **Weigh-in**:
@@ -127,7 +127,7 @@ No **Goal** running: the **Calorie Budget** is maintenance, which keeps adapting
 _Avoid_: maintaining phase, hold mode
 
 **Weight Timeline**:
-What the user's weight did over a window of days ending today: each **Weigh-in** in it, and the **Trend Weight** through them, carried across days without one. It is drawn once there are two Weigh-ins, since a line needs two points, whatever days they fall on (the user's decision of 10 December 2026, epic 7's grilling; the reference waits for 14). With a **Goal** running it draws the **Planned Weight** from the day the Goal was set; where the user counts calories it draws each day's **Calories** against the **Calorie Budget** of the **Weekly Review** that held the day. Both, where both hold (the user's decision of 10 December 2026; the reference draws the plan only for one who does not count).
+What the user's weight did over a window of days ending today: each **Weigh-in** in it, and the **Trend Weight** through them, carried across days without one. It is drawn once there are two Weigh-ins, since a line needs two points, whatever days they fall on (the user's decision of 10 December 2026, epic 7's grilling; the reference waits for 14). With a **Goal** running it draws the **Planned Weight** from the day the Goal was set, and it always draws each day's **Calories** against the **Calorie Budget** of the **Weekly Review** that held the day. Both, where both hold (the user's decision of 10 December 2026; the reference draws the plan only for one who does not count).
 _Avoid_: weight chart, weight graph
 
 **Planned Weight**:
@@ -154,7 +154,7 @@ The dated decision of what a day's targets are: a **Calorie Budget** and a **Pro
 _Avoid_: recalculation, check-in
 
 **Catch-up**:
-How the **Weekly Review** keeps its weekly rhythm without a schedule: when the app is used after **Setup**, a review dated today runs if there is none yet, or the latest on or before today is 7 days old or more. Missed weeks get no review of their own. A review can also be run by hand; one already dated today stands.
+How the **Weekly Review** keeps its weekly rhythm without a schedule: when the app is used after **Setup**, a review dated today runs if there is none yet, or the latest on or before today is 7 days old or more. Missed weeks get no review of their own. A review can also be run by hand; one already dated today stands. There is no reminder that a review is due: the **Intended User** opens the app each day to log, and that runs it (the user's decision of 15 December 2026, epic 8's grilling; the reference's push reminder reaches only someone who has stopped opening the app).
 
 **Calorie Budget**:
 The kcal a day may take: maintenance less the **Goal**'s daily deficit, never under the **Budget Floor**. A Goal is refused when its deficit would take today's budget under the floor; when a later review's maintenance leaves a running Goal's deficit too little room, the deficit is a **Reduced Deficit**.

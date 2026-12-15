@@ -33,7 +33,7 @@ The reading condition: a kitchen, one hand, a few seconds, about ten times a day
 
 **The outcome hues** share their values with `within` and `over` for now. They are separate tokens so that a field and a day can part later without touching either.
 
-Both appearances are in `design-tokens.js`, and every text pair is held to WCAG 4.5:1 in both by `tests/tokenContrast.test.ts`. `ink-dim` was darkened from the palette's first values to pass it, and `ink-mid` moved away from it, so that a stated absence is told from secondary text by more than its italics: the two are held at least 1.4:1 apart, as epic 1's were.
+Both appearances are in `design-tokens.js`, and every text pair is held to WCAG 4.5:1 in both by `tests/tokenContrast.test.ts`. `ink-dim` was darkened from the palette's first values to pass it, and `ink-mid` moved away from it, so that a stated absence is told from secondary text by more than its italics: the two are held at least 1.4:1 apart, as epic 1's were. **The appearance is always the phone's**: there is no Light, Dark or System setting in the app, as Apple's guidelines advise against one (*avoid offering an app-specific appearance setting*); the scanner page's dark is the one exception (the user's decision of 15 December 2026, epic 8's grilling; the reference offers the setting only because it is a web app).
 
 ## Signature: the rings
 
