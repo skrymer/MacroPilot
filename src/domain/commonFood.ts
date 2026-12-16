@@ -1,5 +1,6 @@
 import catalog from './commonFoods.json';
 import type { Macros } from './food';
+import { narrowFoods } from './foodFilter';
 
 /** A row of the AFCD as the catalog holds it: grams per 100 g, as FSANZ states them. */
 export type AfcdRow = {
@@ -34,6 +35,15 @@ export function commonFoodOf(row: AfcdRow): CommonFood {
       ...(totalDietaryFibre !== null && { fibre: toATenth(totalDietaryFibre) }),
     },
   };
+}
+
+/** The Common foods Log's filter offers below the user's Foods: those whose name holds the query, folded as Log's filter folds. */
+export function offeredCommonFoods(
+  catalog: readonly CommonFood[],
+  query: string,
+  tagId: number | undefined,
+): CommonFood[] {
+  return narrowFoods([...catalog], query);
 }
 
 /** The catalog that ships with the app, in no order. */

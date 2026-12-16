@@ -1,4 +1,4 @@
-import { COMMON_FOODS, commonFoodOf } from './commonFood';
+import { COMMON_FOODS, commonFoodOf, offeredCommonFoods } from './commonFood';
 import { newFood } from './food';
 import { fold } from './foodFilter';
 
@@ -115,4 +115,34 @@ describe('the catalog', () => {
     // Then each is a name of its own
     expect(folded.filter((name, at) => folded.indexOf(name) !== at)).toEqual([]);
   });
+});
+
+const common = (key: string, name: string) => ({
+  key,
+  name,
+  macros: { protein: 1, carbohydrate: 1, fat: 1 },
+});
+
+const BROCCOLI = common('F001905', 'Broccoli');
+const CREME = common('F000003', 'Crème fraîche');
+const CARROT = common('F001750', 'Carrot');
+
+describe('offeredCommonFoods', () => {
+  it.each([
+    ['BROC', [BROCCOLI]],
+    ['creme', [CREME]],
+    ['FRAÎCHE', [CREME]],
+  ])(
+    'offers the Common foods whose name holds %s, folded for case and accents',
+    (query, offered) => {
+      // Given a catalog of broccoli, crème fraîche and carrot
+      const catalog = [BROCCOLI, CREME, CARROT];
+
+      // When Log's filter holds the query
+      const found = offeredCommonFoods(catalog, query, undefined);
+
+      // Then those whose name holds it are offered
+      expect(found).toEqual(offered);
+    },
+  );
 });
