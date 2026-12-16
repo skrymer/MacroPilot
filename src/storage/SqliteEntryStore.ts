@@ -64,9 +64,10 @@ export class SqliteEntryStore implements EntryStore {
 
   async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
     const db = await withSchema(this.db);
-    const [made] = await db.getAllAsync<FoodRow>('SELECT * FROM foods WHERE common_key = ?', [
-      common.key,
-    ]);
+    const [made] = await db.getAllAsync<FoodRow>(
+      'SELECT * FROM foods WHERE common_key = ? AND retired = 0',
+      [common.key],
+    );
     const food = made
       ? foodOfRow(made)
       : { ...common, id: await insertFood(db, newFood({ ...common, commonKey: common.key }), []) };

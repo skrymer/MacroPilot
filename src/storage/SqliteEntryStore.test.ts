@@ -383,4 +383,21 @@ describe('SqliteEntryStore, logging a Common food', () => {
     ]);
     expect(logged).toEqual(expect.objectContaining({ foodId: 1, name: 'Broccoli florets' }));
   });
+
+  it('makes the Food anew once the one made from the Common food is Retired', async () => {
+    // Given broccoli logged once from the catalog, and its Food since deleted
+    const db = new BetterSqliteDatabase();
+    const entries = new SqliteEntryStore(db);
+    await entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+    await new SqliteFoodStore(db).delete(1);
+
+    // When broccoli is logged from the catalog again
+    const logged = await entries.addOfCommonFood(BROCCOLI, 100, '2026-12-17');
+
+    // Then a new Food is made, linked to it, and the Entry is of that one
+    expect(await new SqliteFoodStore(db).list()).toEqual([
+      expect.objectContaining({ id: 2, name: 'Broccoli', commonKey: 'F001905' }),
+    ]);
+    expect(logged).toEqual(expect.objectContaining({ foodId: 2 }));
+  });
 });
