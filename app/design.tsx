@@ -8,6 +8,7 @@ import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { Hairline } from '@/components/Hairline';
 import { EntriesPanel } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
@@ -784,14 +785,11 @@ export default function Design() {
         </View>
         {/* DESIGN.md, Lists and rows: Log's Common foods, below the matching Foods while a filter
             is typed, in Log's rows. */}
-        <View className="mb-3 overflow-hidden rounded-card bg-surface">
-          <ListHeading title="Common foods" icon={HEADING_ICON.common} />
-          {offeredCommonFoods(COMMON_FOODS, 'broc', undefined).map((food, index) => (
-            <View key={food.key}>
-              {index > 0 ? <Hairline /> : null}
-              <FoodRow food={food} onLog={() => {}} />
-            </View>
-          ))}
+        <View className="mb-3">
+          <CommonFoodsCard
+            foods={offeredCommonFoods(COMMON_FOODS, 'broc', undefined)}
+            onPick={() => {}}
+          />
         </View>
         <Text className="mb-3 font-language text-label text-ink-mid">
           {rawTotalWords(rawTotal(RECIPE_SAMPLE.ingredients))}

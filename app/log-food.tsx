@@ -13,42 +13,30 @@ import { NameHeading } from '@/components/NameHeading';
 import { gramsForm, useGramsForm } from '@/components/gramsForm';
 import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
-import { useLogEntry } from '@/components/useLogEntry';
+import { useLogEntry, type Logging } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
-import { COMMON_FOODS, type CommonFood } from '@/domain/commonFood';
+import { commonFoodByKey } from '@/domain/commonFood';
 import type { LogDay } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
-import { atGrams, caloriesPer100g, type Food } from '@/domain/food';
+import { caloriesAt, type Food } from '@/domain/food';
 import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useFoods } from '@/storage/useFoods';
 
-/** A Food's, or a Common food's, which is made a Food as it is logged. */
-function GramsForm({ food }: { food: Food | CommonFood }) {
+/** A Food's, or a Common food's, as each is logged. */
+function GramsForm({
+  food,
+  logging,
+}: {
+  food: Pick<Food, 'name' | 'macros'>;
+  logging: Logging<{ grams: number }>;
+}) {
   const form = useGramsForm();
   const { control, fault } = form;
   const [day, setDay] = useState<LogDay>('today');
-  const store = useEntryStore();
-  const { log, leave } = useLogEntry({
-    form,
-    day,
-    discard: 'Discard this entry?',
-    ...('key' in food
-      ? {
-          logOn: async ({ grams }: { grams: number }, on: string) => {
-            const entry = await store.addOfCommonFood(food, grams, on);
-            return { name: entry.name, entry };
-          },
-        }
-      : {
-          entryOn: ({ grams }: { grams: number }, on: string) => ({
-            name: food.name,
-            entry: weighedEntry(food, grams, on),
-          }),
-        }),
-  });
+  const { log, leave } = useLogEntry({ form, day, discard: 'Discard this entry?', ...logging });
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(
-    () => (typed.success ? atGrams(caloriesPer100g(food.macros), typed.data.grams) : undefined),
+    () => (typed.success ? caloriesAt(food.macros, typed.data.grams) : undefined),
     day,
   );
   return (
@@ -81,13 +69,36 @@ export default function LogFood() {
   const router = useRouter();
   const { id, common } = useLocalSearchParams<{ id: string; common?: string }>();
   const { foods, readAgain } = useFoods();
-  const offered = COMMON_FOODS.find(({ key }) => key === common);
+  const store = useEntryStore();
+  const offered = commonFoodByKey(common);
+  // A Common food is made a Food as it is logged.
   if (offered) {
-    return <GramsForm key={offered.key} food={offered} />;
+    return (
+      <GramsForm
+        key={offered.key}
+        food={offered}
+        logging={{
+          logOn: async ({ grams }, on) => {
+            const entry = await store.addOfCommonFood(offered, grams, on);
+            return { name: entry.name, entry };
+          },
+        }}
+      />
+    );
   }
   const food = Array.isArray(foods) ? foods.find((kept) => String(kept.id) === id) : undefined;
   // A link can put another food on this page, and what was typed is not of it.
-  if (food) return <GramsForm key={food.id} food={food} />;
+  if (food) {
+    return (
+      <GramsForm
+        key={food.id}
+        food={food}
+        logging={{
+          entryOn: ({ grams }, on) => ({ name: food.name, entry: weighedEntry(food, grams, on) }),
+        }}
+      />
+    );
+  }
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} className="flex-1 bg-ground">
       <FormHeader title="Log entry" onCancel={() => router.dismissTo('/log')} />

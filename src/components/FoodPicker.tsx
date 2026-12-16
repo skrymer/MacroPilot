@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
+import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { FilterField } from '@/components/FilterField';
 import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
@@ -14,9 +15,8 @@ import { Hairline } from '@/components/Hairline';
 import { NothingFound } from '@/components/NothingFound';
 import { TagChips } from '@/components/TagChips';
 import { useUnderBar } from '@/components/useUnderBar';
-import { COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
+import { COMMON_FOODS, logOffer } from '@/domain/commonFood';
 import type { Food } from '@/domain/food';
-import { logFilter } from '@/domain/foodFilter';
 import { frequentFoods, frequentWindow, nothingLogged } from '@/domain/frequent';
 import { tagsCarried } from '@/domain/tag';
 import { useToday } from '@/lifecycle/useToday';
@@ -66,10 +66,14 @@ export function FoodPicker({
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);
   const [tagId, setTagId] = useState<number>();
-  const { filtering, listed, tag } = logFilter(kept, query, tagId);
+  // The catalog only where a Common food pressed has somewhere to go.
+  const { filtering, listed, tag, common, nothingMatched } = logOffer(
+    kept,
+    onPickCommon ? COMMON_FOODS : [],
+    query,
+    tagId,
+  );
   const words = filterWords(query, tag?.name);
-  // Only where a Common food pressed has somewhere to go.
-  const common = onPickCommon ? offeredCommonFoods(COMMON_FOODS, query, tag?.id) : [];
   const entries = useEntryStore();
   const today = useToday();
   const tally = useCallback(() => {
@@ -111,17 +115,7 @@ export function FoodPicker({
             {/* Below the user's own Foods, in a card of its own (DESIGN.md, *Lists and rows*). */}
             {common.length > 0 ? (
               <View className="pt-grid-2">
-                {/* The card's surface stands behind its slices: laid out at fractional heights, they
-                    left a pixel of ground between two of them, which a FlatList's rows do not. */}
-                <View className="rounded-card bg-surface">
-                  <ListHeading title="Common foods" icon={HEADING_ICON.common} />
-                  {common.map((food, index) => (
-                    <CardSlice key={food.key} first={false} last={index === common.length - 1}>
-                      {index > 0 ? <Hairline /> : null}
-                      <FoodRow food={food} onLog={() => onPickCommon?.(food.key)} verb={verb} />
-                    </CardSlice>
-                  ))}
-                </View>
+                <CommonFoodsCard foods={common} onPick={(key) => onPickCommon?.(key)} verb={verb} />
               </View>
             ) : null}
           </View>
@@ -130,13 +124,11 @@ export function FoodPicker({
         ListEmptyComponent={
           <View className="pt-grid-2">
             {/* Nothing found only where the catalog offers nothing either. */}
-            {narrowable ? (
-              common.length > 0 ? null : (
-                <NothingFound words={words.nothingFound} />
-              )
-            ) : (
+            {!narrowable ? (
               <FoodsNotice foods={foods} readAgain={readAgain} />
-            )}
+            ) : nothingMatched ? (
+              <NothingFound words={words.nothingFound} />
+            ) : null}
           </View>
         }
         ListHeaderComponent={

@@ -1,12 +1,12 @@
 import type { WindowEntry } from '@/domain/adaptive';
-import type { CommonFood } from '@/domain/commonFood';
+import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { isEstimated, weighedEntry, type Entry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { held } from './held';
-import { InMemoryFoodStore } from './InMemoryFoodStore';
+import type { InMemoryFoodStore } from './InMemoryFoodStore';
 
 /** For tests: an `EntryStore` that forgets, over the foods its entries are of. */
 export class InMemoryEntryStore implements EntryStore {
@@ -16,8 +16,7 @@ export class InMemoryEntryStore implements EntryStore {
   private readable: Promise<void> = Promise.resolve();
   private entries: LoggedEntry[] = [];
   private lastId = 0;
-  private foodsNow?: () => readonly Food[];
-  private madeIn = new InMemoryFoodStore();
+  private madeIn?: InMemoryFoodStore;
 
   constructor(private readonly foods: readonly Food[] = []) {}
 
@@ -58,7 +57,10 @@ export class InMemoryEntryStore implements EntryStore {
     this.entries = this.entries.filter((entry) => entry.id !== id);
   }
 
-  /** The Foods a Common food logged here is made in, as the phone's two stores are tables of one database. */
+  /**
+   * The Foods a Common food logged here is made in, and whose names its weighed entries take as they
+   * stand now, as the table's join gives them: the phone's two stores are tables of one database.
+   */
   makesFoodsIn(foods: InMemoryFoodStore): void {
     this.madeIn = foods;
   }
@@ -67,14 +69,11 @@ export class InMemoryEntryStore implements EntryStore {
     await this.writable;
     // Refused before the Food is made, as the store's transaction keeps neither.
     if (this.unwritable) throw new Error('The entry cannot be written');
-    const { key, name, macros } = common;
+    const foods = this.madeIn!;
     // The Food already made from it, as the store's look finds it; Retired ones are gone from `kept`.
-    const made = this.madeIn.kept().find(({ commonKey }) => commonKey === key);
-    const food = made ?? {
-      name,
-      macros,
-      id: await this.madeIn.add({ name, macros, commonKey: key }),
-    };
+    const made = foods.kept().find(({ commonKey }) => commonKey === common.key);
+    const toMake = foodOf(common);
+    const food = made ?? { ...toMake, id: await foods.add(toMake) };
     const logged = {
       ...weighedEntry(food, grams, day),
       id: ++this.lastId,
@@ -84,15 +83,10 @@ export class InMemoryEntryStore implements EntryStore {
     return logged;
   }
 
-  /** Its weighed entries take their food's name as it stands in `foods` now, as the table's join gives it. */
-  namesFrom(foods: () => readonly Food[]): void {
-    this.foodsNow = foods;
-  }
-
   /** An estimate's label, or its food's name now; a food gone from the list leaves the name it was given. */
   private nameOf(entry: Entry, given?: string): string {
     if (isEstimated(entry)) return entry.label;
-    const food = (this.foodsNow?.() ?? this.foods).find(({ id }) => id === entry.foodId);
+    const food = (this.madeIn?.kept() ?? this.foods).find(({ id }) => id === entry.foodId);
     if (food !== undefined) return food.name;
     if (given === undefined) throw new Error('A weighed entry is of a food that is kept');
     return given;

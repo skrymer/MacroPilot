@@ -56,6 +56,16 @@ export const sameMacros = (a: Macros, b: Macros) =>
 /** Unrounded: what so many grams hold of a figure given per 100 g. */
 export const atGrams = (per100g: number, grams: number) => (per100g * grams) / 100;
 
+/** Unrounded: the calories so many grams of a food hold, as an Entry of them states them. */
+export const caloriesAt = (macros: Macros, grams: number) =>
+  atGrams(caloriesPer100g(macros), grams);
+
+/**
+ * A figure to the nearest tenth, as a number, as a filled field reads it: 1.45, held just under the
+ * half, is 1.4.
+ */
+export const toATenth = (figure: number) => Number(figure.toFixed(1));
+
 /** Unrounded. A figure not stated adds none. */
 export function caloriesPer100g({ protein, carbohydrate, fat, fibre, alcohol }: Macros): number {
   return (

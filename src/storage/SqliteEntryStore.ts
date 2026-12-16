@@ -1,7 +1,7 @@
 import type { WindowEntry } from '@/domain/adaptive';
-import type { CommonFood } from '@/domain/commonFood';
+import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { isEstimated, weighedEntry, type Entry } from '@/domain/entry';
-import { newFood } from '@/domain/food';
+import type { NewFood } from '@/domain/food';
 import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
@@ -47,19 +47,26 @@ export async function listCaloriesFrom(db: SqlStatements, from: string): Promise
   return rows.map(({ label, ...entry }) => (label === null ? entry : { ...entry, label }));
 }
 
+async function insertEntry(db: SqlStatements, entry: Entry): Promise<void> {
+  const { day, calories, protein } = entry;
+  const [foodId, grams, label] = isEstimated(entry)
+    ? [null, null, entry.label]
+    : [entry.foodId, entry.grams, null];
+  await db.runAsync(
+    'INSERT INTO entries (day, food_id, grams, label, calories, protein) VALUES (?, ?, ?, ?, ?, ?)',
+    [day, foodId, grams, label, calories, protein ?? null],
+  );
+}
+
+async function makeFood(tx: SqlStatements, food: NewFood) {
+  return { ...food, id: await insertFood(tx, food, []) };
+}
+
 export class SqliteEntryStore implements EntryStore {
   constructor(private readonly db: SqlDatabase) {}
 
   async add(entry: Entry): Promise<void> {
-    const db = await withSchema(this.db);
-    const { day, calories, protein } = entry;
-    const [foodId, grams, label] = isEstimated(entry)
-      ? [null, null, entry.label]
-      : [entry.foodId, entry.grams, null];
-    await db.runAsync(
-      'INSERT INTO entries (day, food_id, grams, label, calories, protein) VALUES (?, ?, ?, ?, ?, ?)',
-      [day, foodId, grams, label, calories, protein ?? null],
-    );
+    await insertEntry(await withSchema(this.db), entry);
   }
 
   async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
@@ -70,20 +77,11 @@ export class SqliteEntryStore implements EntryStore {
         'SELECT * FROM foods WHERE common_key = ? AND retired = 0',
         [common.key],
       );
-      const food = made
-        ? foodOfRow(made)
-        : {
-            ...common,
-            id: await insertFood(tx, newFood({ ...common, commonKey: common.key }), []),
-          };
-      const { name } = food;
+      const food = made ? foodOfRow(made) : await makeFood(tx, foodOf(common));
       const entry = weighedEntry(food, grams, day);
-      await tx.runAsync(
-        'INSERT INTO entries (day, food_id, grams, calories, protein) VALUES (?, ?, ?, ?, ?)',
-        [entry.day, entry.foodId, entry.grams, entry.calories, entry.protein],
-      );
+      await insertEntry(tx, entry);
       const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-      return { ...entry, id: added!.id, name };
+      return { ...entry, id: added!.id, name: food.name };
     });
   }
 

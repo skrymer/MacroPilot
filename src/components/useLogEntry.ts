@@ -10,7 +10,7 @@ import { useLogged, type Logged } from './LoggedContext';
 import { useFormSave } from './useSave';
 
 /** The entry a form says, added as it stands; or a save of its own that says what it logged. */
-type Logging<Said> =
+export type Logging<Said> =
   | { entryOn: (said: Said, day: string) => Logged }
   | { logOn: (said: Said, day: string) => Promise<Logged> };
 

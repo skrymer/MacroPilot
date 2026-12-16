@@ -3,7 +3,7 @@ import { tagsCarried } from './tag';
 
 /** The foods whose name holds the query and, with a Tag chosen, that carry it, in the order given. */
 export function narrowFoods<F extends Pick<Food, 'name' | 'tags'>>(
-  foods: F[],
+  foods: readonly F[],
   query: string,
   tagId?: number,
 ): F[] {
