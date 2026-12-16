@@ -1,0 +1,47 @@
+# A Common food is found by Log's filter below the user's own matching Foods, logged by its weight, and
+# made a Food in the user's Foods. The happy path of logging a Common food (ADR 0011, ADR 0019).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Broccoli soup
+      PROTEIN: '3'
+      CARBOHYDRATE: '5'
+      FAT: '2'
+
+# "broc" leaves the soup under Matching foods, and the catalog's Broccoli under Common foods.
+- openLink: 'macropilot://log'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter foods'
+      - eraseText
+      - inputText: 'broc'
+- extendedWaitUntil:
+    visible: 'Matching foods'
+    timeout: 10000
+- assertVisible: 'Log Broccoli soup, .*'
+- scrollUntilVisible:
+    element: 'Common foods'
+- assertVisible: 'Log Broccoli, 31 calories, 4 grams of protein per 100 grams'
+
+# Logged, 150 g of Broccoli (31.4 kcal and 4 g protein per 100 g) is said on Log.
+- tapOn: 'Log Broccoli, 31 calories, 4 grams of protein per 100 grams'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '150'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Broccoli, 150 grams, 47 calories, 6 grams of protein'
+    timeout: 10000
+
+# Broccoli is now one of the user's Foods.
+- openLink: 'macropilot://foods'
+- extendedWaitUntil:
+    visible: 'Broccoli, 31 calories, 4 grams of protein per 100 grams'
+    timeout: 10000
