@@ -7,7 +7,8 @@ export type AfcdRow = {
   protein: number;
   availableCarbohydrate: number;
   fat: number;
-  totalDietaryFibre: number;
+  /** Null where the AFCD gives none. */
+  totalDietaryFibre: number | null;
 };
 
 /** An everyday food of the catalog, by its AFCD key (CONTEXT.md, *Common food*). */
@@ -19,6 +20,11 @@ export function commonFoodOf(row: AfcdRow): CommonFood {
   return {
     key,
     name,
-    macros: { protein, carbohydrate: availableCarbohydrate, fat, fibre: totalDietaryFibre },
+    macros: {
+      protein,
+      carbohydrate: availableCarbohydrate,
+      fat,
+      ...(totalDietaryFibre !== null && { fibre: totalDietaryFibre }),
+    },
   };
 }
