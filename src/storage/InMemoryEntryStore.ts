@@ -1,10 +1,12 @@
 import type { WindowEntry } from '@/domain/adaptive';
-import { isEstimated, type Entry } from '@/domain/entry';
+import type { CommonFood } from '@/domain/commonFood';
+import { isEstimated, weighedEntry, type Entry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { held } from './held';
+import { InMemoryFoodStore } from './InMemoryFoodStore';
 
 /** For tests: an `EntryStore` that forgets, over the foods its entries are of. */
 export class InMemoryEntryStore implements EntryStore {
@@ -15,6 +17,7 @@ export class InMemoryEntryStore implements EntryStore {
   private entries: LoggedEntry[] = [];
   private lastId = 0;
   private foodsNow?: () => readonly Food[];
+  private madeIn = new InMemoryFoodStore();
 
   constructor(private readonly foods: readonly Food[] = []) {}
 
@@ -53,6 +56,23 @@ export class InMemoryEntryStore implements EntryStore {
     await this.writable;
     if (this.unwritable) throw new Error('The entry cannot be deleted');
     this.entries = this.entries.filter((entry) => entry.id !== id);
+  }
+
+  /** The Foods a Common food logged here is made in, as the phone's two stores are tables of one database. */
+  makesFoodsIn(foods: InMemoryFoodStore): void {
+    this.madeIn = foods;
+  }
+
+  async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
+    const { key, name, macros } = common;
+    const id = await this.madeIn.add({ name, macros, commonKey: key });
+    const logged = {
+      ...weighedEntry({ ...common, id }, grams, day),
+      id: ++this.lastId,
+      name: common.name,
+    };
+    this.entries.push(logged);
+    return logged;
   }
 
   /** Its weighed entries take their food's name as it stands in `foods` now, as the table's join gives it. */

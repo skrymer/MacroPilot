@@ -1,6 +1,7 @@
 import { weighedEntry } from '@/domain/entry';
 
 import { InMemoryEntryStore } from './InMemoryEntryStore';
+import { InMemoryFoodStore } from './InMemoryFoodStore';
 
 describe('InMemoryEntryStore', () => {
   it('refuses a weighed entry of a food it was not given, as the table’s key does', async () => {
@@ -30,5 +31,37 @@ describe('InMemoryEntryStore', () => {
       { id: 1, foodId: 1, name: 'oats', grams: 50 },
     ]);
     expect(await store.listOn('2026-11-25')).toEqual([]);
+  });
+});
+
+const BROCCOLI = {
+  key: 'F001905',
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+};
+
+describe('InMemoryEntryStore, logging a Common food', () => {
+  it('makes the Food in the foods it is linked to, and logs the Weighed Entry of it, as SqliteEntryStore does', async () => {
+    // Given an entry store linked to a food store with no foods
+    const foods = new InMemoryFoodStore();
+    const entries = new InMemoryEntryStore();
+    entries.makesFoodsIn(foods);
+
+    // When 150 g of broccoli is logged from the catalog
+    const logged = await entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+    // Then Broccoli is a Food linked to F001905, and the Entry of it is given back (47.1 kcal, 6 g protein)
+    expect(await foods.list()).toEqual([
+      { id: 1, name: 'Broccoli', macros: BROCCOLI.macros, commonKey: 'F001905', tags: [] },
+    ]);
+    expect(logged).toEqual({
+      id: 1,
+      day: '2026-12-16',
+      foodId: 1,
+      grams: 150,
+      calories: expect.closeTo(47.1),
+      protein: 6,
+      name: 'Broccoli',
+    });
   });
 });
