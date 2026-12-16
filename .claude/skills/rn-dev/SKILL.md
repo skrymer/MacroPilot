@@ -107,6 +107,7 @@ Test-first is enforced: probity judges every Write or Edit to the files in `prob
 | --- | --- |
 | `npm start` | Metro for the dev client |
 | `npm run typecheck` · `lint` · `format` · `test` | The static gates and Jest (`domain`, `tooling`, `app` projects) |
+| `.claude/hooks/commit-green.sh "<message>" <test path>…` | A green and its commit in one command: runs the tests to a log, prints the summary and `jest=<status>`, and commits what is staged only on 0. The guards refuse the hand-built forms (a gate then `git commit`, a piped run), which cost about 17 turns on #556 |
 | `npx expo export -p ios -p android` | Bundles without a device |
 | `npx expo install --check` | Whether the tree agrees with the SDK |
 | `npm run android` | Local Android dev build |
