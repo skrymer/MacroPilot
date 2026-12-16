@@ -1,5 +1,5 @@
 import catalog from './commonFoods.json';
-import type { Macros } from './food';
+import { inNameOrder, type Macros } from './food';
 import { narrowFoods } from './foodFilter';
 
 /** A row of the AFCD as the catalog holds it: grams per 100 g, as FSANZ states them. */
@@ -45,7 +45,7 @@ export function offeredCommonFoods(
 ): CommonFood[] {
   // The catalog is never listed unasked (CONTEXT.md, *Common food*), and carries no Tags.
   if (query.trim() === '' || tagId !== undefined) return [];
-  return narrowFoods([...catalog], query);
+  return inNameOrder(narrowFoods([...catalog], query));
 }
 
 /** The catalog that ships with the app, in no order. */

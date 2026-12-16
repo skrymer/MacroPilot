@@ -167,4 +167,17 @@ describe('offeredCommonFoods', () => {
     // Then none is offered: a Common food carries no Tags
     expect(found).toEqual([]);
   });
+
+  it('offers them in name order, whatever order the catalog holds them in', () => {
+    // Given a catalog holding a steak before an apple, and a banana last
+    const steak = common('F000010', 'Porterhouse steak, grilled');
+    const apple = common('F000110', 'apple');
+    const banana = common('F000020', 'Banana');
+
+    // When Log's filter holds "a", which all three hold
+    const found = offeredCommonFoods([steak, apple, banana], 'a', undefined);
+
+    // Then they are offered by name, ignoring case
+    expect(found).toEqual([apple, banana, steak]);
+  });
 });
