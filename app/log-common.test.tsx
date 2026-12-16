@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
@@ -28,7 +29,11 @@ const storesOf = async (...kept: (typeof SOUP)[]) => {
 };
 
 /** Opens Log over those stores. */
-const openLog = (stores: { foods: InMemoryFoodStore; entries: InMemoryEntryStore }) =>
+const openLog = (stores: {
+  foods: InMemoryFoodStore;
+  entries: InMemoryEntryStore;
+  ask?: ScriptedAsk;
+}) =>
   renderRouter(
     { _layout: () => <Stack />, log: Log, 'log-food': LogFood },
     {
@@ -206,6 +211,26 @@ describe('Log’s Common foods, unwritable', () => {
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
     expect(screen.queryByText(/^Logged/)).not.toBeOnTheScreen();
     expect((await stores.foods.list()).map(({ name }) => name)).toEqual(['Broccoli soup']);
+  });
+});
+
+describe('Log’s Common foods, left with grams typed', () => {
+  it('asks Discard this entry? before a Common food’s form with grams typed is left, and keeps it when kept', async () => {
+    // Given 150 g of the catalog's Broccoli typed
+    const ask = new ScriptedAsk();
+    await openLog({ ...(await storesOf(SOUP)), ask });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '150');
+
+    // When the user cancels, and then keeps the form
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(ask.question).toEqual({ title: 'Discard this entry?', loses: 'Discard' });
+    await act(async () => ask.answer(false));
+
+    // Then the form is there, with what was typed
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
   });
 });
 
