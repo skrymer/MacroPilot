@@ -102,4 +102,20 @@ describe('InMemoryEntryStore, a Retired Food of a Common food', () => {
     ]);
     expect(logged).toEqual(expect.objectContaining({ foodId: 2 }));
   });
+
+  it('rejects having made no Food and logged no Entry when the entries cannot be written', async () => {
+    // Given an entry store that cannot be written, linked to a food store with no foods
+    const foods = new InMemoryFoodStore();
+    const entries = new InMemoryEntryStore();
+    entries.makesFoodsIn(foods);
+    entries.unwritable = true;
+
+    // When 150 g of broccoli is logged from the catalog
+    const logging = entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+    // Then it rejects, and neither the Food nor the Entry is kept, as the store's transaction keeps neither
+    await expect(logging).rejects.toThrow('The entry cannot be written');
+    expect(await foods.list()).toEqual([]);
+    expect(await entries.listOn('2026-12-16')).toEqual([]);
+  });
 });
