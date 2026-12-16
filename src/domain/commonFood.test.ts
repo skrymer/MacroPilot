@@ -1,5 +1,6 @@
 import { COMMON_FOODS, commonFoodOf } from './commonFood';
 import { newFood } from './food';
+import { fold } from './foodFilter';
 
 describe('COMMON_FOODS', () => {
   it('holds the curated catalog, a few hundred foods', () => {
@@ -103,5 +104,15 @@ describe('the catalog', () => {
 
     // Then none is refused
     expect(refused).toEqual([]);
+  });
+
+  it('names no two foods alike once folded as Log’s filter folds', () => {
+    // Given the catalog that ships with the app
+
+    // When its names are folded for case and accents
+    const folded = COMMON_FOODS.map(({ name }) => fold(name));
+
+    // Then each is a name of its own
+    expect(folded.filter((name, at) => folded.indexOf(name) !== at)).toEqual([]);
   });
 });
