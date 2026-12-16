@@ -14,7 +14,10 @@
 //                                                         refuses, the window left open, while a
 //                                                         condition the window put in has no red
 //                                                         mutant-red.sh recorded against its file
-//                                                         (one only re-indented is not put in)
+//                                                         (one only re-indented is not put in).
+//                                                         It refuses to start, the window left open,
+//                                                         while this checkout's Metro or an emulator
+//                                                         this clone recorded runs (#556)
 //   node .claude/hooks/refactor.mjs open --tests <test path>...
 //                                                         the same, and the named tests are refactored
 //                                                         themselves: a write to one goes through when

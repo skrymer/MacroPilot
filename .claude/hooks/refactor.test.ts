@@ -264,6 +264,28 @@ describe('refactor.mjs close', () => {
     expect(refactor(root, ['status']).stdout).toContain('A refactor window is open');
   });
 
+  it('refuses to close while an emulator this clone started is running, keeping the window', () => {
+    // Given an open window, and an emulator recorded by owned-procs.mjs and still running
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    const emulator = spawnSync('bash', ['-c', 'sleep 300 >/dev/null 2>&1 & echo $!'], {
+      encoding: 'utf8',
+    }).stdout.trim();
+    spawnSync('node', [path.join(__dirname, 'owned-procs.mjs'), 'record', emulator, 'emulator'], {
+      cwd: root,
+      env: ISOLATED,
+    });
+
+    // When the window is closed
+    const { status, stderr } = refactor(root, ['close']);
+    process.kill(Number(emulator), 'SIGKILL');
+
+    // Then it is refused naming the emulator's pid, and the window stands
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(`${emulator} emulator`);
+    expect(refactor(root, ['status']).stdout).toContain('A refactor window is open');
+  });
+
   it('prints what the window changed line by line, so a green close is read and not trusted', () => {
     // Given an open window in which src/a.ts was refactored and src/c.ts created
     const root = checkout();
