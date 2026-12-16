@@ -112,3 +112,18 @@ describe('Log’s Common foods', () => {
     ]);
   });
 });
+
+describe('Log’s Common foods, unasked', () => {
+  it('lists the user’s Foods and no Common food while nothing is typed', async () => {
+    // Given the user's broccoli soup
+    const stores = await storesOf(SOUP);
+
+    // When Log opens, with nothing typed in its filter
+    await openLog(stores);
+
+    // Then the soup is listed, and no Common foods card or catalog row stands
+    expect(await screen.findByRole('button', { name: /^Log Broccoli soup/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Common foods' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Broccoli, 31/ })).not.toBeOnTheScreen();
+  });
+});
