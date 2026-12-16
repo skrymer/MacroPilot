@@ -1,4 +1,5 @@
 import { COMMON_FOODS, commonFoodOf } from './commonFood';
+import { newFood } from './food';
 
 describe('COMMON_FOODS', () => {
   it('holds the curated catalog, a few hundred foods', () => {
@@ -85,5 +86,22 @@ describe('the catalog', () => {
 
     // Then none is blank, padded or longer than the longest short name (30 letters)
     expect(long).toEqual([]);
+  });
+
+  it('gives every food figures the Macros rules take', () => {
+    // Given the catalog that ships with the app
+
+    // When each is judged as a new Food would be
+    const refused = COMMON_FOODS.filter(({ name, macros }) => {
+      try {
+        newFood({ name, macros });
+        return false;
+      } catch {
+        return true;
+      }
+    }).map(({ name }) => name);
+
+    // Then none is refused
+    expect(refused).toEqual([]);
   });
 });
