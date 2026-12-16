@@ -6,6 +6,8 @@
 //                                          session (CLAUDE_CODE_SESSION_ID) and its Claude (CLAUDE_PID)
 //   owned-procs.mjs end                    the SessionEnd hook: stops what the ending session recorded
 //   owned-procs.mjs sweep                  stops what a session that is gone left (a crash skips end)
+//   owned-procs.mjs live <label>           prints `pid label` of each recorded <label> still running,
+//                                          for refactor.mjs's close, which refuses beside an emulator
 //
 // - A record is one file per pid in the common git dir, so every worktree of the clone shares them.
 // - What is stopped is the recorded pid and every process under it: `metro.sh` runs `npx expo`,
@@ -170,7 +172,13 @@ if (command === 'record') {
     if (startOf(record.pid) !== record.start) rmSync(record.file, { force: true });
     else if (!isAlive(record.owner)) settle(record);
   }
+} else if (command === 'live') {
+  for (const record of records()) {
+    if (record.label === args[0] && startOf(record.pid) === record.start) {
+      console.log(`${record.pid} ${record.label}`);
+    }
+  }
 } else {
-  console.error('usage: owned-procs.mjs record <pid> <label> | end | sweep');
+  console.error('usage: owned-procs.mjs record <pid> <label> | end | sweep | live <label>');
   process.exit(2);
 }

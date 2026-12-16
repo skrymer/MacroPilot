@@ -158,6 +158,33 @@ describe('owned-procs', () => {
     expect(records(dir)).toEqual([]);
   });
 
+  it('lists the recorded processes of one label still running, leaving out one whose pid was reused', async () => {
+    // Given an emulator recorded and running, a second one whose pid was reused, and a Metro
+    const dir = mkdtempSync(path.join(tmpdir(), 'owned-'));
+    const emulator = await tree();
+    const reused = await tree();
+    const metro = await tree();
+    started.push(
+      emulator.parent,
+      emulator.child,
+      reused.parent,
+      reused.child,
+      metro.parent,
+      metro.child,
+    );
+    const owner = { CLAUDE_CODE_SESSION_ID: 'A', CLAUDE_PID: String(process.pid) };
+    run(dir, ['record', String(emulator.parent), 'emulator'], owner);
+    run(dir, ['record', String(reused.parent), 'emulator'], { ...owner, OWNED_PROCS_START: '1' });
+    run(dir, ['record', String(metro.parent), 'metro:8081'], owner);
+
+    // When the running emulators are asked for
+    const live = run(dir, ['live', 'emulator']);
+
+    // Then only the first is printed, by its pid and label
+    expect(live.status).toBe(0);
+    expect(live.stdout).toBe(`${emulator.parent} emulator\n`);
+  });
+
   it('does nothing when there are no records', () => {
     // Given a directory that does not exist yet
     const dir = path.join(mkdtempSync(path.join(tmpdir(), 'owned-')), 'none');

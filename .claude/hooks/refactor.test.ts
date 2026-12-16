@@ -236,6 +236,56 @@ describe('refactor.mjs close', () => {
     expect(status).not.toBe(0);
   });
 
+  it('refuses to close while this checkout’s Metro is up, keeping the window and the change', () => {
+    // Given an open window in which src/a.ts was refactored, and a `ps` that shows this checkout's
+    // Metro (on #556 a close beside Metro and the emulator failed 18 tests it never touched)
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    writeFileSync(path.join(root, 'src/a.ts'), REFACTORED);
+    const bin = mkdtempSync(path.join(tmpdir(), 'ps-'));
+    writeFileSync(
+      path.join(bin, 'ps'),
+      `#!/usr/bin/env bash\necho '  PID ARGS'\necho ' 3303893 node ${root}/node_modules/.bin/expo start --dev-client --port 8081'\n`,
+    );
+    chmodSync(path.join(bin, 'ps'), 0o755);
+
+    // When the window is closed
+    const { status, stderr } = spawnSync('node', [REFACTOR, 'close'], {
+      cwd: root,
+      env: { ...ISOLATED, PATH: `${bin}:${ISOLATED.PATH}` },
+      encoding: 'utf8',
+    });
+
+    // Then it is refused naming the Metro's pid, no test ran, and the window and the change stand
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('3303893');
+    expect(stderr).not.toContain('jest ran');
+    expect(read(root, 'src/a.ts')).toBe(REFACTORED);
+    expect(refactor(root, ['status']).stdout).toContain('A refactor window is open');
+  });
+
+  it('refuses to close while an emulator this clone started is running, keeping the window', () => {
+    // Given an open window, and an emulator recorded by owned-procs.mjs and still running
+    const root = checkout();
+    refactor(root, ['open', 'src/a.test.ts']);
+    const emulator = spawnSync('bash', ['-c', 'sleep 300 >/dev/null 2>&1 & echo $!'], {
+      encoding: 'utf8',
+    }).stdout.trim();
+    spawnSync('node', [path.join(__dirname, 'owned-procs.mjs'), 'record', emulator, 'emulator'], {
+      cwd: root,
+      env: ISOLATED,
+    });
+
+    // When the window is closed
+    const { status, stderr } = refactor(root, ['close']);
+    process.kill(Number(emulator), 'SIGKILL');
+
+    // Then it is refused naming the emulator's pid, and the window stands
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(`${emulator} emulator`);
+    expect(refactor(root, ['status']).stdout).toContain('A refactor window is open');
+  });
+
   it('prints what the window changed line by line, so a green close is read and not trusted', () => {
     // Given an open window in which src/a.ts was refactored and src/c.ts created
     const root = checkout();
