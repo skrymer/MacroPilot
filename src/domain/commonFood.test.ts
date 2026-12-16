@@ -145,4 +145,15 @@ describe('offeredCommonFoods', () => {
       expect(found).toEqual(offered);
     },
   );
+
+  it.each(['', '   '])('offers none for the query %j', (query) => {
+    // Given a catalog
+    const catalog = [BROCCOLI, CREME, CARROT];
+
+    // When Log's filter holds nothing but blanks, or nothing at all
+    const found = offeredCommonFoods(catalog, query, undefined);
+
+    // Then no Common food is listed unasked
+    expect(found).toEqual([]);
+  });
 });
