@@ -9,8 +9,12 @@ export type Macros = {
   alcohol?: number;
 };
 
-/** `barcode` is the one scanned from its packet, as read; absent when none was. */
-export type NewFood = { name: string; macros: Macros; barcode?: string };
+/**
+ * `barcode` is the one scanned from its packet, as read; absent when none was. `commonKey` is the AFCD
+ * key of the Common food it was made from, kept whatever it is renamed or corrected to; absent when it
+ * was not.
+ */
+export type NewFood = { name: string; macros: Macros; barcode?: string; commonKey?: string };
 
 /** A kept Food; its Tags alphabetical, as a store lists them. */
 export type Food = NewFood & { id: number; tags?: readonly Tag[] };
@@ -51,6 +55,17 @@ export const sameMacros = (a: Macros, b: Macros) =>
 
 /** Unrounded: what so many grams hold of a figure given per 100 g. */
 export const atGrams = (per100g: number, grams: number) => (per100g * grams) / 100;
+
+/** Unrounded: the calories so many grams of a food hold, as an Entry of them states them. */
+export const caloriesAt = (macros: Macros, grams: number) =>
+  atGrams(caloriesPer100g(macros), grams);
+
+/**
+ * A figure to the nearest tenth, as a number, as a filled field reads it: 1.45, held just under the
+ * half, is 1.4. It rounds as `oneDecimal` in `src/components/figures.ts` does, so a field and the note
+ * beside it read one figure alike.
+ */
+export const toATenth = (figure: number) => Number(figure.toFixed(1));
 
 /** Unrounded. A figure not stated adds none. */
 export function caloriesPer100g({ protein, carbohydrate, fat, fibre, alcohol }: Macros): number {

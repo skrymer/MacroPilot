@@ -3,7 +3,7 @@ import { tagsCarried } from './tag';
 
 /** The foods whose name holds the query and, with a Tag chosen, that carry it, in the order given. */
 export function narrowFoods<F extends Pick<Food, 'name' | 'tags'>>(
-  foods: F[],
+  foods: readonly F[],
   query: string,
   tagId?: number,
 ): F[] {
@@ -35,7 +35,7 @@ export function logFilter<F extends Pick<Food, 'name' | 'tags'>>(
 }
 
 /** A name as a user can be expected to type it: no case, no accents. */
-function fold(text: string): string {
+export function fold(text: string): string {
   return text
     .trim()
     .normalize('NFD')

@@ -8,7 +8,7 @@ MacroPilot is a personal macro and calorie tracker for **iOS and Android**. Ever
 
 ## Status
 
-**Epics 1 to 7 have passed** the user's test on the iPhone (26 and 30 November, 2, 4, 7, 9 and 14 December 2026). Epic 7, *Look back* (#11, PRD #483), is #485–#492; its epic post-mortem follows its pass. Its break-it found #544 and #545, which wait on the user's word (Questions 14 and 33 on #11). Low-priority findings wait for a bug bash branch (#210–#214, and each epic's list on its issue: #7, #8, #9 and #11).
+**Epics 1 to 7 have passed** the user's test on the iPhone (26 and 30 November, 2, 4, 7, 9 and 14 December 2026). Epic 7's break-it found #544 and #545, which wait on the user's word (Questions 14 and 33 on #11). **Epic 8**, *Shape it to me* (#12), was closed on the user's word on 16 December after its one issue, #548, which removed the *Calorie tracking* setting; its iPhone check is folded into the bug bash's. **Epic 9**, *Common foods* (#553, PRD #554), is being built: #556–#561, a bundled catalog from the AFCD found from Log's filter and Add food (ADR 0019). Low-priority findings wait for a bug bash branch (#210–#214, and each epic's list on its issue: #7, #8, #9, #11 and #12).
 
 Tabs:
 - **Today:** the day's ring, totals and entries, tomorrow's entries, and the goal row.
@@ -19,7 +19,7 @@ A logged Entry is corrected from Today.
 - **Profile:** the details, the Goal and past Goals.
 - **Developer:** development builds only.
 
-Log is a sheet opened by Today's + (#199): Frequent foods, the filter, the tag chips, a weighed food or an estimate, for today or tomorrow.
+Log is a sheet opened by Today's + (#199): Frequent foods, the filter, the tag chips, a weighed food or an estimate, for today or tomorrow. While the filter holds a query, the matching Common foods stand below the matching Foods, and logging one makes it a Food.
 
 The EAS project is `@skrymer/macropilot`. Its iOS development build is of 14 December, on Expo 58.1.3 (#530). For the user's test, Metro serves `main` on its own port: another project's Metro may hold 8081.
 

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HEADING_ICON, ListHeading } from '@/components/CardHeading';
 import { CardSlice } from '@/components/CardSlice';
+import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { FilterField } from '@/components/FilterField';
 import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
@@ -14,8 +15,8 @@ import { Hairline } from '@/components/Hairline';
 import { NothingFound } from '@/components/NothingFound';
 import { TagChips } from '@/components/TagChips';
 import { useUnderBar } from '@/components/useUnderBar';
+import { COMMON_FOODS, logOffer } from '@/domain/commonFood';
 import type { Food } from '@/domain/food';
-import { logFilter } from '@/domain/foodFilter';
 import { frequentFoods, frequentWindow, nothingLogged } from '@/domain/frequent';
 import { tagsCarried } from '@/domain/tag';
 import { useToday } from '@/lifecycle/useToday';
@@ -32,6 +33,7 @@ export function FoodPicker({
   title,
   onCancel,
   onPick,
+  onPickCommon,
   verb,
   before,
   afterFilter,
@@ -42,6 +44,8 @@ export function FoodPicker({
   title: string;
   onCancel: () => void;
   onPick: (id: number) => void;
+  /** What pressing a Common food does, by its AFCD key. */
+  onPickCommon?: (key: string) => void;
   /** What pressing a food does, said first to a screen reader: *Log* by default, *Add* for a Recipe. */
   verb?: string;
   /** At the very top of the list: Log's line saying what was just logged. */
@@ -62,7 +66,13 @@ export function FoodPicker({
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);
   const [tagId, setTagId] = useState<number>();
-  const { filtering, listed, tag } = logFilter(kept, query, tagId);
+  // The catalog only where a Common food pressed has somewhere to go.
+  const { filtering, listed, tag, common, nothingMatched } = logOffer(
+    kept,
+    onPickCommon ? COMMON_FOODS : [],
+    query,
+    tagId,
+  );
   const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
   const today = useToday();
@@ -100,15 +110,26 @@ export function FoodPicker({
         contentContainerClassName="px-page py-grid-2"
         // The sheet reaches the screen's foot, where no tab bar stands now: the last food stood 21px
         // under Android's navigation bar. It ends clear of it, by grid-2.
-        ListFooterComponent={<View style={{ height: bottom }} />}
+        ListFooterComponent={
+          <View style={{ paddingBottom: bottom }}>
+            {/* Below the user's own Foods, in a card of its own (DESIGN.md, *Lists and rows*). */}
+            {/* `common` is empty without `onPickCommon` already; testing it again only narrows its type. */}
+            {onPickCommon && common.length > 0 ? (
+              <View className="pt-grid-2">
+                <CommonFoodsCard foods={common} onPick={onPickCommon} verb={verb} />
+              </View>
+            ) : null}
+          </View>
+        }
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">
-            {narrowable ? (
-              <NothingFound words={words.nothingFound} />
-            ) : (
+            {/* Nothing found only where the catalog offers nothing either. */}
+            {!narrowable ? (
               <FoodsNotice foods={foods} readAgain={readAgain} />
-            )}
+            ) : nothingMatched ? (
+              <NothingFound words={words.nothingFound} />
+            ) : null}
           </View>
         }
         ListHeaderComponent={

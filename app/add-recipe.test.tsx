@@ -70,6 +70,23 @@ describe('Add recipe', () => {
     expect(screen.getByLabelText(/^Add Skyr, /)).toBeOnTheScreen();
   });
 
+  it('says no foods match on Add ingredient, offering only the user’s own Foods', async () => {
+    // Given Add ingredient open over Oats and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // When "broc", which the catalog's Broccoli holds, is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then it says no foods match, and no Common foods card or catalog row stands
+    expect(await screen.findByText('No foods match “broc”.')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Common foods' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Add Broccoli/ })).not.toBeOnTheScreen();
+  });
+
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
     // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
     const foods = await oatsAndSkyr();

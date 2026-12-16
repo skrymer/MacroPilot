@@ -14,7 +14,8 @@ export function FoodRow({
   onDelete,
   made,
 }: {
-  food: Food;
+  /** A Food, or a Common food offered beside the Foods. */
+  food: Pick<Food, 'name' | 'macros'>;
   onLog?: () => void;
   /** What pressing it does, said first to a screen reader: *Log Oats*, or *Add Oats* to a Recipe. */
   verb?: string;

@@ -8,6 +8,7 @@ import { BarButton, LOG_SIGN } from '@/components/BarButton';
 import { Button } from '@/components/Button';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import { CardHeading, HEADING_ICON, ListHeading } from '@/components/CardHeading';
+import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { Hairline } from '@/components/Hairline';
 import { EntriesPanel } from '@/components/DayEntries';
 import { DayWeight } from '@/components/DayWeight';
@@ -54,6 +55,7 @@ import { useTint } from '@/components/useTint';
 import { WeightTimeline } from '@/components/WeightTimeline';
 import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
 import type { WindowEntry } from '@/domain/adaptive';
+import { COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
 import { daysAfter } from '@/domain/day';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
@@ -762,7 +764,7 @@ export default function Design() {
 
       <Section
         title="A list"
-        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N. Log's tag chips are one line scrolled sideways, All first, one chosen at a time in Add food's look, heard as a group called Filter by tag. Manage tags lists them under a tag heading, each its name over how many foods carry it, and a chevron to the Rename tag form."
+        note="Its rows in one card, its heading the card's first row: an icon in the accent, then the title, which alone is read as the heading. A row is deleted by a swipe to the left, which asks once open; a screen reader has Delete among its actions. The tally's calories are a figure. The rest of a long day is the card's last row. Log's Frequent foods are one row of tiles scrolled sideways, each its name on up to two lines, its kcal and its protein per 100 g, heard as Log and the name. A food's Tags stand under its row on Foods as quiet pills: five whole, or four and +N. Log's tag chips are one line scrolled sideways, All first, one chosen at a time in Add food's look, heard as a group called Filter by tag. Manage tags lists them under a tag heading, each its name over how many foods carry it, and a chevron to the Rename tag form. While Log's filter holds a query, the matching Common foods stand in a card of their own below the matching Foods, under a leaf sign."
       >
         <View className="mb-3">
           <TagChipsSample />
@@ -780,6 +782,14 @@ export default function Design() {
           <Hairline />
           {/* A weighed Recipe, a Food that says what it makes (#392). */}
           <FoodRow food={TAGGED_SAMPLE} made={{ ingredients: 2, cookedGrams: 1520 }} />
+        </View>
+        {/* DESIGN.md, Lists and rows: Log's Common foods, below the matching Foods while a filter
+            is typed, in Log's rows. */}
+        <View className="mb-3">
+          <CommonFoodsCard
+            foods={offeredCommonFoods(COMMON_FOODS, 'broc', undefined)}
+            onPick={() => {}}
+          />
         </View>
         <Text className="mb-3 font-language text-label text-ink-mid">
           {rawTotalWords(rawTotal(RECIPE_SAMPLE.ingredients))}

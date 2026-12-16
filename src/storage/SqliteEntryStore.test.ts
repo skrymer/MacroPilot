@@ -341,3 +341,156 @@ describe('SqliteEntryStore', () => {
     expect(second.map(({ name, protein }) => [name, protein])).toEqual([['Rolled oats', 6.6]]);
   });
 });
+
+const BROCCOLI = {
+  key: 'F001905',
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+};
+
+describe('SqliteEntryStore, logging a Common food', () => {
+  it('makes the Food from the Common food, linked to it, and logs the Weighed Entry of it', async () => {
+    // Given a database with no foods
+    const db = new BetterSqliteDatabase();
+
+    // When 150 g of broccoli is logged from the catalog on 16 December
+    const logged = await new SqliteEntryStore(db).addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+    // Then Broccoli is a Food linked to F001905, and the day holds 150 g of it: 31.4 kcal a 100 g
+    // (4 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2) is 47.1 kcal, and 6 g of protein
+    const entry = { id: 1, day: '2026-12-16', foodId: 1, grams: 150, name: 'Broccoli' };
+    expect(await new SqliteFoodStore(db).list()).toEqual([
+      { id: 1, name: 'Broccoli', macros: BROCCOLI.macros, commonKey: 'F001905', tags: [] },
+    ]);
+    const [kept] = await new SqliteEntryStore(db).listOn('2026-12-16');
+    expect(kept).toEqual({ ...entry, calories: expect.closeTo(47.1), protein: 6 });
+    expect(logged).toEqual(kept);
+  });
+
+  it('logs the Food already made from the Common food, under its name now, making no second one', async () => {
+    // Given broccoli logged once from the catalog, and its Food since renamed
+    const db = new BetterSqliteDatabase();
+    const entries = new SqliteEntryStore(db);
+    await entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+    await new SqliteFoodStore(db).update(1, { name: 'Broccoli florets', macros: BROCCOLI.macros });
+
+    // When broccoli is logged from the catalog again
+    const logged = await entries.addOfCommonFood(BROCCOLI, 100, '2026-12-17');
+
+    // Then the one Food is kept, and the new Entry is of it, under its name now
+    expect((await new SqliteFoodStore(db).list()).map(({ id, name }) => [id, name])).toEqual([
+      [1, 'Broccoli florets'],
+    ]);
+    expect(logged).toEqual(expect.objectContaining({ foodId: 1, name: 'Broccoli florets' }));
+  });
+
+  it('makes the Food anew once the one made from the Common food is Retired', async () => {
+    // Given broccoli logged once from the catalog, and its Food since deleted
+    const db = new BetterSqliteDatabase();
+    const entries = new SqliteEntryStore(db);
+    await entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+    await new SqliteFoodStore(db).delete(1);
+
+    // When broccoli is logged from the catalog again
+    const logged = await entries.addOfCommonFood(BROCCOLI, 100, '2026-12-17');
+
+    // Then a new Food is made, linked to it, and the Entry is of that one
+    expect(await new SqliteFoodStore(db).list()).toEqual([
+      expect.objectContaining({ id: 2, name: 'Broccoli', commonKey: 'F001905' }),
+    ]);
+    expect(logged).toEqual(expect.objectContaining({ foodId: 2 }));
+  });
+
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'entries',
+      "CREATE TRIGGER refuse BEFORE INSERT ON entries BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps neither the Food nor the Entry, rejecting with the refusal, when a write to %s is refused; and logs after',
+    async (_table, refusal) => {
+      // Given a database that refuses a write to the table
+      const db = new BetterSqliteDatabase();
+      const entries = new SqliteEntryStore(db);
+      await new SqliteFoodStore(db).list();
+      await db.execAsync(refusal);
+
+      // When 150 g of broccoli is logged from the catalog
+      const logging = entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+      // Then it rejects with the refusal, and no Food or Entry is kept; once allowed, it logs
+      await expect(logging).rejects.toThrow('refused');
+      expect(await new SqliteFoodStore(db).list()).toEqual([]);
+      expect(await entries.listOn('2026-12-16')).toEqual([]);
+      await db.execAsync('DROP TRIGGER refuse;');
+      await entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+      expect((await entries.listOn('2026-12-16')).map(({ name }) => name)).toEqual(['Broccoli']);
+    },
+  );
+});
+
+describe('SqliteEntryStore, on a database made before Common foods', () => {
+  it('logs a Common food on a database made before Common foods, keeping its Foods unlinked', async () => {
+    // Given a phone's database as it was made before Common foods, holding Skyr
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      CREATE TABLE entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, food_id INTEGER REFERENCES foods (id),
+        grams REAL, label TEXT, calories REAL NOT NULL, protein REAL
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Skyr', 11, 4, 0.2);
+    `);
+
+    // When 150 g of broccoli is logged from the catalog
+    await new SqliteEntryStore(db).addOfCommonFood(
+      {
+        key: 'F001905',
+        name: 'Broccoli',
+        macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+      },
+      150,
+      '2026-12-16',
+    );
+
+    // Then Broccoli is made linked to it, and Skyr is kept, linked to none
+    expect(
+      (await new SqliteFoodStore(db).list()).map(({ name, commonKey }) => [name, commonKey]),
+    ).toEqual([
+      ['Broccoli', 'F001905'],
+      ['Skyr', undefined],
+    ]);
+  });
+});
+
+describe('SqliteEntryStore, a Common foods migration that fails part way', () => {
+  it('keeps a database made before Common foods as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before Common foods, with no barcode index and two live foods sharing a barcode
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When broccoli is logged from the catalog, and the barcode's index cannot be made
+    const logging = new SqliteEntryStore(db).addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+    // Then it fails with that fault, and the foods table has no link column added
+    await expect(logging).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(foods)', []);
+    expect(columns.map(({ name }) => name)).not.toContain('common_key');
+  });
+});

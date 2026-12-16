@@ -1,5 +1,5 @@
 import { daysBetween } from './day';
-import { atGrams, caloriesPer100g, isAmount, type Food } from './food';
+import { atGrams, caloriesAt, isAmount, type Food } from './food';
 
 /** What was eaten of a Food on a day, its figures as they were when it was logged. */
 export type WeighedEntry = {
@@ -83,7 +83,7 @@ export function weighedEntry(food: Food, grams: number, day: string): WeighedEnt
     day,
     foodId: food.id,
     grams,
-    calories: eaten(caloriesPer100g(food.macros)),
+    calories: caloriesAt(food.macros, grams),
     protein: eaten(food.macros.protein),
   };
 }

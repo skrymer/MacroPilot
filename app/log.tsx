@@ -57,6 +57,7 @@ export default function Log() {
       title="Log"
       onCancel={() => router.dismissTo('/')}
       onPick={openForm}
+      onPickCommon={(common) => router.navigate({ pathname: '/log-food', params: { common } })}
       before={logged ? <LoggedLine logged={logged} /> : null}
       afterFilter={
         <Button
