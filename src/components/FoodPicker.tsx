@@ -113,6 +113,7 @@ export function FoodPicker({
         ListFooterComponent={
           <View style={{ paddingBottom: bottom }}>
             {/* Below the user's own Foods, in a card of its own (DESIGN.md, *Lists and rows*). */}
+            {/* `common` is empty without `onPickCommon` already; testing it again only narrows its type. */}
             {onPickCommon && common.length > 0 ? (
               <View className="pt-grid-2">
                 <CommonFoodsCard foods={common} onPick={onPickCommon} verb={verb} />
