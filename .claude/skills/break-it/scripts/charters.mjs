@@ -361,8 +361,11 @@ function unbacked(file) {
 // 8 December 2026, #389's post-mortem).
 const BACKED = /[\w./-]+\.(?:test\.tsx?|txt|png|json|xml|ya?ml)\b|EX-\d+\.\d+|\bnot built\b.*#\d+/i;
 
-/** A line that says its evidence is still to come: a file named for a measurement not yet taken backs nothing. */
-const STILL_TO_COME = /\bat verify\b|\bto be (?:taken|measured|written)\b/i;
+/**
+ * A line that says its evidence is still to come: a file named for a measurement not yet taken backs
+ * nothing. *In verify* is the same deferral (#556: "measured on the emulator in verify").
+ */
+const STILL_TO_COME = /\b(?:at|in) verify\b|\bto be (?:taken|measured|written)\b/i;
 
 /**
  * A line that cites a CONTEXT.md sentence is a rule the domain owns, so it names a test under

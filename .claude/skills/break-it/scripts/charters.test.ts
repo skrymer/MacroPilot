@@ -1813,6 +1813,25 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('Both notes wrap at double text');
   });
 
+  it('refuses a criteria.md line whose evidence is still to come, as one that says it is measured in verify', () => {
+    // Given criteria.md with a line that names a photograph and says it is measured in verify (#556)
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The card fits at double text: log-common-2x.png, measured on the emulator in verify\n',
+    );
+
+    // When simplify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the line: a measurement not yet taken backs nothing
+    expect(status).toBe(1);
+    expect(output).toContain('The card fits at double text');
+  });
+
   it('refuses a code review that answers a finding not reproducible without naming what tried', () => {
     // Given a code-review report whose finding is answered on reasoning alone
     const { root } = repo();
