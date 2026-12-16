@@ -341,3 +341,29 @@ describe('SqliteEntryStore', () => {
     expect(second.map(({ name, protein }) => [name, protein])).toEqual([['Rolled oats', 6.6]]);
   });
 });
+
+const BROCCOLI = {
+  key: 'F001905',
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+};
+
+describe('SqliteEntryStore, logging a Common food', () => {
+  it('makes the Food from the Common food, linked to it, and logs the Weighed Entry of it', async () => {
+    // Given a database with no foods
+    const db = new BetterSqliteDatabase();
+
+    // When 150 g of broccoli is logged from the catalog on 16 December
+    const logged = await new SqliteEntryStore(db).addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+    // Then Broccoli is a Food linked to F001905, and the day holds 150 g of it: 31.4 kcal a 100 g
+    // (4 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2) is 47.1 kcal, and 6 g of protein
+    const entry = { id: 1, day: '2026-12-16', foodId: 1, grams: 150, name: 'Broccoli' };
+    expect(await new SqliteFoodStore(db).list()).toEqual([
+      { id: 1, name: 'Broccoli', macros: BROCCOLI.macros, commonKey: 'F001905', tags: [] },
+    ]);
+    const [kept] = await new SqliteEntryStore(db).listOn('2026-12-16');
+    expect(kept).toEqual({ ...entry, calories: expect.closeTo(47.1), protein: 6 });
+    expect(logged).toEqual(kept);
+  });
+});

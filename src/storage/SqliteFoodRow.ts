@@ -10,6 +10,7 @@ export type Row = {
   fibre: number | null;
   alcohol: number | null;
   barcode: string | null;
+  common_key: string | null;
 };
 
 /** The Food a row is, a figure not stated left undefined; its Tags are the caller's to give. */
@@ -22,6 +23,7 @@ export function foodOfRow({
   fibre,
   alcohol,
   barcode,
+  common_key,
 }: Row): Food {
   return {
     id,
@@ -34,5 +36,6 @@ export function foodOfRow({
       alcohol: alcohol ?? undefined,
     },
     barcode: barcode ?? undefined,
+    commonKey: common_key ?? undefined,
   };
 }

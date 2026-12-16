@@ -9,8 +9,12 @@ export type Macros = {
   alcohol?: number;
 };
 
-/** `barcode` is the one scanned from its packet, as read; absent when none was. */
-export type NewFood = { name: string; macros: Macros; barcode?: string };
+/**
+ * `barcode` is the one scanned from its packet, as read; absent when none was. `commonKey` is the AFCD
+ * key of the Common food it was made from, kept whatever it is renamed or corrected to; absent when it
+ * was not.
+ */
+export type NewFood = { name: string; macros: Macros; barcode?: string; commonKey?: string };
 
 /** A kept Food; its Tags alphabetical, as a store lists them. */
 export type Food = NewFood & { id: number; tags?: readonly Tag[] };

@@ -35,7 +35,7 @@ export async function insertFood(
   const { name, macros } = food;
   const names = tagNames.map(tagName);
   await tx.runAsync(
-    'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO foods (name, protein, carbohydrate, fat, fibre, alcohol, barcode, common_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [
       name,
       macros.protein,
@@ -44,6 +44,7 @@ export async function insertFood(
       macros.fibre ?? null,
       macros.alcohol ?? null,
       food.barcode ?? null,
+      food.commonKey ?? null,
     ],
   );
   const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);

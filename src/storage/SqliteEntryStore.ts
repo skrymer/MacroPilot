@@ -1,9 +1,12 @@
 import type { WindowEntry } from '@/domain/adaptive';
-import { isEstimated, type Entry } from '@/domain/entry';
+import type { CommonFood } from '@/domain/commonFood';
+import { isEstimated, weighedEntry, type Entry } from '@/domain/entry';
+import { newFood } from '@/domain/food';
 import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { withSchema } from './schema';
+import { insertFood } from './SqliteFoodStore';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
 /** One kind or the other, as the table holds it to. */
@@ -56,6 +59,19 @@ export class SqliteEntryStore implements EntryStore {
       'INSERT INTO entries (day, food_id, grams, label, calories, protein) VALUES (?, ?, ?, ?, ?, ?)',
       [day, foodId, grams, label, calories, protein ?? null],
     );
+  }
+
+  async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
+    const db = await withSchema(this.db);
+    const { key, name, macros } = common;
+    const id = await insertFood(db, newFood({ name, macros, commonKey: key }), []);
+    const entry = weighedEntry({ id, name, macros }, grams, day);
+    await db.runAsync(
+      'INSERT INTO entries (day, food_id, grams, calories, protein) VALUES (?, ?, ?, ?, ?)',
+      [entry.day, entry.foodId, entry.grams, entry.calories, entry.protein],
+    );
+    const [added] = await db.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+    return { ...entry, id: added!.id, name };
   }
 
   async update(id: number, entry: Entry): Promise<void> {
