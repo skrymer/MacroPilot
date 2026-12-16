@@ -86,4 +86,29 @@ describe('Log’s Common foods', () => {
     expect(await screen.findByRole('header', { name: 'Broccoli' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('');
   });
+
+  it('logs the grams of a Common food, makes it a Food linked to it, and says so on Log', async () => {
+    // Given the catalog's Broccoli pressed on Log, beside the user's broccoli soup, and 150 g typed
+    const stores = await storesOf(SOUP);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '150');
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then Log names it, at 47 kcal (31.4 × 1.5 = 47.1) and 6 g protein (4 × 1.5), Broccoli is a Food
+    // linked to the catalog's, and the Entry is of it on the phone's day
+    expect(await screen.findByText('Logged: Broccoli')).toBeOnTheScreen();
+    expect(screen.getByText('150 g, 47 kcal, 6 g protein')).toBeOnTheScreen();
+    expect(await stores.foods.list()).toEqual([
+      expect.objectContaining({ id: 2, name: 'Broccoli', commonKey: 'F001905' }),
+      expect.objectContaining({ id: 1, name: 'Broccoli soup' }),
+    ]);
+    expect(await stores.entries.listOn('2026-12-16')).toEqual([
+      expect.objectContaining({ foodId: 2, grams: 150, name: 'Broccoli' }),
+    ]);
+  });
 });

@@ -15,25 +15,40 @@ import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
-import { COMMON_FOODS } from '@/domain/commonFood';
+import { COMMON_FOODS, type CommonFood } from '@/domain/commonFood';
 import type { LogDay } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
-import type { Food } from '@/domain/food';
+import { atGrams, caloriesPer100g, type Food } from '@/domain/food';
+import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useFoods } from '@/storage/useFoods';
 
-function GramsForm({ food }: { food: Food }) {
+/** A Food's, or a Common food's, which is made a Food as it is logged. */
+function GramsForm({ food }: { food: Food | CommonFood }) {
   const form = useGramsForm();
   const { control, fault } = form;
   const [day, setDay] = useState<LogDay>('today');
+  const store = useEntryStore();
   const { log, leave } = useLogEntry({
     form,
     day,
-    entryOn: ({ grams }, day) => ({ name: food.name, entry: weighedEntry(food, grams, day) }),
     discard: 'Discard this entry?',
+    ...('key' in food
+      ? {
+          logOn: async ({ grams }: { grams: number }, on: string) => {
+            const entry = await store.addOfCommonFood(food, grams, on);
+            return { name: entry.name, entry };
+          },
+        }
+      : {
+          entryOn: ({ grams }: { grams: number }, on: string) => ({
+            name: food.name,
+            entry: weighedEntry(food, grams, on),
+          }),
+        }),
   });
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
   const line = useOverLine(
-    (on) => (typed.success ? weighedEntry(food, typed.data.grams, on).calories : undefined),
+    () => (typed.success ? atGrams(caloriesPer100g(food.macros), typed.data.grams) : undefined),
     day,
   );
   return (
@@ -68,8 +83,7 @@ export default function LogFood() {
   const { foods, readAgain } = useFoods();
   const offered = COMMON_FOODS.find(({ key }) => key === common);
   if (offered) {
-    const { key, name, macros } = offered;
-    return <GramsForm key={key} food={{ id: 0, name, macros }} />;
+    return <GramsForm key={offered.key} food={offered} />;
   }
   const food = Array.isArray(foods) ? foods.find((kept) => String(kept.id) === id) : undefined;
   // A link can put another food on this page, and what was typed is not of it.

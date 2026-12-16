@@ -9,31 +9,41 @@ import { useEntryStore } from '@/storage/EntryStoreContext';
 import { useLogged, type Logged } from './LoggedContext';
 import { useFormSave } from './useSave';
 
+/** The entry a form says, added as it stands; or a save of its own that says what it logged. */
+type Logging<Said> =
+  | { entryOn: (said: Said, day: string) => Logged }
+  | { logOn: (said: Said, day: string) => Promise<Logged> };
+
 /** Logs the entry a form says, on the phone's day when it is saved and not when the form was opened. */
 export function useLogEntry<Typed extends FieldValues, Said>({
   form,
   day,
-  entryOn,
   discard,
+  ...logging
 }: {
   form: Parameters<typeof useFormSave<Typed, Said>>[0]['form'];
   day: LogDay;
-  entryOn: (said: Said, day: string) => Logged;
   /** What is asked before what was typed is left. */
   discard: string;
-}) {
+} & Logging<Said>) {
   const router = useRouter();
   const clock = useClock();
   const store = useEntryStore();
   const [, setLogged] = useLogged();
   const leave = () => router.dismissTo('/log');
+  const logOn =
+    'logOn' in logging
+      ? logging.logOn
+      : async (said: Said, on: string) => {
+          const logged = logging.entryOn(said, on);
+          await store.add(logged.entry);
+          return logged;
+        };
   const log = useFormSave({
     form,
     discard,
     write: async (said) => {
-      const logged = entryOn(said, dateOf(day, dayAt(clock, clock.now())));
-      await store.add(logged.entry);
-      setLogged(logged);
+      setLogged(await logOn(said, dateOf(day, dayAt(clock, clock.now()))));
     },
     failed: 'Could not save entry. What you typed is still here.',
     leave,

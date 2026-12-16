@@ -86,6 +86,7 @@ export function TestProviders({
   );
   // An Entry takes its Food's name now: the phone's two stores are tables of one database.
   (entries ?? noEntries).namesFrom(() => (foods ?? noFoods).kept());
+  (entries ?? noEntries).makesFoodsIn(foods ?? noFoods);
   const tables = {
     profile: profile ?? noProfile,
     weighIns: weighIns ?? noWeighIns,
