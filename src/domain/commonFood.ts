@@ -37,4 +37,4 @@ export function commonFoodOf(row: AfcdRow): CommonFood {
 }
 
 /** The catalog that ships with the app, in no order. */
-export const COMMON_FOODS: readonly CommonFood[] = (catalog as AfcdRow[]).map(commonFoodOf);
+export const COMMON_FOODS: readonly CommonFood[] = catalog.map(commonFoodOf);
