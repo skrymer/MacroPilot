@@ -65,11 +65,17 @@ export class InMemoryEntryStore implements EntryStore {
 
   async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
     const { key, name, macros } = common;
-    const id = await this.madeIn.add({ name, macros, commonKey: key });
+    // The Food already made from it, as the store's look finds it; Retired ones are gone from `kept`.
+    const made = this.madeIn.kept().find(({ commonKey }) => commonKey === key);
+    const food = made ?? {
+      name,
+      macros,
+      id: await this.madeIn.add({ name, macros, commonKey: key }),
+    };
     const logged = {
-      ...weighedEntry({ ...common, id }, grams, day),
+      ...weighedEntry(food, grams, day),
       id: ++this.lastId,
-      name: common.name,
+      name: food.name,
     };
     this.entries.push(logged);
     return logged;
