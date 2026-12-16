@@ -14,6 +14,7 @@ import { Hairline } from '@/components/Hairline';
 import { NothingFound } from '@/components/NothingFound';
 import { TagChips } from '@/components/TagChips';
 import { useUnderBar } from '@/components/useUnderBar';
+import { COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
 import type { Food } from '@/domain/food';
 import { logFilter } from '@/domain/foodFilter';
 import { frequentFoods, frequentWindow, nothingLogged } from '@/domain/frequent';
@@ -64,6 +65,7 @@ export function FoodPicker({
   const [tagId, setTagId] = useState<number>();
   const { filtering, listed, tag } = logFilter(kept, query, tagId);
   const words = filterWords(query, tag?.name);
+  const common = offeredCommonFoods(COMMON_FOODS, query, tag?.id);
   const entries = useEntryStore();
   const today = useToday();
   const tally = useCallback(() => {
@@ -100,7 +102,16 @@ export function FoodPicker({
         contentContainerClassName="px-page py-grid-2"
         // The sheet reaches the screen's foot, where no tab bar stands now: the last food stood 21px
         // under Android's navigation bar. It ends clear of it, by grid-2.
-        ListFooterComponent={<View style={{ height: bottom }} />}
+        ListFooterComponent={
+          <View style={{ paddingBottom: bottom }}>
+            {/* Below the user's own Foods, in a card of its own (DESIGN.md, *Lists and rows*). */}
+            {common.length > 0 ? (
+              <View className="pt-grid-2">
+                <ListHeading title="Common foods" icon={HEADING_ICON.common} />
+              </View>
+            ) : null}
+          </View>
+        }
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">

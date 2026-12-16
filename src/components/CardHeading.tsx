@@ -19,6 +19,7 @@ export const HEADING_ICON = {
   details: { ios: 'person.fill', android: 'person' },
   reviews: { ios: 'clock.arrow.circlepath', android: 'history' },
   breakdown: { ios: 'chart.bar.fill', android: 'bar_chart' },
+  common: { ios: 'leaf.fill', android: 'eco' },
 } as const satisfies Record<string, Icon>;
 
 /**
