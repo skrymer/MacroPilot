@@ -15,6 +15,7 @@ import { OverLine } from '@/components/OverLine';
 import { Text } from '@/components/Text';
 import { useLogEntry } from '@/components/useLogEntry';
 import { useOverLine } from '@/components/useOverLine';
+import { COMMON_FOODS } from '@/domain/commonFood';
 import type { LogDay } from '@/domain/day';
 import { weighedEntry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
@@ -63,8 +64,13 @@ function GramsForm({ food }: { food: Food }) {
 
 export default function LogFood() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, common } = useLocalSearchParams<{ id: string; common?: string }>();
   const { foods, readAgain } = useFoods();
+  const offered = COMMON_FOODS.find(({ key }) => key === common);
+  if (offered) {
+    const { key, name, macros } = offered;
+    return <GramsForm key={key} food={{ id: 0, name, macros }} />;
+  }
   const food = Array.isArray(foods) ? foods.find((kept) => String(kept.id) === id) : undefined;
   // A link can put another food on this page, and what was typed is not of it.
   if (food) return <GramsForm key={food.id} food={food} />;

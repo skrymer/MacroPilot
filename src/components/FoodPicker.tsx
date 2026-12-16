@@ -33,6 +33,7 @@ export function FoodPicker({
   title,
   onCancel,
   onPick,
+  onPickCommon,
   verb,
   before,
   afterFilter,
@@ -43,6 +44,8 @@ export function FoodPicker({
   title: string;
   onCancel: () => void;
   onPick: (id: number) => void;
+  /** What pressing a Common food does, by its AFCD key. */
+  onPickCommon?: (key: string) => void;
   /** What pressing a food does, said first to a screen reader: *Log* by default, *Add* for a Recipe. */
   verb?: string;
   /** At the very top of the list: Log's line saying what was just logged. */
@@ -112,7 +115,7 @@ export function FoodPicker({
                   <View key={food.key}>
                     {index > 0 ? <Hairline /> : null}
                     <CardSlice first={false} last={index === common.length - 1}>
-                      <FoodRow food={food} onLog={() => {}} verb={verb} />
+                      <FoodRow food={food} onLog={() => onPickCommon?.(food.key)} verb={verb} />
                     </CardSlice>
                   </View>
                 ))}

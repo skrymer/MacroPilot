@@ -72,4 +72,18 @@ describe('Log’s Common foods', () => {
     expect(within(row).getByText(/^31\skcal$/)).toBeOnTheScreen();
     expect(within(row).getByText(/^4\sg protein per 100\sg$/)).toBeOnTheScreen();
   });
+
+  it('asks for the grams of a Common food pressed, with none stated yet', async () => {
+    // Given Log filtered to "broc"
+    await openLog(await storesOf(SOUP));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is pressed
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+
+    // Then its form names it, and its grams are blank rather than a figure
+    expect(await screen.findByRole('header', { name: 'Broccoli' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('');
+  });
 });
