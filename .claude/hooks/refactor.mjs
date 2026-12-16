@@ -47,7 +47,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LIFETIME = 30 * 60;
-const GUARD = path.join(path.dirname(fileURLToPath(import.meta.url)), 'bash-write-guard.sh');
+const HOOKS = path.dirname(fileURLToPath(import.meta.url));
+const GUARD = path.join(HOOKS, 'bash-write-guard.sh');
 const TEST = /\.test\.tsx?$/;
 
 const now = () => Number(process.env.REFACTOR_NOW ?? Math.floor(Date.now() / 1000));
@@ -273,9 +274,31 @@ const restore = (changed, before) => {
   writeFileSync(RESTORED, changed.map((p) => `${p}\t${before.get(p) ?? ''}\n`).join(''));
 };
 
+/**
+ * This checkout's Metro, and the emulator this clone's sessions started, each a `pid args` line. A
+ * close beside them runs the window's tests on a loaded machine: on #556 one closed red on 18 tests
+ * the window never touched, timing out beside a qemu at 418% CPU, and the refactor was rolled back.
+ */
+const busy = () =>
+  [
+    execFileSync('bash', [path.join(HOOKS, 'checkout-metro.sh'), root], { encoding: 'utf8' }),
+    execFileSync('node', [path.join(HOOKS, 'owned-procs.mjs'), 'live', 'emulator'], {
+      cwd: root,
+      encoding: 'utf8',
+    }),
+  ]
+    .join('')
+    .split('\n')
+    .filter(Boolean);
+
 const close = (args) => {
   const state = readState();
   if (!state) refuse(`No refactor window is open in ${root}.`);
+  const running = args.includes('--roll-back') ? [] : busy();
+  if (running.length > 0)
+    refuse(
+      `Refused: stop this checkout's Metro and the emulator before a close runs the tests (kill by pid, never pkill -f; adb emu kill for the emulator). The window stays open:\n${running.map((line) => `  ${line.trim().split(/\s+/).slice(0, 2).join(' ')}`).join('\n')}`,
+    );
   const before = new Map(
     readFileSync(state.snapshot, 'utf8')
       .split('\n')
