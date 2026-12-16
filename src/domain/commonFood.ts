@@ -56,7 +56,12 @@ export function logOffer<F extends Pick<Food, 'name' | 'tags'>>(
   tagId: number | undefined,
 ) {
   const filter = logFilter(foods, query, tagId);
-  return { ...filter, common: offeredCommonFoods(catalog, filter.query, filter.tag?.id) };
+  const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id);
+  return {
+    ...filter,
+    common,
+    nothingMatched: filter.listed.length === 0 && common.length === 0,
+  };
 }
 
 /** The catalog that ships with the app, in no order. */

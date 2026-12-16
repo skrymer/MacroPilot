@@ -201,4 +201,21 @@ describe('logOffer', () => {
     // Then the carrot cake is listed, and the catalog's carrot offered
     expect(offered).toMatchObject({ listed: [CARROT_CAKE], common: [CARROT] });
   });
+
+  it.each([
+    ['one of the Foods alone', 'skyr', false],
+    ['a Common food alone', 'broc', false],
+    ['both', 'carrot', false],
+    ['neither', 'quinoa', true],
+    ['nothing, being blank', '  ', false],
+  ])('says nothing matched only where a query matches neither: %s', (_, query, nothingMatched) => {
+    // Given the user's carrot cake and skyr, and a catalog of broccoli and carrot
+    const catalog = [BROCCOLI, CARROT];
+
+    // When the query is typed in Log's filter
+    const offered = logOffer([CARROT_CAKE, SKYR], catalog, query, undefined);
+
+    // Then whether nothing matched
+    expect(offered.nothingMatched).toBe(nothingMatched);
+  });
 });
