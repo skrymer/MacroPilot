@@ -1,4 +1,4 @@
-import { COMMON_FOODS, commonFoodOf, offeredCommonFoods } from './commonFood';
+import { COMMON_FOODS, commonFoodOf, logOffer, offeredCommonFoods } from './commonFood';
 import { newFood } from './food';
 import { fold } from './foodFilter';
 
@@ -179,5 +179,26 @@ describe('offeredCommonFoods', () => {
 
     // Then they are offered by name, ignoring case
     expect(found).toEqual([apple, banana, steak]);
+  });
+});
+
+describe('logOffer', () => {
+  const food = (id: number, name: string) => ({
+    id,
+    name,
+    macros: { protein: 0, carbohydrate: 0, fat: 0 },
+  });
+  const CARROT_CAKE = food(1, 'Carrot cake');
+  const SKYR = food(2, 'Skyr');
+
+  it('offers the Common foods that match below the Foods that match', () => {
+    // Given the user's carrot cake and skyr, and a catalog of broccoli and carrot
+    const catalog = [BROCCOLI, CARROT];
+
+    // When "carrot" is typed in Log's filter
+    const offered = logOffer([CARROT_CAKE, SKYR], catalog, 'carrot', undefined);
+
+    // Then the carrot cake is listed, and the catalog's carrot offered
+    expect(offered).toMatchObject({ listed: [CARROT_CAKE], common: [CARROT] });
   });
 });

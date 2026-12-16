@@ -1,6 +1,6 @@
 import catalog from './commonFoods.json';
-import { inNameOrder, type Macros } from './food';
-import { narrowFoods } from './foodFilter';
+import { inNameOrder, type Food, type Macros } from './food';
+import { logFilter, narrowFoods } from './foodFilter';
 
 /** A row of the AFCD as the catalog holds it: grams per 100 g, as FSANZ states them. */
 export type AfcdRow = {
@@ -46,6 +46,17 @@ export function offeredCommonFoods(
   // The catalog is never listed unasked (CONTEXT.md, *Common food*), and carries no Tags.
   if (query.trim() === '' || tagId !== undefined) return [];
   return inNameOrder(narrowFoods([...catalog], query));
+}
+
+/** Log's filter over the user's Foods and the catalog: what each offers, and whether neither offers anything. */
+export function logOffer<F extends Pick<Food, 'name' | 'tags'>>(
+  foods: F[],
+  catalog: readonly CommonFood[],
+  query: string,
+  tagId: number | undefined,
+) {
+  const filter = logFilter(foods, query, tagId);
+  return { ...filter, common: offeredCommonFoods(catalog, filter.query, filter.tag?.id) };
 }
 
 /** The catalog that ships with the app, in no order. */
