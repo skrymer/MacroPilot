@@ -111,15 +111,17 @@ export function FoodPicker({
             {/* Below the user's own Foods, in a card of its own (DESIGN.md, *Lists and rows*). */}
             {common.length > 0 ? (
               <View className="pt-grid-2">
-                <ListHeading title="Common foods" icon={HEADING_ICON.common} />
-                {common.map((food, index) => (
-                  <View key={food.key}>
-                    {index > 0 ? <Hairline /> : null}
-                    <CardSlice first={false} last={index === common.length - 1}>
+                {/* The card's surface stands behind its slices: laid out at fractional heights, they
+                    left a pixel of ground between two of them, which a FlatList's rows do not. */}
+                <View className="rounded-card bg-surface">
+                  <ListHeading title="Common foods" icon={HEADING_ICON.common} />
+                  {common.map((food, index) => (
+                    <CardSlice key={food.key} first={false} last={index === common.length - 1}>
+                      {index > 0 ? <Hairline /> : null}
                       <FoodRow food={food} onLog={() => onPickCommon?.(food.key)} verb={verb} />
                     </CardSlice>
-                  </View>
-                ))}
+                  ))}
+                </View>
               </View>
             ) : null}
           </View>
