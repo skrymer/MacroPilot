@@ -1,4 +1,17 @@
-import { commonFoodOf } from './commonFood';
+import { COMMON_FOODS, commonFoodOf } from './commonFood';
+
+describe('COMMON_FOODS', () => {
+  it('holds the curated catalog, a few hundred foods', () => {
+    // Given the catalog that ships with the app (249 approved on its review)
+
+    // When its foods are counted
+    const count = COMMON_FOODS.length;
+
+    // Then it is within the curated range
+    expect(count).toBeGreaterThanOrEqual(200);
+    expect(count).toBeLessThanOrEqual(300);
+  });
+});
 
 describe('commonFoodOf', () => {
   it('takes available carbohydrate as Carbohydrate and total dietary fibre as Fibre, with Alcohol not stated', () => {

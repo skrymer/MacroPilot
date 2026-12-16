@@ -1,3 +1,4 @@
+import catalog from './commonFoods.json';
 import type { Macros } from './food';
 
 /** A row of the AFCD as the catalog holds it: grams per 100 g, as FSANZ states them. */
@@ -34,3 +35,6 @@ export function commonFoodOf(row: AfcdRow): CommonFood {
     },
   };
 }
+
+/** The catalog that ships with the app, in no order. */
+export const COMMON_FOODS: readonly CommonFood[] = (catalog as AfcdRow[]).map(commonFoodOf);
