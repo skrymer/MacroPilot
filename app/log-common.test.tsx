@@ -163,3 +163,24 @@ describe('Log’s Common foods, under a Tag', () => {
     expect(screen.queryByRole('button', { name: /^Log Broccoli, 31/ })).not.toBeOnTheScreen();
   });
 });
+
+describe('Log’s Common foods, cancelled', () => {
+  it('cancels a Common food’s grams form back to Log, adding no Food and logging nothing', async () => {
+    // Given the catalog's Broccoli pressed on Log, beside the user's broccoli soup
+    const stores = await storesOf(SOUP);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await screen.findByLabelText('Weight (g)');
+
+    // When the user cancels its form
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Log is there, saying nothing was logged; the soup is the one Food, and nothing is logged
+    expect(await screen.findByRole('header', { name: 'Log' })).toBeOnTheScreen();
+    expect(screen.queryByText(/^Logged/)).not.toBeOnTheScreen();
+    expect((await stores.foods.list()).map(({ name }) => name)).toEqual(['Broccoli soup']);
+    expect(await stores.entries.listOn('2026-12-16')).toEqual([]);
+  });
+});
