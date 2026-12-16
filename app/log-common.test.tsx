@@ -1,4 +1,4 @@
-import { screen, userEvent, within } from '@testing-library/react-native';
+import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -206,5 +206,33 @@ describe('Log’s Common foods, unwritable', () => {
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
     expect(screen.queryByText(/^Logged/)).not.toBeOnTheScreen();
     expect((await stores.foods.list()).map(({ name }) => name)).toEqual(['Broccoli soup']);
+  });
+});
+
+describe('Log’s Common foods, pressed twice', () => {
+  it('makes one Food and logs one Entry however quickly a Common food’s button is pressed again', async () => {
+    // Given 150 g of the catalog's Broccoli typed, over entries that take a while to write, and the
+    // button pressed
+    const stores = await storesOf(SOUP);
+    const written = stores.entries.holdWrites();
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '150');
+    const button = screen.getByRole('button', { name: 'Log entry' });
+    await user.press(button);
+
+    // When it is pressed again before the entry is written
+    await user.press(button);
+
+    // Then one Broccoli Food is made beside the soup, and one Entry logged
+    await act(async () => written());
+    expect(await screen.findByText('Logged: Broccoli')).toBeOnTheScreen();
+    expect((await stores.foods.list()).map(({ name }) => name)).toEqual([
+      'Broccoli',
+      'Broccoli soup',
+    ]);
+    expect(await stores.entries.listOn('2026-12-16')).toHaveLength(1);
   });
 });
