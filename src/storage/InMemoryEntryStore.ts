@@ -64,6 +64,7 @@ export class InMemoryEntryStore implements EntryStore {
   }
 
   async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
+    await this.writable;
     // Refused before the Food is made, as the store's transaction keeps neither.
     if (this.unwritable) throw new Error('The entry cannot be written');
     const { key, name, macros } = common;

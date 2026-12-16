@@ -118,4 +118,25 @@ describe('InMemoryEntryStore, a Retired Food of a Common food', () => {
     expect(await foods.list()).toEqual([]);
     expect(await entries.listOn('2026-12-16')).toEqual([]);
   });
+
+  it('makes the Food and logs the Entry only once its writes are let through', async () => {
+    // Given an entry store whose writes are held, linked to a food store with no foods
+    const foods = new InMemoryFoodStore();
+    const entries = new InMemoryEntryStore();
+    entries.makesFoodsIn(foods);
+    const written = entries.holdWrites();
+
+    // When 150 g of broccoli is logged from the catalog, and the writes are let through after a look
+    const logging = entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+    const before = { foods: await foods.list(), entries: await entries.listOn('2026-12-16') };
+    written();
+    await logging;
+
+    // Then nothing was kept while held, and the Food and its Entry are kept once let through
+    expect(before).toEqual({ foods: [], entries: [] });
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Broccoli']);
+    expect(await entries.listOn('2026-12-16')).toEqual([
+      expect.objectContaining({ foodId: 1, grams: 150 }),
+    ]);
+  });
 });
