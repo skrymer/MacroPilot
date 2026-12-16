@@ -7,6 +7,7 @@ import type { Tally } from '@/domain/frequent';
 import type { EntryStore, LoggedEntry } from './EntryStore';
 import { withSchema } from './schema';
 import { insertFood } from './SqliteFoodStore';
+import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
 import type { SqlDatabase, SqlStatements } from './SqlDatabase';
 
 /** One kind or the other, as the table holds it to. */
@@ -63,9 +64,14 @@ export class SqliteEntryStore implements EntryStore {
 
   async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
     const db = await withSchema(this.db);
-    const { key, name, macros } = common;
-    const id = await insertFood(db, newFood({ name, macros, commonKey: key }), []);
-    const entry = weighedEntry({ id, name, macros }, grams, day);
+    const [made] = await db.getAllAsync<FoodRow>('SELECT * FROM foods WHERE common_key = ?', [
+      common.key,
+    ]);
+    const food = made
+      ? foodOfRow(made)
+      : { ...common, id: await insertFood(db, newFood({ ...common, commonKey: common.key }), []) };
+    const { name } = food;
+    const entry = weighedEntry(food, grams, day);
     await db.runAsync(
       'INSERT INTO entries (day, food_id, grams, calories, protein) VALUES (?, ?, ?, ?, ?)',
       [entry.day, entry.foodId, entry.grams, entry.calories, entry.protein],
