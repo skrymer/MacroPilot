@@ -127,3 +127,22 @@ describe('Log’s Common foods, unasked', () => {
     expect(screen.queryByRole('button', { name: /^Log Broccoli, 31/ })).not.toBeOnTheScreen();
   });
 });
+
+describe('Log’s Common foods, under a Tag', () => {
+  it('lists the Tag’s matching Foods and no Common food while a Tag is chosen', async () => {
+    // Given the user's broccoli soup carrying Dinner, and "broc" typed in Log's filter
+    const foods = new InMemoryFoodStore();
+    await foods.add(SOUP, ['Dinner']);
+    await openLog({ foods, entries: new InMemoryEntryStore() });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When Dinner is chosen
+    await user.press(await screen.findByRole('radio', { name: 'Dinner' }));
+
+    // Then the soup is listed, and no Common foods card or catalog row stands
+    expect(await screen.findByRole('button', { name: /^Log Broccoli soup/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Common foods' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Broccoli, 31/ })).not.toBeOnTheScreen();
+  });
+});
