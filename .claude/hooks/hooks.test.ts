@@ -2179,3 +2179,43 @@ describe('gate-pipe-guard.sh and worktrees', () => {
     expect(status).toBe(0);
   });
 });
+
+describe('commit-green.sh', () => {
+  const COMMIT_GREEN = path.join(__dirname, 'commit-green.sh');
+
+  /** A checkout with `src/a.ts` committed and a change to it staged, and a Jest stand-in exiting `jestStatus`. */
+  const staged = (jestStatus: number) => {
+    const root = checkout([]);
+    git(root, 'config', 'user.name', 't');
+    git(root, 'config', 'user.email', 't@t');
+    git(root, 'add', 'src/a.ts');
+    git(root, 'commit', '-qm', 'start');
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+    git(root, 'add', 'src/a.ts');
+    standIn(
+      root,
+      'jest',
+      `echo "jest ran with $*" >&2\necho "Tests:       1 passed, 1 total" >&2\nexit ${jestStatus}`,
+    );
+    return root;
+  };
+
+  it('commits what is staged when the tests pass, printing their summary and status', () => {
+    // Given a staged change, and a Jest that passes (on #556 seventeen turns went to refused
+    // gate-and-commit commands, piped runs and reads through Bash)
+    const root = staged(0);
+
+    // When the change is committed through it, naming its test
+    const { status, stdout } = spawnSync(COMMIT_GREEN, ['A green', 'src/a.test.ts'], {
+      cwd: root,
+      env: ISOLATED,
+      encoding: 'utf8',
+    });
+
+    // Then Jest's summary and its status are printed, and the commit is made with the message
+    expect(status).toBe(0);
+    expect(stdout).toContain('Tests:       1 passed, 1 total');
+    expect(stdout).toContain('jest=0');
+    expect(git(root, 'log', '-1', '--format=%s').stdout.trim()).toBe('A green');
+  });
+});
