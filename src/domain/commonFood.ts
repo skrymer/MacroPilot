@@ -14,6 +14,12 @@ export type AfcdRow = {
 /** An everyday food of the catalog, by its AFCD key (CONTEXT.md, *Common food*). */
 export type CommonFood = { key: string; name: string; macros: Macros };
 
+/**
+ * To the nearest tenth as a filled field reads a figure (`toATenth`), so a figure stated just under a
+ * half, as 1.45 is held, goes down: ADR 0019, as the Lookup's figures are.
+ */
+const toATenth = (grams: number) => Number(grams.toFixed(1));
+
 /** No Common food is a drink, so none states Alcohol. */
 export function commonFoodOf(row: AfcdRow): CommonFood {
   const { key, name, protein, availableCarbohydrate, fat, totalDietaryFibre } = row;
@@ -21,10 +27,10 @@ export function commonFoodOf(row: AfcdRow): CommonFood {
     key,
     name,
     macros: {
-      protein,
-      carbohydrate: availableCarbohydrate,
-      fat,
-      ...(totalDietaryFibre !== null && { fibre: totalDietaryFibre }),
+      protein: toATenth(protein),
+      carbohydrate: toATenth(availableCarbohydrate),
+      fat: toATenth(fat),
+      ...(totalDietaryFibre !== null && { fibre: toATenth(totalDietaryFibre) }),
     },
   };
 }

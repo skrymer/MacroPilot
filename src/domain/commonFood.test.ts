@@ -41,4 +41,22 @@ describe('commonFoodOf', () => {
     expect(macros).toEqual({ protein: 15.6, carbohydrate: 0, fat: 1.3 });
     expect('fibre' in macros).toBe(false);
   });
+
+  it('rounds each figure to the nearest tenth of a gram, as a filled field reads it', () => {
+    // Given a row with figures past a tenth, on a half's edge
+    const row = {
+      key: 'F000002',
+      name: 'Made up',
+      protein: 1.45,
+      availableCarbohydrate: 36.6666666666667,
+      fat: 1.15,
+      totalDietaryFibre: 2.25,
+    };
+
+    // When it is made a Common food
+    const { macros } = commonFoodOf(row);
+
+    // Then each reads as Add food's filled field reads it (toATenth): 1.45 as 1.4, 1.15 as 1.1
+    expect(macros).toEqual({ protein: 1.4, carbohydrate: 36.7, fat: 1.1, fibre: 2.3 });
+  });
 });
