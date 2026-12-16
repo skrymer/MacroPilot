@@ -59,6 +59,24 @@ describe('Log’s Common foods', () => {
     expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
   });
 
+  it('lists the matching Foods under their heading, then the Common foods card below them', async () => {
+    // Given Log open on the user's broccoli soup
+    await openLog(await storesOf(SOUP));
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then the soup is still listed, and Matching foods is headed before Common foods
+    expect(await screen.findByRole('button', { name: /^Log Broccoli soup, / })).toBeOnTheScreen();
+    const [first, second, ...more] = screen.getAllByRole('header', {
+      name: /^(Matching foods|Common foods)$/,
+    });
+    expect(first).toHaveTextContent('Matching foods');
+    expect(second).toHaveTextContent('Common foods');
+    expect(more).toEqual([]);
+  });
+
   it('lists a matching Common food in Log’s row, with its kcal and protein per 100 g, heard as Log', async () => {
     // Given Log open on the user's broccoli soup, and the catalog's Broccoli (F001905: 4 g protein,
     // 1.2 g available carbohydrate, 0.4 g fat and 3.5 g fibre per 100 g)
