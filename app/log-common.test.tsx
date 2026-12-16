@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -52,5 +52,24 @@ describe('Log’s Common foods', () => {
 
     // Then a card headed Common foods stands, its heading read as one
     expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+  });
+
+  it('lists a matching Common food in Log’s row, with its kcal and protein per 100 g, heard as Log', async () => {
+    // Given Log open on the user's broccoli soup, and the catalog's Broccoli (F001905: 4 g protein,
+    // 1.2 g available carbohydrate, 0.4 g fat and 3.5 g fibre per 100 g)
+    await openLog(await storesOf(SOUP));
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then the catalog's Broccoli is offered at 31 kcal (4 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2 = 31.4)
+    // and 4 g protein per 100 g
+    const row = await screen.findByRole('button', {
+      name: 'Log Broccoli, 31 calories, 4 grams of protein per 100 grams',
+    });
+    expect(within(row).getByText('Broccoli')).toBeOnTheScreen();
+    expect(within(row).getByText(/^31\skcal$/)).toBeOnTheScreen();
+    expect(within(row).getByText(/^4\sg protein per 100\sg$/)).toBeOnTheScreen();
   });
 });

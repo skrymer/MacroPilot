@@ -108,6 +108,14 @@ export function FoodPicker({
             {common.length > 0 ? (
               <View className="pt-grid-2">
                 <ListHeading title="Common foods" icon={HEADING_ICON.common} />
+                {common.map((food, index) => (
+                  <View key={food.key}>
+                    {index > 0 ? <Hairline /> : null}
+                    <CardSlice first={false} last={index === common.length - 1}>
+                      <FoodRow food={food} onLog={() => {}} verb={verb} />
+                    </CardSlice>
+                  </View>
+                ))}
               </View>
             ) : null}
           </View>

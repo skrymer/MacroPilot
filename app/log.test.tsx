@@ -866,7 +866,7 @@ describe('Log’s filter', () => {
     await user.type(await screen.findByLabelText('Filter foods'), 'chil');
 
     // Then it is listed, to be logged in grams
-    expect(await screen.findByRole('button', { name: /^Log Chilli/ })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: /^Log Chilli, 118 calories/ })).toBeOnTheScreen();
   });
 
   it('heads a filtered list Matching foods', async () => {
