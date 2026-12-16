@@ -2218,4 +2218,22 @@ describe('commit-green.sh', () => {
     expect(stdout).toContain('jest=0');
     expect(git(root, 'log', '-1', '--format=%s').stdout.trim()).toBe('A green');
   });
+
+  it('commits nothing when the tests fail, printing their status', () => {
+    // Given a staged change, and a Jest that fails
+    const root = staged(1);
+
+    // When the change is committed through it
+    const { status, stdout } = spawnSync(COMMIT_GREEN, ['A red', 'src/a.test.ts'], {
+      cwd: root,
+      env: ISOLATED,
+      encoding: 'utf8',
+    });
+
+    // Then it fails, printing Jest's status, and the change is still staged and uncommitted
+    expect(status).toBe(1);
+    expect(stdout).toContain('jest=1');
+    expect(git(root, 'log', '-1', '--format=%s').stdout.trim()).toBe('start');
+    expect(git(root, 'diff', '--cached', '--name-only').stdout.trim()).toBe('src/a.ts');
+  });
 });
