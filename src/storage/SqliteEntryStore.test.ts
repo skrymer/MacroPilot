@@ -470,3 +470,27 @@ describe('SqliteEntryStore, on a database made before Common foods', () => {
     ]);
   });
 });
+
+describe('SqliteEntryStore, a Common foods migration that fails part way', () => {
+  it('keeps a database made before Common foods as it was when its migration fails part way, rejecting with the fault', async () => {
+    // Given a database made before Common foods, with no barcode index and two live foods sharing a barcode
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr', 11, 4, 0.2, '5711953068881');
+      INSERT INTO foods (name, protein, carbohydrate, fat, barcode) VALUES ('Skyr again', 11, 4, 0.2, '5711953068881');
+    `);
+
+    // When broccoli is logged from the catalog, and the barcode's index cannot be made
+    const logging = new SqliteEntryStore(db).addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+    // Then it fails with that fault, and the foods table has no link column added
+    await expect(logging).rejects.toThrow('UNIQUE constraint failed');
+    const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(foods)', []);
+    expect(columns.map(({ name }) => name)).not.toContain('common_key');
+  });
+});
