@@ -68,7 +68,8 @@ export function FoodPicker({
   const [tagId, setTagId] = useState<number>();
   const { filtering, listed, tag } = logFilter(kept, query, tagId);
   const words = filterWords(query, tag?.name);
-  const common = offeredCommonFoods(COMMON_FOODS, query, tag?.id);
+  // Only where a Common food pressed has somewhere to go.
+  const common = onPickCommon ? offeredCommonFoods(COMMON_FOODS, query, tag?.id) : [];
   const entries = useEntryStore();
   const today = useToday();
   const tally = useCallback(() => {
