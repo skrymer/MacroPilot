@@ -73,3 +73,17 @@ describe('commonFoodOf', () => {
     expect(macros).toEqual({ protein: 1.4, carbohydrate: 36.7, fat: 1.1, fibre: 2.3 });
   });
 });
+
+describe('the catalog', () => {
+  it('names every food short, as typed, never blank', () => {
+    // Given the catalog that ships with the app
+
+    // When each name is read
+    const long = COMMON_FOODS.filter(
+      ({ name }) => name.trim() === '' || name.trim() !== name || name.length > 30,
+    );
+
+    // Then none is blank, padded or longer than the longest short name (30 letters)
+    expect(long).toEqual([]);
+  });
+});
