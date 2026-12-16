@@ -184,3 +184,27 @@ describe('Log’s Common foods, cancelled', () => {
     expect(await stores.entries.listOn('2026-12-16')).toEqual([]);
   });
 });
+
+describe('Log’s Common foods, unwritable', () => {
+  it('keeps a Common food’s grams when the save fails, says so, and makes no Food', async () => {
+    // Given the catalog's Broccoli pressed on Log over entries that cannot be written, and 150 g typed
+    const stores = await storesOf(SOUP);
+    stores.entries.unwritable = true;
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '150');
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then the form says so and keeps the 150 g, and the soup is still the one Food
+    expect(
+      await screen.findByText('Could not save entry. What you typed is still here.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('150');
+    expect(screen.queryByText(/^Logged/)).not.toBeOnTheScreen();
+    expect((await stores.foods.list()).map(({ name }) => name)).toEqual(['Broccoli soup']);
+  });
+});
