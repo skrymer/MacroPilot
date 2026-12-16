@@ -87,6 +87,23 @@ describe('Log’s Common foods', () => {
     expect(screen.getByLabelText('Weight (g)')).toHaveDisplayValue('');
   });
 
+  it('lists the matching Common foods alone where none of the user’s Foods match', async () => {
+    // Given Log open on the user's oats alone
+    await openLog(
+      await storesOf({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } }),
+    );
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then the catalog's Broccoli is offered under Common foods, with no word that nothing matched
+    expect(await screen.findByRole('button', { name: /^Log Broccoli, 31/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    expect(screen.queryByText('No foods match “broc”.')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Oats/ })).not.toBeOnTheScreen();
+  });
+
   it('logs the grams of a Common food, makes it a Food linked to it, and says so on Log', async () => {
     // Given the catalog's Broccoli pressed on Log, beside the user's broccoli soup, and 150 g typed
     const stores = await storesOf(SOUP);

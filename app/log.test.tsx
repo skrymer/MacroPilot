@@ -866,7 +866,9 @@ describe('Log’s filter', () => {
     await user.type(await screen.findByLabelText('Filter foods'), 'chil');
 
     // Then it is listed, to be logged in grams
-    expect(await screen.findByRole('button', { name: /^Log Chilli, 118 calories/ })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: /^Log Chilli, 118 calories/ }),
+    ).toBeOnTheScreen();
   });
 
   it('heads a filtered list Matching foods', async () => {
@@ -888,10 +890,10 @@ describe('Log’s filter', () => {
     const user = userEvent.setup();
 
     // When a filter no name holds is typed
-    await user.type(await screen.findByLabelText('Filter foods'), 'sk');
+    await user.type(await screen.findByLabelText('Filter foods'), 'quinoa');
 
     // Then the list says so, and lists nothing
-    expect(await screen.findByText('No foods match “sk”.')).toBeOnTheScreen();
+    expect(await screen.findByText('No foods match “quinoa”.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Log Rolled oats/ })).not.toBeOnTheScreen();
   });
 

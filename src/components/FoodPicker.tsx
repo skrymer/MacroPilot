@@ -126,8 +126,11 @@ export function FoodPicker({
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">
+            {/* Nothing found only where the catalog offers nothing either. */}
             {narrowable ? (
-              <NothingFound words={words.nothingFound} />
+              common.length > 0 ? null : (
+                <NothingFound words={words.nothingFound} />
+              )
             ) : (
               <FoodsNotice foods={foods} readAgain={readAgain} />
             )}
