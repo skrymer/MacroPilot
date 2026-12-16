@@ -432,3 +432,41 @@ describe('SqliteEntryStore, logging a Common food', () => {
     },
   );
 });
+
+describe('SqliteEntryStore, on a database made before Common foods', () => {
+  it('logs a Common food on a database made before Common foods, keeping its Foods unlinked', async () => {
+    // Given a phone's database as it was made before Common foods, holding Skyr
+    const db = new BetterSqliteDatabase();
+    await db.execAsync(`
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, protein REAL NOT NULL,
+        carbohydrate REAL NOT NULL, fat REAL NOT NULL, fibre REAL, alcohol REAL, barcode TEXT,
+        retired INTEGER NOT NULL DEFAULT 0 CHECK (retired IN (0, 1))
+      );
+      CREATE TABLE entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, food_id INTEGER REFERENCES foods (id),
+        grams REAL, label TEXT, calories REAL NOT NULL, protein REAL
+      );
+      INSERT INTO foods (name, protein, carbohydrate, fat) VALUES ('Skyr', 11, 4, 0.2);
+    `);
+
+    // When 150 g of broccoli is logged from the catalog
+    await new SqliteEntryStore(db).addOfCommonFood(
+      {
+        key: 'F001905',
+        name: 'Broccoli',
+        macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+      },
+      150,
+      '2026-12-16',
+    );
+
+    // Then Broccoli is made linked to it, and Skyr is kept, linked to none
+    expect(
+      (await new SqliteFoodStore(db).list()).map(({ name, commonKey }) => [name, commonKey]),
+    ).toEqual([
+      ['Broccoli', 'F001905'],
+      ['Skyr', undefined],
+    ]);
+  });
+});
