@@ -156,4 +156,15 @@ describe('offeredCommonFoods', () => {
     // Then no Common food is listed unasked
     expect(found).toEqual([]);
   });
+
+  it('offers none while a Tag is chosen', () => {
+    // Given a catalog
+    const catalog = [BROCCOLI, CREME, CARROT];
+
+    // When Log's filter holds "broc" with the Tag Breakfast (7) chosen
+    const found = offeredCommonFoods(catalog, 'broc', 7);
+
+    // Then none is offered: a Common food carries no Tags
+    expect(found).toEqual([]);
+  });
 });

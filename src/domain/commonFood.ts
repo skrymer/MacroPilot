@@ -43,8 +43,8 @@ export function offeredCommonFoods(
   query: string,
   tagId: number | undefined,
 ): CommonFood[] {
-  // The catalog is never listed unasked (CONTEXT.md, *Common food*).
-  if (query.trim() === '') return [];
+  // The catalog is never listed unasked (CONTEXT.md, *Common food*), and carries no Tags.
+  if (query.trim() === '' || tagId !== undefined) return [];
   return narrowFoods([...catalog], query);
 }
 
