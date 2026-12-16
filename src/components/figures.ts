@@ -40,7 +40,7 @@ export const cm = (height: number) => `${height}${NBSP}cm`;
 /** A weight to a tenth of a kilo, as a scale shows it: `82.0 kg`. */
 export const kg = (weight: number) => `${oneDecimal(weight)}${NBSP}kg`;
 
-/** A figure to the nearest tenth, as a number: 1.45 is 1.4, as in every note and field. */
+// The domain's, which rounds as `oneDecimal` does.
 export { toATenth } from '@/domain/food';
 
 /** Grams to a tenth, as a label's note gives them: `16.7 g`. */

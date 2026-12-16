@@ -1,7 +1,6 @@
 import type { WindowEntry } from '@/domain/adaptive';
 import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { isEstimated, weighedEntry, type Entry } from '@/domain/entry';
-import type { NewFood } from '@/domain/food';
 import type { Tally } from '@/domain/frequent';
 
 import type { EntryStore, LoggedEntry } from './EntryStore';
@@ -58,10 +57,6 @@ async function insertEntry(db: SqlStatements, entry: Entry): Promise<void> {
   );
 }
 
-async function makeFood(tx: SqlStatements, food: NewFood) {
-  return { ...food, id: await insertFood(tx, food, []) };
-}
-
 export class SqliteEntryStore implements EntryStore {
   constructor(private readonly db: SqlDatabase) {}
 
@@ -77,7 +72,8 @@ export class SqliteEntryStore implements EntryStore {
         'SELECT * FROM foods WHERE common_key = ? AND retired = 0',
         [common.key],
       );
-      const food = made ? foodOfRow(made) : await makeFood(tx, foodOf(common));
+      const toMake = foodOf(common);
+      const food = made ? foodOfRow(made) : { ...toMake, id: await insertFood(tx, toMake, []) };
       const entry = weighedEntry(food, grams, day);
       await insertEntry(tx, entry);
       const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);

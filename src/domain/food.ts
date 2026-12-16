@@ -62,7 +62,8 @@ export const caloriesAt = (macros: Macros, grams: number) =>
 
 /**
  * A figure to the nearest tenth, as a number, as a filled field reads it: 1.45, held just under the
- * half, is 1.4.
+ * half, is 1.4. It rounds as `oneDecimal` in `src/components/figures.ts` does, so a field and the note
+ * beside it read one figure alike.
  */
 export const toATenth = (figure: number) => Number(figure.toFixed(1));
 
