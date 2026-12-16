@@ -400,4 +400,35 @@ describe('SqliteEntryStore, logging a Common food', () => {
     ]);
     expect(logged).toEqual(expect.objectContaining({ foodId: 2 }));
   });
+
+  it.each([
+    [
+      'foods',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'entries',
+      "CREATE TRIGGER refuse BEFORE INSERT ON entries BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps neither the Food nor the Entry, rejecting with the refusal, when a write to %s is refused; and logs after',
+    async (_table, refusal) => {
+      // Given a database that refuses a write to the table
+      const db = new BetterSqliteDatabase();
+      const entries = new SqliteEntryStore(db);
+      await new SqliteFoodStore(db).list();
+      await db.execAsync(refusal);
+
+      // When 150 g of broccoli is logged from the catalog
+      const logging = entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+
+      // Then it rejects with the refusal, and no Food or Entry is kept; once allowed, it logs
+      await expect(logging).rejects.toThrow('refused');
+      expect(await new SqliteFoodStore(db).list()).toEqual([]);
+      expect(await entries.listOn('2026-12-16')).toEqual([]);
+      await db.execAsync('DROP TRIGGER refuse;');
+      await entries.addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+      expect((await entries.listOn('2026-12-16')).map(({ name }) => name)).toEqual(['Broccoli']);
+    },
+  );
 });

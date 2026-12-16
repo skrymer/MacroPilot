@@ -8,7 +8,7 @@ import type { EntryStore, LoggedEntry } from './EntryStore';
 import { withSchema } from './schema';
 import { insertFood } from './SqliteFoodStore';
 import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
-import type { SqlDatabase, SqlStatements } from './SqlDatabase';
+import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 
 /** One kind or the other, as the table holds it to. */
 type Row = { id: number; day: string; calories: number } & (
@@ -63,22 +63,28 @@ export class SqliteEntryStore implements EntryStore {
   }
 
   async addOfCommonFood(common: CommonFood, grams: number, day: string): Promise<LoggedEntry> {
-    const db = await withSchema(this.db);
-    const [made] = await db.getAllAsync<FoodRow>(
-      'SELECT * FROM foods WHERE common_key = ? AND retired = 0',
-      [common.key],
-    );
-    const food = made
-      ? foodOfRow(made)
-      : { ...common, id: await insertFood(db, newFood({ ...common, commonKey: common.key }), []) };
-    const { name } = food;
-    const entry = weighedEntry(food, grams, day);
-    await db.runAsync(
-      'INSERT INTO entries (day, food_id, grams, calories, protein) VALUES (?, ?, ?, ?, ?)',
-      [entry.day, entry.foodId, entry.grams, entry.calories, entry.protein],
-    );
-    const [added] = await db.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
-    return { ...entry, id: added!.id, name };
+    // The Food and its Entry are kept together or not at all, and the look for a Food already made
+    // is in the same turn as the make, so two saves at once make one.
+    return inTransaction(await withSchema(this.db), async (tx) => {
+      const [made] = await tx.getAllAsync<FoodRow>(
+        'SELECT * FROM foods WHERE common_key = ? AND retired = 0',
+        [common.key],
+      );
+      const food = made
+        ? foodOfRow(made)
+        : {
+            ...common,
+            id: await insertFood(tx, newFood({ ...common, commonKey: common.key }), []),
+          };
+      const { name } = food;
+      const entry = weighedEntry(food, grams, day);
+      await tx.runAsync(
+        'INSERT INTO entries (day, food_id, grams, calories, protein) VALUES (?, ?, ?, ?, ?)',
+        [entry.day, entry.foodId, entry.grams, entry.calories, entry.protein],
+      );
+      const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
+      return { ...entry, id: added!.id, name };
+    });
   }
 
   async update(id: number, entry: Entry): Promise<void> {
