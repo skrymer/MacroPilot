@@ -963,6 +963,23 @@ describe('Log’s filter', () => {
     expect(screen.queryByText('Build your food catalog')).not.toBeOnTheScreen();
   });
 
+  it('says nothing matched a filter on an empty catalog that the catalog has nothing for', async () => {
+    // Given Log open with no foods kept
+    await openLog(await storesOf());
+    const user = userEvent.setup();
+
+    // When "quinoa", which no Common food is named, is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'quinoa');
+
+    // Then it says no foods match it, in place of the words that there are no foods yet
+    expect(await screen.findByText('No foods match “quinoa”.')).toBeOnTheScreen();
+    expect(
+      screen.queryByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).not.toBeOnTheScreen();
+  });
+
   it('offers no filter over foods that could not be read', async () => {
     // Given foods that cannot be read
     const stores = await storesOf(OATS);
