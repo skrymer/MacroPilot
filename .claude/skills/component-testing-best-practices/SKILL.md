@@ -84,6 +84,7 @@ Drive interaction with `userEvent`, not `fireEvent` — it reproduces real behav
 ## Conventions
 
 - Co-locate: `app/day.tsx` → `app/day.test.tsx`.
+- **The words a test expects are copied, never guessed**: from a test that already finds that row, or from the code that words it (`shownName.ts` puts a name in sentence case, so *Broccoli (Coles)* is heard as *Broccoli (coles)*), and the data the query also matches is read first (the catalog's other rows). On #557 five red runs failed their control on guessed words before a line was written.
 - One behaviour per test, and **its name states the behaviour it pins, positively**: what the user has or sees, never a tail naming one output it excludes (*…, never about*), and never an issue number (the user's word, 12 December 2026: "make sure that test names makes sense going forward"). The alternatives a state excludes are asserted absent in the test, not listed in its name. The one exception is the unknown that is never a zero, kept in a name because it is this repo's standing trap (*shows nothing, never 0 kcal*; *never a bar of 0*: the user's "keep them", the same day). probity's *A test that pins what it claims* refuses a new test named otherwise.
 - Every test runs on its own: no test depends on another having run first.
 - Assert on what the user perceives — visible text, roles, accessible state.
