@@ -239,6 +239,27 @@ describe('Log’s Common foods, made a Food', () => {
       expect.objectContaining({ foodId: 3, grams: 100, name: 'Broccoli' }),
     ]);
   });
+
+  it('lists the user’s own Broccoli typed in by hand and the catalog’s Broccoli both', async () => {
+    // Given the user's own Broccoli, typed in by hand with no link to the catalog: 2 g protein, 3 g
+    // carbohydrate and no fat per 100 g
+    await openLog(
+      await storesOf({ name: 'Broccoli', macros: { protein: 2, carbohydrate: 3, fat: 0 } }),
+    );
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then the user's Broccoli is listed at 20 kcal (2 × 4 + 3 × 4), and the catalog's Broccoli at 31
+    // kcal after it, under Common foods
+    expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    const rows = screen.getAllByRole('button', { name: /^Log Broccoli, / });
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli, 20 calories/);
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+  });
 });
 
 describe('Log’s Common foods, unasked', () => {
