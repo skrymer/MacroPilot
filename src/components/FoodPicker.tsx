@@ -126,7 +126,8 @@ export function FoodPicker({
         ListEmptyComponent={
           <View className="pt-grid-2">
             {/* Nothing found only where the catalog offers nothing either, with or without Foods. */}
-            {filtering ? (
+            {/* Foods that cannot be read say so whatever the query holds: nothing was searched. */}
+            {filtering && Array.isArray(foods) ? (
               nothingMatched ? (
                 <NothingFound words={words.nothingFound} />
               ) : null

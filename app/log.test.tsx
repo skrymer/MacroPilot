@@ -1012,6 +1012,25 @@ describe('Log’s filter', () => {
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
   });
 
+  it('says foods that could not be read on coming back with a query typed, with Retry', async () => {
+    // Given "rolled oats" typed and Rolled oats pressed
+    const stores = await storesOf(OATS);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'rolled oats');
+    await user.press(screen.getByRole('button', { name: /^Log Rolled oats/ }));
+    await screen.findByLabelText('Weight (g)');
+
+    // When the foods cannot be read as the user cancels back to Log
+    stores.foods.unreadable = true;
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Log says so, with Retry, and claims nothing about the query
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+    expect(screen.queryByText(/^No foods match/)).not.toBeOnTheScreen();
+  });
+
   it('shows no Tags on its rows', async () => {
     // Given Skyr carrying Breakfast
     const foods = new InMemoryFoodStore();
