@@ -260,6 +260,29 @@ describe('Log’s Common foods, made a Food', () => {
     expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
     expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
   });
+
+  it('lists a Common food just logged only as the Food it made, back on Log', async () => {
+    // Given the catalog's Broccoli pressed on Log, beside the user's broccoli soup, and 150 g typed
+    await openLog(await storesOf(SOUP));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '150');
+
+    // When the user logs it, and is back on Log
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then, "broc" still typed, Broccoli is listed once, among the Foods first, and the catalog offers
+    // Broccoli, boiled and Broccolini after them
+    expect(await screen.findByText('Logged: Broccoli')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Filter foods')).toHaveDisplayValue('broc');
+    const rows = await screen.findAllByRole('button', { name: /^Log Broccoli/ });
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli soup, /);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+    expect(rows[3]).toHaveAccessibleName(/^Log Broccolini, /);
+  });
 });
 
 describe('Log’s Common foods, unasked', () => {
