@@ -153,6 +153,33 @@ describe('Log’s Common foods', () => {
   });
 });
 
+describe('Log’s Common foods, made a Food', () => {
+  it('lists a Common food made a Food only among the user’s Foods', async () => {
+    // Given Broccoli made a Food from the catalog's Broccoli (F001905), beside the user's broccoli soup
+    const stores = await storesOf(SOUP);
+    await stores.foods.add({
+      name: 'Broccoli',
+      macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+      commonKey: 'F001905',
+    });
+    await openLog(stores);
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then Broccoli is listed once, among the Foods first, and the catalog offers Broccoli, boiled and
+    // Broccolini after them
+    expect(await screen.findByRole('header', { name: 'Matching foods' })).toBeOnTheScreen();
+    const rows = screen.getAllByRole('button', { name: /^Log Broccoli/ });
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli soup, /);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+    expect(rows[3]).toHaveAccessibleName(/^Log Broccolini, /);
+  });
+});
+
 describe('Log’s Common foods, unasked', () => {
   it('lists the user’s Foods and no Common food while nothing is typed', async () => {
     // Given the user's broccoli soup
