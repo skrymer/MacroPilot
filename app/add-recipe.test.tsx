@@ -87,6 +87,25 @@ describe('Add recipe', () => {
     expect(screen.queryByRole('button', { name: /^Add Broccoli/ })).not.toBeOnTheScreen();
   });
 
+  it('asks for a first food on Add ingredient over no foods, with no filter above it', async () => {
+    // Given New recipe named Chilli, with no foods kept
+    const user = userEvent.setup();
+    await openAddRecipe(new InMemoryFoodStore());
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+
+    // When Add ingredient is pressed
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+
+    // Then it asks for a first food, with no filter and no words of finding a common food
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+    expect(
+      screen.queryByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).not.toBeOnTheScreen();
+  });
+
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
     // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
     const foods = await oatsAndSkyr();
