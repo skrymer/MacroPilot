@@ -58,8 +58,9 @@ export function logOffer<F extends Pick<Food, 'name' | 'tags' | 'commonKey'>>(
 ) {
   const filter = logFilter(foods, query, tagId);
   const made = new Set(foods.map(({ commonKey }) => commonKey));
-  const unmade = catalog.filter(({ key }) => !made.has(key));
-  const common = offeredCommonFoods(unmade, filter.query, filter.tag?.id);
+  const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id).filter(
+    ({ key }) => !made.has(key),
+  );
   return {
     ...filter,
     common,
