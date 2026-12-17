@@ -537,6 +537,25 @@ describe('SqliteFoodStore', () => {
     ]);
   });
 
+  it('keeps a Food’s link to its Common food through a rename and a correction', async () => {
+    // Given Broccoli made from the Common food F001905
+    const store = new SqliteFoodStore(new BetterSqliteDatabase());
+    await store.add({
+      name: 'Broccoli',
+      macros: { protein: 3.9, carbohydrate: 2.2, fat: 0.4, fibre: 3.6 },
+      commonKey: 'F001905',
+    });
+
+    // When it is renamed Broccoli (Coles) and its protein corrected, as Foods' edit saves it, naming no link
+    await store.update(1, {
+      name: 'Broccoli (Coles)',
+      macros: { protein: 20, carbohydrate: 2.2, fat: 0.4, fibre: 3.6 },
+    });
+
+    // Then it keeps its link to F001905
+    expect(await store.list()).toMatchObject([{ name: 'Broccoli (Coles)', commonKey: 'F001905' }]);
+  });
+
   it('replaces a food’s Tags with the names given, making a new one and taking a Tag in another case for that Tag', async () => {
     // Given Skyr tagged Breakfast and Snack
     const store = new SqliteFoodStore(new BetterSqliteDatabase());
