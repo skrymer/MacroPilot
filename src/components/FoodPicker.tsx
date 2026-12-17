@@ -61,7 +61,9 @@ export function FoodPicker({
   const { bottom } = useSafeAreaInsets();
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
-  const kept = (Array.isArray(foods) ? foods : []).filter(({ id }) => !leaveOut?.has(id));
+  // Foods that cannot be read, or are not yet, are searched for nothing: neither theirs nor the catalog.
+  const read = Array.isArray(foods);
+  const kept = (read ? foods : []).filter(({ id }) => !leaveOut?.has(id));
   // Frequent foods, and words about them, only where there is a food of the user's to log.
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);
@@ -70,8 +72,8 @@ export function FoodPicker({
   const catalogOffered = onPickCommon !== undefined;
   const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
     kept,
-    // Nor over foods that cannot be read: one may already be a Food of the user's.
-    catalogOffered && Array.isArray(foods) ? COMMON_FOODS : [],
+    // Nor over foods unread: a Common food may already be a Food of the user's.
+    catalogOffered && read ? COMMON_FOODS : [],
     query,
     tagId,
   );
@@ -126,9 +128,8 @@ export function FoodPicker({
         ItemSeparatorComponent={Hairline}
         ListEmptyComponent={
           <View className="pt-grid-2">
-            {/* Nothing found only where the catalog offers nothing either, with or without Foods. */}
-            {/* Foods that cannot be read say so whatever the query holds: nothing was searched. */}
-            {filtering && Array.isArray(foods) ? (
+            {/* Nothing found only where both were searched and the catalog offers nothing either. */}
+            {filtering && read ? (
               nothingMatched ? (
                 <NothingFound words={words.nothingFound} />
               ) : null
@@ -141,7 +142,7 @@ export function FoodPicker({
           <View className="gap-grid-2">
             {before}
             {/* Wherever typing finds something, a Common food too with no Food of the user's yet. */}
-            {findable && Array.isArray(foods) ? (
+            {findable ? (
               <FilterField label="Filter foods" query={query} onChange={setQuery} />
             ) : null}
             {afterFilter}
