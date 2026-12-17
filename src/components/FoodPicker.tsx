@@ -14,6 +14,7 @@ import { FrequentFoods } from '@/components/FrequentFoods';
 import { Hairline } from '@/components/Hairline';
 import { NothingFound } from '@/components/NothingFound';
 import { TagChips } from '@/components/TagChips';
+import { Text } from '@/components/Text';
 import { useUnderBar } from '@/components/useUnderBar';
 import { COMMON_FOODS, logOffer } from '@/domain/commonFood';
 import type { Food } from '@/domain/food';
@@ -125,7 +126,11 @@ export function FoodPicker({
         ListEmptyComponent={
           <View className="pt-grid-2">
             {/* Nothing found only where the catalog offers nothing either. */}
-            {!narrowable ? (
+            {!narrowable && onPickCommon && Array.isArray(foods) ? (
+              <Text className="font-language text-body text-ink-mid">
+                No foods yet. Type a food’s name to find a common food, or add one from Foods.
+              </Text>
+            ) : !narrowable ? (
               <FoodsNotice foods={foods} readAgain={readAgain} />
             ) : nothingMatched ? (
               <NothingFound words={words.nothingFound} />
@@ -135,7 +140,8 @@ export function FoodPicker({
         ListHeaderComponent={
           <View className="gap-grid-2">
             {before}
-            {narrowable ? (
+            {/* Where the catalog is offered, it is found by typing, with no Food of the user's yet. */}
+            {narrowable || (onPickCommon && Array.isArray(foods)) ? (
               <FilterField label="Filter foods" query={query} onChange={setQuery} />
             ) : null}
             {afterFilter}

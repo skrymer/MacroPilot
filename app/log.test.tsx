@@ -602,19 +602,6 @@ describe('Log', () => {
     expect(screen.getByRole('header', { name: 'All foods' })).toBeOnTheScreen();
   });
 
-  it('leads to Add food where there are no foods', async () => {
-    // Given Log open with no foods kept
-    await openLog(await storesOf());
-    const wayOn = await screen.findByRole('button', { name: 'Add your first food' });
-    expect(screen.getByText('Build your food catalog')).toBeOnTheScreen();
-
-    // When the user takes the way on
-    await userEvent.press(wayOn);
-
-    // Then Add food is open
-    expect(await screen.findByRole('button', { name: 'Save food' })).toBeOnTheScreen();
-  });
-
   it('keeps an estimate when the save fails, says so, and logs one when its button is pressed twice', async () => {
     // Given an estimate that could not be saved, with the store now able to, a while later
     const stores = await storesOf();
@@ -958,16 +945,22 @@ describe('Log’s filter', () => {
     expect(screen.queryByRole('button', { name: /^Log Coffee/ })).not.toBeOnTheScreen();
   });
 
-  it('offers no filter while there is no food to narrow', async () => {
+  it('offers the filter on an empty catalog, with words that a common food is found by typing', async () => {
     // Given no foods kept
     const stores = await storesOf();
 
     // When Log opens
     await openLog(stores);
 
-    // Then it asks for a first food, with no filter above it
-    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+    // Then the filter stands, and the words under it say to type a food's name or add one from
+    // Foods, in place of the notice that asked for a first food
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Build your food catalog')).not.toBeOnTheScreen();
   });
 
   it('offers no filter over foods that could not be read', async () => {
