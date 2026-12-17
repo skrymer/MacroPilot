@@ -2183,8 +2183,11 @@ describe('gate-pipe-guard.sh and worktrees', () => {
 describe('commit-green.sh', () => {
   const COMMIT_GREEN = path.join(__dirname, 'commit-green.sh');
 
-  /** A checkout with `src/a.ts` committed and a change to it staged, and a Jest stand-in exiting `jestStatus`. */
-  const staged = (jestStatus: number) => {
+  /**
+   * A checkout with `src/a.ts` committed and a change to it staged, a Jest stand-in exiting
+   * `jestStatus` and a tsc stand-in exiting `tscStatus`.
+   */
+  const staged = (jestStatus: number, tscStatus = 0) => {
     const root = checkout([]);
     git(root, 'config', 'user.name', 't');
     git(root, 'config', 'user.email', 't@t');
@@ -2196,6 +2199,11 @@ describe('commit-green.sh', () => {
       root,
       'jest',
       `echo "jest ran with $*" >&2\necho "Tests:       1 passed, 1 total" >&2\nexit ${jestStatus}`,
+    );
+    standIn(
+      root,
+      'tsc',
+      `[ ${tscStatus} -eq 0 ] || echo "src/a.test.ts(1,1): error TS2345"\nexit ${tscStatus}`,
     );
     return root;
   };
@@ -2233,6 +2241,26 @@ describe('commit-green.sh', () => {
     // Then it fails, printing Jest's status, and the change is still staged and uncommitted
     expect(status).toBe(1);
     expect(stdout).toContain('jest=1');
+    expect(git(root, 'log', '-1', '--format=%s').stdout.trim()).toBe('start');
+    expect(git(root, 'diff', '--cached', '--name-only').stdout.trim()).toBe('src/a.ts');
+  });
+
+  it('commits nothing when the types fail, though the tests pass, printing the type error', () => {
+    // Given a staged change, a Jest that passes, and a tsc that fails (jest-expo compiles with
+    // babel, so on #557 a test's type error rode four commits through Jest alone)
+    const root = staged(0, 2);
+
+    // When the change is committed through it
+    const { status, stdout } = spawnSync(COMMIT_GREEN, ['A type error', 'src/a.test.ts'], {
+      cwd: root,
+      env: ISOLATED,
+      encoding: 'utf8',
+    });
+
+    // Then it fails, printing the type error and tsc's status, and the change is still staged
+    expect(status).toBe(1);
+    expect(stdout).toContain('src/a.test.ts(1,1): error TS2345');
+    expect(stdout).toContain('tsc=2');
     expect(git(root, 'log', '-1', '--format=%s').stdout.trim()).toBe('start');
     expect(git(root, 'diff', '--cached', '--name-only').stdout.trim()).toBe('src/a.ts');
   });
