@@ -67,9 +67,10 @@ export function FoodPicker({
   const tags = tagsCarried(kept);
   const [tagId, setTagId] = useState<number>();
   // The catalog only where a Common food pressed has somewhere to go.
+  const catalogOffered = onPickCommon !== undefined;
   const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
     kept,
-    onPickCommon ? COMMON_FOODS : [],
+    catalogOffered ? COMMON_FOODS : [],
     query,
     tagId,
   );
@@ -130,11 +131,7 @@ export function FoodPicker({
                 <NothingFound words={words.nothingFound} />
               ) : null
             ) : (
-              <FoodsNotice
-                foods={foods}
-                readAgain={readAgain}
-                catalogOffered={onPickCommon !== undefined}
-              />
+              <FoodsNotice foods={foods} readAgain={readAgain} catalogOffered={catalogOffered} />
             )}
           </View>
         }
