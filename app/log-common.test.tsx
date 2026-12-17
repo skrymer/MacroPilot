@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import type { NewFood } from '@/domain/food';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -14,6 +15,13 @@ import LogFood from './log-food';
 
 const SOUP = { name: 'Broccoli soup', macros: { protein: 3, carbohydrate: 5, fat: 2 } };
 
+/** Broccoli made a Food from the catalog's Broccoli (F001905), at its figures. */
+const MADE_BROCCOLI = {
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+  commonKey: 'F001905',
+};
+
 /** Noon on 16 December 2026, on a phone in UTC. */
 const atNoon = () => {
   const clock = new ScriptedClock();
@@ -22,7 +30,7 @@ const atNoon = () => {
 };
 
 /** A store of `kept` foods, and one of entries of them that makes a Common food's Food in it. */
-const storesOf = async (...kept: (typeof SOUP)[]) => {
+const storesOf = async (...kept: NewFood[]) => {
   const foods = new InMemoryFoodStore();
   for (const food of kept) await foods.add(food);
   return { foods, entries: new InMemoryEntryStore() };
@@ -156,13 +164,7 @@ describe('Log’s Common foods', () => {
 describe('Log’s Common foods, made a Food', () => {
   it('lists a Common food made a Food only among the user’s Foods', async () => {
     // Given Broccoli made a Food from the catalog's Broccoli (F001905), beside the user's broccoli soup
-    const stores = await storesOf(SOUP);
-    await stores.foods.add({
-      name: 'Broccoli',
-      macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
-      commonKey: 'F001905',
-    });
-    await openLog(stores);
+    await openLog(await storesOf(SOUP, MADE_BROCCOLI));
     const user = userEvent.setup();
 
     // When "broc" is typed in the filter
@@ -182,12 +184,7 @@ describe('Log’s Common foods, made a Food', () => {
   it('lists a Common food made a Food only as that Food, once it is renamed and corrected', async () => {
     // Given Broccoli made a Food from the catalog's Broccoli (F001905), then renamed Broccoli (Coles)
     // and its protein corrected to 20 g
-    const stores = await storesOf();
-    await stores.foods.add({
-      name: 'Broccoli',
-      macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
-      commonKey: 'F001905',
-    });
+    const stores = await storesOf(MADE_BROCCOLI);
     await stores.foods.update(1, {
       name: 'Broccoli (Coles)',
       macros: { protein: 20, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
@@ -214,12 +211,7 @@ describe('Log’s Common foods, made a Food', () => {
   it('offers a Common food again once its Food is deleted, and logging it makes a new Food', async () => {
     // Given the user's broccoli soup (1), and Broccoli (2) made a Food from the catalog's Broccoli
     // (F001905), then deleted
-    const stores = await storesOf(SOUP);
-    await stores.foods.add({
-      name: 'Broccoli',
-      macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
-      commonKey: 'F001905',
-    });
+    const stores = await storesOf(SOUP, MADE_BROCCOLI);
     await stores.foods.delete(2);
     await openLog(stores);
     const user = userEvent.setup();
