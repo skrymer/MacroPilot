@@ -202,6 +202,17 @@ describe('logOffer', () => {
     expect(offered).toMatchObject({ listed: [CARROT_CAKE], common: [CARROT] });
   });
 
+  it('lists a Common food made a Food only as that Food, whatever it is renamed to', () => {
+    // Given the user's Food made from the catalog's broccoli, renamed Broccoli (Coles)
+    const made = { ...food(3, 'Broccoli (Coles)'), commonKey: BROCCOLI.key };
+
+    // When "broc" is typed in Log's filter
+    const offered = logOffer([made], [BROCCOLI, CARROT], 'broc', undefined);
+
+    // Then the Food is listed, and the catalog's broccoli is not offered
+    expect(offered).toMatchObject({ listed: [made], common: [] });
+  });
+
   it.each([
     ['one of the Foods alone', 'skyr', false],
     ['a Common food alone', 'broc', false],
