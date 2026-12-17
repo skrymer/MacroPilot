@@ -19,4 +19,16 @@ describe('InMemoryFoodStore', () => {
     await expect(updating).rejects.toThrow('The food is not kept');
     expect(store.countedTags()).toEqual([]);
   });
+
+  it('keeps a Food’s link to its Common food through a rename and a correction, as the table’s store does', async () => {
+    // Given Broccoli made from the Common food F001905
+    const store = new InMemoryFoodStore();
+    await store.add({ name: 'Broccoli', macros, commonKey: 'F001905' });
+
+    // When it is renamed Broccoli (Coles) and its protein corrected, naming no link
+    await store.update(1, { name: 'Broccoli (Coles)', macros: { ...macros, protein: 20 } });
+
+    // Then it keeps its link to F001905
+    expect(await store.list()).toMatchObject([{ name: 'Broccoli (Coles)', commonKey: 'F001905' }]);
+  });
 });
