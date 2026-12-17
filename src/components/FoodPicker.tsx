@@ -61,7 +61,6 @@ export function FoodPicker({
   const { bottom } = useSafeAreaInsets();
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
-  // Foods that cannot be read, or are not yet, are searched for nothing: neither theirs nor the catalog.
   const read = Array.isArray(foods);
   const kept = (read ? foods : []).filter(({ id }) => !leaveOut?.has(id));
   // Frequent foods, and words about them, only where there is a food of the user's to log.
@@ -70,10 +69,10 @@ export function FoodPicker({
   const [tagId, setTagId] = useState<number>();
   // The catalog only where a Common food pressed has somewhere to go.
   const catalogOffered = onPickCommon !== undefined;
+  // Foods that cannot be read, or are not yet, are unknown to it, which then offers nothing.
   const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
-    kept,
-    // Nor over foods unread: a Common food may already be a Food of the user's.
-    catalogOffered && read ? COMMON_FOODS : [],
+    read ? kept : null,
+    catalogOffered ? COMMON_FOODS : [],
     query,
     tagId,
   );
