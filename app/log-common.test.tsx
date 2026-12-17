@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import type { NewFood } from '@/domain/food';
 import { ScriptedClock } from '@/lifecycle/ScriptedClock';
 import { InMemoryEntryStore } from '@/storage/InMemoryEntryStore';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
@@ -14,6 +15,13 @@ import LogFood from './log-food';
 
 const SOUP = { name: 'Broccoli soup', macros: { protein: 3, carbohydrate: 5, fat: 2 } };
 
+/** Broccoli made a Food from the catalog's Broccoli (F001905), at its figures. */
+const MADE_BROCCOLI = {
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+  commonKey: 'F001905',
+};
+
 /** Noon on 16 December 2026, on a phone in UTC. */
 const atNoon = () => {
   const clock = new ScriptedClock();
@@ -22,7 +30,7 @@ const atNoon = () => {
 };
 
 /** A store of `kept` foods, and one of entries of them that makes a Common food's Food in it. */
-const storesOf = async (...kept: (typeof SOUP)[]) => {
+const storesOf = async (...kept: NewFood[]) => {
   const foods = new InMemoryFoodStore();
   for (const food of kept) await foods.add(food);
   return { foods, entries: new InMemoryEntryStore() };
@@ -150,6 +158,123 @@ describe('Log’s Common foods', () => {
     expect(await stores.entries.listOn('2026-12-16')).toEqual([
       expect.objectContaining({ foodId: 2, grams: 150, name: 'Broccoli' }),
     ]);
+  });
+});
+
+describe('Log’s Common foods, made a Food', () => {
+  it('lists a Common food made a Food only among the user’s Foods', async () => {
+    // Given Broccoli made a Food from the catalog's Broccoli (F001905), beside the user's broccoli soup
+    await openLog(await storesOf(SOUP, MADE_BROCCOLI));
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then Broccoli is listed once, among the Foods first, and the catalog offers Broccoli, boiled and
+    // Broccolini after them
+    expect(await screen.findByRole('header', { name: 'Matching foods' })).toBeOnTheScreen();
+    const rows = screen.getAllByRole('button', { name: /^Log Broccoli/ });
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli soup, /);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+    expect(rows[3]).toHaveAccessibleName(/^Log Broccolini, /);
+  });
+
+  it('lists a Common food made a Food only as that Food, once it is renamed and corrected', async () => {
+    // Given Broccoli made a Food from the catalog's Broccoli (F001905), then renamed Broccoli (Coles)
+    // and its protein corrected to 20 g
+    const stores = await storesOf(MADE_BROCCOLI);
+    await stores.foods.update(1, {
+      name: 'Broccoli (Coles)',
+      macros: { protein: 20, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+    });
+    await openLog(stores);
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then Broccoli (Coles) is listed, shown in sentence case, at its own 95 kcal
+    // (20 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2 = 95.4), and the catalog offers only Broccoli, boiled and
+    // Broccolini after it
+    expect(await screen.findByRole('header', { name: 'Matching foods' })).toBeOnTheScreen();
+    const rows = screen.getAllByRole('button', { name: /^Log Broccoli/ });
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli \(coles\), 95 calories/);
+    const coles = screen.getByRole('button', { name: /^Log Broccoli \(coles\), 95 calories/ });
+    expect(within(coles).getByText('Broccoli (coles)')).toBeOnTheScreen();
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccolini, /);
+  });
+
+  it('offers a Common food again once its Food is deleted, and logging it makes a new Food', async () => {
+    // Given the user's broccoli soup (1), and Broccoli (2) made a Food from the catalog's Broccoli
+    // (F001905), then deleted
+    const stores = await storesOf(SOUP, MADE_BROCCOLI);
+    await stores.foods.delete(2);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli, offered again under Common foods, is logged at 100 g
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then a new Food, Broccoli (3), is made linked to it, and the Entry is of that Food
+    expect(await screen.findByText('Logged: Broccoli')).toBeOnTheScreen();
+    expect(await stores.foods.list()).toEqual([
+      expect.objectContaining({ id: 3, name: 'Broccoli', commonKey: 'F001905' }),
+      expect.objectContaining({ id: 1, name: 'Broccoli soup' }),
+    ]);
+    expect(await stores.entries.listOn('2026-12-16')).toEqual([
+      expect.objectContaining({ foodId: 3, grams: 100, name: 'Broccoli' }),
+    ]);
+  });
+
+  it('lists the user’s own Broccoli typed in by hand and the catalog’s Broccoli both', async () => {
+    // Given the user's own Broccoli, typed in by hand with no link to the catalog: 2 g protein, 3 g
+    // carbohydrate and no fat per 100 g
+    await openLog(
+      await storesOf({ name: 'Broccoli', macros: { protein: 2, carbohydrate: 3, fat: 0 } }),
+    );
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then the user's Broccoli is listed at 20 kcal (2 × 4 + 3 × 4), and the catalog's Broccoli at 31
+    // kcal after it, under Common foods
+    expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    const rows = screen.getAllByRole('button', { name: /^Log Broccoli, / });
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli, 20 calories/);
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+  });
+
+  it('lists a Common food just logged only as the Food it made, back on Log', async () => {
+    // Given the catalog's Broccoli pressed on Log, beside the user's broccoli soup, and 150 g typed
+    await openLog(await storesOf(SOUP));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '150');
+
+    // When the user logs it, and is back on Log
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then, "broc" still typed, Broccoli is listed once, among the Foods first, and the catalog offers
+    // Broccoli, boiled and Broccolini after them
+    expect(await screen.findByText('Logged: Broccoli')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Filter foods')).toHaveDisplayValue('broc');
+    const rows = await screen.findAllByRole('button', { name: /^Log Broccoli/ });
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli, 31 calories/);
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli soup, /);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+    expect(rows[3]).toHaveAccessibleName(/^Log Broccolini, /);
   });
 });
 

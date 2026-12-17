@@ -46,15 +46,21 @@ export function offeredCommonFoods(
   return inNameOrder(narrowFoods(catalog, query));
 }
 
-/** Log's filter over the user's Foods and the catalog: what each offers, and whether neither offers anything. */
-export function logOffer<F extends Pick<Food, 'name' | 'tags'>>(
+/**
+ * Log's filter over the user's Foods and the catalog: what each offers, and whether neither offers
+ * anything. A Common food made one of `foods` is listed only as that Food.
+ */
+export function logOffer<F extends Pick<Food, 'name' | 'tags' | 'commonKey'>>(
   foods: F[],
   catalog: readonly CommonFood[],
   query: string,
   tagId: number | undefined,
 ) {
   const filter = logFilter(foods, query, tagId);
-  const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id);
+  const made = new Set(foods.map(({ commonKey }) => commonKey));
+  const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id).filter(
+    ({ key }) => !made.has(key),
+  );
   return {
     ...filter,
     common,
