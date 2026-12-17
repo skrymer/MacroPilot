@@ -178,6 +178,37 @@ describe('Log’s Common foods, made a Food', () => {
     expect(rows[2]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
     expect(rows[3]).toHaveAccessibleName(/^Log Broccolini, /);
   });
+
+  it('lists a Common food made a Food only as that Food, once it is renamed and corrected', async () => {
+    // Given Broccoli made a Food from the catalog's Broccoli (F001905), then renamed Broccoli (Coles)
+    // and its protein corrected to 20 g
+    const stores = await storesOf();
+    await stores.foods.add({
+      name: 'Broccoli',
+      macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+      commonKey: 'F001905',
+    });
+    await stores.foods.update(1, {
+      name: 'Broccoli (Coles)',
+      macros: { protein: 20, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+    });
+    await openLog(stores);
+    const user = userEvent.setup();
+
+    // When "broc" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then Broccoli (Coles) is listed, shown in sentence case, at its own 95 kcal
+    // (20 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2 = 95.4), and the catalog offers only Broccoli, boiled and
+    // Broccolini after it
+    expect(await screen.findByRole('header', { name: 'Matching foods' })).toBeOnTheScreen();
+    const rows = screen.getAllByRole('button', { name: /^Log Broccoli/ });
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveAccessibleName(/^Log Broccoli \(coles\), 95 calories/);
+    expect(within(rows[0]).getByText('Broccoli (coles)')).toBeOnTheScreen();
+    expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
+    expect(rows[2]).toHaveAccessibleName(/^Log Broccolini, /);
+  });
 });
 
 describe('Log’s Common foods, unasked', () => {
