@@ -126,8 +126,10 @@ export function FoodPicker({
         ListEmptyComponent={
           <View className="pt-grid-2">
             {/* Nothing found only where the catalog offers nothing either, with or without Foods. */}
-            {filtering && nothingMatched ? (
-              <NothingFound words={words.nothingFound} />
+            {filtering ? (
+              nothingMatched ? (
+                <NothingFound words={words.nothingFound} />
+              ) : null
             ) : !narrowable && onPickCommon && Array.isArray(foods) ? (
               <Text className="font-language text-body text-ink-mid">
                 No foods yet. Type a food’s name to find a common food, or add one from Foods.

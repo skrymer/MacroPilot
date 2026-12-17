@@ -980,6 +980,25 @@ describe('Log’s filter', () => {
     ).not.toBeOnTheScreen();
   });
 
+  it('lists the Common foods a filter finds on an empty catalog in place of the words that there are no foods yet', async () => {
+    // Given Log open with no foods kept
+    await openLog(await storesOf());
+    const user = userEvent.setup();
+
+    // When "carrot" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'carrot');
+
+    // Then the catalog's Carrot is offered under Common foods, and the words that there are no foods
+    // yet are gone
+    expect(await screen.findByRole('button', { name: /^Log Carrot, 35/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    expect(
+      screen.queryByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).not.toBeOnTheScreen();
+  });
+
   it('offers no filter over foods that could not be read', async () => {
     // Given foods that cannot be read
     const stores = await storesOf(OATS);
