@@ -1,0 +1,45 @@
+# On a fresh install, Log's filter stands with no Foods yet, a Common food is found by typing its name,
+# and logging it makes the user's first Food. The happy path of day one (ADR 0011, ADR 0019).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+
+# With no Foods, the filter stands, and under it the words that a common food is found by typing.
+- openLink: 'macropilot://log'
+- extendedWaitUntil:
+    visible: 'No foods yet. Type a food’s name to find a common food, or add one from Foods.'
+    timeout: 10000
+- assertVisible: 'Filter foods'
+- assertNotVisible: 'Build your food catalog'
+
+# "carrot" offers the catalog's Carrot under Common foods.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter foods'
+      - eraseText
+      - inputText: 'carrot'
+- extendedWaitUntil:
+    visible: 'Common foods'
+    timeout: 10000
+- assertVisible: 'Log Carrot, 35 calories, .*'
+
+# Logged, 100 g of Carrot (35.2 kcal per 100 g) is said on Log.
+- tapOn: 'Log Carrot, 35 calories, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Log entry'
+- extendedWaitUntil:
+    visible: 'Logged: Carrot, 100 grams, 35 calories, .*'
+    timeout: 10000
+
+# Carrot is now the user's first Food.
+- openLink: 'macropilot://foods'
+- extendedWaitUntil:
+    visible: 'Carrot, 35 calories, .*'
+    timeout: 10000
+- assertNotVisible: 'Build your food catalog'
