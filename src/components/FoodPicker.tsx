@@ -130,9 +130,11 @@ export function FoodPicker({
                 <NothingFound words={words.nothingFound} />
               ) : null
             ) : (
-              // Unfiltered, the list is empty only with no Food of the user's, where `findable` is
-              // whether the catalog is offered.
-              <FoodsNotice foods={foods} readAgain={readAgain} catalogOffered={findable} />
+              <FoodsNotice
+                foods={foods}
+                readAgain={readAgain}
+                catalogOffered={onPickCommon !== undefined}
+              />
             )}
           </View>
         }
