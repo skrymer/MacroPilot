@@ -240,4 +240,21 @@ describe('logOffer', () => {
     // Then whether nothing matched
     expect(offered.nothingMatched).toBe(nothingMatched);
   });
+
+  it.each([
+    ['Foods and a catalog', [CARROT_CAKE], [BROCCOLI], true],
+    ['Foods alone', [CARROT_CAKE], [], true],
+    ['a catalog alone, with no Foods yet', [], [BROCCOLI], true],
+    ['neither', [], [], false],
+  ])(
+    'has something to find by typing only where there is a Food or a Common food: %s',
+    (_, foods, catalog, findable) => {
+      // Given those Foods and that catalog
+      // When Log offers them with nothing typed
+      const offered = logOffer(foods, catalog, '', undefined);
+
+      // Then whether the filter has anything to find
+      expect(offered.findable).toBe(findable);
+    },
+  );
 });

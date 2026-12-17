@@ -65,6 +65,7 @@ export function logOffer<F extends Pick<Food, 'name' | 'tags' | 'commonKey'>>(
     ...filter,
     common,
     nothingMatched: filter.listed.length === 0 && common.length === 0,
+    findable: foods.length > 0 || catalog.length > 0,
   };
 }
 
