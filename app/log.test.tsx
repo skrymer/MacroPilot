@@ -1031,6 +1031,24 @@ describe('Log’s filter', () => {
     expect(screen.queryByText(/^No foods match/)).not.toBeOnTheScreen();
   });
 
+  it('offers no Common foods over foods that could not be read, with a query typed', async () => {
+    // Given "carrot" typed, and the catalog's Carrot pressed
+    const stores = await storesOf(OATS);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'carrot');
+    await user.press(screen.getByRole('button', { name: /^Log Carrot, 35/ }));
+    await screen.findByLabelText('Weight (g)');
+
+    // When the foods cannot be read as the user cancels back to Log
+    stores.foods.unreadable = true;
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Log says so, and offers no Common food, which may already be one of the user's Foods
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Carrot, 35/ })).not.toBeOnTheScreen();
+  });
+
   it('shows no Tags on its rows', async () => {
     // Given Skyr carrying Breakfast
     const foods = new InMemoryFoodStore();

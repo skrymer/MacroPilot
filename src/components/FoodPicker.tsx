@@ -70,7 +70,8 @@ export function FoodPicker({
   const catalogOffered = onPickCommon !== undefined;
   const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
     kept,
-    catalogOffered ? COMMON_FOODS : [],
+    // Nor over foods that cannot be read: one may already be a Food of the user's.
+    catalogOffered && Array.isArray(foods) ? COMMON_FOODS : [],
     query,
     tagId,
   );
