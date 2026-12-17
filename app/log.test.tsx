@@ -1012,6 +1012,19 @@ describe('Log’s filter', () => {
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
   });
 
+  it('says nothing of Frequent foods over foods that could not be read', async () => {
+    // Given foods that cannot be read, and nothing logged
+    const stores = await storesOf(OATS);
+    stores.foods.unreadable = true;
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it says the foods could not be read, and nothing of a rotation of foods it cannot know
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Nothing logged in the last 30 days/)).not.toBeOnTheScreen();
+  });
+
   it('says foods that could not be read on coming back with a query typed, with Retry', async () => {
     // Given "rolled oats" typed and Rolled oats pressed
     const stores = await storesOf(OATS);
