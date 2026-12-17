@@ -209,6 +209,36 @@ describe('Log’s Common foods, made a Food', () => {
     expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
     expect(rows[2]).toHaveAccessibleName(/^Log Broccolini, /);
   });
+
+  it('offers a Common food again once its Food is deleted, and logging it makes a new Food', async () => {
+    // Given the user's broccoli soup (1), and Broccoli (2) made a Food from the catalog's Broccoli
+    // (F001905), then deleted
+    const stores = await storesOf(SOUP);
+    await stores.foods.add({
+      name: 'Broccoli',
+      macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+      commonKey: 'F001905',
+    });
+    await stores.foods.delete(2);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli, offered again under Common foods, is logged at 100 g
+    await user.press(await screen.findByRole('button', { name: /^Log Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then a new Food, Broccoli (3), is made linked to it, and the Entry is of that Food
+    expect(await screen.findByText('Logged: Broccoli')).toBeOnTheScreen();
+    expect(await stores.foods.list()).toEqual([
+      expect.objectContaining({ id: 3, name: 'Broccoli', commonKey: 'F001905' }),
+      expect.objectContaining({ id: 1, name: 'Broccoli soup' }),
+    ]);
+    expect(await stores.entries.listOn('2026-12-16')).toEqual([
+      expect.objectContaining({ foodId: 3, grams: 100, name: 'Broccoli' }),
+    ]);
+  });
 });
 
 describe('Log’s Common foods, unasked', () => {
