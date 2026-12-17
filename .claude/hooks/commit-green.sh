@@ -17,4 +17,10 @@ jest=$?
 grep -E '^(Tests|Test Suites):|✕' "$log"
 echo "jest=$jest (log: $log)"
 [ "$jest" -eq 0 ] || exit 1
+# jest-expo compiles with babel and never type-checks: on #557 a test's type error rode four commits.
+# The same two projects as `npm run typecheck`.
+(cd "$root" && node_modules/.bin/tsc --noEmit && node_modules/.bin/tsc --noEmit -p tsconfig.tooling.json)
+tsc=$?
+echo "tsc=$tsc"
+[ "$tsc" -eq 0 ] || exit 1
 git commit -q -m "$message" && git log --oneline -1
