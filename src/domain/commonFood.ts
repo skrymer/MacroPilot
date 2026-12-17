@@ -57,20 +57,19 @@ export function logOffer<F extends Pick<Food, 'name' | 'tags' | 'commonKey'>>(
   query: string,
   tagId: number | undefined,
 ) {
-  const known = foods ?? [];
-  const filter = logFilter(known, query, tagId);
-  const made = new Set(known.map(({ commonKey }) => commonKey));
-  const common =
-    foods === null
-      ? []
-      : offeredCommonFoods(catalog, filter.query, filter.tag?.id).filter(
-          ({ key }) => !made.has(key),
-        );
+  if (foods === null) {
+    return { ...logFilter([], query, tagId), common: [], nothingMatched: false, findable: false };
+  }
+  const filter = logFilter(foods, query, tagId);
+  const made = new Set(foods.map(({ commonKey }) => commonKey));
+  const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id).filter(
+    ({ key }) => !made.has(key),
+  );
   return {
     ...filter,
     common,
-    nothingMatched: foods !== null && filter.listed.length === 0 && common.length === 0,
-    findable: foods !== null && (known.length > 0 || catalog.length > 0),
+    nothingMatched: filter.listed.length === 0 && common.length === 0,
+    findable: foods.length > 0 || catalog.length > 0,
   };
 }
 
