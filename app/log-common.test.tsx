@@ -205,7 +205,8 @@ describe('Log’s Common foods, made a Food', () => {
     const rows = screen.getAllByRole('button', { name: /^Log Broccoli/ });
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveAccessibleName(/^Log Broccoli \(coles\), 95 calories/);
-    expect(within(rows[0]).getByText('Broccoli (coles)')).toBeOnTheScreen();
+    const coles = screen.getByRole('button', { name: /^Log Broccoli \(coles\), 95 calories/ });
+    expect(within(coles).getByText('Broccoli (coles)')).toBeOnTheScreen();
     expect(rows[1]).toHaveAccessibleName(/^Log Broccoli, boiled, /);
     expect(rows[2]).toHaveAccessibleName(/^Log Broccolini, /);
   });
