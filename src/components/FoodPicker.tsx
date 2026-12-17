@@ -14,7 +14,6 @@ import { FrequentFoods } from '@/components/FrequentFoods';
 import { Hairline } from '@/components/Hairline';
 import { NothingFound } from '@/components/NothingFound';
 import { TagChips } from '@/components/TagChips';
-import { Text } from '@/components/Text';
 import { useUnderBar } from '@/components/useUnderBar';
 import { COMMON_FOODS, logOffer } from '@/domain/commonFood';
 import type { Food } from '@/domain/food';
@@ -63,12 +62,12 @@ export function FoodPicker({
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
   const kept = (Array.isArray(foods) ? foods : []).filter(({ id }) => !leaveOut?.has(id));
-  // A filter, and words that it matched nothing, only where there is a food to narrow.
+  // Frequent foods, and words about them, only where there is a food of the user's to log.
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);
   const [tagId, setTagId] = useState<number>();
   // The catalog only where a Common food pressed has somewhere to go.
-  const { filtering, listed, tag, common, nothingMatched } = logOffer(
+  const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
     kept,
     onPickCommon ? COMMON_FOODS : [],
     query,
@@ -130,20 +129,18 @@ export function FoodPicker({
               nothingMatched ? (
                 <NothingFound words={words.nothingFound} />
               ) : null
-            ) : !narrowable && onPickCommon && Array.isArray(foods) ? (
-              <Text className="font-language text-body text-ink-mid">
-                No foods yet. Type a food’s name to find a common food, or add one from Foods.
-              </Text>
-            ) : !narrowable ? (
-              <FoodsNotice foods={foods} readAgain={readAgain} />
-            ) : null}
+            ) : (
+              // Unfiltered, the list is empty only with no Food of the user's, where `findable` is
+              // whether the catalog is offered.
+              <FoodsNotice foods={foods} readAgain={readAgain} catalogOffered={findable} />
+            )}
           </View>
         }
         ListHeaderComponent={
           <View className="gap-grid-2">
             {before}
-            {/* Where the catalog is offered, it is found by typing, with no Food of the user's yet. */}
-            {narrowable || (onPickCommon && Array.isArray(foods)) ? (
+            {/* Wherever typing finds something, a Common food too with no Food of the user's yet. */}
+            {findable && Array.isArray(foods) ? (
               <FilterField label="Filter foods" query={query} onChange={setQuery} />
             ) : null}
             {afterFilter}

@@ -23,6 +23,7 @@ import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { EmptyLine } from '@/components/EmptyLine';
 import { FilterField } from '@/components/FilterField';
 import { FoodRow } from '@/components/FoodRow';
+import { FoodsNotice } from '@/components/FoodsNotice';
 import { FrequentFoods } from '@/components/FrequentFoods';
 import { filterWords } from '@/components/filterWords';
 import { NothingFound } from '@/components/NothingFound';
@@ -939,9 +940,7 @@ export default function Design() {
         </View>
         {/* DESIGN.md, Lists and rows: the filter on an empty catalog. */}
         <View className="mb-3">
-          <Text className="font-language text-body text-ink-mid">
-            No foods yet. Type a food’s name to find a common food, or add one from Foods.
-          </Text>
+          <FoodsNotice foods={[]} readAgain={() => {}} catalogOffered />
         </View>
         <QuietEmpty />
       </Section>
