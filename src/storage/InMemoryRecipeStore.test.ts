@@ -1,6 +1,13 @@
 import { InMemoryFoodStore } from './InMemoryFoodStore';
 import { InMemoryRecipeStore } from './InMemoryRecipeStore';
 
+/** The catalog's Broccoli, per 100 g. */
+const BROCCOLI = {
+  key: 'F001905',
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+};
+
 describe('InMemoryRecipeStore', () => {
   it('refuses a Food that is not kept as an Ingredient, as the table’s store does', async () => {
     // Given Oats, deleted so Retired
@@ -15,6 +22,22 @@ describe('InMemoryRecipeStore', () => {
     // Then it is refused, and no Recipe is listed
     await expect(keeping).rejects.toThrow('The food is not kept');
     expect(await recipes.list()).toEqual([]);
+  });
+
+  it('keeps a Recipe of a Common food, made a Food linked to it, as the table’s store does', async () => {
+    // Given no foods
+    const foods = new InMemoryFoodStore();
+    const recipes = new InMemoryRecipeStore(foods);
+
+    // When a Recipe is kept with 200 g of broccoli from the catalog
+    await recipes.keep('Stir fry', BROCCOLI, 200);
+
+    // Then Broccoli is a Food linked to F001905, and the Recipe holds 200 g of it
+    expect((await foods.list()).map(({ id, name, commonKey }) => [id, name, commonKey])).toEqual([
+      [1, 'Broccoli', 'F001905'],
+    ]);
+    const [stirFry] = await recipes.list();
+    expect(stirFry!.ingredients.map(({ food, grams }) => [food.id, grams])).toEqual([[1, 200]]);
   });
 
   it.each(['', '   '])('refuses the name %j, as the table’s store does', async (name) => {
