@@ -191,4 +191,22 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
     expect(ask.question).toBeUndefined();
   });
+
+  it('asks before leaving a fill once a figure is edited', async () => {
+    // Given Add food filled from Carrot, and its protein edited to 1
+    const ask = new ScriptedAsk();
+    await openApp('/add-food', new InMemoryFoodStore(), { ask });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await screen.findByDisplayValue('Carrot');
+    await user.clear(screen.getByLabelText('Protein per 100 g'));
+    await user.type(screen.getByLabelText('Protein per 100 g'), '1');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Discard this food? is asked
+    expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
+  });
 });
