@@ -475,6 +475,31 @@ function criteriaMapped(file) {
       `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
     );
   }
+  if (addsToScreens(OVER_A_READ)) {
+    const states = lines.filter((line) => STATES.test(line));
+    if (states.length === 0) {
+      throw new Stop(
+        `this change adds a condition over a read on a screen: add to ${criteria} a "- States:" line naming, for not read, unreadable, empty and some, a test this change adds or changes, with a query held as well where the screen filters (rn-dev, *Test strategy*)`,
+      );
+    }
+    const missing = Object.keys(READ_STATES).filter(
+      (state) => !states.some((line) => READ_STATES[state].test(line)),
+    );
+    if (missing.length > 0) {
+      throw new Stop(
+        `in ${criteria}, the "- States:" line leaves out ${missing.join(', ')}: name a test this change adds or changes for each of not read, unreadable, empty and some`,
+      );
+    }
+    const changed = testsChanged();
+    const unchanged = states
+      .flatMap((line) => line.match(TEST_NAMED) ?? [])
+      .filter((test) => !changed.includes(test));
+    if (unchanged.length > 0) {
+      throw new Stop(
+        `in ${criteria}, a "- States:" line names a test this change left unchanged, which backs no state: ${unchanged.join(', ')}`,
+      );
+    }
+  }
   const screens = screensAdded();
   if (screens.length > 0) {
     const changed = flowsChanged();
@@ -650,6 +675,30 @@ const FIGURES_NONE = /^\s*[-*]\s*Figures:\s*none owed\W+\w/i;
  */
 const A_METHOD = /^\+\s*[a-z]\w*\??\s*\(/;
 const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
+
+/**
+ * A condition widened over a read is tested against every state of the read (rn-dev, *Test strategy*):
+ * on #558 the filter drawn on an empty catalog was backed for unreadable Foods by tests left unchanged,
+ * with nothing typed, and code review, simplify and Stryker each found a state it drew wrong.
+ */
+const OVER_A_READ = /\bArray\.isArray\(|'unread(?:able)?'/;
+const STATES = /^\s*[-*]\s*States:.*\.test\.tsx?\b/i;
+const TEST_NAMED = /[\w./-]+\.test\.tsx?\b/g;
+const READ_STATES = {
+  'not read': /\bnot read\b/i,
+  unreadable: /\bunreadable\b/i,
+  empty: /\bempty\b/i,
+  some: /\bsome\b/i,
+};
+
+/** The tests the change adds or changes, from the checkout's top, each still there. */
+function testsChanged() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  return [
+    ...git(['diff', '--name-only', branchPoint(), '--', ':/']).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--full-name', '--', ':/']).split('\n'),
+  ].filter((file) => /\.test\.tsx?$/.test(file) && existsSync(path.join(top, file)));
+}
 
 /** Whether the change adds or changes, in a port's interface under src/storage/, a method's line. */
 function changesAPort() {

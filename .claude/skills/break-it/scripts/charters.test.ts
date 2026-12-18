@@ -1547,6 +1547,116 @@ describe('charters.mjs gates', () => {
     expect(noneOwed.status).toBe(0);
   });
 
+  it('refuses simplify on a change that adds a condition over a read with no States: line, and records one naming a test the change adds for each state', () => {
+    // Given a change to app/ that adds a condition over a read (on #558 the filter drawn on an empty catalog was backed for unreadable Foods by tests left unchanged, with nothing typed), a test it adds, and criteria.md without a States: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      'export const filterShown = (foods) => Array.isArray(foods);\n',
+    );
+    writeFileSync(path.join(root, 'app/log.test.tsx'), 'export const added = true;\n');
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- The filter shows: app/log.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no States: line, then with one naming the added test for each state
+    const without = stamp('');
+    const withStates = stamp(
+      '- States: not read, unreadable, empty and some, each with a query held: app/log.test.tsx\n',
+    );
+
+    // Then the first is refused, naming States:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('States:');
+    expect(withStates.status).toBe(0);
+  });
+
+  it('refuses simplify on a change that adds a condition over a read whose States: line names a test the change left unchanged', () => {
+    // Given a committed screen test, and a change to app/ that adds a condition over a read and leaves that test as it was
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(path.join(root, 'app/log.test.tsx'), 'export const kept = true;\n');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'log test');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      "export const failed = (foods) => foods.state === 'unreadable';\n",
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- Foods not read show Retry: app/log.test.tsx\n- States: not read, unreadable, empty and some: app/log.test.tsx\n',
+    );
+
+    // When simplify is recorded on it
+    const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the unchanged test
+    expect(recorded.status).toBe(1);
+    expect(recorded.output).toContain('app/log.test.tsx');
+  });
+
+  it('refuses simplify on a change that adds a condition over a read whose States: line leaves out a state', () => {
+    // Given a change to app/ that adds a condition over a read, a test it adds, and a States: line naming every state but not read (on #558 Foods not read drew the Common foods card, found by simplify)
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      'export const filterShown = (foods) => Array.isArray(foods);\n',
+    );
+    writeFileSync(path.join(root, 'app/log.test.tsx'), 'export const added = true;\n');
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The filter shows: app/log.test.tsx\n- States: unreadable, empty and some: app/log.test.tsx\n',
+    );
+
+    // When simplify is recorded on it
+    const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the state left out
+    expect(recorded.status).toBe(1);
+    expect(recorded.output).toContain('not read');
+  });
+
+  it('refuses simplify on a change that adds a condition over a read whose States: line names no test', () => {
+    // Given a change to app/ that adds a condition over a read, and a States: line backed by a photo alone
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      'export const filterShown = (foods) => Array.isArray(foods);\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- States: not read, unreadable, empty and some, photographed: shots/log.png\n',
+    );
+
+    // When simplify is recorded on it
+    const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming States:
+    expect(recorded.status).toBe(1);
+    expect(recorded.output).toContain('States:');
+  });
+
   it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
     // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
     const { root } = repo();
