@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
+import { HEADING_ICON } from '@/components/CardHeading';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import {
   FOOD_FIELD_NAMES,
@@ -139,6 +140,12 @@ export default function AddFood() {
           onPress={() => void scan()}
         />
       )}
+      <Button
+        label="Fill from a common food"
+        sign={HEADING_ICON.common}
+        secondary
+        onPress={() => {}}
+      />
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
