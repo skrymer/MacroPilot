@@ -53,6 +53,28 @@ describe('InMemoryRecipeStore', () => {
     expect(await foods.list()).toEqual([]);
   });
 
+  it('adds a Common food to a kept Recipe, made a Food linked to it, as the table’s store does', async () => {
+    // Given Chilli kept with 100 g of oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+
+    // When 200 g of broccoli from the catalog is added to it
+    await recipes.addIngredient(id, BROCCOLI, 200);
+
+    // Then Broccoli is Food 2, linked to F001905, and Chilli holds 200 g of it after the oats
+    expect((await foods.list()).map(({ id: kept, commonKey }) => [kept, commonKey])).toEqual([
+      [2, 'F001905'],
+      [1, undefined],
+    ]);
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.id, grams])).toEqual([
+      [1, 100],
+      [2, 200],
+    ]);
+  });
+
   it.each(['', '   '])('refuses the name %j, as the table’s store does', async (name) => {
     // Given Oats
     const foods = new InMemoryFoodStore();

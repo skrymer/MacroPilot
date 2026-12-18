@@ -75,8 +75,9 @@ export class InMemoryRecipeStore implements RecipeStore {
     return id;
   }
 
-  async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
+  async addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
+    const foodId = typeof of === 'number' ? of : (await this.foods.madeFrom(of)).id;
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     const line = recipe.ingredients.find(({ food }) => food.id === foodId);
     const had = line?.grams;
