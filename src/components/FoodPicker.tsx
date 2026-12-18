@@ -69,12 +69,14 @@ export function FoodPicker({
   const [tagId, setTagId] = useState<number>();
   // The catalog only where a Common food pressed has somewhere to go.
   const catalogOffered = onPickCommon !== undefined;
-  // Foods that cannot be read, or are not yet, are unknown to it, which then offers nothing.
+  // Foods that cannot be read, or are not yet, are unknown to it, which then offers nothing. A Food
+  // left out still hides the Common food it was made from.
   const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
-    read ? kept : null,
+    read ? foods : null,
     catalogOffered ? COMMON_FOODS : [],
     query,
     tagId,
+    leaveOut,
   );
   const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
