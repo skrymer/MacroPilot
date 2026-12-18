@@ -1547,6 +1547,42 @@ describe('charters.mjs gates', () => {
     expect(noneOwed.status).toBe(0);
   });
 
+  it('refuses simplify on a change to a screen already there with no Design: line, and records one naming the DESIGN.md lines read', () => {
+    // Given a screen at the branch point that the change alters (on #559 Add ingredient came to offer Common foods while DESIGN.md still said it offered none; check-adrs and a second code review found two stale sentences), and criteria.md without a Design: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(path.join(root, 'app/add-ingredient.tsx'), 'export const offered = [];\n');
+    writeFileSync(path.join(root, 'DESIGN.md'), '*Add ingredient* offers no catalog.\n');
+    const commit = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    commit('add', '-A');
+    commit('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'screen');
+    writeFileSync(
+      path.join(root, 'app/add-ingredient.tsx'),
+      'export const offered = ["common"];\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- Common foods offered: app/add-recipe.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no Design: line, one naming the DESIGN.md lines read, and one that says none is owed
+    const without = stamp('');
+    const withLines = stamp('- Design: DESIGN.md:117 changed in abf0522; DESIGN.md:139 agrees\n');
+    const noneOwed = stamp('- Design: none owed, DESIGN.md never names the screen\n');
+
+    // Then the first is refused, naming Design:, and the other two are recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('Design:');
+    expect(withLines.status).toBe(0);
+    expect(noneOwed.status).toBe(0);
+  });
+
   it('refuses simplify on a change that adds a condition over a read with no States: line, and records one naming a test the change adds for each state', () => {
     // Given a change to app/ that adds a condition over a read (on #558 the filter drawn on an empty catalog was backed for unreadable Foods by tests left unchanged, with nothing typed), a test it adds, and criteria.md without a States: line
     const { root } = repo();
