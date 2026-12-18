@@ -216,6 +216,27 @@ describe('Add food, filled from a common food', () => {
     ]);
   });
 
+  it('leaves out of the catalog a common food once a food filled from it is saved', async () => {
+    // Given Carrot saved from Add food filled from the catalog's Carrot, over Foods
+    await openApp('/foods', new InMemoryFoodStore());
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await screen.findByDisplayValue('Carrot');
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+
+    // When the catalog page is opened again
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+
+    // Then Carrot is not offered, and the boiled carrot still is
+    expect(
+      await screen.findByRole('button', { name: /^Fill with Carrot, boiled, \d/ }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Fill with Carrot, \d/ })).not.toBeOnTheScreen();
+  });
+
   it('leaves without asking after a fill left untouched', async () => {
     // Given Add food over Foods filled from Carrot, nothing typed
     const ask = new ScriptedAsk();
