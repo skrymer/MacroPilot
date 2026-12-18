@@ -335,4 +335,15 @@ describe('catalogOffer', () => {
     // Then broccoli comes first
     expect(offered).toEqual([BROCCOLI, CARROT]);
   });
+
+  it('offers nothing it can claim over Foods not read', () => {
+    // Given the user's Foods unknown, being unread, and a catalog of broccoli and carrot
+    const catalog = [BROCCOLI, CARROT];
+
+    // When the catalog lists them with nothing typed
+    const offered = catalogOffer(null, catalog, '');
+
+    // Then what it offers is unknown, since any Common food may already be a Food
+    expect(offered).toBeNull();
+  });
 });

@@ -86,13 +86,15 @@ export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKe
 
 /**
  * The Common foods Add food's catalog offers: every one not already made one of `foods`, the user's
- * Foods less those Retired, which then fill from it no second time.
+ * Foods less those Retired, which then fill from it no second time. Over Foods not read (`null`), what
+ * it offers is unknown (`null`): any Common food may already be one of them.
  */
 export function catalogOffer(
-  foods: Pick<Food, 'commonKey'>[],
+  foods: Pick<Food, 'commonKey'>[] | null,
   catalog: readonly CommonFood[],
   query: string,
-): CommonFood[] {
+): CommonFood[] | null {
+  if (foods === null) return null;
   const made = new Set(foods.map(({ commonKey }) => commonKey));
   return inNameOrder(narrowFoods(catalog, query).filter(({ key }) => !made.has(key)));
 }
