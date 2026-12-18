@@ -18,6 +18,7 @@ export default function AddIngredient() {
       title="Add ingredient"
       verb="Add"
       leaveOut={weighed}
+      onPickCommon={() => {}}
       onCancel={() => router.back()}
       afterFilter={
         <Button

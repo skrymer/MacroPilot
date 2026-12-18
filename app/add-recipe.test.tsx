@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -70,7 +70,7 @@ describe('Add recipe', () => {
     expect(screen.getByLabelText(/^Add Skyr, /)).toBeOnTheScreen();
   });
 
-  it('says no foods match on Add ingredient, offering only the user’s own Foods', async () => {
+  it('offers the catalog’s Broccoli under Common foods on Add ingredient, heard as Add Broccoli', async () => {
     // Given Add ingredient open over Oats and Skyr
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
@@ -81,10 +81,14 @@ describe('Add recipe', () => {
     // When "broc", which the catalog's Broccoli holds, is typed in the filter
     await user.type(await screen.findByLabelText('Filter foods'), 'broc');
 
-    // Then it says no foods match, and no Common foods card or catalog row stands
-    expect(await screen.findByText('No foods match “broc”.')).toBeOnTheScreen();
-    expect(screen.queryByRole('header', { name: 'Common foods' })).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /^Add Broccoli/ })).not.toBeOnTheScreen();
+    // Then the Common foods card offers Broccoli at 31 kcal (4 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2 = 31.4),
+    // heard as Add Broccoli, and nothing says no foods match
+    expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    const row = screen.getByRole('button', {
+      name: 'Add Broccoli, 31 calories, 4 grams of protein per 100 grams',
+    });
+    expect(within(row).getByText('Broccoli')).toBeOnTheScreen();
+    expect(screen.queryByText('No foods match “broc”.')).not.toBeOnTheScreen();
   });
 
   it('asks for a first food on Add ingredient over no foods, with no filter above it', async () => {
@@ -96,14 +100,14 @@ describe('Add recipe', () => {
     // When Add ingredient is pressed
     await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
 
-    // Then it asks for a first food, with no filter and no words of finding a common food
-    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+    // Then the filter stands, over the words of finding a common food, in place of the ask for a first food
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
     expect(
-      screen.queryByText(
+      screen.getByText(
         'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
       ),
-    ).not.toBeOnTheScreen();
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Build your food catalog')).not.toBeOnTheScreen();
   });
 
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
