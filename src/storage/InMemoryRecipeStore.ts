@@ -71,11 +71,16 @@ export class InMemoryRecipeStore implements RecipeStore {
     return (await this.foods.madeFrom(of)).id;
   }
 
-  async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
+  /** Refuses a write to the recipes, or a Recipe's name, as the table's store refuses them. */
+  private writeNamed(name: string) {
     if (this.unwritable) throw new Error('The recipes cannot be written');
+    if (!isFoodName(name)) throw new Error('A recipe needs a name');
+  }
+
+  async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     // A Recipe is kept with a name, as the domain judges it, and refused one before a Common food is
     // made a Food, as the table's store keeps neither.
-    if (!isFoodName(name)) throw new Error('A recipe needs a name');
+    this.writeNamed(name);
     const foodId = await this.foodIdOf(of, grams);
     const first = this.ingredientOf(foodId, grams);
     const id = ++this.lastId;
@@ -126,8 +131,7 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
 
   async rename(recipeId: number, name: string): Promise<void> {
-    if (this.unwritable) throw new Error('The recipes cannot be written');
-    if (!isFoodName(name)) throw new Error('A recipe needs a name');
+    this.writeNamed(name);
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     recipe.name = name;
     // Weighed, its Food is renamed with it, as the table's store renames it (#394).
