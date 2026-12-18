@@ -343,6 +343,30 @@ describe('Add food, filled from a common food', () => {
     expect(screen.queryByText('Filled from a common food')).not.toBeOnTheScreen();
   });
 
+  it('saves with no link to the common food a barcode scanned after the fill replaced', async () => {
+    // Given Add food filled from Carrot, then from Nutella by a scan
+    const foods = new InMemoryFoodStore();
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    await openApp('/add-food', foods, { scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read(NUTELLA.barcode));
+    await screen.findByDisplayValue('Nutella');
+
+    // When it is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then Foods holds Nutella with its barcode, linked to no common food
+    await screen.findByText('Nutella');
+    const [saved] = await foods.list();
+    expect(saved).toEqual(expect.objectContaining({ name: 'Nutella', barcode: NUTELLA.barcode }));
+    expect(saved?.commonKey).toBeUndefined();
+  });
+
   it('fills again from a common food picked once more after a scan replaced it', async () => {
     // Given Add food filled from Carrot, then from Nutella by a scan
     const scanner = new ScriptedScanner();
