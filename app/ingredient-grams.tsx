@@ -62,10 +62,10 @@ function GramsForm({ food }: { food: Food | CommonFood }) {
   const { name, recipe, grams: held } = useRecipeParams();
   // What the store puts in: a Food by its id, or the Common food itself.
   const of = 'id' in food ? food.id : food;
-  // Only a Food's Ingredient is in the Recipe to be taken off.
-  const removable = typeof of === 'number' ? of : undefined;
-  // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393).
-  const editing = held !== undefined && recipe !== undefined && removable !== undefined;
+  // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393): only a Food's is.
+  const editingId =
+    held !== undefined && recipe !== undefined && typeof of === 'number' ? of : undefined;
+  const editing = editingId !== undefined;
   const words = editing ? EDITING : ADDING;
   const store = useRecipeStore();
   const form = useGramsForm(held);
@@ -97,9 +97,7 @@ function GramsForm({ food }: { food: Food | CommonFood }) {
   // step 1 (#393).
   const removal = useWrite({
     setError: form.setError,
-    write: async () => {
-      if (removable !== undefined) await store.removeIngredient(Number(recipe), removable);
-    },
+    write: (foodId: number) => store.removeIngredient(Number(recipe), foodId),
     failed: REMOVE_FAILED,
     leave: backToRecipe,
   });
@@ -109,11 +107,11 @@ function GramsForm({ food }: { food: Food | CommonFood }) {
       onCancel={() => router.back()}
       fault={fault}
       line={
-        editing ? (
+        editingId !== undefined ? (
           <Button
             label="Remove from recipe"
             secondary
-            onPress={() => void (removal.begin() && removal.run(undefined))}
+            onPress={() => void (removal.begin() && removal.run(editingId))}
           />
         ) : undefined
       }
