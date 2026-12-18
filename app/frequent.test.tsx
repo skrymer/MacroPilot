@@ -263,8 +263,12 @@ describe('Frequent foods on Log', () => {
     // When Log opens
     await openLog(stores);
 
-    // Then it asks for a first food, with neither Frequent foods nor its empty words
-    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    // Then it says there are no foods yet, with neither Frequent foods nor its empty words
+    expect(
+      await screen.findByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/^Nothing logged in the last 30 days/)).not.toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Frequent foods' })).not.toBeOnTheScreen();
   });
@@ -277,8 +281,12 @@ describe('Frequent foods on Log', () => {
     // When Log opens
     await openLog(stores);
 
-    // Then it asks for a first food, and says nothing of frequent foods
-    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    // Then it says there are no foods yet, and nothing of frequent foods
+    expect(
+      await screen.findByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).toBeOnTheScreen();
     expect(screen.queryByText('Couldn’t load your frequent foods')).not.toBeOnTheScreen();
   });
 

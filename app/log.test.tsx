@@ -602,19 +602,6 @@ describe('Log', () => {
     expect(screen.getByRole('header', { name: 'All foods' })).toBeOnTheScreen();
   });
 
-  it('leads to Add food where there are no foods', async () => {
-    // Given Log open with no foods kept
-    await openLog(await storesOf());
-    const wayOn = await screen.findByRole('button', { name: 'Add your first food' });
-    expect(screen.getByText('Build your food catalog')).toBeOnTheScreen();
-
-    // When the user takes the way on
-    await userEvent.press(wayOn);
-
-    // Then Add food is open
-    expect(await screen.findByRole('button', { name: 'Save food' })).toBeOnTheScreen();
-  });
-
   it('keeps an estimate when the save fails, says so, and logs one when its button is pressed twice', async () => {
     // Given an estimate that could not be saved, with the store now able to, a while later
     const stores = await storesOf();
@@ -958,16 +945,58 @@ describe('Log’s filter', () => {
     expect(screen.queryByRole('button', { name: /^Log Coffee/ })).not.toBeOnTheScreen();
   });
 
-  it('offers no filter while there is no food to narrow', async () => {
+  it('offers the filter on an empty catalog, with words that a common food is found by typing', async () => {
     // Given no foods kept
     const stores = await storesOf();
 
     // When Log opens
     await openLog(stores);
 
-    // Then it asks for a first food, with no filter above it
-    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+    // Then the filter stands, and the words under it say to type a food's name or add one from
+    // Foods, in place of the notice that asked for a first food
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Build your food catalog')).not.toBeOnTheScreen();
+  });
+
+  it('says nothing matched a filter on an empty catalog that the catalog has nothing for', async () => {
+    // Given Log open with no foods kept
+    await openLog(await storesOf());
+    const user = userEvent.setup();
+
+    // When "quinoa", which no Common food is named, is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'quinoa');
+
+    // Then it says no foods match it, in place of the words that there are no foods yet
+    expect(await screen.findByText('No foods match “quinoa”.')).toBeOnTheScreen();
+    expect(
+      screen.queryByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('lists the Common foods a filter finds on an empty catalog in place of the words that there are no foods yet', async () => {
+    // Given Log open with no foods kept
+    await openLog(await storesOf());
+    const user = userEvent.setup();
+
+    // When "carrot" is typed in the filter
+    await user.type(await screen.findByLabelText('Filter foods'), 'carrot');
+
+    // Then the catalog's Carrot is offered under Common foods, and the words that there are no foods
+    // yet are gone
+    expect(await screen.findByRole('button', { name: /^Log Carrot, 35/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    expect(
+      screen.queryByText(
+        'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
+      ),
+    ).not.toBeOnTheScreen();
   });
 
   it('offers no filter over foods that could not be read', async () => {
@@ -981,6 +1010,56 @@ describe('Log’s filter', () => {
     // Then it says so, with no filter above it
     expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+  });
+
+  it('says nothing of Frequent foods over foods that could not be read', async () => {
+    // Given foods that cannot be read, and nothing logged
+    const stores = await storesOf(OATS);
+    stores.foods.unreadable = true;
+
+    // When Log opens
+    await openLog(stores);
+
+    // Then it says the foods could not be read, and nothing of a rotation of foods it cannot know
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Nothing logged in the last 30 days/)).not.toBeOnTheScreen();
+  });
+
+  it('says foods that could not be read on coming back with a query typed, with Retry', async () => {
+    // Given "rolled oats" typed and Rolled oats pressed
+    const stores = await storesOf(OATS);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'rolled oats');
+    await user.press(screen.getByRole('button', { name: /^Log Rolled oats/ }));
+    await screen.findByLabelText('Weight (g)');
+
+    // When the foods cannot be read as the user cancels back to Log
+    stores.foods.unreadable = true;
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Log says so, with Retry, and claims nothing about the query
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+    expect(screen.queryByText(/^No foods match/)).not.toBeOnTheScreen();
+  });
+
+  it('offers no Common foods over foods that could not be read, with a query typed', async () => {
+    // Given "carrot" typed, and the catalog's Carrot pressed
+    const stores = await storesOf(OATS);
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'carrot');
+    await user.press(screen.getByRole('button', { name: /^Log Carrot, 35/ }));
+    await screen.findByLabelText('Weight (g)');
+
+    // When the foods cannot be read as the user cancels back to Log
+    stores.foods.unreadable = true;
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Log says so, and offers no Common food, which may already be one of the user's Foods
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Log Carrot, 35/ })).not.toBeOnTheScreen();
   });
 
   it('shows no Tags on its rows', async () => {

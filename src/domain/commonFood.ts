@@ -48,14 +48,18 @@ export function offeredCommonFoods(
 
 /**
  * Log's filter over the user's Foods and the catalog: what each offers, and whether neither offers
- * anything. A Common food made one of `foods` is listed only as that Food.
+ * anything. A Common food made one of `foods` is listed only as that Food. Over Foods not read (`null`),
+ * nothing is offered and nothing is claimed: any Common food may already be one of them.
  */
 export function logOffer<F extends Pick<Food, 'name' | 'tags' | 'commonKey'>>(
-  foods: F[],
+  foods: F[] | null,
   catalog: readonly CommonFood[],
   query: string,
   tagId: number | undefined,
 ) {
+  if (foods === null) {
+    return { ...logFilter([], query, tagId), common: [], nothingMatched: false, findable: false };
+  }
   const filter = logFilter(foods, query, tagId);
   const made = new Set(foods.map(({ commonKey }) => commonKey));
   const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id).filter(
@@ -65,6 +69,7 @@ export function logOffer<F extends Pick<Food, 'name' | 'tags' | 'commonKey'>>(
     ...filter,
     common,
     nothingMatched: filter.listed.length === 0 && common.length === 0,
+    findable: foods.length > 0 || catalog.length > 0,
   };
 }
 

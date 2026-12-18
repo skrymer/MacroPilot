@@ -23,6 +23,7 @@ import { DayRing as BuiltRing, type Standing } from '@/components/DayRing';
 import { EmptyLine } from '@/components/EmptyLine';
 import { FilterField } from '@/components/FilterField';
 import { FoodRow } from '@/components/FoodRow';
+import { FoodsNotice } from '@/components/FoodsNotice';
 import { FrequentFoods } from '@/components/FrequentFoods';
 import { filterWords } from '@/components/filterWords';
 import { NothingFound } from '@/components/NothingFound';
@@ -922,7 +923,7 @@ export default function Design() {
 
       <Section
         title="An empty list"
-        note="Under a summary, one line in the list's card with its way on. A filter that matches nothing, its words in a card of their own, the field's X the way back. On a page with nothing else, the quiet empty state."
+        note="Under a summary, one line in the list's card with its way on. A filter that matches nothing, its words in a card of their own, the field's X the way back. Log on an empty catalog keeps its filter, and under it says in ink-mid how a common food is found. On a page with nothing else, the quiet empty state."
       >
         <View className="mb-3">
           <EmptyLine words="Log a weighed food, or an estimate." action="Log" onAction={() => {}} />
@@ -936,6 +937,10 @@ export default function Design() {
         </View>
         <View className="mb-3">
           <NothingFound words={filterWords('sk').nothingFound} />
+        </View>
+        {/* DESIGN.md, Lists and rows: the filter on an empty catalog. */}
+        <View className="mb-3">
+          <FoodsNotice foods={[]} readAgain={() => {}} catalogOffered />
         </View>
         <QuietEmpty />
       </Section>

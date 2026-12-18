@@ -159,6 +159,31 @@ describe('Log’s Common foods', () => {
       expect.objectContaining({ foodId: 2, grams: 150, name: 'Broccoli' }),
     ]);
   });
+
+  it('makes the user’s first Food of a Common food found by typing on an empty catalog', async () => {
+    // Given Log open with no foods kept, "carrot" typed in the filter, the catalog's Carrot (F002276)
+    // pressed under Common foods, and 100 g typed
+    const stores = await storesOf();
+    await openLog(stores);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Filter foods'), 'carrot');
+    expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    await user.press(await screen.findByRole('button', { name: /^Log Carrot, 35/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+
+    // When the user logs it
+    await user.press(screen.getByRole('button', { name: 'Log entry' }));
+
+    // Then Log names it, Carrot (0.6 × 4 + 6.6 × 4 + 0 × 9 + 3.2 × 2 = 35.2 kcal) is the user's one
+    // Food, linked to the catalog's, and the Entry is of it on the phone's day
+    expect(await screen.findByText('Logged: Carrot')).toBeOnTheScreen();
+    expect(await stores.foods.list()).toEqual([
+      expect.objectContaining({ id: 1, name: 'Carrot', commonKey: 'F002276' }),
+    ]);
+    expect(await stores.entries.listOn('2026-12-16')).toEqual([
+      expect.objectContaining({ foodId: 1, grams: 100, name: 'Carrot' }),
+    ]);
+  });
 });
 
 describe('Log’s Common foods, made a Food', () => {
