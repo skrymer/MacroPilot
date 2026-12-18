@@ -63,7 +63,7 @@ import { useTint } from '@/components/useTint';
 import { WeightTimeline } from '@/components/WeightTimeline';
 import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
 import type { WindowEntry } from '@/domain/adaptive';
-import { catalogOffer, COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
+import { COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
 import { daysAfter } from '@/domain/day';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
@@ -1031,7 +1031,7 @@ export default function Design() {
           <FilterField label="Filter common foods" query="carr" onChange={() => {}} />
           <CommonFoodsCard
             title="Matching common foods"
-            foods={catalogOffer([], COMMON_FOODS, 'carr') ?? []}
+            foods={offeredCommonFoods(COMMON_FOODS, 'carr', undefined)}
             verb="Fill with"
             onPick={() => {}}
           />

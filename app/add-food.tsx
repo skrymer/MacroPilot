@@ -70,16 +70,15 @@ export default function AddFood() {
   const filledCommon = commonFoodByKey(common);
   // The Common food picked fills the form as a product found does: its name and Macros become the
   // form's defaults over a blank form, and what the user typed or chose stays theirs, as does a barcode
-  // scanned, which is the form's default and not typed.
+  // scanned, which is the form's default and not typed. The product's fill it takes down below.
   useEffect(() => {
-    const picked = commonFoodByKey(common);
-    if (picked) {
+    if (filledCommon) {
       reset(
-        { ...BLANK, ...formOfFood(picked), barcode: getValues('barcode') },
+        { ...BLANK, ...formOfFood(filledCommon), barcode: getValues('barcode') },
         { keepDirtyValues: true },
       );
     }
-  }, [common, reset, getValues]);
+  }, [filledCommon, reset, getValues]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
     form,
@@ -105,7 +104,7 @@ export default function AddFood() {
   // The product the form stands filled from, which an outage on its own barcode leaves (`filledAfter`).
   const [filledFrom, setFilledFrom] = useState<ProductOffered>();
   // One fill stands at a time: a Common food picked takes down the product's fill and the last
-  // lookup's note, set as the pick arrives rather than in an effect.
+  // lookup's note, set as the pick arrives rather than in an effect, which fills the form above.
   const [pickSeen, setPickSeen] = useState(common);
   if (common !== pickSeen) {
     setPickSeen(common);

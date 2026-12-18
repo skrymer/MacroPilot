@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { FilterField } from '@/components/FilterField';
+import { filterWords } from '@/components/filterWords';
 import { FormHeader } from '@/components/FormHeader';
 import { NothingFound } from '@/components/NothingFound';
 import { Unreadable } from '@/components/Unreadable';
@@ -21,6 +22,7 @@ export default function CommonFoods() {
   const [query, setQuery] = useState('');
   // A Common food already made a Food is left out; over Foods not read, nothing can be offered.
   const offered = catalogOffer(Array.isArray(foods) ? foods : null, COMMON_FOODS, query);
+  const words = filterWords(query, undefined, 'common foods');
   return (
     <View className="flex-1" style={{ paddingTop: under }}>
       <FormHeader title="Common foods" onCancel={() => router.back()} />
@@ -34,7 +36,7 @@ export default function CommonFoods() {
         ) : null}
         {offered === null ? null : offered.length > 0 ? (
           <CommonFoodsCard
-            title={query.trim() ? 'Matching common foods' : 'All common foods'}
+            title={words.heading}
             foods={offered}
             verb="Fill with"
             // Back to the form it was opened from, which fills from the Common food picked.
@@ -43,7 +45,7 @@ export default function CommonFoods() {
             }
           />
         ) : (
-          <NothingFound words={`No common foods match “${query.trim()}”.`} />
+          <NothingFound words={words.nothingFound} />
         )}
       </ScrollView>
     </View>

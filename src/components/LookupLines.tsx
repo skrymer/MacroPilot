@@ -26,6 +26,9 @@ export function LookingUp() {
   );
 }
 
+/** What both fills' notes ask: whatever filled the form, its values are the user's to check. */
+const REVIEW = 'Review the values and edit anything that’s off.';
+
 /** Add food's quiet note once Open Food Facts filled it: the source, and the ask to review it. */
 export function FilledNote({ product }: { product?: ProductOffered }) {
   const asGiven = product?.carbohydrateAsGiven;
@@ -40,20 +43,14 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
     <TitledNote
       sign={{ ios: 'sparkles', android: 'auto_awesome' }}
       title="Filled from Open Food Facts"
-      words={`Review the values and edit anything that’s off.${adjusted}`}
+      words={`${REVIEW}${adjusted}`}
     />
   );
 }
 
 /** Add food's quiet note once a Common food filled it, under the catalog's leaf sign. */
 export function CommonFilledNote() {
-  return (
-    <TitledNote
-      sign={HEADING_ICON.common}
-      title="Filled from a common food"
-      words="Review the values and edit anything that’s off."
-    />
-  );
+  return <TitledNote sign={HEADING_ICON.common} title="Filled from a common food" words={REVIEW} />;
 }
 
 /** What each end of a lookup that came back empty-handed says (CONTEXT.md, **Lookup**). */
