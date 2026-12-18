@@ -280,4 +280,25 @@ describe('Add food, filled from a common food', () => {
     expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
     expect(screen.getByText(`Barcode ${NUTELLA.barcode}`)).toBeOnTheScreen();
   });
+
+  it('takes down the note on a product Open Food Facts does not know once a common food fills', async () => {
+    // Given a scanned barcode Open Food Facts does not know
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'not known' };
+    await openApp('/add-food', new InMemoryFoodStore(), { scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read('5799999999994'));
+    await screen.findByText('Open Food Facts doesn’t know this product');
+
+    // When Carrot is picked
+    await user.press(screen.getByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+
+    // Then the form says it was filled from a common food, the note is gone, and the barcode stays
+    expect(await screen.findByText('Filled from a common food')).toBeOnTheScreen();
+    expect(screen.queryByText('Open Food Facts doesn’t know this product')).not.toBeOnTheScreen();
+    expect(screen.getByText('Barcode 5799999999994')).toBeOnTheScreen();
+  });
 });
