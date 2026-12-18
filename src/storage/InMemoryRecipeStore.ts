@@ -2,7 +2,6 @@ import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import {
   ingredient,
-  isKept,
   isWeighed,
   weighedFoodIds,
   weighedMacros,
@@ -74,12 +73,11 @@ export class InMemoryRecipeStore implements RecipeStore {
 
   async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
-    // Refused before a Common food is made a Food, as the table's store keeps neither.
+    // A Recipe is kept with a name, as the domain judges it, and refused one before a Common food is
+    // made a Food, as the table's store keeps neither.
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const foodId = await this.foodIdOf(of, grams);
     const first = this.ingredientOf(foodId, grams);
-    // A Recipe is kept with a name and one Ingredient, as the domain judges it.
-    if (!isKept(name, [first])) throw new Error('A recipe needs a name');
     const id = ++this.lastId;
     this.recipes.push({ id, name, ingredients: [first] });
     return id;

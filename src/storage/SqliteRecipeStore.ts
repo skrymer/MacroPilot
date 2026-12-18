@@ -27,6 +27,11 @@ async function offeredFood(tx: SqlStatements, foodId: number): Promise<Food> {
   return foodOfRow(offered);
 }
 
+/** The Food's id, or the id of the Food a Common food is made, or was made already. */
+async function foodIdOf(tx: SqlStatements, of: number | CommonFood): Promise<number> {
+  return typeof of === 'number' ? of : (await foodMadeFrom(tx, of)).id;
+}
+
 /** The Food of an Ingredient already in a Recipe, Retired or not. */
 async function heldFood(tx: SqlStatements, foodId: number): Promise<Food> {
   const [held] = await tx.getAllAsync<FoodRow>('SELECT * FROM foods WHERE id = ?', [foodId]);
@@ -51,7 +56,7 @@ export class SqliteRecipeStore implements RecipeStore {
   async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     // The Recipe and its first Ingredient are kept together or not at all.
     return inTransaction(await withSchema(this.db), async (tx) => {
-      const foodId = typeof of === 'number' ? of : (await foodMadeFrom(tx, of)).id;
+      const foodId = await foodIdOf(tx, of);
       const first = ingredient(await offeredFood(tx, foodId), grams);
       // A Recipe is kept with a name and one Ingredient, as the domain judges it.
       if (!isKept(name, [first])) throw new Error('A recipe needs a name');
@@ -68,7 +73,7 @@ export class SqliteRecipeStore implements RecipeStore {
   async addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      const foodId = typeof of === 'number' ? of : (await foodMadeFrom(tx, of)).id;
+      const foodId = await foodIdOf(tx, of);
       const [had] = await tx.getAllAsync<{ grams: number }>(
         'SELECT grams FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?',
         [recipeId, foodId],
