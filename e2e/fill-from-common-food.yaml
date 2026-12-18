@@ -1,0 +1,44 @@
+# Add food is filled from a Common food picked on the catalog's page, saved as a Food, and the catalog
+# then leaves it out. The happy path of filling a food from the catalog (ADR 0019).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- tapOn: 'Fill from a common food'
+
+# "carr" narrows the catalog to the matching Common foods, Carrot among them.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter common foods'
+      - eraseText
+      - inputText: 'carr'
+- extendedWaitUntil:
+    visible: 'Matching common foods'
+    timeout: 10000
+
+# Carrot, 35 kcal and 0.6 g protein per 100 g, fills the form under its note.
+- tapOn: 'Fill with Carrot, 35 calories, 1 gram of protein per 100 grams'
+- extendedWaitUntil:
+    visible: 'Filled from a common food'
+    timeout: 10000
+- assertVisible: 'Carrot'
+- tapOn: 'Save food'
+- extendedWaitUntil:
+    visible: 'Carrot, 35 calories, 1 gram of protein per 100 grams'
+    timeout: 10000
+
+# Carrot is a Food now, so the catalog offers the boiled carrot and not Carrot.
+- tapOn: 'Add food'
+- tapOn: 'Fill from a common food'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter common foods'
+      - eraseText
+      - inputText: 'carr'
+- extendedWaitUntil:
+    visible: 'Fill with Carrot, boiled, .*'
+    timeout: 10000
+- assertNotVisible: 'Fill with Carrot, 35 calories, 1 gram of protein per 100 grams'
