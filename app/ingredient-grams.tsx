@@ -65,8 +65,7 @@ function GramsForm({ food }: { food: Food | CommonFood }) {
   // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393): only a Food's is.
   const editingId =
     held !== undefined && recipe !== undefined && typeof of === 'number' ? of : undefined;
-  const editing = editingId !== undefined;
-  const words = editing ? EDITING : ADDING;
+  const words = editingId !== undefined ? EDITING : ADDING;
   const store = useRecipeStore();
   const form = useGramsForm(held);
   const { control, fault } = form;
