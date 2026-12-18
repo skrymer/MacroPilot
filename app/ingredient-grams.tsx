@@ -13,6 +13,7 @@ import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useRecipeParams } from '@/components/useRecipeParams';
 import { useSave, useWrite } from '@/components/useSave';
+import { commonFoodByKey, type CommonFood } from '@/domain/commonFood';
 import { caloriesAt, type Food } from '@/domain/food';
 import { ingredientFood } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
@@ -21,9 +22,16 @@ import { useKeptRecipe } from '@/storage/useRecipes';
 
 /** Ingredient grams: the grams of a chosen Food as it goes into a Recipe, weighed raw. */
 export default function IngredientGrams() {
-  const { id, recipe } = useLocalSearchParams<{ id: string; recipe?: string }>();
+  const { id, recipe, common } = useLocalSearchParams<{
+    id: string;
+    recipe?: string;
+    common?: string;
+  }>();
   const { foods } = useFoods();
   const { kept } = useKeptRecipe(recipe);
+  // A Common food is made a Food as its Ingredient is saved.
+  const offered = commonFoodByKey(common);
+  if (offered) return <GramsForm key={offered.key} food={offered} of={offered} />;
   // An Ingredient already in the Recipe is found there too: a Retired Food is offered nowhere else,
   // and the Recipe keeps it (ADR 0018, #394).
   const food = ingredientFood(Array.isArray(foods) ? foods : [], kept, Number(id));
@@ -49,7 +57,7 @@ const EDITING = {
 };
 
 /** `food` names the page and gives its figures; `of` is what the store puts in, by the Food's id. */
-function GramsForm({ food, of }: { food: Pick<Food, 'name' | 'macros'>; of: number }) {
+function GramsForm({ food, of }: { food: Pick<Food, 'name' | 'macros'>; of: number | CommonFood }) {
   const router = useRouter();
   const { name, recipe, grams: held } = useRecipeParams();
   // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393).
@@ -85,7 +93,8 @@ function GramsForm({ food, of }: { food: Pick<Food, 'name' | 'macros'>; of: numb
   // step 1 (#393).
   const removal = useWrite({
     setError: form.setError,
-    write: () => store.removeIngredient(Number(recipe), of),
+    // Only an Ingredient already in the Recipe is edited, and it is a Food's, by its id.
+    write: () => store.removeIngredient(Number(recipe), of as number),
     failed: REMOVE_FAILED,
     leave: backToRecipe,
   });

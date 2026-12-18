@@ -110,6 +110,21 @@ describe('Add recipe', () => {
     expect(screen.queryByText('Build your food catalog')).not.toBeOnTheScreen();
   });
 
+  it('opens the grams of the catalog’s Broccoli pressed on Add ingredient', async () => {
+    // Given Add ingredient open from New recipe named Chilli, over Oats and Skyr, with "broc" typed
+    const user = userEvent.setup();
+    await openAddRecipe(await oatsAndSkyr());
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is pressed
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+
+    // Then its grams page opens, named Broccoli
+    expect(await screen.findByRole('header', { name: 'Broccoli' })).toBeOnTheScreen();
+  });
+
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
     // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
     const foods = await oatsAndSkyr();

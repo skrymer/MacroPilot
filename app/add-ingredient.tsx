@@ -18,7 +18,12 @@ export default function AddIngredient() {
       title="Add ingredient"
       verb="Add"
       leaveOut={weighed}
-      onPickCommon={() => {}}
+      onPickCommon={(common) =>
+        router.navigate({
+          pathname: '/ingredient-grams',
+          params: { common, ...(name && { name }), ...(recipe && { recipe }) },
+        })
+      }
       onCancel={() => router.back()}
       afterFilter={
         <Button
