@@ -37,7 +37,14 @@ import { BreakdownCard } from '@/components/IntakeBreakdown';
 import type { IntakeWindow } from '@/domain/intakeBreakdown';
 import { IngredientRow } from '@/components/IngredientRow';
 import { Link } from '@/components/Link';
-import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
+import {
+  CommonFilledNote,
+  FilledNote,
+  LookingUp,
+  LookupNote,
+  StatedKcal,
+} from '@/components/LookupLines';
+import { Unreadable } from '@/components/Unreadable';
 import { MaintainingRow } from '@/components/MaintainingRow';
 import { PastGoals } from '@/components/PastGoals';
 import { ReachedCard } from '@/components/ReachedCard';
@@ -56,7 +63,7 @@ import { useTint } from '@/components/useTint';
 import { WeightTimeline } from '@/components/WeightTimeline';
 import { madeWords, rawTotalWords, sameAsLastTimeWords } from '@/components/recipeWords';
 import type { WindowEntry } from '@/domain/adaptive';
-import { COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
+import { catalogOffer, COMMON_FOODS, offeredCommonFoods } from '@/domain/commonFood';
 import { daysAfter } from '@/domain/day';
 import type { GoalProgress } from '@/domain/progress';
 import { rawTotal } from '@/domain/recipe';
@@ -1013,6 +1020,42 @@ export default function Design() {
         </View>
         <Link href="/scanner" className="font-language-bold text-body text-ink underline">
           Open the scanner page
+        </Link>
+      </Section>
+
+      <Section
+        title="A common food"
+        note="Fill from a common food stands under Scan barcode, outlined, with the leaf sign, and stands aside with it while Open Food Facts is asked. It opens the catalog as a form, its bar Common foods: Filter common foods, then a card headed All common foods, or Matching common foods while filtering, each row heard as Fill with and the food; nothing matching says so in a card of its own, and Foods that cannot be read say so with Retry, offering nothing. A Common food already a Food is left out. One picked fills Add food under a quiet note with the leaf sign, Filled from a common food. One fill stands at a time: a scan replaces it, and a pick replaces a scan's, keeping the barcode."
+      >
+        <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
+          <Button
+            label="Scan barcode"
+            sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
+            secondary
+            onPress={() => {}}
+          />
+          <Button
+            label="Fill from a common food"
+            sign={HEADING_ICON.common}
+            secondary
+            onPress={() => {}}
+          />
+          <CommonFilledNote />
+        </View>
+        {/* DESIGN.md, Forms: the catalog's page, filtering. */}
+        <View className="mb-3 gap-grid-2">
+          <FilterField label="Filter common foods" query="carr" onChange={() => {}} />
+          <CommonFoodsCard
+            title="Matching common foods"
+            foods={catalogOffer([], COMMON_FOODS, 'carr') ?? []}
+            verb="Fill with"
+            onPick={() => {}}
+          />
+          <NothingFound words="No common foods match “quinoa”." />
+          <Unreadable words="Couldn’t load your foods" onRetry={() => {}} />
+        </View>
+        <Link href="/common-foods" className="font-language-bold text-body text-ink underline">
+          Open the common foods page
         </Link>
       </Section>
 
