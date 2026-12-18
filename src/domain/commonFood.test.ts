@@ -324,4 +324,15 @@ describe('catalogOffer', () => {
     // Then only the carrot is offered
     expect(offered).toEqual([CARROT]);
   });
+
+  it('offers them in name order, whatever order the catalog holds them in', () => {
+    // Given no Foods, and a catalog holding carrot before broccoli
+    const catalog = [CARROT, BROCCOLI];
+
+    // When the catalog lists them with nothing typed
+    const offered = catalogOffer([], catalog, '');
+
+    // Then broccoli comes first
+    expect(offered).toEqual([BROCCOLI, CARROT]);
+  });
 });
