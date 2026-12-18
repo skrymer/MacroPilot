@@ -224,6 +224,15 @@ describe('logOffer', () => {
     expect(offered).toMatchObject({ listed: [], common: [] });
   });
 
+  it('has nothing to find by typing where every Food is left out and there is no catalog', () => {
+    // Given the user's skyr alone, left out, and no catalog
+    // When the list offers it with nothing typed
+    const offered = logOffer([SKYR], [], '', undefined, new Set([2]));
+
+    // Then the filter has nothing to find
+    expect(offered.findable).toBe(false);
+  });
+
   it('offers a Common food beside a Food of its name typed in by hand', () => {
     // Given the user's own Broccoli, typed in by hand with no link to the catalog
     const typed = { id: 4, name: 'Broccoli', macros: { protein: 2, carbohydrate: 3, fat: 0 } };
