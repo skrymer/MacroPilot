@@ -58,6 +58,22 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('keeps the Recipe with the Food already made from the Common food, making no second one', async () => {
+    // Given broccoli logged once from the catalog, so made Food 1
+    const db = new BetterSqliteDatabase();
+    await new SqliteEntryStore(db).addOfCommonFood(BROCCOLI, 150, '2026-12-16');
+    const recipes = new SqliteRecipeStore(db);
+
+    // When a Recipe is kept with 200 g of broccoli from the catalog
+    await recipes.keep('Stir fry', BROCCOLI, 200);
+
+    // Then the one Food is kept, and the Recipe holds 200 g of it
+    const foods = await new SqliteFoodStore(db).list();
+    expect(foods.map(({ id, name }) => [id, name])).toEqual([[1, 'Broccoli']]);
+    const [stirFry] = await recipes.list();
+    expect(stirFry!.ingredients.map(({ food, grams }) => [food.id, grams])).toEqual([[1, 200]]);
+  });
+
   it('adds a Common food to a kept Recipe, made a Food linked to it', async () => {
     // Given Chilli kept with 100 g of oats
     const { db, oats } = await withOatsAndSkyr();
