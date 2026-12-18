@@ -140,4 +140,28 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('Filled from a common food')).toBeOnTheScreen();
     expect(screen.getByText('Review the values and edit anything that’s off.')).toBeOnTheScreen();
   });
+
+  it('saves the food filled with its Tags and its link to the common food', async () => {
+    // Given Add food filled from Carrot, and a New tag Veg added
+    const foods = new InMemoryFoodStore();
+    await openApp('/add-food', foods);
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await user.type(await screen.findByLabelText('New tag'), 'Veg');
+    await user.press(screen.getByRole('button', { name: 'Add' }));
+
+    // When it is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then Foods holds Carrot with Carrot's figures, tagged Veg and linked to the catalog's Carrot
+    await screen.findByText('Carrot');
+    expect(await foods.list()).toEqual([
+      expect.objectContaining({
+        ...CARROT,
+        commonKey: CARROT_KEY,
+        tags: [expect.objectContaining({ name: 'Veg' })],
+      }),
+    ]);
+  });
 });

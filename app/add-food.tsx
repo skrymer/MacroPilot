@@ -77,7 +77,15 @@ export default function AddFood() {
     form,
     discard: 'Discard this food?',
     write: (said) =>
-      store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
+      store.add(
+        {
+          ...foodOf(said),
+          barcode: said.barcode || undefined,
+          // The Common food it was filled from, which the catalog then leaves out.
+          commonKey: commonFoodByKey(common)?.key,
+        },
+        said.chosen,
+      ),
     failed: 'Could not add food. What you typed is still here.',
     leave,
   });
