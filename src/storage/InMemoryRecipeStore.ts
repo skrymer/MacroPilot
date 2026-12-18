@@ -64,6 +64,8 @@ export class InMemoryRecipeStore implements RecipeStore {
 
   async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
+    // Refused before a Common food is made a Food, as the table's store keeps neither.
+    if (!isFoodName(name)) throw new Error('A recipe needs a name');
     const foodId = typeof of === 'number' ? of : (await this.foods.madeFrom(of)).id;
     const first = this.ingredientOf(foodId, grams);
     // A Recipe is kept with a name and one Ingredient, as the domain judges it.

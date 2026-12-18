@@ -40,6 +40,19 @@ describe('InMemoryRecipeStore', () => {
     expect(stirFry!.ingredients.map(({ food, grams }) => [food.id, grams])).toEqual([[1, 200]]);
   });
 
+  it('makes no Food of a Common food when its Recipe is refused a blank name, as the table’s store keeps neither', async () => {
+    // Given no foods
+    const foods = new InMemoryFoodStore();
+    const recipes = new InMemoryRecipeStore(foods);
+
+    // When a Recipe with no name is kept with 200 g of broccoli from the catalog
+    const keeping = recipes.keep('', BROCCOLI, 200);
+
+    // Then it is refused, and no Food is made
+    await expect(keeping).rejects.toThrow('A recipe needs a name');
+    expect(await foods.list()).toEqual([]);
+  });
+
   it.each(['', '   '])('refuses the name %j, as the table’s store does', async (name) => {
     // Given Oats
     const foods = new InMemoryFoodStore();
