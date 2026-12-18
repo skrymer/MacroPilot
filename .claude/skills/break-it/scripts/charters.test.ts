@@ -1547,6 +1547,38 @@ describe('charters.mjs gates', () => {
     expect(noneOwed.status).toBe(0);
   });
 
+  it('refuses simplify on a change that adds a condition over a read with no States: line, and records one naming a test the change adds for each state', () => {
+    // Given a change to app/ that adds a condition over a read (on #558 the filter drawn on an empty catalog was backed for unreadable Foods by tests left unchanged, with nothing typed), a test it adds, and criteria.md without a States: line
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      'export const filterShown = (foods) => Array.isArray(foods);\n',
+    );
+    writeFileSync(path.join(root, 'app/log.test.tsx'), 'export const added = true;\n');
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    const stamp = (criteria: string) => {
+      writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+      writeFileSync(
+        path.join(gates, 'criteria.md'),
+        `- The filter shows: app/log.test.tsx\n${criteria}`,
+      );
+      return run(root, 'gate', '8', 'simplify', '--evidence', report);
+    };
+
+    // When simplify is recorded with no States: line, then with one naming the added test for each state
+    const without = stamp('');
+    const withStates = stamp(
+      '- States: not read, unreadable, empty and some, each with a query held: app/log.test.tsx\n',
+    );
+
+    // Then the first is refused, naming States:, and the second is recorded
+    expect(without.status).toBe(1);
+    expect(without.output).toContain('States:');
+    expect(withStates.status).toBe(0);
+  });
+
   it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
     // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
     const { root } = repo();

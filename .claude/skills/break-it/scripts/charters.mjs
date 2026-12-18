@@ -475,6 +475,11 @@ function criteriaMapped(file) {
       `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
     );
   }
+  if (addsToScreens(OVER_A_READ) && !lines.some((line) => STATES.test(line))) {
+    throw new Stop(
+      `this change adds a condition over a read on a screen: add to ${criteria} a "- States:" line naming, for not read, unreadable, empty and some, a test this change adds or changes, with a query held as well where the screen filters (rn-dev, *Test strategy*)`,
+    );
+  }
   const screens = screensAdded();
   if (screens.length > 0) {
     const changed = flowsChanged();
@@ -650,6 +655,14 @@ const FIGURES_NONE = /^\s*[-*]\s*Figures:\s*none owed\W+\w/i;
  */
 const A_METHOD = /^\+\s*[a-z]\w*\??\s*\(/;
 const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
+
+/**
+ * A condition widened over a read is tested against every state of the read (rn-dev, *Test strategy*):
+ * on #558 the filter drawn on an empty catalog was backed for unreadable Foods by tests left unchanged,
+ * with nothing typed, and code review, simplify and Stryker each found a state it drew wrong.
+ */
+const OVER_A_READ = /\bArray\.isArray\(|'unread(?:able)?'/;
+const STATES = /^\s*[-*]\s*States:/i;
 
 /** Whether the change adds or changes, in a port's interface under src/storage/, a method's line. */
 function changesAPort() {
