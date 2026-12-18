@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -39,6 +39,16 @@ const openApp = (
 /** The catalog's Carrot, as the AFCD states it (commonFoods.json). */
 const CARROT_KEY = 'F002276';
 const CARROT = { name: 'Carrot', macros: { protein: 0.6, carbohydrate: 6.6, fat: 0, fibre: 3.2 } };
+
+/** Nutella as Open Food Facts states it, rounded as its figures fill (add-food.test.tsx). */
+const NUTELLA = {
+  name: 'Nutella',
+  barcode: '3017620422003',
+  protein: 6.3,
+  carbohydrate: 57.5,
+  fat: 30.9,
+  source: 'Open Food Facts',
+} as const;
 
 describe('Add food, filled from a common food', () => {
   it('offers Fill from a common food', async () => {
@@ -223,5 +233,26 @@ describe('Add food, filled from a common food', () => {
     // Then the typed name stays, and Carrot's figures fill the rest
     expect(await screen.findByLabelText('Protein per 100 g')).toHaveDisplayValue('0.6');
     expect(screen.getByLabelText('Name')).toHaveDisplayValue('Market carrots');
+  });
+
+  it('gives way to a product a barcode scanned after the fill finds', async () => {
+    // Given Add food filled from Carrot, Open Food Facts that knows Nutella, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    await openApp('/add-food', new InMemoryFoodStore(), { scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode
+    await act(async () => scanner.read(NUTELLA.barcode));
+
+    // Then the form is Nutella's, filled from Open Food Facts and no longer from a common food
+    expect(await screen.findByDisplayValue('Nutella')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('6.3');
+    expect(screen.getByText('Filled from Open Food Facts')).toBeOnTheScreen();
+    expect(screen.queryByText('Filled from a common food')).not.toBeOnTheScreen();
   });
 });

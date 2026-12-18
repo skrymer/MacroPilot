@@ -33,7 +33,7 @@ import { useTrimForm } from '@/components/useTrimForm';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
-import { commonFoodByKey } from '@/domain/commonFood';
+import { commonFoodByKey, type CommonFood } from '@/domain/commonFood';
 import { filledAfter } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
 import { useFoodStore } from '@/storage/FoodStoreContext';
@@ -66,11 +66,15 @@ export default function AddFood() {
   // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
   // the AFCD key of the Common food picked on the catalog page.
   const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
+  // The Common food the form stands filled from, whose key the Food is saved with.
+  const [filledCommon, setFilledCommon] = useState<CommonFood>();
   // The Common food picked fills the form as a product found does: its name and Macros become the
   // form's defaults over a blank form, and what the user typed or chose stays theirs.
   useEffect(() => {
     const picked = commonFoodByKey(common);
-    if (picked) reset({ ...BLANK, ...formOfFood(picked) }, { keepDirtyValues: true });
+    if (!picked) return;
+    reset({ ...BLANK, ...formOfFood(picked) }, { keepDirtyValues: true });
+    setFilledCommon(picked);
   }, [common, reset]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
@@ -82,7 +86,7 @@ export default function AddFood() {
           ...foodOf(said),
           barcode: said.barcode || undefined,
           // The Common food it was filled from, which the catalog then leaves out.
-          commonKey: commonFoodByKey(common)?.key,
+          commonKey: filledCommon?.key,
         },
         said.chosen,
       ),
@@ -129,6 +133,8 @@ export default function AddFood() {
       const fill = filledAfter(was, read, outcome);
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(fill);
+      // One fill stands at a time: the scan's replaces a Common food's, and its link with it.
+      setFilledCommon(undefined);
     }
     setAnswer(outcome);
   };
@@ -175,7 +181,7 @@ export default function AddFood() {
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
       {filledFrom ? <FilledNote product={filledFrom} /> : null}
-      {commonFoodByKey(common) ? <CommonFilledNote /> : null}
+      {filledCommon ? <CommonFilledNote /> : null}
       {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
