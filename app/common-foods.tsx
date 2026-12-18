@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { CommonFoodsCard } from '@/components/CommonFoodsCard';
+import { FilterField } from '@/components/FilterField';
 import { FormHeader } from '@/components/FormHeader';
 import { useUnderBar } from '@/components/useUnderBar';
 import { catalogOffer, COMMON_FOODS } from '@/domain/commonFood';
@@ -12,8 +14,9 @@ export default function CommonFoods() {
   const router = useRouter();
   const under = useUnderBar();
   const { foods } = useFoods();
+  const [query, setQuery] = useState('');
   // A Common food already made a Food is left out; over Foods not read, nothing can be offered.
-  const offered = catalogOffer(Array.isArray(foods) ? foods : null, COMMON_FOODS, '');
+  const offered = catalogOffer(Array.isArray(foods) ? foods : null, COMMON_FOODS, query);
   return (
     <View className="flex-1" style={{ paddingTop: under }}>
       <FormHeader title="Common foods" onCancel={() => router.back()} />
@@ -21,8 +24,13 @@ export default function CommonFoods() {
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-grid-2 px-page py-grid-2"
       >
+        <FilterField label="Filter common foods" query={query} onChange={setQuery} />
         {offered ? (
-          <CommonFoodsCard title="All common foods" foods={offered} onPick={() => {}} />
+          <CommonFoodsCard
+            title={query.trim() ? 'Matching common foods' : 'All common foods'}
+            foods={offered}
+            onPick={() => {}}
+          />
         ) : null}
       </ScrollView>
     </View>

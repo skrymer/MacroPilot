@@ -80,4 +80,19 @@ describe('Add food, filled from a common food', () => {
     // Then Carrot is listed again
     expect(await screen.findByText('Carrot')).toBeOnTheScreen();
   });
+
+  it('narrows to the matching common foods as the filter is typed in', async () => {
+    // Given the catalog page open
+    await openApp('/common-foods', new InMemoryFoodStore());
+    const user = userEvent.setup();
+
+    // When "carr" is typed in its filter
+    await user.type(await screen.findByLabelText('Filter common foods'), 'carr');
+
+    // Then the matching common foods are listed under their heading, and Broccoli is gone
+    expect(await screen.findByText('Matching common foods')).toBeOnTheScreen();
+    expect(screen.getByText('Carrot')).toBeOnTheScreen();
+    expect(screen.queryByText('Broccoli')).not.toBeOnTheScreen();
+    expect(screen.queryByText('All common foods')).not.toBeOnTheScreen();
+  });
 });
