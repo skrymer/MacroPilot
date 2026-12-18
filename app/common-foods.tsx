@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -14,6 +14,8 @@ import { useFoods } from '@/storage/useFoods';
 /** The Common foods catalog on a page of its own, from which Add food is filled (DESIGN.md, *Forms*). */
 export default function CommonFoods() {
   const router = useRouter();
+  // Where Add food goes once it is left, handed over by it and back with the pick.
+  const { then } = useLocalSearchParams<{ then?: string }>();
   const under = useUnderBar();
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
@@ -36,7 +38,9 @@ export default function CommonFoods() {
             foods={offered}
             verb="Fill with"
             // Back to the form it was opened from, which fills from the Common food picked.
-            onPick={(key) => router.dismissTo({ pathname: '/add-food', params: { common: key } })}
+            onPick={(key) =>
+              router.dismissTo({ pathname: '/add-food', params: { common: key, then } })
+            }
           />
         ) : (
           <NothingFound words={`No common foods match “${query.trim()}”.`} />

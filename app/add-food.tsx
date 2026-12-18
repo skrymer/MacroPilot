@@ -189,7 +189,9 @@ export default function AddFood() {
         sign={HEADING_ICON.common}
         secondary
         // Not `push`, which opens a second page over the first when it is pressed twice.
-        onPress={() => router.navigate('/common-foods')}
+        // `then` goes with it and comes back with the pick, which the catalog's return to Add food would
+        // otherwise drop.
+        onPress={() => router.navigate({ pathname: '/common-foods', params: { then } })}
       />
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (

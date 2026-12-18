@@ -267,6 +267,27 @@ describe('Add recipe', () => {
     expect(await screen.findByLabelText(/^Add Beans, /)).toBeOnTheScreen();
   });
 
+  it('goes back to Add ingredient from a new food filled from a common food, and offers it once it is saved', async () => {
+    // Given Add food reached from Add ingredient on New recipe named Chilli, over Oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+
+    // When it is filled from the catalog's Carrot and saved
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await screen.findByDisplayValue('Carrot');
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then the list of foods is showing again, offering Carrot to put in, and Foods is not
+    expect(await screen.findByLabelText(/^Add Carrot, /)).toBeOnTheScreen();
+    expect(screen.queryByText('The foods')).not.toBeOnTheScreen();
+  });
+
   it('says the ingredient could not be added, and keeps what was typed, when the recipes cannot be written', async () => {
     // Given New recipe named Chilli over recipes that cannot be written, with oats chosen
     const foods = await oatsAndSkyr();
