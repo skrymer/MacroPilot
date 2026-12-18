@@ -1579,6 +1579,35 @@ describe('charters.mjs gates', () => {
     expect(withStates.status).toBe(0);
   });
 
+  it('refuses simplify on a change that adds a condition over a read whose States: line names a test the change left unchanged', () => {
+    // Given a committed screen test, and a change to app/ that adds a condition over a read and leaves that test as it was
+    const { root } = repo();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, env: ISOLATED });
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(path.join(root, 'app/log.test.tsx'), 'export const kept = true;\n');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'log test');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      "export const failed = (foods) => foods.state === 'unreadable';\n",
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- Foods not read show Retry: app/log.test.tsx\n- States: not read, unreadable, empty and some: app/log.test.tsx\n',
+    );
+
+    // When simplify is recorded on it
+    const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the unchanged test
+    expect(recorded.status).toBe(1);
+    expect(recorded.output).toContain('app/log.test.tsx');
+  });
+
   it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
     // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
     const { root } = repo();

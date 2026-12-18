@@ -475,10 +475,22 @@ function criteriaMapped(file) {
       `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
     );
   }
-  if (addsToScreens(OVER_A_READ) && !lines.some((line) => STATES.test(line))) {
-    throw new Stop(
-      `this change adds a condition over a read on a screen: add to ${criteria} a "- States:" line naming, for not read, unreadable, empty and some, a test this change adds or changes, with a query held as well where the screen filters (rn-dev, *Test strategy*)`,
-    );
+  if (addsToScreens(OVER_A_READ)) {
+    const states = lines.filter((line) => STATES.test(line));
+    if (states.length === 0) {
+      throw new Stop(
+        `this change adds a condition over a read on a screen: add to ${criteria} a "- States:" line naming, for not read, unreadable, empty and some, a test this change adds or changes, with a query held as well where the screen filters (rn-dev, *Test strategy*)`,
+      );
+    }
+    const changed = testsChanged();
+    const unchanged = states
+      .flatMap((line) => line.match(TEST_NAMED) ?? [])
+      .filter((test) => !changed.includes(test));
+    if (unchanged.length > 0) {
+      throw new Stop(
+        `in ${criteria}, a "- States:" line names a test this change left unchanged, which backs no state: ${unchanged.join(', ')}`,
+      );
+    }
   }
   const screens = screensAdded();
   if (screens.length > 0) {
@@ -663,6 +675,16 @@ const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
  */
 const OVER_A_READ = /\bArray\.isArray\(|'unread(?:able)?'/;
 const STATES = /^\s*[-*]\s*States:/i;
+const TEST_NAMED = /[\w./-]+\.test\.tsx?\b/g;
+
+/** The tests the change adds or changes, from the checkout's top, each still there. */
+function testsChanged() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  return [
+    ...git(['diff', '--name-only', branchPoint(), '--', ':/']).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--full-name', '--', ':/']).split('\n'),
+  ].filter((file) => /\.test\.tsx?$/.test(file) && existsSync(path.join(top, file)));
+}
 
 /** Whether the change adds or changes, in a port's interface under src/storage/, a method's line. */
 function changesAPort() {
