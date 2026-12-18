@@ -682,7 +682,7 @@ const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
  * with nothing typed, and code review, simplify and Stryker each found a state it drew wrong.
  */
 const OVER_A_READ = /\bArray\.isArray\(|'unread(?:able)?'/;
-const STATES = /^\s*[-*]\s*States:/i;
+const STATES = /^\s*[-*]\s*States:.*\.test\.tsx?\b/i;
 const TEST_NAMED = /[\w./-]+\.test\.tsx?\b/g;
 const READ_STATES = {
   'not read': /\bnot read\b/i,
