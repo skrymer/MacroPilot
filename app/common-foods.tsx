@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { FilterField } from '@/components/FilterField';
 import { FormHeader } from '@/components/FormHeader';
+import { NothingFound } from '@/components/NothingFound';
 import { useUnderBar } from '@/components/useUnderBar';
 import { catalogOffer, COMMON_FOODS } from '@/domain/commonFood';
 import { useFoods } from '@/storage/useFoods';
@@ -25,13 +26,15 @@ export default function CommonFoods() {
         contentContainerClassName="gap-grid-2 px-page py-grid-2"
       >
         <FilterField label="Filter common foods" query={query} onChange={setQuery} />
-        {offered ? (
+        {offered === null ? null : offered.length > 0 ? (
           <CommonFoodsCard
             title={query.trim() ? 'Matching common foods' : 'All common foods'}
             foods={offered}
             onPick={() => {}}
           />
-        ) : null}
+        ) : (
+          <NothingFound words={`No common foods match “${query.trim()}”.`} />
+        )}
       </ScrollView>
     </View>
   );

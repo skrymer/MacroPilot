@@ -95,4 +95,17 @@ describe('Add food, filled from a common food', () => {
     expect(screen.queryByText('Broccoli')).not.toBeOnTheScreen();
     expect(screen.queryByText('All common foods')).not.toBeOnTheScreen();
   });
+
+  it('says no common foods match a filter that matches none', async () => {
+    // Given the catalog page open
+    await openApp('/common-foods', new InMemoryFoodStore());
+    const user = userEvent.setup();
+
+    // When "quinoa" is typed in its filter
+    await user.type(await screen.findByLabelText('Filter common foods'), 'quinoa');
+
+    // Then it says no common foods match, under no heading
+    expect(await screen.findByText('No common foods match “quinoa”.')).toBeOnTheScreen();
+    expect(screen.queryByText('Matching common foods')).not.toBeOnTheScreen();
+  });
 });
