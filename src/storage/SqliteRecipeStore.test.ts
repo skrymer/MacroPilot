@@ -97,6 +97,22 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('adds a Common food already in the Recipe as its one line, at the grams last given', async () => {
+    // Given Stir fry kept with 200 g of broccoli from the catalog, so made Food 1
+    const db = new BetterSqliteDatabase();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Stir fry', BROCCOLI, 200);
+
+    // When 300 g of broccoli from the catalog is added to it
+    await recipes.addIngredient(id, BROCCOLI, 300);
+
+    // Then the one Food is kept, and Stir fry holds one line of it, at 300 g
+    const foods = await new SqliteFoodStore(db).list();
+    expect(foods.map(({ id: kept, name }) => [kept, name])).toEqual([[1, 'Broccoli']]);
+    const [stirFry] = await recipes.list();
+    expect(stirFry!.ingredients.map(({ food, grams }) => [food.id, grams])).toEqual([[1, 300]]);
+  });
+
   it('refuses a Retired Food as the first Ingredient, keeping no Recipe', async () => {
     // Given Oats, deleted so Retired
     const { db, oats } = await withOatsAndSkyr();
