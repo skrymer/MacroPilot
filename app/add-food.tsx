@@ -59,23 +59,27 @@ export default function AddFood() {
   const products = useProductLookup();
   const router = useRouter();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
-  const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
+  const { control, resetField, reset, getValues, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
   // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
   // the AFCD key of the Common food picked on the catalog page.
   const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
-  // The key of the Common food a later scan's fill replaced.
-  const [replaced, setReplaced] = useState<string>();
   // The Common food the form stands filled from, whose key the Food is saved with.
-  const filledCommon = common === replaced ? undefined : commonFoodByKey(common);
+  const filledCommon = commonFoodByKey(common);
   // The Common food picked fills the form as a product found does: its name and Macros become the
-  // form's defaults over a blank form, and what the user typed or chose stays theirs.
+  // form's defaults over a blank form, and what the user typed or chose stays theirs, as does a barcode
+  // scanned, which is the form's default and not typed.
   useEffect(() => {
     const picked = commonFoodByKey(common);
-    if (picked) reset({ ...BLANK, ...formOfFood(picked) }, { keepDirtyValues: true });
-  }, [common, reset]);
+    if (picked) {
+      reset(
+        { ...BLANK, ...formOfFood(picked), barcode: getValues('barcode') },
+        { keepDirtyValues: true },
+      );
+    }
+  }, [common, reset, getValues]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
     form,
@@ -100,6 +104,16 @@ export default function AddFood() {
   const [answer, setAnswer] = useState<LookupOutcome>();
   // The product the form stands filled from, which an outage on its own barcode leaves (`filledAfter`).
   const [filledFrom, setFilledFrom] = useState<ProductOffered>();
+  // One fill stands at a time: a Common food picked takes down the product's fill and the last
+  // lookup's note, set as the pick arrives rather than in an effect.
+  const [pickSeen, setPickSeen] = useState(common);
+  if (common !== pickSeen) {
+    setPickSeen(common);
+    if (filledCommon) {
+      setFilledFrom(undefined);
+      setAnswer(undefined);
+    }
+  }
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
@@ -134,7 +148,8 @@ export default function AddFood() {
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(fill);
       // One fill stands at a time: the scan's replaces a Common food's, and its link with it.
-      setReplaced(common);
+      // Cleared from the route, so the same Common food picked again is a new pick that fills again.
+      if (common) router.setParams({ common: undefined });
     }
     setAnswer(outcome);
   };

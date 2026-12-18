@@ -255,4 +255,29 @@ describe('Add food, filled from a common food', () => {
     expect(screen.getByText('Filled from Open Food Facts')).toBeOnTheScreen();
     expect(screen.queryByText('Filled from a common food')).not.toBeOnTheScreen();
   });
+
+  it('fills again from a common food picked once more after a scan replaced it', async () => {
+    // Given Add food filled from Carrot, then from Nutella by a scan
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    await openApp('/add-food', new InMemoryFoodStore(), { scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read(NUTELLA.barcode));
+    await screen.findByDisplayValue('Nutella');
+
+    // When Carrot is picked again
+    await user.press(screen.getByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+
+    // Then the form is Carrot's again, filled from a common food, and Nutella's barcode stays
+    expect(await screen.findByDisplayValue('Carrot')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('0.6');
+    expect(screen.getByText('Filled from a common food')).toBeOnTheScreen();
+    expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
+    expect(screen.getByText(`Barcode ${NUTELLA.barcode}`)).toBeOnTheScreen();
+  });
 });
