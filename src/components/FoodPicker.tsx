@@ -67,16 +67,18 @@ export function FoodPicker({
   const catalogOffered = onPickCommon !== undefined;
   // Foods that cannot be read, or are not yet, are unknown to it, which then offers nothing. A Food
   // left out still hides the Common food it was made from.
-  const { offered, filtering, listed, tag, common, nothingMatched, findable } = logOffer(
-    read ? foods : null,
-    catalogOffered ? COMMON_FOODS : [],
-    query,
-    tagId,
-    leaveOut,
-  );
+  const {
+    offered: kept,
+    filtering,
+    listed,
+    tag,
+    common,
+    nothingMatched,
+    findable,
+  } = logOffer(read ? foods : null, catalogOffered ? COMMON_FOODS : [], query, tagId, leaveOut);
   // Frequent foods, and words about them, only where there is a food of the user's to log.
-  const narrowable = offered.length > 0;
-  const tags = tagsCarried(offered);
+  const narrowable = kept.length > 0;
+  const tags = tagsCarried(kept);
   const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
   const today = useToday();
@@ -85,7 +87,7 @@ export function FoodPicker({
     return entries.tallyWeighedBetween(from, to);
   }, [entries, today]);
   const { found: tallies, readAgain: readTalliesAgain } = useReading(tally);
-  const frequent = Array.isArray(tallies) ? frequentFoods(tallies, offered) : [];
+  const frequent = Array.isArray(tallies) ? frequentFoods(tallies, kept) : [];
   // The line is at the top of the page, which can be out of view of the food that was pressed.
   const list = useRef<ComponentRef<typeof FlatList<Food>>>(null);
   useEffect(() => {
