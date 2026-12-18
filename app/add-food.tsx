@@ -177,22 +177,25 @@ export default function AddFood() {
       {looking ? (
         <LookingUp />
       ) : (
-        <Button
-          label={barcode ? 'Scan again' : 'Scan barcode'}
-          sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
-          secondary
-          onPress={() => void scan()}
-        />
+        <>
+          <Button
+            label={barcode ? 'Scan again' : 'Scan barcode'}
+            sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
+            secondary
+            onPress={() => void scan()}
+          />
+          {/* Stands aside while a lookup runs, whose answer would replace the Common food picked. */}
+          <Button
+            label="Fill from a common food"
+            sign={HEADING_ICON.common}
+            secondary
+            // Not `push`, which opens a second page over the first when it is pressed twice.
+            // `then` goes with it and comes back with the pick, which the catalog's return to Add food
+            // would otherwise drop.
+            onPress={() => router.navigate({ pathname: '/common-foods', params: { then } })}
+          />
+        </>
       )}
-      <Button
-        label="Fill from a common food"
-        sign={HEADING_ICON.common}
-        secondary
-        // Not `push`, which opens a second page over the first when it is pressed twice.
-        // `then` goes with it and comes back with the pick, which the catalog's return to Add food would
-        // otherwise drop.
-        onPress={() => router.navigate({ pathname: '/common-foods', params: { then } })}
-      />
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>

@@ -288,6 +288,23 @@ describe('Add food, filled from a common food', () => {
     expect(screen.getByLabelText('Name')).toHaveDisplayValue('Market carrots');
   });
 
+  it('offers no common food while Open Food Facts is asked about a barcode', async () => {
+    // Given Open Food Facts that has not answered yet, and Scan barcode pressed
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    await openApp('/add-food', new InMemoryFoodStore(), { scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads a barcode
+    await act(async () => scanner.read(NUTELLA.barcode));
+
+    // Then Looking up… stands, and Fill from a common food stands aside until the answer is in
+    expect(await screen.findByText('Looking up…')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Fill from a common food' })).not.toBeOnTheScreen();
+  });
+
   it('goes back to Add food as it was when the catalog page is cancelled', async () => {
     // Given "Market carrots" typed as the name, then the catalog page opened
     await openApp('/add-food', new InMemoryFoodStore());
