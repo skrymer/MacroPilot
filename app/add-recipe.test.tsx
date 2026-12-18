@@ -125,6 +125,33 @@ describe('Add recipe', () => {
     expect(await screen.findByRole('header', { name: 'Broccoli' })).toBeOnTheScreen();
   });
 
+  it('adds the catalog’s Broccoli to the Recipe and to Foods, linked, counted in the raw total', async () => {
+    // Given New recipe named Chilli, holding 100 g of oats (330 kcal), and Add ingredient open with "broc" typed
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is added at 200 g
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then Chilli lists the broccoli at 200 g and 63 kcal (31.4 × 2 = 62.8), the raw total is 300 g and
+    // 393 kcal (330 + 62.8), and Broccoli is a Food linked to F001905
+    expect(await screen.findByLabelText('Broccoli, 200 grams, 63 calories')).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 300\sg · 393\skcal$/)).toBeOnTheScreen();
+    expect(await foods.list()).toContainEqual(
+      expect.objectContaining({ id: 3, name: 'Broccoli', commonKey: 'F001905' }),
+    );
+  });
+
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
     // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
     const foods = await oatsAndSkyr();
