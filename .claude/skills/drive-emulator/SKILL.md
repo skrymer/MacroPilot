@@ -86,7 +86,7 @@ The rules are the `agent-device` skill's. They are here because the first tester
 .claude/skills/drive-emulator/scripts/sizes.sh <out-dir> / design
 ```
 
-Photographs each route, top to bottom, at the two sizes ADR 0007 fixes. **It sets the appearance itself**, light unless `APPEARANCE=dark` is given, so `ad settings appearance dark` beforehand is undone and the photos come out light. While a screen or the script is being worked on, name one. An issue owes `SIZES=default`, and an epic both. **The sizes hold a form's scale, and not its content**: one that takes a name or shows a fault is photographed with a name of 64 characters, each fault showing and the real keyboard up, and *holds* is said of what was photographed alone. **Look at every photo**: a unit lost, a word broken, text clipped or touching, a control out of reach.
+Photographs each route, top to bottom, at the two sizes ADR 0007 fixes. **It sets the appearance itself**, light unless `APPEARANCE=dark` is given, so `ad settings appearance dark` beforehand is undone and the photos come out light. While a screen or the script is being worked on, name one. An issue owes `SIZES=default`, and an epic both. **The sizes hold a form's scale, and not its content**: one that takes a name or shows a fault is photographed with a name of 64 characters, each fault showing and the real keyboard up, and *holds* is said of what was photographed alone. **Look at every photo**: a unit lost, a word broken, text clipped or touching, a control out of reach. **The design page outruns the script's 20 photos**: for one of its sections, scroll to it by hand and photograph it (on #558 `sizes.sh … design` took 601 s and stopped short of the empty states).
 
 ## Traps
 
