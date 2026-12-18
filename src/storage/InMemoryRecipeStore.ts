@@ -71,9 +71,14 @@ export class InMemoryRecipeStore implements RecipeStore {
     return (await this.foods.madeFrom(of)).id;
   }
 
+  /** Refuses a write to the recipes while they cannot be written. */
+  private write() {
+    if (this.unwritable) throw new Error('The recipes cannot be written');
+  }
+
   /** Refuses a write to the recipes, or a Recipe's name, as the table's store refuses them. */
   private writeNamed(name: string) {
-    if (this.unwritable) throw new Error('The recipes cannot be written');
+    this.write();
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
   }
 
@@ -89,7 +94,7 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
 
   async addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void> {
-    if (this.unwritable) throw new Error('The recipes cannot be written');
+    this.write();
     const foodId = await this.foodIdOf(of, grams);
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     const line = recipe.ingredients.find(({ food }) => food.id === foodId);
@@ -116,14 +121,14 @@ export class InMemoryRecipeStore implements RecipeStore {
   }
 
   async removeIngredient(recipeId: number, foodId: number): Promise<void> {
-    if (this.unwritable) throw new Error('The recipes cannot be written');
+    this.write();
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     recipe.ingredients = recipe.ingredients.filter(({ food }) => food.id !== foodId);
     this.unweigh(recipe);
   }
 
   async delete(recipeId: number): Promise<void> {
-    if (this.unwritable) throw new Error('The recipes cannot be written');
+    this.write();
     const { foodId } = this.recipes.find(({ id }) => id === recipeId)!;
     // The Food it was weighed as before is Retired, as the table's store retires it (#456).
     if (foodId !== undefined) await this.foods.delete(foodId);
