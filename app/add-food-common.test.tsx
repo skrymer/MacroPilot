@@ -114,6 +114,24 @@ describe('Add food, filled from a common food', () => {
     expect(screen.queryByText('Carrot')).not.toBeOnTheScreen();
   });
 
+  it('lists the common foods once Retry reads the Foods', async () => {
+    // Given the catalog page open over Foods that could not be read, and since readable again
+    const foods = new InMemoryFoodStore();
+    foods.unreadable = true;
+    await openApp('/common-foods', foods);
+    const user = userEvent.setup();
+    await screen.findByText('Couldn’t load your foods');
+    foods.unreadable = false;
+
+    // When Retry is pressed
+    await user.press(screen.getByRole('button', { name: 'Retry' }));
+
+    // Then the common foods are listed, and the failure is gone
+    expect(await screen.findByText('All common foods')).toBeOnTheScreen();
+    expect(screen.getByText('Carrot')).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t load your foods')).not.toBeOnTheScreen();
+  });
+
   it('narrows to the matching common foods as the filter is typed in', async () => {
     // Given the catalog page open
     await openApp('/common-foods', new InMemoryFoodStore());

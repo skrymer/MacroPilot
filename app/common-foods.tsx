@@ -15,7 +15,7 @@ import { useFoods } from '@/storage/useFoods';
 export default function CommonFoods() {
   const router = useRouter();
   const under = useUnderBar();
-  const { foods } = useFoods();
+  const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
   // A Common food already made a Food is left out; over Foods not read, nothing can be offered.
   const offered = catalogOffer(Array.isArray(foods) ? foods : null, COMMON_FOODS, query);
@@ -28,7 +28,7 @@ export default function CommonFoods() {
       >
         <FilterField label="Filter common foods" query={query} onChange={setQuery} />
         {foods === 'unreadable' ? (
-          <Unreadable words="Couldn’t load your foods" onRetry={() => {}} />
+          <Unreadable words="Couldn’t load your foods" onRetry={() => void readAgain()} />
         ) : null}
         {offered === null ? null : offered.length > 0 ? (
           <CommonFoodsCard
