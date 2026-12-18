@@ -76,7 +76,7 @@ export class InMemoryRecipeStore implements RecipeStore {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     // Refused before a Common food is made a Food, as the table's store keeps neither.
     if (!isFoodName(name)) throw new Error('A recipe needs a name');
-    const foodId = typeof of === 'number' ? of : (await this.foods.madeFrom(of)).id;
+    const foodId = await this.foodIdOf(of, grams);
     const first = this.ingredientOf(foodId, grams);
     // A Recipe is kept with a name and one Ingredient, as the domain judges it.
     if (!isKept(name, [first])) throw new Error('A recipe needs a name');

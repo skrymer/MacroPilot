@@ -90,6 +90,19 @@ describe('InMemoryRecipeStore', () => {
     expect((await foods.list()).map(({ name }) => name)).toEqual(['Oats']);
   });
 
+  it('makes no Food of a Common food a Recipe is kept with at 0 g, as the table’s store keeps neither', async () => {
+    // Given no foods
+    const foods = new InMemoryFoodStore();
+    const recipes = new InMemoryRecipeStore(foods);
+
+    // When a Recipe is kept with 0 g of broccoli from the catalog
+    const keeping = recipes.keep('Stir fry', BROCCOLI, 0);
+
+    // Then it is refused, and no Food is made
+    await expect(keeping).rejects.toThrow('grams must be more than 0');
+    expect(await foods.list()).toEqual([]);
+  });
+
   it.each(['', '   '])('refuses the name %j, as the table’s store does', async (name) => {
     // Given Oats
     const foods = new InMemoryFoodStore();
