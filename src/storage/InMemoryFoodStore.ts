@@ -1,3 +1,4 @@
+import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
 import { inTagOrder, mergeTarget, sameTagName, tagName, type Tag } from '@/domain/tag';
 
@@ -70,6 +71,17 @@ export class InMemoryFoodStore implements FoodStore {
       tags: inTagOrder(tags),
     });
     return this.lastId;
+  }
+
+  /**
+   * For the entry and recipe fakes: the Food made from a Common food, as SqliteFoodStore's `foodMadeFrom`
+   * finds it, or one made from it now. Retired ones are gone from the list, so they are not found.
+   */
+  async madeFrom(common: CommonFood): Promise<Food> {
+    const made = this.foods.find(({ commonKey }) => commonKey === common.key);
+    if (made) return made;
+    const toMake = foodOf(common);
+    return { ...toMake, id: await this.add(toMake) };
   }
 
   /** The Tag of that name: a new one, or the one already holding it in any case, spelt as it was first. */
