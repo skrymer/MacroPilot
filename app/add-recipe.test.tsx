@@ -91,7 +91,7 @@ describe('Add recipe', () => {
     expect(screen.queryByText('No foods match “broc”.')).not.toBeOnTheScreen();
   });
 
-  it('asks for a first food on Add ingredient over no foods, with no filter above it', async () => {
+  it('keeps the filter on Add ingredient over an empty catalog, under the words of finding a common food', async () => {
     // Given New recipe named Chilli, with no foods kept
     const user = userEvent.setup();
     await openAddRecipe(new InMemoryFoodStore());
