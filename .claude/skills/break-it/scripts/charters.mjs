@@ -482,6 +482,14 @@ function criteriaMapped(file) {
         `this change adds a condition over a read on a screen: add to ${criteria} a "- States:" line naming, for not read, unreadable, empty and some, a test this change adds or changes, with a query held as well where the screen filters (rn-dev, *Test strategy*)`,
       );
     }
+    const missing = Object.keys(READ_STATES).filter(
+      (state) => !states.some((line) => READ_STATES[state].test(line)),
+    );
+    if (missing.length > 0) {
+      throw new Stop(
+        `in ${criteria}, the "- States:" line leaves out ${missing.join(', ')}: name a test this change adds or changes for each of not read, unreadable, empty and some`,
+      );
+    }
     const changed = testsChanged();
     const unchanged = states
       .flatMap((line) => line.match(TEST_NAMED) ?? [])
@@ -676,6 +684,12 @@ const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
 const OVER_A_READ = /\bArray\.isArray\(|'unread(?:able)?'/;
 const STATES = /^\s*[-*]\s*States:/i;
 const TEST_NAMED = /[\w./-]+\.test\.tsx?\b/g;
+const READ_STATES = {
+  'not read': /\bnot read\b/i,
+  unreadable: /\bunreadable\b/i,
+  empty: /\bempty\b/i,
+  some: /\bsome\b/i,
+};
 
 /** The tests the change adds or changes, from the checkout's top, each still there. */
 function testsChanged() {

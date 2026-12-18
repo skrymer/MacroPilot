@@ -1608,6 +1608,31 @@ describe('charters.mjs gates', () => {
     expect(recorded.output).toContain('app/log.test.tsx');
   });
 
+  it('refuses simplify on a change that adds a condition over a read whose States: line leaves out a state', () => {
+    // Given a change to app/ that adds a condition over a read, a test it adds, and a States: line naming every state but not read (on #558 Foods not read drew the Common foods card, found by simplify)
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/log.tsx'),
+      'export const filterShown = (foods) => Array.isArray(foods);\n',
+    );
+    writeFileSync(path.join(root, 'app/log.test.tsx'), 'export const added = true;\n');
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The filter shows: app/log.test.tsx\n- States: unreadable, empty and some: app/log.test.tsx\n',
+    );
+
+    // When simplify is recorded on it
+    const recorded = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is refused, naming the state left out
+    expect(recorded.status).toBe(1);
+    expect(recorded.output).toContain('not read');
+  });
+
   it('refuses simplify on a change that draws on a screen with no Reference: line naming the file and commit, or not a port', () => {
     // Given a committed screen the change draws a new line of text on (on #487 a ported screen's first tests were written before the reference's show conditions and words were read)
     const { root } = repo();
