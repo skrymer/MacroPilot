@@ -171,6 +171,36 @@ describe('Add recipe', () => {
     expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
   });
 
+  it('adds no Food and no Ingredient when the catalog’s Broccoli is cancelled at its grams', async () => {
+    // Given Chilli holding 100 g of oats, and the grams page of the catalog's Broccoli with 200 typed
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes, ask);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+
+    // When the page is cancelled, and what was typed discarded
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => ask.answer(true));
+
+    // Then Add ingredient is back, Oats and Skyr are still the only Foods, and Chilli holds only the oats
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Oats', 'Skyr']);
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 100],
+    ]);
+  });
+
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
     // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
     const foods = await oatsAndSkyr();
