@@ -1182,6 +1182,53 @@ describe('keep of a Common food', () => {
   );
 });
 
+describe('addIngredient of a Common food', () => {
+  it.each([
+    [
+      'its Food',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'its Ingredient',
+      "CREATE TRIGGER refuse BEFORE INSERT ON recipe_ingredients BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'making the Recipe Not weighed yet',
+      "CREATE TRIGGER refuse BEFORE UPDATE ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'makes no Food and changes no Recipe, rejecting with the refusal, when adding is refused at %s; and adds after',
+    async (_write, refusal) => {
+      // Given Chilli of 100 g of oats weighed at 250 g, and a database that refuses that write
+      const { db, oats } = await withOatsAndSkyr();
+      const recipes = new SqliteRecipeStore(db);
+      const id = await recipes.keep('Chilli', oats.id, 100);
+      await recipes.weigh(id, 250, []);
+      await db.execAsync(refusal);
+
+      // When 200 g of broccoli from the catalog is added to it
+      const adding = recipes.addIngredient(id, BROCCOLI, 200);
+
+      // Then it rejects with the refusal, no Broccoli is a Food, and Chilli is still oats weighed at 250 g;
+      // once allowed, Broccoli is a Food in Chilli, Not weighed yet
+      await expect(adding).rejects.toThrow('refused');
+      const state = async () => {
+        const [chilli] = await recipes.list();
+        const foods = await new SqliteFoodStore(db).list();
+        return [
+          foods.some(({ name }) => name === 'Broccoli'),
+          chilli!.ingredients.map(({ food }) => food.name),
+          chilli!.cookedGrams,
+        ];
+      };
+      expect(await state()).toEqual([false, ['Oats'], 250]);
+      await db.execAsync('DROP TRIGGER refuse;');
+      await recipes.addIngredient(id, BROCCOLI, 200);
+      expect(await state()).toEqual([true, ['Oats', 'Broccoli'], undefined]);
+    },
+  );
+});
+
 describe('#394 transactions', () => {
   it.each([
     [
