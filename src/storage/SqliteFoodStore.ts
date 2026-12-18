@@ -1,3 +1,4 @@
+import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { inNameOrder, newFood, type Food, type NewFood } from '@/domain/food';
 import { foldedTagName, inTagOrder, tagName, type Tag } from '@/domain/tag';
 
@@ -50,6 +51,20 @@ export async function insertFood(
   const [added] = await tx.getAllAsync<{ id: number }>('SELECT last_insert_rowid() AS id', []);
   await linkTags(tx, added!.id, names);
   return added!.id;
+}
+
+/**
+ * The Food made from a Common food and not Retired, or one made from it now, inside the caller's
+ * transaction: the look and the make in one turn, so two saves at once make one.
+ */
+export async function foodMadeFrom(tx: SqlStatements, common: CommonFood): Promise<Food> {
+  const [made] = await tx.getAllAsync<Row>(
+    'SELECT * FROM foods WHERE common_key = ? AND retired = 0',
+    [common.key],
+  );
+  if (made) return foodOfRow(made);
+  const toMake = foodOf(common);
+  return { ...toMake, id: await insertFood(tx, toMake, []) };
 }
 
 /**
