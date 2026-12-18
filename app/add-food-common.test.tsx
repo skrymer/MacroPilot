@@ -27,6 +27,10 @@ const openApp = (initialUrl: string, foods: InMemoryFoodStore) =>
     },
   );
 
+/** The catalog's Carrot, as the AFCD states it (commonFoods.json). */
+const CARROT_KEY = 'F002276';
+const CARROT = { name: 'Carrot', macros: { protein: 0.6, carbohydrate: 6.6, fat: 0, fibre: 3.2 } };
+
 describe('Add food, filled from a common food', () => {
   it('offers Fill from a common food', async () => {
     // Given nothing
@@ -50,5 +54,18 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('All common foods')).toBeOnTheScreen();
     expect(screen.getByText('Carrot')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Save food' })).not.toBeOnTheScreen();
+  });
+
+  it('leaves out a common food already made a Food', async () => {
+    // Given the user's Food made from the catalog's Carrot
+    const foods = new InMemoryFoodStore();
+    await foods.add({ ...CARROT, commonKey: CARROT_KEY });
+
+    // When the catalog page opens
+    await openApp('/common-foods', foods);
+
+    // Then Carrot is not listed, and the boiled carrot still is
+    expect(await screen.findByText('Carrot, boiled')).toBeOnTheScreen();
+    expect(screen.queryByText('Carrot')).not.toBeOnTheScreen();
   });
 });
