@@ -68,4 +68,16 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('Carrot, boiled')).toBeOnTheScreen();
     expect(screen.queryByText('Carrot')).not.toBeOnTheScreen();
   });
+
+  it('lists a common food whose Food was Retired', async () => {
+    // Given the user's Food made from the catalog's Carrot, deleted and so Retired
+    const foods = new InMemoryFoodStore();
+    await foods.delete(await foods.add({ ...CARROT, commonKey: CARROT_KEY }));
+
+    // When the catalog page opens
+    await openApp('/common-foods', foods);
+
+    // Then Carrot is listed again
+    expect(await screen.findByText('Carrot')).toBeOnTheScreen();
+  });
 });
