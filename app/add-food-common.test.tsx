@@ -173,4 +173,22 @@ describe('Add food, filled from a common food', () => {
       }),
     ]);
   });
+
+  it('leaves without asking after a fill left untouched', async () => {
+    // Given Add food over Foods filled from Carrot, nothing typed
+    const ask = new ScriptedAsk();
+    await openApp('/foods', new InMemoryFoodStore(), { ask });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+    await screen.findByDisplayValue('Carrot');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods shows, and nothing was asked
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
 });
