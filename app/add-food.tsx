@@ -33,7 +33,7 @@ import { useTrimForm } from '@/components/useTrimForm';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
-import { commonFoodByKey, type CommonFood } from '@/domain/commonFood';
+import { commonFoodByKey } from '@/domain/commonFood';
 import { filledAfter } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
 import { useFoodStore } from '@/storage/FoodStoreContext';
@@ -66,15 +66,15 @@ export default function AddFood() {
   // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
   // the AFCD key of the Common food picked on the catalog page.
   const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
+  // The key of the Common food a later scan's fill replaced.
+  const [replaced, setReplaced] = useState<string>();
   // The Common food the form stands filled from, whose key the Food is saved with.
-  const [filledCommon, setFilledCommon] = useState<CommonFood>();
+  const filledCommon = common === replaced ? undefined : commonFoodByKey(common);
   // The Common food picked fills the form as a product found does: its name and Macros become the
   // form's defaults over a blank form, and what the user typed or chose stays theirs.
   useEffect(() => {
     const picked = commonFoodByKey(common);
-    if (!picked) return;
-    reset({ ...BLANK, ...formOfFood(picked) }, { keepDirtyValues: true });
-    setFilledCommon(picked);
+    if (picked) reset({ ...BLANK, ...formOfFood(picked) }, { keepDirtyValues: true });
   }, [common, reset]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
@@ -134,7 +134,7 @@ export default function AddFood() {
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(fill);
       // One fill stands at a time: the scan's replaces a Common food's, and its link with it.
-      setFilledCommon(undefined);
+      setReplaced(common);
     }
     setAnswer(outcome);
   };
