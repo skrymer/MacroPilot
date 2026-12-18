@@ -209,4 +209,19 @@ describe('Add food, filled from a common food', () => {
     // Then Discard this food? is asked
     expect(ask.question).toEqual({ title: 'Discard this food?', loses: 'Discard' });
   });
+
+  it('keeps a name typed before the fill, and fills the rest', async () => {
+    // Given "Market carrots" typed as the name, then the catalog page opened
+    await openApp('/add-food', new InMemoryFoodStore());
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Name'), 'Market carrots');
+    await user.press(screen.getByRole('button', { name: 'Fill from a common food' }));
+
+    // When Carrot is picked
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+
+    // Then the typed name stays, and Carrot's figures fill the rest
+    expect(await screen.findByLabelText('Protein per 100 g')).toHaveDisplayValue('0.6');
+    expect(screen.getByLabelText('Name')).toHaveDisplayValue('Market carrots');
+  });
 });
