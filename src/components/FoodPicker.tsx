@@ -45,7 +45,7 @@ export function FoodPicker({
   onCancel: () => void;
   onPick: (id: number) => void;
   /** What pressing a Common food does, by its AFCD key. */
-  onPickCommon?: (key: string) => void;
+  onPickCommon: (key: string) => void;
   /** What pressing a food does, said first to a screen reader: *Log* by default, *Add* for a Recipe. */
   verb?: string;
   /** At the very top of the list: Log's line saying what was just logged. */
@@ -63,8 +63,6 @@ export function FoodPicker({
   const [query, setQuery] = useState('');
   const read = Array.isArray(foods);
   const [tagId, setTagId] = useState<number>();
-  // The catalog only where a Common food pressed has somewhere to go.
-  const catalogOffered = onPickCommon !== undefined;
   // Foods that cannot be read, or are not yet, are unknown to it, which then offers nothing. A Food
   // left out still hides the Common food it was made from.
   const {
@@ -75,7 +73,7 @@ export function FoodPicker({
     common,
     nothingMatched,
     findable,
-  } = logOffer(read ? foods : null, catalogOffered ? COMMON_FOODS : [], query, tagId, leaveOut);
+  } = logOffer(read ? foods : null, COMMON_FOODS, query, tagId, leaveOut);
   // Frequent foods, and words about them, only where there is a food of the user's to log.
   const narrowable = kept.length > 0;
   const tags = tagsCarried(kept);
@@ -119,8 +117,7 @@ export function FoodPicker({
         ListFooterComponent={
           <View style={{ paddingBottom: bottom }}>
             {/* Below the user's own Foods, in a card of its own (DESIGN.md, *Lists and rows*). */}
-            {/* `common` is empty without `onPickCommon` already; testing it again only narrows its type. */}
-            {onPickCommon && common.length > 0 ? (
+            {common.length > 0 ? (
               <View className="pt-grid-2">
                 <CommonFoodsCard foods={common} onPick={onPickCommon} verb={verb} />
               </View>
@@ -136,7 +133,7 @@ export function FoodPicker({
                 <NothingFound words={words.nothingFound} />
               ) : null
             ) : (
-              <FoodsNotice foods={foods} readAgain={readAgain} catalogOffered={catalogOffered} />
+              <FoodsNotice foods={foods} readAgain={readAgain} catalogOffered />
             )}
           </View>
         }
