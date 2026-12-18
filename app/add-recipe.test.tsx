@@ -331,6 +331,27 @@ describe('Add recipe', () => {
     expect(screen.getByText(/^Raw total 300\sg · 454\skcal$/)).toBeOnTheScreen();
   });
 
+  it('offers only Add to recipe on a new Ingredient’s grams page', async () => {
+    // Given Chilli kept with 100 g of oats, over Oats and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // When skyr is chosen as the next Ingredient
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Skyr, /));
+
+    // Then its grams page offers Add to recipe, and no way to remove what is not yet in
+    expect(await screen.findByRole('button', { name: 'Add to recipe' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove from recipe' })).not.toBeOnTheScreen();
+  });
+
   it('is left by Cancel, page by page, without asking where nothing was typed', async () => {
     // Given the grams page open on oats, over the list and New recipe, nothing typed on it
     const foods = await oatsAndSkyr();
