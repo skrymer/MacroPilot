@@ -49,8 +49,9 @@ export function offeredCommonFoods(
 /**
  * Log's filter over the user's Foods and the catalog: what each offers, and whether neither offers
  * anything. A Common food made one of `foods` is listed only as that Food, and not at all where that
- * Food is in `leaveOut`, which narrows only the Foods listed. Over Foods not read (`null`), nothing is
- * offered and nothing is claimed: any Common food may already be one of them.
+ * Food is in `leaveOut`, which narrows only the Foods listed; `offered` is the Foods left in. Over Foods
+ * not read (`null`), nothing is offered and nothing is claimed: any Common food may already be one of
+ * them.
  */
 export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKey'>>(
   foods: F[] | null,
@@ -60,7 +61,13 @@ export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKe
   leaveOut?: ReadonlySet<number>,
 ) {
   if (foods === null) {
-    return { ...logFilter([], query, tagId), common: [], nothingMatched: false, findable: false };
+    return {
+      ...logFilter([], query, tagId),
+      offered: [],
+      common: [],
+      nothingMatched: false,
+      findable: false,
+    };
   }
   const kept = foods.filter(({ id }) => !leaveOut?.has(id));
   const filter = logFilter(kept, query, tagId);
@@ -70,6 +77,7 @@ export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKe
   );
   return {
     ...filter,
+    offered: kept,
     common,
     nothingMatched: filter.listed.length === 0 && common.length === 0,
     findable: kept.length > 0 || catalog.length > 0,

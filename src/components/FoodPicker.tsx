@@ -62,22 +62,21 @@ export function FoodPicker({
   const { foods, readAgain } = useFoods();
   const [query, setQuery] = useState('');
   const read = Array.isArray(foods);
-  const kept = (read ? foods : []).filter(({ id }) => !leaveOut?.has(id));
-  // Frequent foods, and words about them, only where there is a food of the user's to log.
-  const narrowable = kept.length > 0;
-  const tags = tagsCarried(kept);
   const [tagId, setTagId] = useState<number>();
   // The catalog only where a Common food pressed has somewhere to go.
   const catalogOffered = onPickCommon !== undefined;
   // Foods that cannot be read, or are not yet, are unknown to it, which then offers nothing. A Food
   // left out still hides the Common food it was made from.
-  const { filtering, listed, tag, common, nothingMatched, findable } = logOffer(
+  const { offered, filtering, listed, tag, common, nothingMatched, findable } = logOffer(
     read ? foods : null,
     catalogOffered ? COMMON_FOODS : [],
     query,
     tagId,
     leaveOut,
   );
+  // Frequent foods, and words about them, only where there is a food of the user's to log.
+  const narrowable = offered.length > 0;
+  const tags = tagsCarried(offered);
   const words = filterWords(query, tag?.name);
   const entries = useEntryStore();
   const today = useToday();
@@ -86,7 +85,7 @@ export function FoodPicker({
     return entries.tallyWeighedBetween(from, to);
   }, [entries, today]);
   const { found: tallies, readAgain: readTalliesAgain } = useReading(tally);
-  const frequent = Array.isArray(tallies) ? frequentFoods(tallies, kept) : [];
+  const frequent = Array.isArray(tallies) ? frequentFoods(tallies, offered) : [];
   // The line is at the top of the page, which can be out of view of the food that was pressed.
   const list = useRef<ComponentRef<typeof FlatList<Food>>>(null);
   useEffect(() => {
