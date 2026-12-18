@@ -923,7 +923,7 @@ export default function Design() {
 
       <Section
         title="An empty list"
-        note="Under a summary, one line in the list's card with its way on. A filter that matches nothing, its words in a card of their own, the field's X the way back. Log and Add ingredient on an empty catalog keep their filter, and under it says in ink-mid how a common food is found. On a page with nothing else, the quiet empty state."
+        note="Under a summary, one line in the list's card with its way on. A filter that matches nothing, its words in a card of their own, the field's X the way back. Log and Add ingredient on an empty catalog keep their filter, and a line under it says in ink-mid how a common food is found. On a page with nothing else, the quiet empty state."
       >
         <View className="mb-3">
           <EmptyLine words="Log a weighed food, or an estimate." action="Log" onAction={() => {}} />
