@@ -267,6 +267,23 @@ describe('Add food, filled from a common food', () => {
     expect(screen.getByLabelText('Name')).toHaveDisplayValue('Market carrots');
   });
 
+  it('goes back to Add food as it was when the catalog page is cancelled', async () => {
+    // Given "Market carrots" typed as the name, then the catalog page opened
+    await openApp('/add-food', new InMemoryFoodStore());
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Name'), 'Market carrots');
+    await user.press(screen.getByRole('button', { name: 'Fill from a common food' }));
+    await screen.findByText('All common foods');
+
+    // When Cancel is pressed
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Add food is back with the typed name, filled from nothing
+    expect(await screen.findByLabelText('Name')).toHaveDisplayValue('Market carrots');
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('');
+    expect(screen.queryByText('Filled from a common food')).not.toBeOnTheScreen();
+  });
+
   it('gives way to a product a barcode scanned after the fill finds', async () => {
     // Given Add food filled from Carrot, Open Food Facts that knows Nutella, and Scan barcode pressed
     const scanner = new ScriptedScanner();
