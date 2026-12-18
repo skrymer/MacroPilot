@@ -152,6 +152,25 @@ describe('Add recipe', () => {
     );
   });
 
+  it('keeps a new Recipe with the catalog’s Broccoli as its first Ingredient', async () => {
+    // Given New recipe named Stir fry, with no Ingredient, and Add ingredient open with "broc" typed
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Stir fry');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is added at 200 g
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then Stir fry lists the broccoli at 200 g and 63 kcal (31.4 × 2 = 62.8), and says it is kept
+    expect(await screen.findByLabelText('Broccoli, 200 grams, 63 calories')).toBeOnTheScreen();
+    expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
+  });
+
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
     // Given New recipe named Chilli, over Oats (330 kcal per 100 g) and Skyr
     const foods = await oatsAndSkyr();
