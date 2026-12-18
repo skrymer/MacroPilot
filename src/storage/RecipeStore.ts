@@ -15,9 +15,10 @@ export interface RecipeStore {
   keep(name: string, of: number | CommonFood, grams: number): Promise<number>;
   /**
    * Puts a Food in a kept Recipe at `grams`, or a Common food as `keep` does; a Food already in it stays
-   * one line, where it was, at the grams last given. A Recipe that is not there rejects, as does a Retired Food not already in it (ADR
-   * 0018: a Retired Ingredient's grams change, which is no adding of it). A weighed Recipe whose
-   * grams this changes is Not weighed yet, keeping its Food and its last Cooked weight (#394).
+   * one line, where it was, at the grams last given. A Recipe that is not there rejects, as does a
+   * Retired Food not already in it (ADR 0018: a Retired Ingredient's grams change, which is no adding
+   * of it). A weighed Recipe whose grams this changes is Not weighed yet, keeping its Food and its last
+   * Cooked weight (#394).
    */
   addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void>;
   /**
