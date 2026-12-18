@@ -58,6 +58,29 @@ describe('SqliteRecipeStore', () => {
     ]);
   });
 
+  it('adds a Common food to a kept Recipe, made a Food linked to it', async () => {
+    // Given Chilli kept with 100 g of oats
+    const { db, oats } = await withOatsAndSkyr();
+    const recipes = new SqliteRecipeStore(db);
+    const id = await recipes.keep('Chilli', oats.id, 100);
+
+    // When 200 g of broccoli from the catalog is added to it
+    await recipes.addIngredient(id, BROCCOLI, 200);
+
+    // Then Broccoli is a Food linked to F001905, after Oats and Skyr, and Chilli holds 200 g of it
+    const foods = await new SqliteFoodStore(db).list();
+    expect(foods.map(({ id: kept, commonKey }) => [kept, commonKey])).toEqual([
+      [3, 'F001905'],
+      [oats.id, undefined],
+      [2, undefined],
+    ]);
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.id, food.name, grams])).toEqual([
+      [oats.id, 'Oats', 100],
+      [3, 'Broccoli', 200],
+    ]);
+  });
+
   it('refuses a Retired Food as the first Ingredient, keeping no Recipe', async () => {
     // Given Oats, deleted so Retired
     const { db, oats } = await withOatsAndSkyr();

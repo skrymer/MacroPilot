@@ -65,9 +65,10 @@ export class SqliteRecipeStore implements RecipeStore {
     });
   }
 
-  async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
+  async addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
+      const foodId = typeof of === 'number' ? of : (await foodMadeFrom(tx, of)).id;
       const [had] = await tx.getAllAsync<{ grams: number }>(
         'SELECT grams FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?',
         [recipeId, foodId],
