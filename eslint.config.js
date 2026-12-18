@@ -353,6 +353,7 @@ module.exports = defineConfig([
   SCREEN_TESTS_OVER_FAKES,
   prettierConfig,
   {
-    ignores: ['dist/*', '.expo/*'],
+    // A stopped Stryker run leaves its sandbox, a copy of the repo that does not resolve as the repo does.
+    ignores: ['dist/*', '.expo/*', '.stryker-tmp/*'],
   },
 ]);
