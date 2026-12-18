@@ -313,4 +313,15 @@ describe('catalogOffer', () => {
     // Then only the carrot is offered
     expect(offered).toEqual([CARROT]);
   });
+
+  it('narrows to the Common foods whose name holds the query', () => {
+    // Given no Foods, and a catalog of broccoli and carrot
+    const catalog = [BROCCOLI, CARROT];
+
+    // When "carr" is typed in the catalog's filter
+    const offered = catalogOffer([], catalog, 'carr');
+
+    // Then only the carrot is offered
+    expect(offered).toEqual([CARROT]);
+  });
 });

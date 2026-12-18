@@ -94,7 +94,7 @@ export function catalogOffer(
   query: string,
 ): CommonFood[] {
   const made = new Set(foods.map(({ commonKey }) => commonKey));
-  return catalog.filter(({ key }) => !made.has(key));
+  return narrowFoods(catalog, query).filter(({ key }) => !made.has(key));
 }
 
 /** The Food a Common food is made as when it is first logged: its name and Macros, linked by its key. */
