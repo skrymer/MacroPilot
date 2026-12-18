@@ -3,15 +3,22 @@ import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
+import { ScriptedAsk } from '@/components/ScriptedAsk';
 import { TestProviders } from '@/components/TestProviders';
+import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
+import { ScriptedScanner } from '@/device/ScriptedScanner';
 import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import Foods from './(tabs)/(foods)/foods';
 import AddFood from './add-food';
 import CommonFoods from './common-foods';
 
-/** Opens the app at `initialUrl`, over `foods`. */
-const openApp = (initialUrl: string, foods: InMemoryFoodStore) =>
+/** Opens the app at `initialUrl`, over `foods`, with the ports a test names and quiet defaults for the rest. */
+const openApp = (
+  initialUrl: string,
+  foods: InMemoryFoodStore,
+  ports: { ask?: ScriptedAsk; scanner?: ScriptedScanner; products?: ScriptedProductLookup } = {},
+) =>
   renderRouter(
     {
       _layout: () => <Stack />,
@@ -22,7 +29,9 @@ const openApp = (initialUrl: string, foods: InMemoryFoodStore) =>
     {
       initialUrl,
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders foods={foods}>{children}</TestProviders>
+        <TestProviders foods={foods} {...ports}>
+          {children}
+        </TestProviders>
       ),
     },
   );
