@@ -6,6 +6,7 @@ import { CommonFoodsCard } from '@/components/CommonFoodsCard';
 import { FilterField } from '@/components/FilterField';
 import { FormHeader } from '@/components/FormHeader';
 import { NothingFound } from '@/components/NothingFound';
+import { Unreadable } from '@/components/Unreadable';
 import { useUnderBar } from '@/components/useUnderBar';
 import { catalogOffer, COMMON_FOODS } from '@/domain/commonFood';
 import { useFoods } from '@/storage/useFoods';
@@ -26,6 +27,9 @@ export default function CommonFoods() {
         contentContainerClassName="gap-grid-2 px-page py-grid-2"
       >
         <FilterField label="Filter common foods" query={query} onChange={setQuery} />
+        {foods === 'unreadable' ? (
+          <Unreadable words="Couldn’t load your foods" onRetry={() => {}} />
+        ) : null}
         {offered === null ? null : offered.length > 0 ? (
           <CommonFoodsCard
             title={query.trim() ? 'Matching common foods' : 'All common foods'}

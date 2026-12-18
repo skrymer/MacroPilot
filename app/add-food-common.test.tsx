@@ -100,6 +100,20 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('Carrot')).toBeOnTheScreen();
   });
 
+  it('says the Foods could not be loaded, listing no common foods, when they cannot be read', async () => {
+    // Given Foods that cannot be read
+    const foods = new InMemoryFoodStore();
+    foods.unreadable = true;
+
+    // When the catalog page opens
+    await openApp('/common-foods', foods);
+
+    // Then it says so, and lists nothing it cannot tell is already a Food
+    expect(await screen.findByText('Couldn’t load your foods')).toBeOnTheScreen();
+    expect(screen.queryByText('All common foods')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Carrot')).not.toBeOnTheScreen();
+  });
+
   it('narrows to the matching common foods as the filter is typed in', async () => {
     // Given the catalog page open
     await openApp('/common-foods', new InMemoryFoodStore());
