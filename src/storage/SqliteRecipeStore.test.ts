@@ -1142,6 +1142,46 @@ describe('a database made before weighing again', () => {
   });
 });
 
+describe('keep of a Common food', () => {
+  it.each([
+    [
+      'its Food',
+      "CREATE TRIGGER refuse BEFORE INSERT ON foods BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'the Recipe',
+      "CREATE TRIGGER refuse BEFORE INSERT ON recipes BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+    [
+      'its Ingredient',
+      "CREATE TRIGGER refuse BEFORE INSERT ON recipe_ingredients BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ],
+  ])(
+    'keeps neither the Food nor the Recipe, rejecting with the refusal, when keeping is refused at %s; and keeps after',
+    async (_write, refusal) => {
+      // Given a database with no foods, which refuses that write
+      const db = new BetterSqliteDatabase();
+      const recipes = new SqliteRecipeStore(db);
+      await recipes.list();
+      await db.execAsync(refusal);
+
+      // When a Recipe is kept with 200 g of broccoli from the catalog
+      const keeping = recipes.keep('Stir fry', BROCCOLI, 200);
+
+      // Then it rejects with the refusal, and no Food or Recipe is kept; once allowed, both are
+      await expect(keeping).rejects.toThrow('refused');
+      const kept = async () => [
+        (await new SqliteFoodStore(db).list()).map(({ name }) => name),
+        (await recipes.list()).map(({ name }) => name),
+      ];
+      expect(await kept()).toEqual([[], []]);
+      await db.execAsync('DROP TRIGGER refuse;');
+      await recipes.keep('Stir fry', BROCCOLI, 200);
+      expect(await kept()).toEqual([['Broccoli'], ['Stir fry']]);
+    },
+  );
+});
+
 describe('#394 transactions', () => {
   it.each([
     [
