@@ -2,6 +2,7 @@
 # Photographs screens at the sizes ADR 0007 fixes, top to bottom, to be looked at.
 #
 #   sizes.sh <out-dir> <route>…      sizes.sh shots / design
+#   sizes.sh <out-dir> <route>@<heading>   sizes.sh shots 'design@An empty list'
 #
 #   default      text 1.0, the device's own display size
 #   text         text 2.0
@@ -75,14 +76,39 @@ tools_off() {
   ad wait text "Today" 10000 >/dev/null || true
 }
 
+# One section of an open screen, `<route>@<heading>`: scrolled down until the heading shows, then a
+# photo there. The design page outruns twenty pages, and hand scrolls after a run photographed the
+# dev client's launcher (#559).
+section() {
+  local size=$1 route=$2 heading=$3 slug
+  slug=$(echo "$route@$heading" | sed 's#^/*##; s#[^A-Za-z0-9]#-#g')
+  for _ in $(seq 60); do
+    if ad is visible "text=\"$heading\""; then
+      ad screenshot "$out/$slug-$size$suffix-1.png" --normalize-status-bar || miss "no photo of $heading at $size"
+      # A heading found at the screen's foot has its section under it: one more photo a scroll on.
+      ad scroll down 0.7 --settle || true
+      ad screenshot "$out/$slug-$size$suffix-2.png" --normalize-status-bar || miss "no photo under $heading at $size"
+      return 0
+    fi
+    ad scroll down 0.7 --settle || true
+  done
+  miss "no $heading on $route at $size"
+}
+
 # One screen, a photo a page, until a scroll shows nothing new. The status bar is normalised, so its
 # clock cannot make two looks at one page differ.
 shoot() {
   local size=$1 route=$2 slug page file last=
   slug=$(echo "$route" | sed 's#^/*##; s#[^A-Za-z0-9]#-#g')
   slug=${slug:-root}
+  local heading=
+  if [[ $route == *@* ]]; then
+    heading=${route#*@}
+    route=${route%%@*}
+  fi
   ad open "macropilot://${route#/}" || { miss "$route did not open at $size"; return 0; }
   ad wait stable 800 8000 || true
+  [ -z "$heading" ] || { section "$size" "$route" "$heading"; return 0; }
   for page in $(seq 20); do
     file="$out/$slug-$size$suffix-$page.png"
     ad screenshot "$file" --normalize-status-bar || { miss "no photo of $route at $size"; return 0; }

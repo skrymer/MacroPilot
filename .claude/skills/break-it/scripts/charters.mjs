@@ -416,6 +416,7 @@ function criteriaMapped(file) {
         line.trim() !== '' &&
         !/^\s*#/.test(line) &&
         !REFERENCE_LINE.test(line) &&
+        !DESIGN.test(line) &&
         !FLOW_LINE.test(line) &&
         !OWES_NONE.test(line) &&
         !RETIRES.test(line) &&
@@ -473,6 +474,11 @@ function criteriaMapped(file) {
   if (changesAPort() && !lines.some((line) => FAKE.test(line))) {
     throw new Stop(
       `this change adds or changes a method on a port under src/storage/: add to ${criteria} a "- Fake:" line naming the test that holds, in its fake, every refusal and rule the real method holds, or "- Fake: none owed, <why>" (ADR 0001, *a fake says only what the real thing could say*)`,
+    );
+  }
+  if (changesAScreen() && !lines.some((line) => DESIGN.test(line))) {
+    throw new Stop(
+      `this change alters a screen already there: add to ${criteria} a "- Design:" line naming each DESIGN.md line about it (grep DESIGN.md and app/design.tsx for its title), each "agrees" or "changed in <commit>", or "- Design: none owed, <why>"`,
     );
   }
   if (addsToScreens(OVER_A_READ)) {
@@ -698,6 +704,35 @@ function testsChanged() {
     ...git(['diff', '--name-only', branchPoint(), '--', ':/']).split('\n'),
     ...git(['ls-files', '--others', '--exclude-standard', '--full-name', '--', ':/']).split('\n'),
   ].filter((file) => /\.test\.tsx?$/.test(file) && existsSync(path.join(top, file)));
+}
+
+/**
+ * A change to what a screen already there shows checks what DESIGN.md says of it: on #559 Add ingredient
+ * came to offer Common foods while DESIGN.md said it offered none, and check-adrs and a second code
+ * review found two stale sentences, past simplify's rounds and a flow suite.
+ */
+const DESIGN = /^\s*[-*]\s*Design:\s*(?:.*\bDESIGN\.md:\d+|none owed\W+\w)/i;
+
+/**
+ * Whether the change modifies, under app/ and outside its tests and the design page, a screen at the
+ * branch point, in a checkout with a DESIGN.md to say anything of it.
+ */
+function changesAScreen() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  if (!existsSync(path.join(top, 'DESIGN.md'))) return false;
+  return (
+    git([
+      'diff',
+      '--name-only',
+      '--diff-filter=M',
+      branchPoint(),
+      treeNow(),
+      '--',
+      ':/app',
+      ':(top,exclude,glob)**/*.test.*',
+      ':(top,exclude)app/design.tsx',
+    ]) !== ''
+  );
 }
 
 /** Whether the change adds or changes, in a port's interface under src/storage/, a method's line. */

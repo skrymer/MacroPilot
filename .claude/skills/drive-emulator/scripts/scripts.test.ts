@@ -95,6 +95,37 @@ describe('sizes.sh', () => {
     expect(calls.lastIndexOf('uimode night no')).toBeGreaterThan(calls.lastIndexOf('screenshot'));
   });
 
+  it('scrolls a screen to the heading named and photographs it there', () => {
+    // Given a device whose heading shows only after three scrolls
+    const counter = path.join(mkdtempSync(path.join(tmpdir(), 'scrolls-')), 'n');
+    const tools = {
+      ...DEVICE,
+      npx: [
+        `n=$(cat "${counter}" 2>/dev/null || echo 0)`,
+        `[ "$2" = scroll ] && echo $((n + 1)) >"${counter}"`,
+        `[ "$2" = is ] && [ "$3" = visible ] && { [[ "$4" == *"An empty list"* ]] && [ "$n" -ge 3 ]; exit; }`,
+        '[ "$2" = screenshot ] && echo "png $n" >"$3"; exit 0',
+      ].join('\n'),
+    };
+    const out = OUT();
+
+    // When that section of the design page is photographed
+    const { status, output } = stage(tools).run(SIZES, [out, 'design@An empty list'], {
+      SIZES: 'default',
+    });
+
+    // Then its photo is taken after the third scroll, named for the section, and one more a scroll on
+    // shows what stands under a heading found at the screen's foot
+    expect(status).toBe(0);
+    expect(output).toContain('design-An-empty-list-default-1.png');
+    expect(readFileSync(path.join(out, 'design-An-empty-list-default-1.png'), 'utf8')).toBe(
+      'png 3\n',
+    );
+    expect(readFileSync(path.join(out, 'design-An-empty-list-default-2.png'), 'utf8')).toBe(
+      'png 4\n',
+    );
+  });
+
   it('refuses a size there is not, before touching the device', () => {
     // Given a device
 
