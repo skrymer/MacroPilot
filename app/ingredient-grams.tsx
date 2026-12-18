@@ -13,8 +13,8 @@ import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useRecipeParams } from '@/components/useRecipeParams';
 import { useSave, useWrite } from '@/components/useSave';
-import type { Food } from '@/domain/food';
-import { ingredient, ingredientCalories, ingredientFood } from '@/domain/recipe';
+import { caloriesAt, type Food } from '@/domain/food';
+import { ingredientFood } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
 import { useKeptRecipe } from '@/storage/useRecipes';
@@ -28,7 +28,7 @@ export default function IngredientGrams() {
   // and the Recipe keeps it (ADR 0018, #394).
   const food = ingredientFood(Array.isArray(foods) ? foods : [], kept, Number(id));
   // A link can put another food on this page, and what was typed is not of it.
-  return food ? <GramsForm key={food.id} food={food} /> : null;
+  return food ? <GramsForm key={food.id} food={food} of={food.id} /> : null;
 }
 
 /** What the page says as it puts an Ingredient in, and as it changes one already in (#393). */
@@ -48,7 +48,8 @@ const EDITING = {
   discard: 'Discard changes?',
 };
 
-function GramsForm({ food }: { food: Food }) {
+/** `food` names the page and gives its figures; `of` is what the store puts in, by the Food's id. */
+function GramsForm({ food, of }: { food: Pick<Food, 'name' | 'macros'>; of: number }) {
   const router = useRouter();
   const { name, recipe, grams: held } = useRecipeParams();
   // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393).
@@ -60,7 +61,7 @@ function GramsForm({ food }: { food: Food }) {
   // Every form asks before what was typed is thrown away.
   const letGo = useFormDiscard(form, words.discard);
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
-  const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
+  const adds = typed.success ? caloriesAt(food.macros, typed.data.grams) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
   const kept = useRef(recipe ? Number(recipe) : undefined);
   // Saved or removed: nothing typed is lost, so nothing asks.
@@ -72,9 +73,9 @@ function GramsForm({ food }: { food: Food }) {
     form,
     write: async ({ grams }) => {
       if (kept.current === undefined) {
-        kept.current = await store.keep(name ?? '', food.id, grams);
+        kept.current = await store.keep(name ?? '', of, grams);
       } else {
-        await store.addIngredient(kept.current, food.id, grams);
+        await store.addIngredient(kept.current, of, grams);
       }
     },
     failed: words.failed,
@@ -84,7 +85,7 @@ function GramsForm({ food }: { food: Food }) {
   // step 1 (#393).
   const removal = useWrite({
     setError: form.setError,
-    write: () => store.removeIngredient(Number(recipe), food.id),
+    write: () => store.removeIngredient(Number(recipe), of),
     failed: REMOVE_FAILED,
     leave: backToRecipe,
   });
