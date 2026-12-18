@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
@@ -70,7 +70,7 @@ describe('Add recipe', () => {
     expect(screen.getByLabelText(/^Add Skyr, /)).toBeOnTheScreen();
   });
 
-  it('says no foods match on Add ingredient, offering only the user’s own Foods', async () => {
+  it('offers the catalog’s Broccoli under Common foods on Add ingredient, heard as Add Broccoli', async () => {
     // Given Add ingredient open over Oats and Skyr
     const foods = await oatsAndSkyr();
     const user = userEvent.setup();
@@ -81,13 +81,17 @@ describe('Add recipe', () => {
     // When "broc", which the catalog's Broccoli holds, is typed in the filter
     await user.type(await screen.findByLabelText('Filter foods'), 'broc');
 
-    // Then it says no foods match, and no Common foods card or catalog row stands
-    expect(await screen.findByText('No foods match “broc”.')).toBeOnTheScreen();
-    expect(screen.queryByRole('header', { name: 'Common foods' })).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /^Add Broccoli/ })).not.toBeOnTheScreen();
+    // Then the Common foods card offers Broccoli at 31 kcal (4 × 4 + 1.2 × 4 + 0.4 × 9 + 3.5 × 2 = 31.4),
+    // heard as Add Broccoli, and nothing says no foods match
+    expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    const row = screen.getByRole('button', {
+      name: 'Add Broccoli, 31 calories, 4 grams of protein per 100 grams',
+    });
+    expect(within(row).getByText('Broccoli')).toBeOnTheScreen();
+    expect(screen.queryByText('No foods match “broc”.')).not.toBeOnTheScreen();
   });
 
-  it('asks for a first food on Add ingredient over no foods, with no filter above it', async () => {
+  it('keeps the filter on Add ingredient over an empty catalog, under the words of finding a common food', async () => {
     // Given New recipe named Chilli, with no foods kept
     const user = userEvent.setup();
     await openAddRecipe(new InMemoryFoodStore());
@@ -96,14 +100,129 @@ describe('Add recipe', () => {
     // When Add ingredient is pressed
     await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
 
-    // Then it asks for a first food, with no filter and no words of finding a common food
-    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Filter foods')).not.toBeOnTheScreen();
+    // Then the filter stands, over the words of finding a common food, in place of the ask for a first food
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
     expect(
-      screen.queryByText(
+      screen.getByText(
         'No foods yet. Type a food’s name to find a common food, or add one from Foods.',
       ),
-    ).not.toBeOnTheScreen();
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Build your food catalog')).not.toBeOnTheScreen();
+  });
+
+  it('opens the grams of the catalog’s Broccoli pressed on Add ingredient', async () => {
+    // Given Add ingredient open from New recipe named Chilli, over Oats and Skyr, with "broc" typed
+    const user = userEvent.setup();
+    await openAddRecipe(await oatsAndSkyr());
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is pressed
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+
+    // Then its grams page opens, named Broccoli
+    expect(await screen.findByRole('header', { name: 'Broccoli' })).toBeOnTheScreen();
+  });
+
+  it('adds the catalog’s Broccoli to the Recipe and to Foods, linked, counted in the raw total', async () => {
+    // Given New recipe named Chilli, holding 100 g of oats (330 kcal), and Add ingredient open with "broc" typed
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is added at 200 g
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then Chilli lists the broccoli at 200 g and 63 kcal (31.4 × 2 = 62.8), the raw total is 300 g and
+    // 393 kcal (330 + 62.8), and Broccoli is a Food linked to F001905
+    expect(await screen.findByLabelText('Broccoli, 200 grams, 63 calories')).toBeOnTheScreen();
+    expect(screen.getByText(/^Raw total 300\sg · 393\skcal$/)).toBeOnTheScreen();
+    expect(await foods.list()).toContainEqual(
+      expect.objectContaining({ id: 3, name: 'Broccoli', commonKey: 'F001905' }),
+    );
+  });
+
+  it('keeps a new Recipe with the catalog’s Broccoli as its first Ingredient', async () => {
+    // Given New recipe named Stir fry, with no Ingredient, and Add ingredient open with "broc" typed
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Stir fry');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // When the catalog's Broccoli is added at 200 g
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+
+    // Then Stir fry lists the broccoli at 200 g and 63 kcal (31.4 × 2 = 62.8), and says it is kept
+    expect(await screen.findByLabelText('Broccoli, 200 grams, 63 calories')).toBeOnTheScreen();
+    expect(screen.getByText('Kept as you go. Weigh it when it’s cooked.')).toBeOnTheScreen();
+  });
+
+  it('adds no Food and no Ingredient when the catalog’s Broccoli is cancelled at its grams', async () => {
+    // Given Chilli holding 100 g of oats, and the grams page of the catalog's Broccoli with 200 typed
+    const foods = await oatsAndSkyr();
+    const recipes = new InMemoryRecipeStore(foods);
+    const ask = new ScriptedAsk();
+    const user = userEvent.setup();
+    await openAddRecipe(foods, recipes, ask);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await user.press(await screen.findByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+
+    // When the page is cancelled, and what was typed discarded
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => ask.answer(true));
+
+    // Then Add ingredient is back, Oats and Skyr are still the only Foods, and Chilli holds only the oats
+    expect(await screen.findByLabelText('Filter foods')).toBeOnTheScreen();
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Oats', 'Skyr']);
+    const [chilli] = await recipes.list();
+    expect(chilli!.ingredients.map(({ food, grams }) => [food.name, grams])).toEqual([
+      ['Oats', 100],
+    ]);
+  });
+
+  it('lists the catalog’s Broccoli only as the Food made from it, once it is added', async () => {
+    // Given Stir fry kept with 200 g of the catalog's Broccoli, so made a Food
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Stir fry');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+    await user.press(await screen.findByRole('button', { name: /^Add Broccoli, 31/ }));
+    await user.type(await screen.findByLabelText('Weight (g)'), '200');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Broccoli, 200 grams, 63 calories');
+
+    // When Add ingredient is opened again, with "broc" typed
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(await screen.findByLabelText('Filter foods'), 'broc');
+
+    // Then Broccoli is offered once, among the user's Foods, and the Common foods card still offers
+    // Broccolini, which "broc" also matches
+    expect(await screen.findAllByRole('button', { name: /^Add Broccoli, 31/ })).toHaveLength(1);
+    expect(screen.getByRole('header', { name: 'Matching foods' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Add Broccolini, / })).toBeOnTheScreen();
   });
 
   it('lists an Ingredient once it is added, with its grams, its calories and the raw total', async () => {
@@ -210,6 +329,27 @@ describe('Add recipe', () => {
     expect(await screen.findByLabelText('Skyr, 200 grams, 124 calories')).toBeOnTheScreen();
     expect(screen.getByLabelText('Oats, 100 grams, 330 calories')).toBeOnTheScreen();
     expect(screen.getByText(/^Raw total 300\sg · 454\skcal$/)).toBeOnTheScreen();
+  });
+
+  it('offers only Add to recipe on a new Ingredient’s grams page', async () => {
+    // Given Chilli kept with 100 g of oats, over Oats and Skyr
+    const foods = await oatsAndSkyr();
+    const user = userEvent.setup();
+    await openAddRecipe(foods);
+    await user.type(await screen.findByLabelText('Recipe name'), 'Chilli');
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Oats, /));
+    await user.type(await screen.findByLabelText('Weight (g)'), '100');
+    await user.press(screen.getByRole('button', { name: 'Add to recipe' }));
+    await screen.findByLabelText('Oats, 100 grams, 330 calories');
+
+    // When skyr is chosen as the next Ingredient
+    await user.press(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.press(await screen.findByLabelText(/^Add Skyr, /));
+
+    // Then its grams page offers Add to recipe, and no way to remove what is not yet in
+    expect(await screen.findByRole('button', { name: 'Add to recipe' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove from recipe' })).not.toBeOnTheScreen();
   });
 
   it('is left by Cancel, page by page, without asking where nothing was typed', async () => {

@@ -1,0 +1,72 @@
+# A Recipe's Add ingredient offers Common foods as Log does, below the matching Foods while a query is
+# typed; one added by its grams is made a Food in the user's Foods and goes into the Recipe (ADR 0019,
+# PRD #554). Jest cannot press a list's row on a device, present the page, or show the system's header
+# (ADR 0011).
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- runFlow:
+    file: steps/add-food.yaml
+    env:
+      NAME: Oats
+      PROTEIN: '13'
+      CARBOHYDRATE: '56'
+      FAT: '6'
+
+# New recipe, named, holding 100 g of oats.
+- openLink: 'macropilot://foods'
+- tapOn: 'Add recipe'
+- extendedWaitUntil:
+    visible: 'New recipe'
+    timeout: 10000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Recipe name'
+      - eraseText
+      - inputText: 'Stir fry'
+- tapOn: 'Add ingredient'
+- tapOn: 'Add Oats, .*'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '100'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Oats, 100 grams, 330 calories'
+    timeout: 10000
+
+# "broc" on Add ingredient lists the catalog's Broccoli under Common foods, said as Add.
+- tapOn: 'Add ingredient'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter foods'
+      - eraseText
+      - inputText: 'broc'
+- extendedWaitUntil:
+    visible: 'Common foods'
+    timeout: 10000
+- assertVisible: 'Add Broccoli, 31 calories, 4 grams of protein per 100 grams'
+
+# Added at 200 g (31.4 kcal per 100 g, so 62.8), it is in the Recipe and the raw total, 330 + 62.8.
+- tapOn: 'Add Broccoli, 31 calories, 4 grams of protein per 100 grams'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Weight \(g\)'
+      - eraseText
+      - inputText: '200'
+- tapOn: 'Add to recipe'
+- extendedWaitUntil:
+    visible: 'Broccoli, 200 grams, 63 calories'
+    timeout: 10000
+- assertVisible: 'Raw total 300.g · 393.kcal'
+
+# Broccoli is now one of the user's Foods.
+- openLink: 'macropilot://foods'
+- extendedWaitUntil:
+    visible: 'Broccoli, 31 calories, 4 grams of protein per 100 grams'
+    timeout: 10000

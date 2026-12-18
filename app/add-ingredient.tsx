@@ -13,11 +13,18 @@ export default function AddIngredient() {
   // A weighed Recipe is a Food, and never an Ingredient: no Recipe holds another (CONTEXT.md, *Ingredient*).
   const { recipes } = useRecipes();
   const weighed = weighedFoodIds(Array.isArray(recipes) ? recipes : []);
+  // Not `push`, which opens a second form over the first when it is pressed twice.
+  const toGrams = (picked: { id: number } | { common: string }) =>
+    router.navigate({
+      pathname: '/ingredient-grams',
+      params: { ...picked, ...(name && { name }), ...(recipe && { recipe }) },
+    });
   return (
     <FoodPicker
       title="Add ingredient"
       verb="Add"
       leaveOut={weighed}
+      onPickCommon={(common) => toGrams({ common })}
       onCancel={() => router.back()}
       afterFilter={
         <Button
@@ -27,13 +34,7 @@ export default function AddIngredient() {
           onPress={() => router.navigate({ pathname: '/add-food', params: { then: 'back' } })}
         />
       }
-      // Not `push`, which opens a second form over the first when it is pressed twice.
-      onPick={(id) =>
-        router.navigate({
-          pathname: '/ingredient-grams',
-          params: { id, ...(name && { name }), ...(recipe && { recipe }) },
-        })
-      }
+      onPick={(id) => toGrams({ id })}
     />
   );
 }

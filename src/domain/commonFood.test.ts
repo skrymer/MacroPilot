@@ -213,6 +213,26 @@ describe('logOffer', () => {
     expect(offered).toMatchObject({ listed: [made], common: [] });
   });
 
+  it('hides a Common food made a Food that is left out, listing neither', () => {
+    // Given the user's Food made from the catalog's broccoli, and skyr, the broccoli left out
+    const made = { ...food(3, 'Broccoli'), commonKey: BROCCOLI.key };
+
+    // When "broc" is typed in the filter
+    const offered = logOffer([made, SKYR], [BROCCOLI, CARROT], 'broc', undefined, new Set([3]));
+
+    // Then neither the Food nor the catalog's broccoli is offered
+    expect(offered).toMatchObject({ listed: [], common: [] });
+  });
+
+  it('has nothing to find by typing where every Food is left out and there is no catalog', () => {
+    // Given the user's skyr alone, left out, and no catalog
+    // When the list offers it with nothing typed
+    const offered = logOffer([SKYR], [], '', undefined, new Set([2]));
+
+    // Then the filter has nothing to find
+    expect(offered.findable).toBe(false);
+  });
+
   it('offers a Common food beside a Food of its name typed in by hand', () => {
     // Given the user's own Broccoli, typed in by hand with no link to the catalog
     const typed = { id: 4, name: 'Broccoli', macros: { protein: 2, carbohydrate: 3, fat: 0 } };

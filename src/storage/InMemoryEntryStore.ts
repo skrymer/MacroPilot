@@ -1,5 +1,5 @@
 import type { WindowEntry } from '@/domain/adaptive';
-import { foodOf, type CommonFood } from '@/domain/commonFood';
+import type { CommonFood } from '@/domain/commonFood';
 import { isEstimated, weighedEntry, type Entry } from '@/domain/entry';
 import type { Food } from '@/domain/food';
 import type { Tally } from '@/domain/frequent';
@@ -69,11 +69,7 @@ export class InMemoryEntryStore implements EntryStore {
     await this.writable;
     // Refused before the Food is made, as the store's transaction keeps neither.
     if (this.unwritable) throw new Error('The entry cannot be written');
-    const foods = this.madeIn!;
-    // The Food already made from it, as the store's look finds it; Retired ones are gone from `kept`.
-    const made = foods.kept().find(({ commonKey }) => commonKey === common.key);
-    const toMake = foodOf(common);
-    const food = made ?? { ...toMake, id: await foods.add(toMake) };
+    const food = await this.madeIn!.madeFrom(common);
     const logged = {
       ...weighedEntry(food, grams, day),
       id: ++this.lastId,

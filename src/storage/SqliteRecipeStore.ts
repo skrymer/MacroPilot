@@ -1,3 +1,4 @@
+import type { CommonFood } from '@/domain/commonFood';
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import { ingredient, isKept, type Recipe } from '@/domain/recipe';
 
@@ -5,7 +6,7 @@ import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
-import { insertFood, readTags, retireFood, rewriteFood } from './SqliteFoodStore';
+import { foodMadeFrom, insertFood, readTags, retireFood, rewriteFood } from './SqliteFoodStore';
 import { FOOD_KEPT, INGREDIENTS, ingredientOfRow, weighedFood, type Row } from './SqliteRecipeRows';
 
 /**
@@ -24,6 +25,11 @@ async function offeredFood(tx: SqlStatements, foodId: number): Promise<Food> {
   ]);
   if (recipe) throw new Error('A recipe is not an ingredient');
   return foodOfRow(offered);
+}
+
+/** The Food's id, or the id of the Food a Common food is made, or was made already. */
+async function foodIdOf(tx: SqlStatements, of: number | CommonFood): Promise<number> {
+  return typeof of === 'number' ? of : (await foodMadeFrom(tx, of)).id;
 }
 
 /** The Food of an Ingredient already in a Recipe, Retired or not. */
@@ -47,9 +53,10 @@ async function unweigh(tx: SqlStatements, recipeId: number) {
 export class SqliteRecipeStore implements RecipeStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async keep(name: string, foodId: number, grams: number): Promise<number> {
+  async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     // The Recipe and its first Ingredient are kept together or not at all.
     return inTransaction(await withSchema(this.db), async (tx) => {
+      const foodId = await foodIdOf(tx, of);
       const first = ingredient(await offeredFood(tx, foodId), grams);
       // A Recipe is kept with a name and one Ingredient, as the domain judges it.
       if (!isKept(name, [first])) throw new Error('A recipe needs a name');
@@ -63,9 +70,10 @@ export class SqliteRecipeStore implements RecipeStore {
     });
   }
 
-  async addIngredient(recipeId: number, foodId: number, grams: number): Promise<void> {
+  async addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
+      const foodId = await foodIdOf(tx, of);
       const [had] = await tx.getAllAsync<{ grams: number }>(
         'SELECT grams FROM recipe_ingredients WHERE recipe_id = ? AND food_id = ?',
         [recipeId, foodId],

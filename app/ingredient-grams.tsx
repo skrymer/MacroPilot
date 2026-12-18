@@ -13,17 +13,25 @@ import { Text } from '@/components/Text';
 import { useFormDiscard } from '@/components/useDiscard';
 import { useRecipeParams } from '@/components/useRecipeParams';
 import { useSave, useWrite } from '@/components/useSave';
-import type { Food } from '@/domain/food';
-import { ingredient, ingredientCalories, ingredientFood } from '@/domain/recipe';
+import { commonFoodByKey, type CommonFood } from '@/domain/commonFood';
+import { caloriesAt, type Food } from '@/domain/food';
+import { ingredientFood } from '@/domain/recipe';
 import { useRecipeStore } from '@/storage/RecipeStoreContext';
 import { useFoods } from '@/storage/useFoods';
 import { useKeptRecipe } from '@/storage/useRecipes';
 
 /** Ingredient grams: the grams of a chosen Food as it goes into a Recipe, weighed raw. */
 export default function IngredientGrams() {
-  const { id, recipe } = useLocalSearchParams<{ id: string; recipe?: string }>();
+  const { id, recipe, common } = useLocalSearchParams<{
+    id: string;
+    recipe?: string;
+    common?: string;
+  }>();
   const { foods } = useFoods();
   const { kept } = useKeptRecipe(recipe);
+  // A Common food is made a Food as its Ingredient is saved.
+  const offered = commonFoodByKey(common);
+  if (offered) return <GramsForm key={offered.key} food={offered} />;
   // An Ingredient already in the Recipe is found there too: a Retired Food is offered nowhere else,
   // and the Recipe keeps it (ADR 0018, #394).
   const food = ingredientFood(Array.isArray(foods) ? foods : [], kept, Number(id));
@@ -48,19 +56,23 @@ const EDITING = {
   discard: 'Discard changes?',
 };
 
-function GramsForm({ food }: { food: Food }) {
+/** The grams of a Food, or of a Common food made a Food as it goes in. */
+function GramsForm({ food }: { food: Food | CommonFood }) {
   const router = useRouter();
   const { name, recipe, grams: held } = useRecipeParams();
-  // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393).
-  const editing = held !== undefined && recipe !== undefined;
-  const words = editing ? EDITING : ADDING;
+  // What the store puts in: a Food by its id, or the Common food itself.
+  const of = 'id' in food ? food.id : food;
+  // An Ingredient already in a kept Recipe opens at its grams, to be changed (#393): only a Food's is.
+  const editingId =
+    held !== undefined && recipe !== undefined && typeof of === 'number' ? of : undefined;
+  const words = editingId !== undefined ? EDITING : ADDING;
   const store = useRecipeStore();
   const form = useGramsForm(held);
   const { control, fault } = form;
   // Every form asks before what was typed is thrown away.
   const letGo = useFormDiscard(form, words.discard);
   const typed = gramsForm.safeParse({ grams: useWatch({ control, name: 'grams' }) });
-  const adds = typed.success ? ingredientCalories(ingredient(food, typed.data.grams)) : undefined;
+  const adds = typed.success ? caloriesAt(food.macros, typed.data.grams) : undefined;
   // The Recipe is kept with its first Ingredient, and an Ingredient after it is put in as it is added.
   const kept = useRef(recipe ? Number(recipe) : undefined);
   // Saved or removed: nothing typed is lost, so nothing asks.
@@ -72,9 +84,9 @@ function GramsForm({ food }: { food: Food }) {
     form,
     write: async ({ grams }) => {
       if (kept.current === undefined) {
-        kept.current = await store.keep(name ?? '', food.id, grams);
+        kept.current = await store.keep(name ?? '', of, grams);
       } else {
-        await store.addIngredient(kept.current, food.id, grams);
+        await store.addIngredient(kept.current, of, grams);
       }
     },
     failed: words.failed,
@@ -84,7 +96,7 @@ function GramsForm({ food }: { food: Food }) {
   // step 1 (#393).
   const removal = useWrite({
     setError: form.setError,
-    write: () => store.removeIngredient(Number(recipe), food.id),
+    write: (foodId: number) => store.removeIngredient(Number(recipe), foodId),
     failed: REMOVE_FAILED,
     leave: backToRecipe,
   });
@@ -94,11 +106,11 @@ function GramsForm({ food }: { food: Food }) {
       onCancel={() => router.back()}
       fault={fault}
       line={
-        editing ? (
+        editingId !== undefined ? (
           <Button
             label="Remove from recipe"
             secondary
-            onPress={() => void (removal.begin() && removal.run(undefined))}
+            onPress={() => void (removal.begin() && removal.run(editingId))}
           />
         ) : undefined
       }
