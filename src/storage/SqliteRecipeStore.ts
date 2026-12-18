@@ -1,3 +1,4 @@
+import type { CommonFood } from '@/domain/commonFood';
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import { ingredient, isKept, type Recipe } from '@/domain/recipe';
 
@@ -5,7 +6,7 @@ import type { RecipeStore } from './RecipeStore';
 import { withSchema } from './schema';
 import { inTransaction, type SqlDatabase, type SqlStatements } from './SqlDatabase';
 import { foodOfRow, type Row as FoodRow } from './SqliteFoodRow';
-import { insertFood, readTags, retireFood, rewriteFood } from './SqliteFoodStore';
+import { foodMadeFrom, insertFood, readTags, retireFood, rewriteFood } from './SqliteFoodStore';
 import { FOOD_KEPT, INGREDIENTS, ingredientOfRow, weighedFood, type Row } from './SqliteRecipeRows';
 
 /**
@@ -47,9 +48,10 @@ async function unweigh(tx: SqlStatements, recipeId: number) {
 export class SqliteRecipeStore implements RecipeStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  async keep(name: string, foodId: number, grams: number): Promise<number> {
+  async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     // The Recipe and its first Ingredient are kept together or not at all.
     return inTransaction(await withSchema(this.db), async (tx) => {
+      const foodId = typeof of === 'number' ? of : (await foodMadeFrom(tx, of)).id;
       const first = ingredient(await offeredFood(tx, foodId), grams);
       // A Recipe is kept with a name and one Ingredient, as the domain judges it.
       if (!isKept(name, [first])) throw new Error('A recipe needs a name');

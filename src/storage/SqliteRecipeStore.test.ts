@@ -15,6 +15,13 @@ async function withOatsAndSkyr() {
   return { db, oats: oats!, skyr: skyr! };
 }
 
+/** The catalog's Broccoli, per 100 g. */
+const BROCCOLI = {
+  key: 'F001905',
+  name: 'Broccoli',
+  macros: { protein: 4, carbohydrate: 1.2, fat: 0.4, fibre: 3.5 },
+};
+
 describe('SqliteRecipeStore', () => {
   it('keeps a Recipe with its first Ingredient and gives it back with each Ingredient as it went in', async () => {
     // Given Oats and Skyr
@@ -31,6 +38,23 @@ describe('SqliteRecipeStore', () => {
     expect(listed[0]!.ingredients).toEqual([
       { food: { ...oats, tags: undefined }, grams: 100 },
       { food: { ...skyr, tags: undefined }, grams: 200 },
+    ]);
+  });
+
+  it('keeps a Recipe whose first Ingredient is a Common food, made a Food linked to it', async () => {
+    // Given a database with no foods
+    const db = new BetterSqliteDatabase();
+    const recipes = new SqliteRecipeStore(db);
+
+    // When a Recipe is kept with 200 g of broccoli from the catalog
+    await recipes.keep('Stir fry', BROCCOLI, 200);
+
+    // Then Broccoli is a Food linked to F001905, and the Recipe holds 200 g of it
+    const broccoli = { id: 1, name: 'Broccoli', macros: BROCCOLI.macros, commonKey: 'F001905' };
+    expect(await new SqliteFoodStore(db).list()).toEqual([{ ...broccoli, tags: [] }]);
+    const [stirFry] = await recipes.list();
+    expect(stirFry!.ingredients.map(({ food, grams }) => [food.id, food.name, grams])).toEqual([
+      [1, 'Broccoli', 200],
     ]);
   });
 

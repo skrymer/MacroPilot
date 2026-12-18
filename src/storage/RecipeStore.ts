@@ -1,3 +1,4 @@
+import type { CommonFood } from '@/domain/commonFood';
 import type { Recipe } from '@/domain/recipe';
 
 /**
@@ -6,10 +7,12 @@ import type { Recipe } from '@/domain/recipe';
  */
 export interface RecipeStore {
   /**
-   * Keeps a new Recipe with its first Ingredient, together or not at all, and gives its id. A Retired
-   * Food, one that is not there, and grams that are not more than 0 reject.
+   * Keeps a new Recipe with its first Ingredient, together or not at all, and gives its id. The
+   * Ingredient is of a Food, by its id, or of a Common food, made a Food with it unless one made from it
+   * is kept (CONTEXT.md, *Common food*). A Retired Food, one that is not there, and grams that are not
+   * more than 0 reject.
    */
-  keep(name: string, foodId: number, grams: number): Promise<number>;
+  keep(name: string, of: number | CommonFood, grams: number): Promise<number>;
   /**
    * Puts a Food in a kept Recipe at `grams`; a Food already in it stays one line, where it was, at the
    * grams last given. A Recipe that is not there rejects, as does a Retired Food not already in it (ADR
