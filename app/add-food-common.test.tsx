@@ -126,4 +126,18 @@ describe('Add food, filled from a common food', () => {
     expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('3.2');
     expect(screen.getByLabelText('Alcohol % volume, optional')).toHaveDisplayValue('');
   });
+
+  it('says the form was filled from a common food, to be reviewed', async () => {
+    // Given the catalog page opened from Add food
+    await openApp('/add-food', new InMemoryFoodStore());
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+
+    // When Carrot is picked
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+
+    // Then the quiet note says where the figures came from, and asks for a review
+    expect(await screen.findByText('Filled from a common food')).toBeOnTheScreen();
+    expect(screen.getByText('Review the values and edit anything that’s off.')).toBeOnTheScreen();
+  });
 });

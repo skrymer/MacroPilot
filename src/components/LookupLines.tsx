@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import type { EmptyHanded } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
 
+import { HEADING_ICON } from './CardHeading';
 import { grams, gramsToATenth, kcal } from './figures';
 import { QuietNote } from './QuietNote';
 import type { Sign } from './signs';
@@ -40,6 +41,17 @@ export function FilledNote({ product }: { product?: ProductOffered }) {
       sign={{ ios: 'sparkles', android: 'auto_awesome' }}
       title="Filled from Open Food Facts"
       words={`Review the values and edit anything that’s off.${adjusted}`}
+    />
+  );
+}
+
+/** Add food's quiet note once a Common food filled it, under the catalog's leaf sign. */
+export function CommonFilledNote() {
+  return (
+    <TitledNote
+      sign={HEADING_ICON.common}
+      title="Filled from a common food"
+      words="Review the values and edit anything that’s off."
     />
   );
 }

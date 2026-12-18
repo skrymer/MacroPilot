@@ -18,7 +18,13 @@ import {
 } from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
+import {
+  CommonFilledNote,
+  FilledNote,
+  LookingUp,
+  LookupNote,
+  StatedKcal,
+} from '@/components/LookupLines';
 import { FormTags } from '@/components/FormTags';
 import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
@@ -161,6 +167,7 @@ export default function AddFood() {
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
       {filledFrom ? <FilledNote product={filledFrom} /> : null}
+      {commonFoodByKey(common) ? <CommonFilledNote /> : null}
       {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField
