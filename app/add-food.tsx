@@ -144,7 +144,8 @@ export default function AddFood() {
         label="Fill from a common food"
         sign={HEADING_ICON.common}
         secondary
-        onPress={() => {}}
+        // Not `push`, which opens a second page over the first when it is pressed twice.
+        onPress={() => router.navigate('/common-foods')}
       />
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (
