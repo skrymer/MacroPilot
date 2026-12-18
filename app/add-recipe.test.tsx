@@ -14,6 +14,7 @@ import { startSwipe } from '../tests/swipe';
 import AddFood from './add-food';
 import AddIngredient from './add-ingredient';
 import AddRecipe from './add-recipe';
+import CommonFoods from './common-foods';
 import FinishRecipe from './finish-recipe';
 import IngredientGrams from './ingredient-grams';
 import WeighRecipe from './weigh-recipe';
@@ -40,6 +41,7 @@ const openAddRecipe = (
       'add-ingredient': AddIngredient,
       'ingredient-grams': IngredientGrams,
       'add-food': AddFood,
+      'common-foods': CommonFoods,
       // Foods, as far as a link to it goes.
       foods: () => <Text>The foods</Text>,
     },
