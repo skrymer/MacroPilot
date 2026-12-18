@@ -84,6 +84,19 @@ export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKe
   };
 }
 
+/**
+ * The Common foods Add food's catalog offers: every one not already made one of `foods`, the user's
+ * Foods less those Retired, which then fill from it no second time.
+ */
+export function catalogOffer(
+  foods: Pick<Food, 'commonKey'>[],
+  catalog: readonly CommonFood[],
+  query: string,
+): CommonFood[] {
+  const made = new Set(foods.map(({ commonKey }) => commonKey));
+  return catalog.filter(({ key }) => !made.has(key));
+}
+
 /** The Food a Common food is made as when it is first logged: its name and Macros, linked by its key. */
 export function foodOf({ key, name, macros }: CommonFood): NewFood {
   return newFood({ name, macros, commonKey: key });

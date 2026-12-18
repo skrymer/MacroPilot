@@ -1,4 +1,10 @@
-import { COMMON_FOODS, commonFoodOf, logOffer, offeredCommonFoods } from './commonFood';
+import {
+  catalogOffer,
+  COMMON_FOODS,
+  commonFoodOf,
+  logOffer,
+  offeredCommonFoods,
+} from './commonFood';
 import { newFood } from './food';
 import { fold } from './foodFilter';
 
@@ -293,5 +299,18 @@ describe('logOffer', () => {
       nothingMatched: false,
       findable: false,
     });
+  });
+});
+
+describe('catalogOffer', () => {
+  it('leaves out a Common food made a Food', () => {
+    // Given the user's Food made from the catalog's broccoli, renamed Broccoli (Coles)
+    const made = { commonKey: BROCCOLI.key };
+
+    // When Add food's catalog lists the Common foods with nothing typed
+    const offered = catalogOffer([made], [BROCCOLI, CARROT], '');
+
+    // Then only the carrot is offered
+    expect(offered).toEqual([CARROT]);
   });
 });
