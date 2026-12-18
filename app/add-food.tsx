@@ -13,6 +13,7 @@ import {
   FOOD_FIELDS,
   foodOf,
   formOf,
+  formOfFood,
   taggedFoodForm,
 } from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
@@ -26,6 +27,7 @@ import { useTrimForm } from '@/components/useTrimForm';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
+import { commonFoodByKey } from '@/domain/commonFood';
 import { filledAfter } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
 import { useFoodStore } from '@/storage/FoodStoreContext';
@@ -55,8 +57,15 @@ export default function AddFood() {
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods.
-  const { then } = useLocalSearchParams<{ then?: string }>();
+  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
+  // the AFCD key of the Common food picked on the catalog page.
+  const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
+  // The Common food picked fills the form as a product found does: its name and Macros become the
+  // form's defaults over a blank form, and what the user typed or chose stays theirs.
+  useEffect(() => {
+    const picked = commonFoodByKey(common);
+    if (picked) reset({ ...BLANK, ...formOfFood(picked) }, { keepDirtyValues: true });
+  }, [common, reset]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
     form,

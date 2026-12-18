@@ -58,8 +58,14 @@ export function formOf(product: ProductOffered): z.input<typeof foodForm> {
   };
 }
 
-/** A kept Food as the form would have it typed: each Macro to a tenth, blank where not stated. */
-export function formOfFood({ name, macros }: Food): z.input<typeof foodForm> {
+/**
+ * A kept Food, or a Common food, as the form would have it typed: each Macro to a tenth, blank where
+ * not stated.
+ */
+export function formOfFood({
+  name,
+  macros,
+}: Pick<Food, 'name' | 'macros'>): z.input<typeof foodForm> {
   return {
     name,
     protein: fieldText(macros.protein),

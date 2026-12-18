@@ -30,7 +30,9 @@ export default function CommonFoods() {
           <CommonFoodsCard
             title={query.trim() ? 'Matching common foods' : 'All common foods'}
             foods={offered}
-            onPick={() => {}}
+            verb="Fill with"
+            // Back to the form it was opened from, which fills from the Common food picked.
+            onPick={(key) => router.dismissTo({ pathname: '/add-food', params: { common: key } })}
           />
         ) : (
           <NothingFound words={`No common foods match “${query.trim()}”.`} />

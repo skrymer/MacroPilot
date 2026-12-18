@@ -108,4 +108,22 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('No common foods match “quinoa”.')).toBeOnTheScreen();
     expect(screen.queryByText('Matching common foods')).not.toBeOnTheScreen();
   });
+
+  it('fills Add food with the common food picked, its name and figures', async () => {
+    // Given the catalog page opened from Add food
+    await openApp('/add-food', new InMemoryFoodStore());
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Fill from a common food' }));
+
+    // When Carrot is picked
+    await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
+
+    // Then Add food is back, filled with Carrot's name and its figures per 100 g to a tenth
+    expect(await screen.findByDisplayValue('Carrot')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('0.6');
+    expect(screen.getByLabelText('Carbohydrate per 100 g')).toHaveDisplayValue('6.6');
+    expect(screen.getByLabelText('Fat per 100 g')).toHaveDisplayValue('0');
+    expect(screen.getByLabelText('Fibre per 100 g, optional')).toHaveDisplayValue('3.2');
+    expect(screen.getByLabelText('Alcohol % volume, optional')).toHaveDisplayValue('');
+  });
 });
