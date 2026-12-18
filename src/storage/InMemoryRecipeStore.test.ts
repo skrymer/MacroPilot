@@ -75,6 +75,21 @@ describe('InMemoryRecipeStore', () => {
     ]);
   });
 
+  it('makes no Food of a Common food added at 0 g, as the table’s store keeps neither', async () => {
+    // Given Chilli kept with 100 g of oats
+    const foods = new InMemoryFoodStore();
+    await foods.add({ name: 'Oats', macros: { protein: 13, carbohydrate: 56, fat: 6 } });
+    const recipes = new InMemoryRecipeStore(foods);
+    const id = await recipes.keep('Chilli', 1, 100);
+
+    // When 0 g of broccoli from the catalog is added to it
+    const adding = recipes.addIngredient(id, BROCCOLI, 0);
+
+    // Then it is refused, and Oats is still the only Food
+    await expect(adding).rejects.toThrow('grams must be more than 0');
+    expect((await foods.list()).map(({ name }) => name)).toEqual(['Oats']);
+  });
+
   it.each(['', '   '])('refuses the name %j, as the table’s store does', async (name) => {
     // Given Oats
     const foods = new InMemoryFoodStore();

@@ -1,4 +1,4 @@
-import type { CommonFood } from '@/domain/commonFood';
+import { foodOf, type CommonFood } from '@/domain/commonFood';
 import { inNameOrder, isFoodName, type Food } from '@/domain/food';
 import {
   ingredient,
@@ -62,6 +62,16 @@ export class InMemoryRecipeStore implements RecipeStore {
     return ingredient(food, grams);
   }
 
+  /**
+   * The Food's id, or the id of the Food a Common food is made, once its grams are judged: as the
+   * table's store, which keeps neither the Food nor the Ingredient when either is refused.
+   */
+  private async foodIdOf(of: number | CommonFood, grams: number): Promise<number> {
+    if (typeof of === 'number') return of;
+    ingredient({ ...foodOf(of), id: 0 }, grams);
+    return (await this.foods.madeFrom(of)).id;
+  }
+
   async keep(name: string, of: number | CommonFood, grams: number): Promise<number> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
     // Refused before a Common food is made a Food, as the table's store keeps neither.
@@ -77,7 +87,7 @@ export class InMemoryRecipeStore implements RecipeStore {
 
   async addIngredient(recipeId: number, of: number | CommonFood, grams: number): Promise<void> {
     if (this.unwritable) throw new Error('The recipes cannot be written');
-    const foodId = typeof of === 'number' ? of : (await this.foods.madeFrom(of)).id;
+    const foodId = await this.foodIdOf(of, grams);
     const recipe = this.recipes.find(({ id }) => id === recipeId)!;
     const line = recipe.ingredients.find(({ food }) => food.id === foodId);
     const had = line?.grams;
