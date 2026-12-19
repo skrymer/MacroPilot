@@ -654,6 +654,28 @@ describe('SqliteReviewingStore', () => {
     expect(await new SqliteReviewStore(db).list()).toEqual(reviews);
   });
 
+  it('runs today’s review again from the trend left when a weigh-in is removed on its day', async () => {
+    // Given Setup complete at 82 kg on the 28th, a typo of 72 kg on the 29th, and the 29th's review
+    // held on their trend of 81 kg
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 72 });
+    await writeReview(db, {
+      day: '2026-11-29',
+      basis: 'seed',
+      trendKg: 81,
+      maintenanceKcal: 2510,
+      budgetKcal: 2510,
+      proteinFloorG: 162,
+    });
+
+    // When, on the 29th, the typo is removed
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-11-29');
+
+    // Then the 29th's review stands on the trend without it, 82 kg
+    const reviews = await new SqliteReviewStore(db).list();
+    expect(reviews.find((review) => review.day === '2026-11-29')?.trendKg).toBe(82);
+  });
+
   it('keeps the weigh-in when Reached cannot be cleared, rejecting with its fault', async () => {
     // Given a Goal for 81.95 kg reached on 1 December by 71 kg for the 29th, and a goals table that
     // refuses a change
