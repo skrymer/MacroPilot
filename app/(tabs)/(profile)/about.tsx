@@ -1,5 +1,6 @@
 import { ScrollView, View } from 'react-native';
 
+import { Link } from '@/components/Link';
 import { Text } from '@/components/Text';
 
 export default function About() {
@@ -17,6 +18,12 @@ export default function About() {
           Australian Food Composition Database, Release 3. © Food Standards Australia New Zealand.
           Licensed under CC BY-SA 3.0 AU.
         </Text>
+        <Link
+          href="https://creativecommons.org/licenses/by-sa/3.0/au/"
+          className="font-language-bold text-body text-ink underline"
+        >
+          The licence
+        </Link>
       </View>
     </ScrollView>
   );

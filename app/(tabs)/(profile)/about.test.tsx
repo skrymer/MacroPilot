@@ -1,7 +1,8 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 
 import { TestProviders } from '@/components/TestProviders';
 
@@ -59,5 +60,17 @@ describe('About', () => {
         'Australian Food Composition Database, Release 3. © Food Standards Australia New Zealand. Licensed under CC BY-SA 3.0 AU.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('opens the AFCD’s licence in the browser from The licence', async () => {
+    // Given About open, the system's browser standing by
+    const browser = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await openAbout();
+
+    // When the user presses The licence
+    await userEvent.press(await screen.findByRole('link', { name: 'The licence' }));
+
+    // Then the browser is given Creative Commons' page for CC BY-SA 3.0 AU (ADR 0019)
+    expect(browser).toHaveBeenCalledWith('https://creativecommons.org/licenses/by-sa/3.0/au/');
   });
 });
