@@ -435,4 +435,30 @@ describe('Add food, filled from a common food', () => {
     expect(saved).toEqual(expect.objectContaining({ ...CARROT, commonKey: CARROT_KEY }));
     expect(saved?.barcode).toBeUndefined();
   });
+
+  it('asks Open Food Facts again about a barcode scanned before a common food was picked and saved', async () => {
+    // Given Carrot saved from Add food filled from Nutella by a scan, then from Carrot by a pick, and
+    // Add food opened again from Foods
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    await openApp('/add-food', new InMemoryFoodStore(), { scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read(NUTELLA.barcode));
+    await screen.findByDisplayValue('Nutella');
+    await pickCarrot(user);
+    await screen.findByDisplayValue('Carrot');
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+    await user.press(await screen.findByRole('button', { name: 'Add food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+
+    // When the scanner reads Nutella's barcode again
+    await act(async () => scanner.read(NUTELLA.barcode));
+
+    // Then Open Food Facts' Nutella fills the form, and no Food is named as already carrying it
+    expect(await screen.findByDisplayValue('Nutella')).toBeOnTheScreen();
+    expect(screen.getByText('Filled from Open Food Facts')).toBeOnTheScreen();
+    expect(screen.queryByText('Already in your foods')).not.toBeOnTheScreen();
+  });
 });
