@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -31,5 +32,17 @@ describe('About', () => {
 
     // Then its bar says About
     expect(await screen.findByRole('header', { name: 'About' })).toBeOnTheScreen();
+  });
+
+  it('goes back to Profile, which stands under it', async () => {
+    // Given About open
+    await openAbout();
+    await screen.findByRole('header', { name: 'About' });
+
+    // When the user goes back
+    await act(() => router.back());
+
+    // Then Profile is shown
+    expect(screen).toHavePathname('/profile');
   });
 });
