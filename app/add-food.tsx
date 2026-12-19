@@ -53,21 +53,25 @@ const BLANK: z.input<typeof addFoodForm> = {
   barcode: '',
 };
 
+/**
+ * Add food's route params. Opened from Add ingredient, it is left back to that list; opened from Foods,
+ * to Foods. `common` is the AFCD key of the Common food picked on the catalog page.
+ */
+type AddFoodParams = { then?: string; common?: string };
+
 export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
   const products = useProductLookup();
   const router = useRouter();
   // Add food's own route, whose params change even while the scanner page still stands over it.
-  const navigation = useNavigation<{ setParams: (params: { common?: string }) => void }>();
+  const navigation = useNavigation<{ setParams: (params: Partial<AddFoodParams>) => void }>();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
   const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
-  // the AFCD key of the Common food picked on the catalog page.
-  const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
+  const { then, common } = useLocalSearchParams<AddFoodParams>();
   // The Common food the form stands filled from, whose key the Food is saved with.
   const filledCommon = commonFoodByKey(common);
   // The Common food picked fills the form as a product found does: its name and Macros become the
