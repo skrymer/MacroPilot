@@ -147,6 +147,28 @@ describe('sizes.sh', () => {
     expect(output).toContain('design-About-default-1.png');
   });
 
+  it('finds the heading as the group Android exposes it as when a row in its section shares its words', () => {
+    // Given an Android device that exposes the About heading as a group, with no heading role, and an
+    // About row as text beside it, so the words alone match two
+    const tools = {
+      ...DEVICE,
+      npx: [
+        `[ "$2" = is ] && [ "$3" = visible ] && { [[ "$4" == *"role=group text=\\"About\\""* ]]; exit; }`,
+        '[ "$2" = screenshot ] && echo png >"$3"; exit 0',
+      ].join('\n'),
+    };
+    const out = OUT();
+
+    // When that section of the design page is photographed
+    const { status, output } = stage(tools).run(SIZES, [out, 'design@About'], {
+      SIZES: 'default',
+    });
+
+    // Then it is found and photographed
+    expect(status).toBe(0);
+    expect(output).toContain('design-About-default-1.png');
+  });
+
   it('names the heading form when a screen runs past twenty pages', () => {
     // Given a device whose every photo differs, as a list of 249 rows does
     const counter = path.join(mkdtempSync(path.join(tmpdir(), 'pages-')), 'n');
