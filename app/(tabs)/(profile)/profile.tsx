@@ -161,7 +161,11 @@ export default function Profile() {
         />
       )}
       <View className="overflow-hidden rounded-card bg-surface">
-        <PageRow name="About" detail="Where the food figures come from" onPress={() => {}} />
+        <PageRow
+          name="About"
+          detail="Where the food figures come from"
+          onPress={() => router.navigate('/about')}
+        />
       </View>
     </ScrollView>
   );

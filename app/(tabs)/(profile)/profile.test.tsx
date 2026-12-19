@@ -45,6 +45,7 @@ const openProfile = (
       '(tabs)/(foods)/foods': () => null,
       '(tabs)/(profile)/_layout': ProfileStack,
       '(tabs)/(profile)/profile': Profile,
+      '(tabs)/(profile)/about': () => null,
       '(tabs)/developer': () => null,
     },
     {
@@ -618,5 +619,19 @@ describe('Profile’s About row', () => {
 
     // Then a row says About, over where the food figures come from
     expect(await screen.findByText('Where the food figures come from')).toBeOnTheScreen();
+  });
+
+  it('opens the About page when its row is pressed', async () => {
+    // Given Profile open
+    const profile = new InMemoryProfileStore();
+    await openProfile(profile);
+
+    // When the user presses the About row
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'About, Where the food figures come from' }),
+    );
+
+    // Then the About page opens
+    expect(screen).toHavePathname('/about');
   });
 });
