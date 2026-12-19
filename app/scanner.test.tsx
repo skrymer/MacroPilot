@@ -109,11 +109,7 @@ describe('The scanner page', () => {
     await openScanner(scanner);
 
     // When the camera reads the barcode on a pot of Skyr
-    await act(async () =>
-      fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
-        nativeEvent: { type: 'ean13', data: SKYR_BARCODE },
-      }),
-    );
+    await act(async () => reads(SKYR_BARCODE));
 
     // Then the scan gives that barcode
     await expect(scanned).resolves.toBe(SKYR_BARCODE);
@@ -173,11 +169,7 @@ describe('The scanner page', () => {
     await openScanner(scanner);
 
     // When the camera reads a barcode
-    await act(async () =>
-      fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
-        nativeEvent: { type: 'ean13', data: SKYR_BARCODE },
-      }),
-    );
+    await act(async () => reads(SKYR_BARCODE));
 
     // Then the page is gone, and Add food is showing
     await waitFor(() => expect(screen.queryByText('Barcode found')).not.toBeOnTheScreen());
