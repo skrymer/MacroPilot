@@ -73,20 +73,38 @@ const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
   return { weighIns, ask, release };
 };
 
+/** The user's details: a man born on 28 November 1996, 181 cm tall. */
+const withDetails = async () => {
+  const profile = new InMemoryProfileStore();
+  await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+  return profile;
+};
+
 /**
  * Opens History over a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on
  * the 27th, and presses the 28th's Delete, the system's question left up; at noon on the 28th
- * unless another clock is given.
+ * unless another clock is given, the Goal since ended when asked, with whatever else given.
  */
-const deleteTheReachingWeighIn = async (clock = onTheDay()) => {
+const deleteTheReachingWeighIn = async ({
+  clock = onTheDay(),
+  ended = false,
+  profile,
+  reviews,
+}: {
+  clock?: ScriptedClock;
+  ended?: boolean;
+  profile?: InMemoryProfileStore;
+  reviews?: InMemoryReviewStore;
+} = {}) => {
   const goals = new InMemoryGoalStore();
   await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
   await goals.markReached('2026-11-28');
+  if (ended) await goals.end();
   const weighIns = new InMemoryWeighInStore();
   await weighIns.save({ day: '2026-11-27', kg: 82 });
   await weighIns.save({ day: '2026-11-28', kg: 71 });
   const ask = new ScriptedAsk();
-  await openHistoryOverLogWeight(weighIns, { goals, ask, clock });
+  await openHistoryOverLogWeight(weighIns, { goals, ask, clock, profile, reviews });
   await userEvent.press(await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }));
   return { goals, weighIns, ask };
 };
@@ -1165,8 +1183,7 @@ describe('History', () => {
   it('shows today’s review run again on the trend left once a deleted weigh-in lands after the user went back', async () => {
     // Given details, today's review on a trend of 84.5 kg, 86.0 kg on the 27th and 83.2 kg today,
     // over weigh-ins slow to write, and the 27th's Delete pressed on History
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+    const profile = await withDetails();
     const reviews = new InMemoryReviewStore();
     await reviews.save({
       day: '2026-11-28',
@@ -1197,8 +1214,7 @@ describe('History', () => {
   it('shows today’s review run again on a fresh weight for today saved after today’s was deleted', async () => {
     // Given details, 82.0 kg on the 21st with its review, and 81.0 kg today with today's review on
     // their trend, today's picked on History and its Delete answered
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+    const profile = await withDetails();
     const reviews = new InMemoryReviewStore();
     const review = { maintenanceKcal: 2500, budgetKcal: 2500, basis: 'seed' } as const;
     await reviews.save({ ...review, day: '2026-11-21', trendKg: 82, proteinFloorG: 164 });
@@ -1229,12 +1245,6 @@ describe('History', () => {
   it('keeps the Goal ended and shows today’s review on the trend left when the typo that reached it is deleted in Maintenance Mode', async () => {
     // Given details, a Goal of 81.95 kg reached today by a typo of 71.0 kg after 82.0 kg on the 27th
     // and since ended for Maintenance Mode, and today's review on their trend of 80.9 kg
-    const profile = new InMemoryProfileStore();
-    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
-    const goals = new InMemoryGoalStore();
-    await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
-    await goals.markReached('2026-11-28');
-    await goals.end();
     const reviews = new InMemoryReviewStore();
     await reviews.save({
       day: '2026-11-28',
@@ -1244,14 +1254,11 @@ describe('History', () => {
       proteinFloorG: 161.8,
       basis: 'seed',
     });
-    const weighIns = new InMemoryWeighInStore();
-    await weighIns.save({ day: '2026-11-27', kg: 82 });
-    await weighIns.save({ day: '2026-11-28', kg: 71 });
-    const ask = new ScriptedAsk();
-    await openHistoryOverLogWeight(weighIns, { profile, goals, reviews, ask });
-    await userEvent.press(
-      await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
-    );
+    const { goals, ask } = await deleteTheReachingWeighIn({
+      ended: true,
+      profile: await withDetails(),
+      reviews,
+    });
 
     // When the user answers Delete and goes back to Progress
     await act(async () => ask.answer(true));
@@ -1283,7 +1290,7 @@ describe('History', () => {
     // and ten seconds to midnight, with Delete pressed on the 28th's
     const clock = new ScriptedClock();
     clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
-    const { goals, weighIns, ask } = await deleteTheReachingWeighIn(clock);
+    const { goals, weighIns, ask } = await deleteTheReachingWeighIn({ clock });
 
     // When midnight passes with the question up, and the user then answers Delete
     await act(async () => clock.advance(20_000));
