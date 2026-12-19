@@ -80,6 +80,15 @@ const withDetails = async () => {
   return profile;
 };
 
+/** What `openHistoryOverLogWeight` takes beside the weigh-ins; each one left out is a quiet default. */
+type OverLogWeight = {
+  goals?: InMemoryGoalStore;
+  profile?: InMemoryProfileStore;
+  reviews?: InMemoryReviewStore;
+  ask?: ScriptedAsk;
+  clock?: ScriptedClock;
+};
+
 /**
  * Opens History over a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on
  * the 27th, and presses the 28th's Delete, the system's question left up; at noon on the 28th
@@ -88,10 +97,7 @@ const withDetails = async () => {
 const deleteTheReachingWeighIn = async ({
   ended = false,
   ...more
-}: { ended?: boolean } & Omit<
-  NonNullable<Parameters<typeof openHistoryOverLogWeight>[1]>,
-  'goals' | 'ask'
-> = {}) => {
+}: { ended?: boolean } & Omit<OverLogWeight, 'goals' | 'ask'> = {}) => {
   const goals = new InMemoryGoalStore();
   await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
   await goals.markReached('2026-11-28');
@@ -111,13 +117,7 @@ const deleteTheReachingWeighIn = async ({
  */
 const openHistoryOverLogWeight = (
   weighIns = new InMemoryWeighInStore(),
-  more: {
-    goals?: InMemoryGoalStore;
-    profile?: InMemoryProfileStore;
-    reviews?: InMemoryReviewStore;
-    ask?: ScriptedAsk;
-    clock?: ScriptedClock;
-  } = {},
+  more: OverLogWeight = {},
 ) =>
   renderRouter(
     {
