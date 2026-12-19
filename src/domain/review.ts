@@ -77,9 +77,10 @@ export function reviewDue({
 }): Review | undefined {
   if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
   const heldTo = reviewFor(reviews, today);
+  const heldToday = heldTo?.day === today;
   const asked =
     weighedIn === 'replaced' ||
-    weighedIn === 'today' ||
+    (weighedIn === 'today' && heldToday) ||
     (weighedIn !== undefined && heldTo?.heldReason === 'no weigh-in') ||
     goalSet ||
     goalEnded ||

@@ -80,6 +80,27 @@ describe('reviewDue', () => {
     expect(due?.trendKg).toBe(75);
   });
 
+  it('runs none on a new weigh-in for today when the review stands from a day before', () => {
+    // Given yesterday's review, set from the seed, and today's first weigh-in of 82 kg
+    const reviews = [{ ...REVIEW, day: '2026-11-27' }];
+    const weighIns = [
+      { day: '2026-11-01', kg: 84 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+
+    // When it is asked whether a review is due, today's weigh-in just saved
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      weighedIn: 'today',
+    });
+
+    // Then none runs: the week's review stands
+    expect(due).toBeUndefined();
+  });
+
   it('runs none without a weigh-in, though the review today is held to waits for one', () => {
     // Given yesterday's review, held for no weigh-in, and a weigh-in on 1 November
     const reviews = [
