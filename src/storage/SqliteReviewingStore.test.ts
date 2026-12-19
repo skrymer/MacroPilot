@@ -676,6 +676,32 @@ describe('SqliteReviewingStore', () => {
     expect(reviews.find((review) => review.day === '2026-11-29')?.trendKg).toBe(82);
   });
 
+  it('keeps the weigh-ins when the removal’s review cannot be written, rejecting with its fault', async () => {
+    // Given Setup complete at 82 kg on the 28th, 72 kg on the 29th, the 29th's review held on their
+    // trend of 81 kg, and a reviews table that refuses a new row
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-29', kg: 72 });
+    await writeReview(db, {
+      day: '2026-11-29',
+      basis: 'seed',
+      trendKg: 81,
+      maintenanceKcal: 2510,
+      budgetKcal: 2510,
+      proteinFloorG: 162,
+    });
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on the 29th, the 72 kg is removed
+    const removing = new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-11-29');
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(removing).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
+  });
+
   it('keeps the weigh-in when Reached cannot be cleared, rejecting with its fault', async () => {
     // Given a Goal for 81.95 kg reached on 1 December by 71 kg for the 29th, and a goals table that
     // refuses a change
