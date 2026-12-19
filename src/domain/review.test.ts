@@ -61,6 +61,25 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('runs today’s again on a new weigh-in for today when a review is held today', () => {
+    // Given today's review, set from 82 kg, and today's weigh-in of 75 kg saved after today's own
+    // was deleted
+    const reviews = [{ ...REVIEW, day: '2026-11-28' }];
+    const weighIns = [{ day: '2026-11-28', kg: 75 }];
+
+    // When it is asked whether a review is due, today's weigh-in just saved
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      weighedIn: 'today',
+    });
+
+    // Then today's runs again, set from 75 kg
+    expect(due?.trendKg).toBe(75);
+  });
+
   it('runs none without a weigh-in, though the review today is held to waits for one', () => {
     // Given yesterday's review, held for no weigh-in, and a weigh-in on 1 November
     const reviews = [

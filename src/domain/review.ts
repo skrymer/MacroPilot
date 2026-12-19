@@ -57,11 +57,11 @@ export function reviewDue({
   reviews: readonly Review[];
   today: string;
   /**
-   * A weigh-in was just saved: `replaced` when it replaced the day judged's own, `first` for any
-   * other, a past day's included. A replaced one runs that day's review again; either does when the
-   * review the day is held to waits for one.
+   * A weigh-in was just saved: `replaced` when it replaced the day judged's own, `today` when it is
+   * the day judged's first, `first` for a past day's. A replaced one runs that day's review again, and
+   * so does today's first; any does when the review the day is held to waits for one.
    */
-  weighedIn?: 'first' | 'replaced';
+  weighedIn?: 'first' | 'today' | 'replaced';
   /** The Goal in force, whose deficit the budget takes. */
   goal?: Goal;
   /** A Goal was just set. */
@@ -79,6 +79,7 @@ export function reviewDue({
   const heldTo = reviewFor(reviews, today);
   const asked =
     weighedIn === 'replaced' ||
+    weighedIn === 'today' ||
     (weighedIn !== undefined && heldTo?.heldReason === 'no weigh-in') ||
     goalSet ||
     goalEnded ||
