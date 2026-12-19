@@ -74,6 +74,30 @@ describe('iphone-handoff.sh', () => {
     expect(stdout).toContain('2026-12-14');
   });
 
+  it('asks for the new build to be recorded as a file Prettier accepts', () => {
+    // Given the last iOS build recorded at one fingerprint, and main's native code at another
+    const { clone } = cloneOfOrigin();
+    mkdirSync(path.join(clone, '.claude/skills/verify'), { recursive: true });
+    writeFileSync(
+      path.join(clone, '.claude/skills/verify/ios-build.json'),
+      JSON.stringify({ hash: 'aaaa', built: '2026-12-14' }),
+    );
+
+    // When the handoff's record command is run as printed
+    const { stdout } = handoff(clone, { HANDOFF_FINGERPRINT: 'echo \'{"hash":"bbbb"}\'' });
+    const record = /record it: (echo .* > \.claude\/skills\/verify\/ios-build\.json)/.exec(stdout);
+    spawnSync('bash', ['-c', record?.[1] ?? 'false'], { cwd: clone, env: ISOLATED });
+
+    // Then the file it writes passes Prettier's check, which CI runs
+    const prettier = spawnSync(
+      path.join(__dirname, '../node_modules/.bin/prettier'),
+      ['--check', '.claude/skills/verify/ios-build.json'],
+      { cwd: clone, env: ISOLATED, encoding: 'utf8' },
+    );
+    expect(record).not.toBeNull();
+    expect(prettier.status).toBe(0);
+  });
+
   it('stops, saying how to start one, while no Metro answers on its port', () => {
     // Given a checkout at origin/main, and nothing listening on the Metro port
     const { clone } = cloneOfOrigin();

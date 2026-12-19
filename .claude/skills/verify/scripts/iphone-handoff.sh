@@ -22,7 +22,7 @@ fingerprint="${HANDOFF_FINGERPRINT:-npx fingerprint fingerprint:generate --platf
 now=$(cd "$dir" && eval "$fingerprint" 2>/dev/null | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>console.log(JSON.parse(s).hash))')
 built=$(node -e 'try{const r=require(process.argv[1]);console.log(r.hash+" "+r.built)}catch{}' "$record")
 if [ "${built%% *}" != "$now" ]; then
-  echo "Step 0: the native code is not the iOS build's of ${built#* }, so start with a new build: eas build --profile development --platform ios. Once installed, record it: echo '{\"hash\":\"$now\",\"built\":\"<date>\"}' > .claude/skills/verify/ios-build.json, committed."
+  echo "Step 0: the native code is not the iOS build's of ${built#* }, so start with a new build: eas build --profile development --platform ios. Once installed, record it: echo '{ \"hash\": \"$now\", \"built\": \"<date>\" }' > .claude/skills/verify/ios-build.json, committed."
 fi
 
 # Metro serves this checkout on its own port, and stays up through the test: 8081 may be another
