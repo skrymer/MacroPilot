@@ -1377,6 +1377,25 @@ describe('gate-pipe-guard.sh', () => {
   });
 
   it.each([
+    [
+      'a refactor window closed through a pipe before a commit, as on #560',
+      'node .claude/hooks/refactor.mjs close 2>&1 | tail -4 && git add a && git commit -q -m x',
+    ],
+    [
+      'a gate stamped through a pipe before a push',
+      'node .claude/skills/break-it/scripts/charters.mjs gates 560 | tail -3; git push',
+    ],
+  ])('refuses the repo’s own gate, %s', (_, command) => {
+    // Given a command whose sign-off script's status a pipe throws away
+    // When it is about to run
+    const { status, stderr } = gate(command);
+
+    // Then it is refused, and told to keep the status
+    expect(status).toBe(2);
+    expect(stderr).toContain('status');
+  });
+
+  it.each([
     ['a commit that skips its hooks, as on #283', 'git commit -q --no-verify -m "WIP"'],
     ['a commit with -n', 'git add -A && git commit -qn -m x'],
     ['a push that skips its hooks', 'git push --no-verify origin x'],

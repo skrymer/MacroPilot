@@ -231,7 +231,9 @@ if perl -0ne '
 fi
 
 if [[ "$code" =~ git[[:space:]]+(commit|push) ]] && ! [[ "$code" =~ pipefail ]]; then
-  gate='(npx[[:space:]]+(jest|tsc|eslint|prettier|expo)|(^|[^[:alnum:]_/.-])jest|npm[[:space:]]+(test|run|ci|t)|git[[:space:]]+push)'
+  # The repo's own sign-off scripts are gates too: on #560 a refactor window's close piped into tail
+  # refused, and the commit after it went in.
+  gate='(npx[[:space:]]+(jest|tsc|eslint|prettier|expo)|(^|[^[:alnum:]_/.-])jest|npm[[:space:]]+(test|run|ci|t)|git[[:space:]]+push|(refactor|charters)\.mjs)'
   if grep -Eq "${gate}[^|;&]*(&>?1?[^|;&]*)?(2>&1[^|;&]*)?${filter}" <<<"$code"; then
     {
       echo "A gate is piped into a filter in a command that commits or pushes, so its own status is lost."
