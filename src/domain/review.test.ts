@@ -128,6 +128,33 @@ describe('reviewDue', () => {
     expect(due?.trendKg).toBe(82);
   });
 
+  it('runs none on a removal when the review stands from a day before', () => {
+    // Given yesterday's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and
+    // the 28th
+    const reviews = [{ ...REVIEW, day: '2026-11-27' }];
+    const removedFrom = [
+      { day: '2026-11-01', kg: 82 },
+      { day: '2026-11-27', kg: 50 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+    const weighIns = [
+      { day: '2026-11-01', kg: 82 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+
+    // When it is asked whether a review is due, the typo just removed
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      removedFrom,
+    });
+
+    // Then none runs: the week's review stands
+    expect(due).toBeUndefined();
+  });
+
   it('runs none without a weigh-in, though the review today is held to waits for one', () => {
     // Given yesterday's review, held for no weigh-in, and a weigh-in on 1 November
     const reviews = [
