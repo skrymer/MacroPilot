@@ -4,7 +4,7 @@ import { Link } from './Link';
 import { Text } from './Text';
 
 /** A source of the app's food figures, as the About page credits it (ADR 0019). */
-export type Source = {
+type Source = {
   heading: string;
   credit: string;
   link: string;
@@ -12,7 +12,7 @@ export type Source = {
 };
 
 /** The sources, in the order About lists them: the catalog's, then the barcode lookup's. */
-export const SOURCES: readonly Source[] = [
+const SOURCES: readonly Source[] = [
   {
     heading: 'Common foods',
     credit:
@@ -29,7 +29,7 @@ export const SOURCES: readonly Source[] = [
 ];
 
 /** One source's card: what it supplies, its credit, and a link that opens the browser. */
-export function Credit({ source }: { source: Source }) {
+function Credit({ source }: { source: Source }) {
   return (
     <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
       <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
@@ -39,6 +39,17 @@ export function Credit({ source }: { source: Source }) {
       <Link href={source.href} className="font-language-bold text-body text-ink underline">
         {source.link}
       </Link>
+    </View>
+  );
+}
+
+/** Every source's card, `grid-2` apart, as About and the design page both show them. */
+export function Credits() {
+  return (
+    <View className="gap-grid-2">
+      {SOURCES.map((source) => (
+        <Credit key={source.heading} source={source} />
+      ))}
     </View>
   );
 }

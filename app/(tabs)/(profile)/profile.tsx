@@ -147,27 +147,29 @@ export default function Profile() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-grid-2 px-page py-grid-2"
     >
-      {found === 'unread' ? null : found === 'unreadable' ? (
-        <Unreadable words="Couldn’t load your profile" onRetry={() => void readAgain()} />
-      ) : details ? (
-        <Saved details={details} />
-      ) : (
-        <Notice
-          title="No details yet"
-          detail="Your sex, birth date and height set your first calorie budget and protein floor."
-          action="Add your details"
-          // Not `push`, which opens a second form over the first when it is pressed twice.
-          onAction={() => router.navigate('/details')}
-        />
-      )}
       {found === 'unread' ? null : (
-        <View className="overflow-hidden rounded-card bg-surface">
-          <PageRow
-            name="About"
-            detail="Where the food figures come from"
-            onPress={() => router.navigate('/about')}
-          />
-        </View>
+        <>
+          {found === 'unreadable' ? (
+            <Unreadable words="Couldn’t load your profile" onRetry={() => void readAgain()} />
+          ) : details ? (
+            <Saved details={details} />
+          ) : (
+            <Notice
+              title="No details yet"
+              detail="Your sex, birth date and height set your first calorie budget and protein floor."
+              action="Add your details"
+              // Not `push`, which opens a second form over the first when it is pressed twice.
+              onAction={() => router.navigate('/details')}
+            />
+          )}
+          <View className="overflow-hidden rounded-card bg-surface">
+            <PageRow
+              name="About"
+              detail="Where the food figures come from"
+              onPress={() => router.navigate('/about')}
+            />
+          </View>
+        </>
       )}
     </ScrollView>
   );

@@ -16,7 +16,7 @@ import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
 import { MonthJump } from '@/components/MonthJump';
 import { PageRow } from '@/components/PageRow';
-import { Credit, SOURCES } from '@/components/Credit';
+import { Credits } from '@/components/Credit';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
@@ -711,11 +711,7 @@ export default function Design() {
         <Card>
           <PageRow name="About" detail="Where the food figures come from" onPress={() => {}} />
         </Card>
-        <View className="gap-grid-2">
-          {SOURCES.map((source) => (
-            <Credit key={source.heading} source={source} />
-          ))}
-        </View>
+        <Credits />
       </Section>
 
       <Section
