@@ -1,0 +1,14 @@
+# The catalog opened from Add food, and narrowed by "carr" to the matching Common foods, Carrot and
+# Carrot, boiled among them.
+appId: com.skrymer.macropilot
+---
+- tapOn: 'Fill from a common food'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter common foods'
+      - eraseText
+      - inputText: 'carr'
+- extendedWaitUntil:
+    visible: 'Matching common foods'
+    timeout: 10000

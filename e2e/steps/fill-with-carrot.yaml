@@ -1,17 +1,7 @@
-# Add food, open, filled from the catalog's Carrot: "carr" narrows the catalog to the matching Common
-# foods, and Carrot, 35 kcal and 0.6 g protein per 100 g, fills the form under its note.
+# Add food, open, filled from the catalog's Carrot: 35 kcal and 0.6 g protein per 100 g, under its note.
 appId: com.skrymer.macropilot
 ---
-- tapOn: 'Fill from a common food'
-- retry:
-    maxRetries: 2
-    commands:
-      - tapOn: 'Filter common foods'
-      - eraseText
-      - inputText: 'carr'
-- extendedWaitUntil:
-    visible: 'Matching common foods'
-    timeout: 10000
+- runFlow: filter-common-foods.yaml
 - tapOn: 'Fill with Carrot, 35 calories, 1 gram of protein per 100 grams'
 - extendedWaitUntil:
     visible: 'Filled from a common food'
