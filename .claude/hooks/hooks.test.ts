@@ -2199,6 +2199,26 @@ describe('gate-pipe-guard.sh and worktrees', () => {
   });
 });
 
+describe('gate-pipe-guard.sh and a commit of code by hand', () => {
+  it('refuses a hand commit while code differs from HEAD, naming commit-green.sh', () => {
+    // Given a checkout whose source has changed, as on #561, where a green went in with tsc red
+    const root = guardedCheckout();
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+
+    // When it is about to be committed by hand
+    const { status, stderr } = runHook(
+      GATE,
+      [],
+      bashCall('git add -A && git commit -q -m x', root),
+      root,
+    );
+
+    // Then it is refused, and told to commit through commit-green.sh
+    expect(status).toBe(2);
+    expect(stderr).toContain('commit-green.sh');
+  });
+});
+
 describe('commit-green.sh', () => {
   const COMMIT_GREEN = path.join(__dirname, 'commit-green.sh');
 
