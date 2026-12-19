@@ -926,6 +926,26 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('branch of its own');
   });
 
+  it('refuses a gate’s stamp on a feature that also changes the sign-off tooling, naming the tool', () => {
+    // Given a change to a screen and to charters.mjs itself
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'));
+    writeFileSync(path.join(root, 'app', 'about.tsx'), 'export default 1;\n');
+    const scripts = path.join(root, '.claude', 'skills', 'break-it', 'scripts');
+    mkdirSync(scripts, { recursive: true });
+    writeFileSync(path.join(scripts, 'charters.mjs'), '// a fix\n');
+    const report = path.join(mkdtempSync(path.join(tmpdir(), 'gates-')), 'check-adrs.md');
+    writeFileSync(report, '# check-adrs\n');
+
+    // When a gate is stamped
+    const { status, output } = run(root, 'gate', '8', 'check-adrs', '--evidence', report);
+
+    // Then it is refused, naming the script and its own branch
+    expect(status).toBe(1);
+    expect(output).toContain('.claude/skills/break-it/scripts/charters.mjs');
+    expect(output).toContain('branch of its own');
+  });
+
   it('refuses criteria.md while a test’s name or Given still holds a phrase it retires, and passes once none does', () => {
     // Given criteria.md retiring a phrase, and a test whose name and Given still hold it
     const { root } = repo();

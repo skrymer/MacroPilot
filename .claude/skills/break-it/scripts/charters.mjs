@@ -1154,6 +1154,7 @@ function gate(issue, name, { photos, evidence: report }) {
   if (!report && !(photos && name === 'verify')) {
     throw new Stop(`${name} is recorded on what its run left: --evidence <report>`);
   }
+  toolingApart();
   if (report) {
     const [file] = evidence({ snapshot: report });
     if (statSync(file).mtimeMs < lastEdit()) {
