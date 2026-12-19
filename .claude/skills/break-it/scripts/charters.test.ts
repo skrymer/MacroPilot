@@ -1654,6 +1654,34 @@ describe('charters.mjs gates', () => {
     expect(withStates.status).toBe(0);
   });
 
+  it('records a States: line naming a test the change adds under an Expo Router group', () => {
+    // Given a change to a screen in a route group that adds a condition over a read (on #561 Profile's About row, in app/(tabs)/(profile)/, was refused as naming /profile.test.tsx), and a test it adds beside it
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app/(tabs)/(profile)'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'app/(tabs)/(profile)/profile.tsx'),
+      "export const rowShown = (found) => found === 'unread';\n",
+    );
+    writeFileSync(
+      path.join(root, 'app/(tabs)/(profile)/profile.test.tsx'),
+      'export const added = true;\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- The row shows: app/(tabs)/(profile)/profile.test.tsx\n- States: not read, unreadable, empty and some: app/(tabs)/(profile)/profile.test.tsx\n',
+    );
+
+    // When simplify is recorded
+    const result = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded, the test's path read whole
+    expect(result.output).not.toContain('left unchanged');
+    expect(result.status).toBe(0);
+  });
+
   it('refuses simplify on a change that adds a condition over a read whose States: line names a test the change left unchanged', () => {
     // Given a committed screen test, and a change to app/ that adds a condition over a read and leaves that test as it was
     const { root } = repo();
