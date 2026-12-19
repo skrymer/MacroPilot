@@ -1,0 +1,10 @@
+# Skyr's barcode read by Add food's scan, and Open Food Facts answered, which brings Fill from a common
+# food back from standing aside.
+appId: com.skrymer.macropilot
+---
+- extendedWaitUntil:
+    visible: 'Barcode 5711953068881'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Fill from a common food'
+    timeout: 20000

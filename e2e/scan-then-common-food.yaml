@@ -20,10 +20,5 @@ appId: com.skrymer.macropilot
 # Carrot carries no barcode, so Skyr scanned again is asked of Open Food Facts.
 - tapOn: 'Add food'
 - tapOn: 'Scan barcode'
-- extendedWaitUntil:
-    visible: 'Barcode 5711953068881'
-    timeout: 20000
-- extendedWaitUntil:
-    visible: 'Fill from a common food'
-    timeout: 20000
+- runFlow: steps/skyr-answered.yaml
 - assertNotVisible: 'Already in your foods'
