@@ -1,0 +1,50 @@
+# A Common food picked after a scan drops the scan's barcode (CONTEXT.md, **Common food**): run on an
+# emulator booted with Skyr's barcode on its camera,
+#   CAMERA_IMAGE=$PWD/e2e/images/skyr-5711953068881.png .claude/skills/drive-emulator/scripts/emulator.sh
+# Skyr is scanned, Carrot is picked over it, and Carrot is saved with no barcode, so a second scan of
+# Skyr is looked up again and never says Already in your foods.
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- tapOn: 'Scan barcode'
+- tapOn: 'While using the app'
+- extendedWaitUntil:
+    visible: 'Barcode 5711953068881'
+    timeout: 20000
+# Fill from a common food stands aside while the lookup runs, and is back once it has answered.
+- extendedWaitUntil:
+    visible: 'Fill from a common food'
+    timeout: 20000
+- tapOn: 'Fill from a common food'
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Filter common foods'
+      - eraseText
+      - inputText: 'carr'
+- extendedWaitUntil:
+    visible: 'Matching common foods'
+    timeout: 10000
+- tapOn: 'Fill with Carrot, 35 calories, 1 gram of protein per 100 grams'
+- extendedWaitUntil:
+    visible: 'Filled from a common food'
+    timeout: 10000
+- assertNotVisible: 'Barcode 5711953068881'
+- assertVisible: 'Scan barcode'
+- tapOn: 'Save food'
+- extendedWaitUntil:
+    visible: 'Carrot, 35 calories, 1 gram of protein per 100 grams'
+    timeout: 10000
+
+# Carrot carries no barcode, so Skyr scanned again is asked of Open Food Facts.
+- tapOn: 'Add food'
+- tapOn: 'Scan barcode'
+- extendedWaitUntil:
+    visible: 'Barcode 5711953068881'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Fill from a common food'
+    timeout: 20000
+- assertNotVisible: 'Already in your foods'
