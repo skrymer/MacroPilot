@@ -84,7 +84,9 @@ export function reviewDue({
   const asked =
     weighedIn === 'replaced' ||
     (weighedIn === 'today' && heldToday) ||
-    (removedFrom !== undefined && heldToday) ||
+    (removedFrom !== undefined &&
+      heldToday &&
+      trendWeight(removedFrom) !== trendWeight(weighIns)) ||
     (weighedIn !== undefined && heldTo?.heldReason === 'no weigh-in') ||
     goalSet ||
     goalEnded ||
