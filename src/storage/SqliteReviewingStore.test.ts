@@ -194,6 +194,22 @@ describe('SqliteReviewingStore', () => {
     expect(today?.trendKg).toBeGreaterThan(82);
   });
 
+  it('runs today’s review again on a new weigh-in for today where a review is held today', async () => {
+    // Given Setup complete at 82 kg on the 28th with that day's review, and the 28th's weigh-in since
+    // deleted beside 80 kg on the 27th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-27', kg: 80 });
+    const store = new SqliteReviewingStore(db);
+    await store.removeWeighIn('2026-11-28', '2026-11-28');
+
+    // When, on the 28th, 75 kg is saved for the 28th
+    await store.saveWeighIn({ day: '2026-11-28', kg: 75 }, '2026-11-28');
+
+    // Then the 28th's review stands on the trend with it: 80 moved a tenth of the way to 75, 79.5 kg
+    const reviews = await new SqliteReviewStore(db).list();
+    expect(reviews.find((review) => review.day === '2026-11-28')?.trendKg).toBeCloseTo(79.5, 9);
+  });
+
   it('keeps neither details nor review when the review cannot be written', async () => {
     // Given a weigh-in, no details, and a reviews table that refuses a new row
     const db = await withSchema(new BetterSqliteDatabase());
