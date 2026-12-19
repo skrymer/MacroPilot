@@ -12,7 +12,7 @@ export type Macros = {
 /**
  * `barcode` is the one scanned from its packet, as read; absent when none was. `commonKey` is the AFCD
  * key of the Common food it was made from, kept whatever it is renamed or corrected to; absent when it
- * was not.
+ * was not. Never both: a barcode names one packaged product, and a Common food is a generic one.
  */
 export type NewFood = { name: string; macros: Macros; barcode?: string; commonKey?: string };
 
