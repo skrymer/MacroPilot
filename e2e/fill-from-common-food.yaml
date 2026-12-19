@@ -15,7 +15,5 @@ appId: com.skrymer.macropilot
 # Carrot is a Food now, so the catalog offers the boiled carrot and not Carrot.
 - tapOn: 'Add food'
 - runFlow: steps/filter-common-foods.yaml
-- extendedWaitUntil:
-    visible: 'Fill with Carrot, boiled, .*'
-    timeout: 10000
+- assertVisible: 'Fill with Carrot, boiled, .*'
 - assertNotVisible: 'Fill with Carrot, 35 calories, 1 gram of protein per 100 grams'
