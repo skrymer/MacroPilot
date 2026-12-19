@@ -1194,6 +1194,38 @@ describe('History', () => {
     expect(await screen.findByText(/^83\.2\skg trend/)).toBeOnTheScreen();
   });
 
+  it('shows today’s review run again on a fresh weight for today saved after today’s was deleted', async () => {
+    // Given details, 82.0 kg on the 21st with its review, and 81.0 kg today with today's review on
+    // their trend, today's picked on History and its Delete answered
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+    const reviews = new InMemoryReviewStore();
+    const review = { maintenanceKcal: 2500, budgetKcal: 2500, basis: 'seed' } as const;
+    await reviews.save({ ...review, day: '2026-11-21', trendKg: 82, proteinFloorG: 164 });
+    await reviews.save({ ...review, day: '2026-11-28', trendKg: 81.48, proteinFloorG: 162.96 });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-21', kg: 82 });
+    await weighIns.save({ day: '2026-11-28', kg: 81 });
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { profile, reviews, ask });
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
+    );
+    await act(async () => ask.answer(true));
+    await screen.findByText('No weight');
+
+    // When the user adds 75.0 kg for today, saves, and goes back to Progress
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+    await userEvent.type(await screen.findByLabelText('Weight (kg)'), '75');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+    await screen.findByText(/^75\.0\skg$/);
+    await act(() => router.back());
+
+    // Then the ledger reads today's review on the trend with 75.0 kg: 82 moved 1 − 0.9⁷ of the way
+    // to 75 over the seven days, 78.3 kg, and a floor of twice that, 157 g
+    expect(await screen.findByText(/^78\.3\skg trend · .* · 157\sg protein$/)).toBeOnTheScreen();
+  });
+
   it('clears a Goal reached today once the weigh-in that reached it is deleted', async () => {
     // Given a Goal of 81.95 kg reached today, by 71.0 kg today after 82.0 kg on the 27th, with
     // Delete pressed on today's
