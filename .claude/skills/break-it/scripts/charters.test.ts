@@ -906,6 +906,26 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('shots/add-food-default-2.png');
   });
 
+  it('refuses criteria.md on a feature that also changes the sign-off tooling, naming the tool', () => {
+    // Given a change to a screen and to a hook, as on #561, where a charters.mjs fix rode the feature
+    const { root } = repo();
+    mkdirSync(path.join(root, 'app'));
+    writeFileSync(path.join(root, 'app', 'about.tsx'), 'export default 1;\n');
+    mkdirSync(path.join(root, '.claude', 'hooks'), { recursive: true });
+    writeFileSync(path.join(root, '.claude', 'hooks', 'guard.sh'), 'exit 0\n');
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '');
+
+    // When it is checked
+    const { status, output } = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then it is refused, naming the hook and its own branch
+    expect(status).toBe(1);
+    expect(output).toContain('.claude/hooks/guard.sh');
+    expect(output).toContain('branch of its own');
+  });
+
   it('refuses criteria.md while a test’s name or Given still holds a phrase it retires, and passes once none does', () => {
     // Given criteria.md retiring a phrase, and a test whose name and Given still hold it
     const { root } = repo();

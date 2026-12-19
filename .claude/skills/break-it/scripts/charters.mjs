@@ -1339,12 +1339,36 @@ function checkGates(issue) {
   console.log(`${GATES.length} gates, every one on this code`);
 }
 
+/** The sign-off's own tooling: a fix to it in a feature's diff voids the feature's stamps. */
+const SIGN_OFF_TOOLING =
+  /^(?:\.claude\/hooks\/|\.claude\/skills\/break-it\/scripts\/charters\.mjs$)/;
+
+/**
+ * A feature, changing app/ or src/, carries no fix to the sign-off's tooling: that goes on a branch of
+ * its own, merged first (feature-sign-off). On #561 a charters.mjs fix was committed on the feature,
+ * then moved by a worktree, a cherry-pick, a revert and a merge of main back in.
+ */
+function toolingApart() {
+  const top = git(['rev-parse', '--show-toplevel']);
+  const changed = [
+    ...git(['diff', '--name-only', branchPoint(), '--', ':/']).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', '--full-name', '--', ':/']).split('\n'),
+  ].filter((file) => file && existsSync(path.join(top, file)));
+  const tooling = changed.filter((file) => SIGN_OFF_TOOLING.test(file));
+  if (tooling.length > 0 && changed.some((file) => /^(?:app|src)\//.test(file))) {
+    throw new Stop(
+      `this feature changes the sign-off's tooling; fix it on a branch of its own, merged first:\n  ${tooling.join('\n  ')}`,
+    );
+  }
+}
+
 /**
  * Runs simplify's stamp's checks on criteria.md alone, at sign-off's entry, so a line backed by
  * nothing is found before the reviewers' rounds are paid for (on #491 two rounds, eight reviewers).
  */
 function criteria(issue, { evidence: file }) {
   if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
+  toolingApart();
   criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
   photosOpened(file);
   mkdirSync(dirOf(issue), { recursive: true });
