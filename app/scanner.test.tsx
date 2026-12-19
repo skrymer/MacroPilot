@@ -17,6 +17,9 @@ import Scanner from './scanner';
 /** The catalog's Carrot, by its AFCD key (commonFoods.json). */
 const CARROT_KEY = 'F002276';
 
+/** The EAN-13 on a pot of Skyr. */
+const SKYR_BARCODE = '5711953068881';
+
 /**
  * Opens Add food over Foods, with the scanner page among the routes and quiet ports; filled from the
  * Common food keyed `common`, as a pick on the catalog's page opens it.
@@ -108,12 +111,12 @@ describe('The scanner page', () => {
     // When the camera reads the barcode on a pot of Skyr
     await act(async () =>
       fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
-        nativeEvent: { type: 'ean13', data: '5711953068881' },
+        nativeEvent: { type: 'ean13', data: SKYR_BARCODE },
       }),
     );
 
     // Then the scan gives that barcode
-    await expect(scanned).resolves.toBe('5711953068881');
+    await expect(scanned).resolves.toBe(SKYR_BARCODE);
   });
 
   it('says Barcode found when the camera reads one', async () => {
@@ -123,7 +126,7 @@ describe('The scanner page', () => {
     await openScanner(scanner);
 
     // When the camera reads a barcode
-    await act(async () => reads('5711953068881'));
+    await act(async () => reads(SKYR_BARCODE));
 
     // Then the page says the barcode was found
     expect(screen.getByText('Barcode found')).toBeOnTheScreen();
@@ -140,7 +143,7 @@ describe('The scanner page', () => {
     await openScanner(scanner);
 
     // When the camera reads a barcode
-    await act(async () => reads('5711953068881'));
+    await act(async () => reads(SKYR_BARCODE));
 
     // Then the success haptic is felt, once
     expect(felt).toEqual([Haptics.NotificationFeedbackType.Success]);
@@ -157,7 +160,7 @@ describe('The scanner page', () => {
     await openScanner(scanner);
 
     // When the camera reads a barcode
-    await act(async () => reads('5711953068881'));
+    await act(async () => reads(SKYR_BARCODE));
 
     // Then the screen reader says the barcode was found
     expect(heard).toEqual(['Barcode found']);
@@ -172,7 +175,7 @@ describe('The scanner page', () => {
     // When the camera reads a barcode
     await act(async () =>
       fireEvent(screen.getByLabelText('Camera. Point it at the barcode'), 'barcodeScanned', {
-        nativeEvent: { type: 'ean13', data: '5711953068881' },
+        nativeEvent: { type: 'ean13', data: SKYR_BARCODE },
       }),
     );
 
@@ -189,12 +192,12 @@ describe('The scanner page', () => {
 
     // When the camera reads two barcodes before the page has gone
     await act(async () => {
-      reads('5711953068881');
+      reads(SKYR_BARCODE);
       reads('4006381333931');
     });
 
     // Then the scan gives the first, and Add food is still showing
-    await expect(scanned).resolves.toBe('5711953068881');
+    await expect(scanned).resolves.toBe(SKYR_BARCODE);
     expect(await screen.findByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 
@@ -204,7 +207,7 @@ describe('The scanner page', () => {
     void scanner.scan();
     await openScanner(scanner);
     const user = userEvent.setup();
-    await act(async () => reads('5711953068881'));
+    await act(async () => reads(SKYR_BARCODE));
 
     // When Close is pressed before the page has closed by itself, and its moment passes
     await user.press(screen.getByRole('button', { name: 'Close' }));
@@ -271,7 +274,7 @@ describe('The scanner page', () => {
 
     // When the camera reads Skyr's barcode, the page closes by itself, and the food is saved while
     // Looking up… stands
-    await act(async () => reads('5711953068881'));
+    await act(async () => reads(SKYR_BARCODE));
     await act(async () => jest.advanceTimersByTime(800));
     expect(screen.queryByText('Filled from a common food')).not.toBeOnTheScreen();
     expect(screen.getByText('Looking up…')).toBeOnTheScreen();
@@ -281,7 +284,7 @@ describe('The scanner page', () => {
     expect(await screen.findByText('Carrot')).toBeOnTheScreen();
     expect(screen.queryByText(/Could not add food/)).not.toBeOnTheScreen();
     const [saved] = await foods.list();
-    expect(saved?.barcode).toBe('5711953068881');
+    expect(saved?.barcode).toBe(SKYR_BARCODE);
     expect(saved?.commonKey).toBeUndefined();
   });
 });
