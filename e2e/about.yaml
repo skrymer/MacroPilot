@@ -22,15 +22,31 @@ appId: com.skrymer.macropilot
 - extendedWaitUntil:
     visible: 'creativecommons\.org/licenses/by-sa/3\.0/au/'
     timeout: 20000
-- back
+# The licence's page redirects within Chrome, so one back can leave Chrome on the page it came from:
+# back is pressed until About shows again, and a tap is made only once About has settled in front,
+# since one made as it returns opens nothing.
+- repeat:
+    times: 3
+    while:
+      notVisible: 'Product lookups'
+    commands:
+      - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: 'Open Food Facts'
+    visible: 'Product lookups'
     timeout: 10000
+- waitForAnimationToEnd
 - tapOn: 'Open Food Facts'
 - extendedWaitUntil:
     visible: 'world\.openfoodfacts\.org'
     timeout: 20000
-- back
+- repeat:
+    times: 3
+    while:
+      notVisible: 'Product lookups'
+    commands:
+      - back
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'The licence'
     timeout: 10000
