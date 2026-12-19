@@ -481,4 +481,28 @@ describe('Add food, filled from a common food', () => {
     expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
     expect(ask.question).toBeUndefined();
   });
+
+  it('saves the barcode scanned over a common food while Open Food Facts is asked, with no link to the catalog', async () => {
+    // Given Add food filled from Carrot by a pick, then Nutella's barcode read while Open Food Facts has
+    // not answered
+    const foods = new InMemoryFoodStore();
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    await openApp('/add-food', foods, { scanner, products });
+    const user = userEvent.setup();
+    await fillWithCarrot(user);
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read(NUTELLA.barcode));
+    await screen.findByText('Looking up…');
+
+    // When it is saved
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then Foods holds Carrot's figures with Nutella's barcode, linked to no Common food
+    await screen.findByText('Carrot');
+    const [saved] = await foods.list();
+    expect(saved).toEqual(expect.objectContaining({ ...CARROT, barcode: NUTELLA.barcode }));
+    expect(saved?.commonKey).toBeUndefined();
+  });
 });

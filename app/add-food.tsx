@@ -125,6 +125,10 @@ export default function AddFood() {
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
     // It is kept at once, so a Save food pressed while the lookup runs keeps it.
     resetField('barcode', { defaultValue: read });
+    // One fill stands at a time: the scan's replaces a Common food's, and its link with it, at once,
+    // since a Food carrying the barcode is linked to no Common food. Cleared from the route, so the same
+    // Common food picked again is a new pick that fills again.
+    if (common) router.setParams({ common: undefined });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
     // The last lookup's note is about the last barcode, and says nothing of this one while it runs.
@@ -144,9 +148,6 @@ export default function AddFood() {
       const fill = filledAfter(was, read, outcome);
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(fill);
-      // One fill stands at a time: the scan's replaces a Common food's, and its link with it.
-      // Cleared from the route, so the same Common food picked again is a new pick that fills again.
-      if (common) router.setParams({ common: undefined });
     }
     setAnswer(outcome);
   };
