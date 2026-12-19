@@ -367,7 +367,7 @@ describe('Add food, filled from a common food', () => {
     expect(saved?.commonKey).toBeUndefined();
   });
 
-  it('fills again from a common food picked once more after a scan replaced it', async () => {
+  it('fills again from a common food picked once more after a scan replaced it, with no barcode', async () => {
     // Given Add food filled from Carrot, then from Nutella by a scan
     const scanner = new ScriptedScanner();
     const products = new ScriptedProductLookup();
@@ -382,12 +382,14 @@ describe('Add food, filled from a common food', () => {
     // When Carrot is picked again
     await pickCarrot(user);
 
-    // Then the form is Carrot's again, filled from a common food, and Nutella's barcode stays
+    // Then the form is Carrot's again, filled from a common food, and Nutella's barcode is gone, so
+    // the scan button reads Scan barcode again
     expect(await screen.findByDisplayValue('Carrot')).toBeOnTheScreen();
     expect(screen.getByLabelText('Protein per 100 g')).toHaveDisplayValue('0.6');
     expect(screen.getByText('Filled from a common food')).toBeOnTheScreen();
     expect(screen.queryByText('Filled from Open Food Facts')).not.toBeOnTheScreen();
-    expect(screen.getByText(`Barcode ${NUTELLA.barcode}`)).toBeOnTheScreen();
+    expect(screen.queryByText(`Barcode ${NUTELLA.barcode}`)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 
   it('takes down the note on a product Open Food Facts does not know once a common food fills', async () => {
@@ -404,9 +406,9 @@ describe('Add food, filled from a common food', () => {
     // When Carrot is picked
     await pickCarrot(user);
 
-    // Then the form says it was filled from a common food, the note is gone, and the barcode stays
+    // Then the form says it was filled from a common food, and the note and the barcode are gone
     expect(await screen.findByText('Filled from a common food')).toBeOnTheScreen();
     expect(screen.queryByText('Open Food Facts doesn’t know this product')).not.toBeOnTheScreen();
-    expect(screen.getByText('Barcode 5799999999994')).toBeOnTheScreen();
+    expect(screen.queryByText('Barcode 5799999999994')).not.toBeOnTheScreen();
   });
 });

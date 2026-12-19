@@ -59,7 +59,7 @@ export default function AddFood() {
   const products = useProductLookup();
   const router = useRouter();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
-  const { control, resetField, reset, getValues, fault, scroll, onLayoutOf } = form;
+  const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
@@ -69,16 +69,14 @@ export default function AddFood() {
   // The Common food the form stands filled from, whose key the Food is saved with.
   const filledCommon = commonFoodByKey(common);
   // The Common food picked fills the form as a product found does: its name and Macros become the
-  // form's defaults over a blank form, and what the user typed or chose stays theirs, as does a barcode
-  // scanned, which is the form's default and not typed. The product's fill it takes down below.
+  // form's defaults over a blank form, and what the user typed or chose stays theirs. A barcode scanned
+  // goes, as the form's default and not typed: a Food from the catalog carries none (CONTEXT.md,
+  // **Common food**). The product's fill it takes down below.
   useEffect(() => {
     if (filledCommon) {
-      reset(
-        { ...BLANK, ...formOfFood(filledCommon), barcode: getValues('barcode') },
-        { keepDirtyValues: true },
-      );
+      reset({ ...BLANK, ...formOfFood(filledCommon) }, { keepDirtyValues: true });
     }
-  }, [filledCommon, reset, getValues]);
+  }, [filledCommon, reset]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
     form,
