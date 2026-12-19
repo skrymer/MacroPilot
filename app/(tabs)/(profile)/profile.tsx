@@ -10,6 +10,7 @@ import { PastGoals } from '@/components/PastGoals';
 import { cm, kcal, kgAWeek, kgFromTo, spokenCm } from '@/components/figures';
 import { Hairline } from '@/components/Hairline';
 import { Notice } from '@/components/Notice';
+import { PageRow } from '@/components/PageRow';
 import { SEXES, wordsOf } from '@/components/profileWords';
 import { Text } from '@/components/Text';
 import { Unreadable } from '@/components/Unreadable';
@@ -159,6 +160,9 @@ export default function Profile() {
           onAction={() => router.navigate('/details')}
         />
       )}
+      <View className="overflow-hidden rounded-card bg-surface">
+        <PageRow name="About" detail="Where the food figures come from" onPress={() => {}} />
+      </View>
     </ScrollView>
   );
 }

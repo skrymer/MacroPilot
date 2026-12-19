@@ -606,3 +606,17 @@ describe('Profile', () => {
     expect(screen.queryByText('No details yet')).not.toBeOnTheScreen();
   });
 });
+
+describe('Profile’s About row', () => {
+  it('shows a row saying where the food figures come from', async () => {
+    // Given a profile saved
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
+
+    // When the user opens Profile
+    await openProfile(profile);
+
+    // Then a row says About, over where the food figures come from
+    expect(await screen.findByText('Where the food figures come from')).toBeOnTheScreen();
+  });
+});
