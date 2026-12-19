@@ -65,7 +65,7 @@ export default function AddFood() {
   const products = useProductLookup();
   const router = useRouter();
   // Add food's own route, whose params change even while the scanner page still stands over it.
-  const navigation = useNavigation<{ setParams: (params: Partial<AddFoodParams>) => void }>();
+  const navigation = useNavigation<{ setParams: (params: AddFoodParams) => void }>();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
   const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
