@@ -649,4 +649,19 @@ describe('Profile’s About row', () => {
       screen.getByRole('button', { name: 'About, Where the food figures come from' }),
     ).toBeOnTheScreen();
   });
+
+  it('shows the About row when the profile cannot be read', async () => {
+    // Given a profile in a store that cannot be read
+    const profile = new InMemoryProfileStore();
+    profile.unreadable = true;
+
+    // When the user opens Profile
+    await openProfile(profile);
+
+    // Then the failure stands, and the About row under it, since the credits rest on no read
+    expect(await screen.findByText('Couldn’t load your profile')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'About, Where the food figures come from' }),
+    ).toBeOnTheScreen();
+  });
 });
