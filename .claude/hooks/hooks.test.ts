@@ -2229,6 +2229,25 @@ describe('gate-pipe-guard.sh and a commit of code by hand', () => {
     // Then it is let through: no test covers prose
     expect(status).toBe(0);
   });
+
+  it('lets through the commit that concludes a merge', () => {
+    // Given a checkout in the middle of a merge, its resolved source changed
+    const root = guardedCheckout();
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+    const head = git(root, 'rev-parse', 'HEAD').stdout.trim();
+    writeFileSync(path.join(root, '.git', 'MERGE_HEAD'), `${head}\n`);
+
+    // When the merge is committed
+    const { status } = runHook(
+      GATE,
+      [],
+      bashCall('git add -A && git commit -q --no-edit', root),
+      root,
+    );
+
+    // Then it is let through: the merge's code passed its own pull request's gates
+    expect(status).toBe(0);
+  });
 });
 
 describe('commit-green.sh', () => {
