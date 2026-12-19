@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useController } from 'react-hook-form';
 import { View } from 'react-native';
@@ -58,6 +58,8 @@ export default function AddFood() {
   const scanner = useScanner();
   const products = useProductLookup();
   const router = useRouter();
+  // Add food's own route, whose params change even while the scanner page still stands over it.
+  const navigation = useNavigation<{ setParams: (params: { common?: string }) => void }>();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
   const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
@@ -129,7 +131,7 @@ export default function AddFood() {
     // since a Food carrying the barcode is linked to no Common food. Cleared from the route, so the same
     // Common food picked again is a new pick that fills again. With no link standing there is nothing to
     // clear, and the route is left alone.
-    if (common) router.setParams({ common: undefined });
+    if (common) navigation.setParams({ common: undefined });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
     // The last lookup's note is about the last barcode, and says nothing of this one while it runs.
