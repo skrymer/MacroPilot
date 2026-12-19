@@ -891,6 +891,21 @@ describe('charters.mjs gates', () => {
     expect(unbacked.output).toContain('The torch is filled in accent when on');
   });
 
+  it('refuses criteria.md citing a photo nobody in the session opened, naming it', () => {
+    // Given a checkout with no session, and criteria.md backing a line by a photo
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- The button sits under the field: shots/add-food-default-2.png\n');
+
+    // When it is checked
+    const { status, output } = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then it is refused, naming the photo
+    expect(status).toBe(1);
+    expect(output).toContain('shots/add-food-default-2.png');
+  });
+
   it('refuses criteria.md while a test’s name or Given still holds a phrase it retires, and passes once none does', () => {
     // Given criteria.md retiring a phrase, and a test whose name and Given still hold it
     const { root } = repo();

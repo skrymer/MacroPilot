@@ -1345,6 +1345,7 @@ function checkGates(issue) {
 function criteria(issue, { evidence: file }) {
   if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
   criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
+  photosOpened(file);
   mkdirSync(dirOf(issue), { recursive: true });
   writeFileSync(criteriaFile(issue), JSON.stringify({ passed: Date.now() }));
   console.log(`${file}: every line backed`);
