@@ -45,6 +45,7 @@ export function reviewDue({
   reviews,
   today,
   weighedIn,
+  removedFrom,
   goal,
   goalSet = false,
   goalEnded = false,
@@ -62,6 +63,8 @@ export function reviewDue({
    * so does today's first; any does when the review the day is held to waits for one.
    */
   weighedIn?: 'first' | 'today' | 'replaced';
+  /** A weigh-in was just removed: the weigh-ins as they were before it. */
+  removedFrom?: readonly WeighIn[];
   /** The Goal in force, whose deficit the budget takes. */
   goal?: Goal;
   /** A Goal was just set. */
@@ -81,6 +84,7 @@ export function reviewDue({
   const asked =
     weighedIn === 'replaced' ||
     (weighedIn === 'today' && heldToday) ||
+    removedFrom !== undefined ||
     (weighedIn !== undefined && heldTo?.heldReason === 'no weigh-in') ||
     goalSet ||
     goalEnded ||
