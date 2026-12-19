@@ -461,4 +461,27 @@ describe('Add food, filled from a common food', () => {
     expect(screen.getByText('Filled from Open Food Facts')).toBeOnTheScreen();
     expect(screen.queryByText('Already in your foods')).not.toBeOnTheScreen();
   });
+
+  it('leaves without asking after a common food picked over a scan, nothing typed', async () => {
+    // Given Add food over Foods filled from Nutella by a scan, then from Carrot by a pick, nothing typed
+    const ask = new ScriptedAsk();
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = { kind: 'found', product: NUTELLA };
+    await openApp('/foods', new InMemoryFoodStore(), { ask, scanner, products });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
+    await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
+    await act(async () => scanner.read(NUTELLA.barcode));
+    await screen.findByDisplayValue('Nutella');
+    await pickCarrot(user);
+    await screen.findByDisplayValue('Carrot');
+
+    // When the user cancels
+    await user.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    // Then Foods shows, and nothing was asked
+    expect(await screen.findByText('Build your food catalog')).toBeOnTheScreen();
+    expect(ask.question).toBeUndefined();
+  });
 });
