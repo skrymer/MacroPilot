@@ -635,4 +635,18 @@ describe('Profile’s About row', () => {
     // Then the About page opens
     expect(screen).toHavePathname('/about');
   });
+
+  it('shows the About row before any details are saved', async () => {
+    // Given no profile saved
+    const profile = new InMemoryProfileStore();
+
+    // When the user opens Profile
+    await openProfile(profile);
+
+    // Then the way to add details stands, and the About row under it
+    expect(await screen.findByText('No details yet')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'About, Where the food figures come from' }),
+    ).toBeOnTheScreen();
+  });
 });
