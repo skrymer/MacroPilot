@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { TestProviders } from '@/components/TestProviders';
+import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
 import { ScriptedScanner } from '@/device/ScriptedScanner';
 
 import Foods from './(tabs)/(foods)/foods';
@@ -232,5 +233,46 @@ describe('The scanner page', () => {
 
     // Then the scan gives nothing
     await expect(scanned).resolves.toBeUndefined();
+  });
+
+  it('closes onto Add food no longer linked to the common food, so the barcode saves', async () => {
+    // Given Add food over Foods filled from Carrot by a pick, a scan begun from it, its page open, and
+    // Open Food Facts not yet answering
+    const scanner = new ScriptedScanner();
+    const products = new ScriptedProductLookup();
+    products.answer = 'pending';
+    await renderRouter(
+      {
+        _layout: () => <Stack />,
+        '(tabs)/(foods)/foods': Foods,
+        'add-food': AddFood,
+        scanner: Scanner,
+      },
+      {
+        initialUrl: '/foods',
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TestProviders scanner={scanner} products={products}>
+            {children}
+          </TestProviders>
+        ),
+      },
+    );
+    await act(() => router.push('/add-food?common=F002276'));
+    await screen.findByText('Filled from a common food');
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
+    await act(() => router.push('/scanner'));
+
+    // When the camera reads Skyr's barcode, the page closes by itself, and the food is saved while
+    // Looking up… stands
+    await act(async () => reads('5711953068881'));
+    await act(async () => jest.advanceTimersByTime(800));
+    expect(screen.queryByText('Filled from a common food')).not.toBeOnTheScreen();
+    expect(screen.getByText('Looking up…')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Save food' }));
+
+    // Then Foods lists Carrot, and the save was not refused
+    expect(await screen.findByText('Carrot')).toBeOnTheScreen();
+    expect(screen.queryByText('Could not add food')).not.toBeOnTheScreen();
   });
 });
