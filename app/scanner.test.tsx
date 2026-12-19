@@ -13,8 +13,17 @@ import Foods from './(tabs)/(foods)/foods';
 import AddFood from './add-food';
 import Scanner from './scanner';
 
-/** Opens the scanner page over Add food over Foods, as Scan barcode does. */
-const openScanner = async (scanner: ScriptedScanner) => {
+/** The catalog's Carrot, by its AFCD key (commonFoods.json). */
+const CARROT_KEY = 'F002276';
+
+/**
+ * Opens Add food over Foods, with the scanner page among the routes and quiet ports; filled from the
+ * Common food keyed `common`, as a pick on the catalog's page opens it.
+ */
+const openAddFood = async (
+  scanner: ScriptedScanner,
+  { products, common }: { products?: ScriptedProductLookup; common?: string } = {},
+) => {
   await renderRouter(
     {
       _layout: () => <Stack />,
@@ -25,12 +34,19 @@ const openScanner = async (scanner: ScriptedScanner) => {
     {
       initialUrl: '/foods',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders scanner={scanner}>{children}</TestProviders>
+        <TestProviders scanner={scanner} products={products}>
+          {children}
+        </TestProviders>
       ),
     },
   );
-  await act(() => router.push('/add-food'));
+  await act(() => router.push({ pathname: '/add-food', params: common ? { common } : {} }));
   await screen.findByRole('button', { name: 'Scan barcode' });
+};
+
+/** Opens the scanner page over Add food over Foods, as Scan barcode does. */
+const openScanner = async (scanner: ScriptedScanner) => {
+  await openAddFood(scanner);
   await act(() => router.push('/scanner'));
 };
 
@@ -241,23 +257,7 @@ describe('The scanner page', () => {
     const scanner = new ScriptedScanner();
     const products = new ScriptedProductLookup();
     products.answer = 'pending';
-    await renderRouter(
-      {
-        _layout: () => <Stack />,
-        '(tabs)/(foods)/foods': Foods,
-        'add-food': AddFood,
-        scanner: Scanner,
-      },
-      {
-        initialUrl: '/foods',
-        wrapper: ({ children }: { children: ReactNode }) => (
-          <TestProviders scanner={scanner} products={products}>
-            {children}
-          </TestProviders>
-        ),
-      },
-    );
-    await act(() => router.push('/add-food?common=F002276'));
+    await openAddFood(scanner, { products, common: CARROT_KEY });
     await screen.findByText('Filled from a common food');
     const user = userEvent.setup();
     await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
