@@ -8,6 +8,7 @@ import { AccessibilityInfo } from 'react-native';
 import { TestProviders } from '@/components/TestProviders';
 import { ScriptedProductLookup } from '@/device/ScriptedProductLookup';
 import { ScriptedScanner } from '@/device/ScriptedScanner';
+import { InMemoryFoodStore } from '@/storage/InMemoryFoodStore';
 
 import Foods from './(tabs)/(foods)/foods';
 import AddFood from './add-food';
@@ -22,7 +23,11 @@ const CARROT_KEY = 'F002276';
  */
 const openAddFood = async (
   scanner: ScriptedScanner,
-  { products, common }: { products?: ScriptedProductLookup; common?: string } = {},
+  {
+    foods,
+    products,
+    common,
+  }: { foods?: InMemoryFoodStore; products?: ScriptedProductLookup; common?: string } = {},
 ) => {
   await renderRouter(
     {
@@ -34,7 +39,7 @@ const openAddFood = async (
     {
       initialUrl: '/foods',
       wrapper: ({ children }: { children: ReactNode }) => (
-        <TestProviders scanner={scanner} products={products}>
+        <TestProviders foods={foods} scanner={scanner} products={products}>
           {children}
         </TestProviders>
       ),
@@ -254,10 +259,11 @@ describe('The scanner page', () => {
   it('closes onto Add food no longer linked to the common food, so the barcode saves', async () => {
     // Given Add food over Foods filled from Carrot by a pick, a scan begun from it, its page open, and
     // Open Food Facts not yet answering
+    const foods = new InMemoryFoodStore();
     const scanner = new ScriptedScanner();
     const products = new ScriptedProductLookup();
     products.answer = 'pending';
-    await openAddFood(scanner, { products, common: CARROT_KEY });
+    await openAddFood(scanner, { foods, products, common: CARROT_KEY });
     await screen.findByText('Filled from a common food');
     const user = userEvent.setup();
     await user.press(screen.getByRole('button', { name: 'Scan barcode' }));
@@ -271,8 +277,11 @@ describe('The scanner page', () => {
     expect(screen.getByText('Looking up…')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Save food' }));
 
-    // Then Foods lists Carrot, and the save was not refused
+    // Then Foods lists Carrot, the save not refused, kept with Skyr's barcode and linked to no Common food
     expect(await screen.findByText('Carrot')).toBeOnTheScreen();
-    expect(screen.queryByText('Could not add food')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Could not add food/)).not.toBeOnTheScreen();
+    const [saved] = await foods.list();
+    expect(saved?.barcode).toBe('5711953068881');
+    expect(saved?.commonKey).toBeUndefined();
   });
 });
