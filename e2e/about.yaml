@@ -1,0 +1,36 @@
+# A fresh install's Profile ends with the About row, under No details yet; it opens About, whose two
+# credits stand word for word, and each link opens its page in the system's browser, which Jest cannot
+# follow past Linking (ADR 0001, the system's browser; ADR 0011). The browser is Chrome, its first run
+# already passed on this AVD; the address bar holds the page opened.
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- tapOn:
+    text: 'Profile'
+    rightOf: 'Foods'
+- assertVisible:
+    text: 'About, Where the food figures come from'
+    below: 'No details yet'
+- tapOn: 'About, Where the food figures come from'
+- extendedWaitUntil:
+    visible: 'Product lookups'
+    timeout: 10000
+- assertVisible: 'Common foods'
+- assertVisible: 'Australian Food Composition Database, Release 3\. © Food Standards Australia New Zealand\. Licensed under CC BY-SA 3\.0 AU\.'
+- assertVisible: 'Open Food Facts, available under the Open Database License\.'
+- tapOn: 'The licence'
+- extendedWaitUntil:
+    visible: 'creativecommons\.org/licenses/by-sa/3\.0/au/'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: 'Open Food Facts'
+    timeout: 10000
+- tapOn: 'Open Food Facts'
+- extendedWaitUntil:
+    visible: 'world\.openfoodfacts\.org'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: 'The licence'
+    timeout: 10000
