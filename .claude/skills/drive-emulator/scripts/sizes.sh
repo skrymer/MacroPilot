@@ -79,12 +79,13 @@ tools_off() {
 # One section of an open screen, `<route>@<heading>`: scrolled down until the heading shows, then a
 # photo there. The design page outruns twenty pages, and hand scrolls after a run photographed the
 # dev client's launcher (#559). The heading is found by its role, then by its words alone: on #561 the
-# About heading stood over an About row, and the words matched both.
+# About heading stood over an About row, and the words matched both. Android exposes no heading role:
+# the design page's section titles are groups, and the About row's word is text (measured on #553).
 section() {
   local size=$1 route=$2 heading=$3 slug
   slug=$(echo "$route@$heading" | sed 's#^/*##; s#[^A-Za-z0-9]#-#g')
   for _ in $(seq 60); do
-    if ad is visible "role=heading text=\"$heading\" || text=\"$heading\""; then
+    if ad is visible "role=heading text=\"$heading\" || role=group text=\"$heading\" || text=\"$heading\""; then
       ad screenshot "$out/$slug-$size$suffix-1.png" --normalize-status-bar || miss "no photo of $heading at $size"
       # A heading found at the screen's foot has its section under it: one more photo a scroll on.
       ad scroll down 0.7 --settle || true
