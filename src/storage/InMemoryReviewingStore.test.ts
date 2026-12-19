@@ -23,4 +23,36 @@ describe('InMemoryReviewingStore', () => {
     await expect(removing).rejects.toThrow('The last weigh-in is corrected, never removed');
     expect(await weighIns.list()).toEqual([{ day: '2026-11-28', kg: 82 }]);
   });
+
+  it('runs today’s review again from the trend left when a weigh-in is removed, as the SQL store does', async () => {
+    // Given details, 82 kg on the 28th, a typo of 72 kg on the 29th, and the 29th's review held on
+    // their trend of 81 kg
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-28', kg: 82 });
+    await weighIns.save({ day: '2026-11-29', kg: 72 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-29',
+      basis: 'seed',
+      trendKg: 81,
+      maintenanceKcal: 2510,
+      budgetKcal: 2510,
+      proteinFloorG: 162,
+    });
+    const store = new InMemoryReviewingStore({
+      profile,
+      weighIns,
+      reviews,
+      goals: new InMemoryGoalStore(),
+    });
+
+    // When, on the 29th, the typo is removed
+    await store.removeWeighIn('2026-11-29', '2026-11-29');
+
+    // Then the 29th's review stands on the trend without it, 82 kg
+    const held = await reviews.list();
+    expect(held.find((review) => review.day === '2026-11-29')?.trendKg).toBe(82);
+  });
 });
