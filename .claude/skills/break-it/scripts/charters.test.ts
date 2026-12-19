@@ -946,6 +946,22 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('branch of its own');
   });
 
+  it('checks criteria.md on a branch that changes the sign-off tooling alone', () => {
+    // Given a change to a hook and to nothing under app/ or src/, as a tooling fix's own branch is
+    const { root } = repo();
+    mkdirSync(path.join(root, '.claude', 'hooks'), { recursive: true });
+    writeFileSync(path.join(root, '.claude', 'hooks', 'guard.sh'), 'exit 0\n');
+    const criteria = path.join(mkdtempSync(path.join(tmpdir(), 'gates-')), 'criteria.md');
+    writeFileSync(criteria, '');
+
+    // When it is checked
+    const { status, output } = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then it passes
+    expect(status).toBe(0);
+    expect(output).toContain('every line backed');
+  });
+
   it('refuses criteria.md while a test’s name or Given still holds a phrase it retires, and passes once none does', () => {
     // Given criteria.md retiring a phrase, and a test whose name and Given still hold it
     const { root } = repo();
