@@ -86,16 +86,12 @@ const withDetails = async () => {
  * unless another clock is given, the Goal since ended when asked, with whatever else given.
  */
 const deleteTheReachingWeighIn = async ({
-  clock = onTheDay(),
   ended = false,
-  profile,
-  reviews,
-}: {
-  clock?: ScriptedClock;
-  ended?: boolean;
-  profile?: InMemoryProfileStore;
-  reviews?: InMemoryReviewStore;
-} = {}) => {
+  ...more
+}: { ended?: boolean } & Omit<
+  NonNullable<Parameters<typeof openHistoryOverLogWeight>[1]>,
+  'goals' | 'ask'
+> = {}) => {
   const goals = new InMemoryGoalStore();
   await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
   await goals.markReached('2026-11-28');
@@ -104,7 +100,7 @@ const deleteTheReachingWeighIn = async ({
   await weighIns.save({ day: '2026-11-27', kg: 82 });
   await weighIns.save({ day: '2026-11-28', kg: 71 });
   const ask = new ScriptedAsk();
-  await openHistoryOverLogWeight(weighIns, { goals, ask, clock, profile, reviews });
+  await openHistoryOverLogWeight(weighIns, { goals, ask, ...more });
   await userEvent.press(await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }));
   return { goals, weighIns, ask };
 };
