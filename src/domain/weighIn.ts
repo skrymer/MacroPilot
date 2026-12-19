@@ -22,14 +22,16 @@ export const weighInOn = (weighIns: readonly WeighIn[], day: string): WeighIn | 
 
 /**
  * What a weigh-in saved for `day`, as `2026-11-24`, on `today` is to today's review, against the
- * weigh-ins kept before it: one replacing today's own, or the first, as any past day's is.
+ * weigh-ins kept before it: one replacing today's own, today's first, or the first of a past day.
  */
 export const weighingIn = (
   before: readonly WeighIn[],
   day: string,
   today: string,
-): 'first' | 'replaced' =>
-  day !== today || weighInOn(before, day) === undefined ? 'first' : 'replaced';
+): 'first' | 'today' | 'replaced' => {
+  if (day !== today) return 'first';
+  return weighInOn(before, day) === undefined ? 'today' : 'replaced';
+};
 
 /**
  * Whether one of `weighIns` can be removed: never the last left, which is only corrected, so Setup
