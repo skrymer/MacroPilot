@@ -99,6 +99,7 @@ const openHistoryOverLogWeight = (
   weighIns = new InMemoryWeighInStore(),
   more: {
     goals?: InMemoryGoalStore;
+    profile?: InMemoryProfileStore;
     reviews?: InMemoryReviewStore;
     ask?: ScriptedAsk;
     clock?: ScriptedClock;
@@ -1159,6 +1160,38 @@ describe('History', () => {
 
     // Then the Goal card's Now reads today's 83.2 kg, the trend of the one weigh-in left
     expect(await screen.findByText(/^83\.2\skg$/)).toBeOnTheScreen();
+  });
+
+  it('shows today’s review run again on the trend left once a deleted weigh-in lands after the user went back', async () => {
+    // Given details, today's review on a trend of 84.5 kg, 86.0 kg on the 27th and 83.2 kg today,
+    // over weigh-ins slow to write, and the 27th's Delete pressed on History
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-28',
+      trendKg: 84.5,
+      maintenanceKcal: 2500,
+      budgetKcal: 2500,
+      proteinFloorG: 169,
+      basis: 'seed',
+    });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 86 });
+    await weighIns.save({ day: '2026-11-28', kg: 83.2 });
+    const release = weighIns.holdWrites();
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { profile, reviews, ask });
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // When the user answers Delete, goes back to Progress at once, and then the delete lands
+    await act(async () => ask.answer(true));
+    await act(() => router.back());
+    await act(async () => release());
+
+    // Then the Weekly Review ledger reads today's review on 83.2 kg, the one weigh-in left
+    expect(await screen.findByText(/^83\.2\skg trend/)).toBeOnTheScreen();
   });
 
   it('clears a Goal reached today once the weigh-in that reached it is deleted', async () => {
