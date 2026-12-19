@@ -9,15 +9,7 @@ appId: com.skrymer.macropilot
 - openLink: 'macropilot://foods'
 - tapOn: 'Add your first food'
 - runFlow: steps/fill-with-carrot.yaml
-- tapOn: 'Scan barcode'
-- tapOn: 'While using the app'
-- extendedWaitUntil:
-    visible: 'Barcode 5711953068881'
-    timeout: 20000
-# Fill from a common food is back once Open Food Facts has answered.
-- extendedWaitUntil:
-    visible: 'Fill from a common food'
-    timeout: 20000
+- runFlow: steps/scan-skyr.yaml
 - assertNotVisible: 'Filled from a common food'
 # Saved, Add food closes onto Foods; a refused save would keep it open under Could not add food.
 - tapOn: 'Save food'

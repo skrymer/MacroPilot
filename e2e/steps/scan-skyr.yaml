@@ -1,0 +1,13 @@
+# Add food's first scan, on an emulator booted with Skyr's barcode on its camera: the camera allowed at
+# its first tap, the barcode read, and Open Food Facts answered, which brings Fill from a common food
+# back from standing aside.
+appId: com.skrymer.macropilot
+---
+- tapOn: 'Scan barcode'
+- tapOn: 'While using the app'
+- extendedWaitUntil:
+    visible: 'Barcode 5711953068881'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'Fill from a common food'
+    timeout: 20000
