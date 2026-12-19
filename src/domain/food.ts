@@ -12,7 +12,7 @@ export type Macros = {
 /**
  * `barcode` is the one scanned from its packet, as read; absent when none was. `commonKey` is the AFCD
  * key of the Common food it was made from, kept whatever it is renamed or corrected to; absent when it
- * was not.
+ * was not. Never both: a barcode names one packaged product, and a Common food is an everyday food.
  */
 export type NewFood = { name: string; macros: Macros; barcode?: string; commonKey?: string };
 
@@ -33,6 +33,7 @@ export const isAmount = (figure: number) => Number.isFinite(figure) && figure >=
 /** The name is kept as typed. */
 export function newFood(food: NewFood): NewFood {
   if (!isFoodName(food.name)) throw new Error('A food needs a name');
+  if (food.commonKey && food.barcode) throw new Error('A food from the catalog carries no barcode');
   // Not stated is judged as nothing wrong for these two alone: the others are always stated.
   const { fibre = 0, alcohol = 0 } = food.macros;
   for (const [macro, grams] of Object.entries({ ...food.macros, fibre, alcohol })) {

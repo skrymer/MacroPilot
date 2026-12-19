@@ -1020,7 +1020,7 @@ export default function Design() {
 
       <Section
         title="A common food"
-        note="Fill from a common food stands under Scan barcode, outlined, with the leaf sign, and stands aside with it while Open Food Facts is asked. It opens the catalog as a form, its bar Common foods: Filter common foods, then a card headed All common foods, or Matching common foods while filtering, each row heard as Fill with and the food; nothing matching says so in a card of its own, and Foods that cannot be read say so with Retry, offering nothing. A Common food already a Food is left out. One picked fills Add food under a quiet note with the leaf sign, Filled from a common food. One fill stands at a time: a scan replaces it, and a pick replaces a scan's, keeping the barcode."
+        note="Fill from a common food stands under Scan barcode, outlined, with the leaf sign, and stands aside with it while Open Food Facts is asked. It opens the catalog as a form, its bar Common foods: Filter common foods, then a card headed All common foods, or Matching common foods while filtering, each row heard as Fill with and the food; nothing matching says so in a card of its own, and Foods that cannot be read say so with Retry, offering nothing. A Common food already a Food is left out. One picked fills Add food under a quiet note with the leaf sign, Filled from a common food. One fill stands at a time: a scan replaces it, and a pick replaces a scan's and drops its barcode, since a Food from the catalog carries none."
       >
         <View className="mb-3 gap-grid-2 rounded-card bg-surface p-grid-2">
           <Button

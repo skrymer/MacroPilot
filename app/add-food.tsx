@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useController } from 'react-hook-form';
 import { View } from 'react-native';
@@ -53,32 +53,36 @@ const BLANK: z.input<typeof addFoodForm> = {
   barcode: '',
 };
 
+/**
+ * Add food's route params. Opened from Add ingredient, it is left back to that list; opened from Foods,
+ * to Foods. `common` is the AFCD key of the Common food picked on the catalog page.
+ */
+type AddFoodParams = { then?: string; common?: string };
+
 export default function AddFood() {
   const store = useFoodStore();
   const scanner = useScanner();
   const products = useProductLookup();
   const router = useRouter();
+  // Add food's own route, whose params change even while the scanner page still stands over it.
+  const navigation = useNavigation<{ setParams: (params: AddFoodParams) => void }>();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
-  const { control, resetField, reset, getValues, fault, scroll, onLayoutOf } = form;
+  const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
-  // the AFCD key of the Common food picked on the catalog page.
-  const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
+  const { then, common } = useLocalSearchParams<AddFoodParams>();
   // The Common food the form stands filled from, whose key the Food is saved with.
   const filledCommon = commonFoodByKey(common);
   // The Common food picked fills the form as a product found does: its name and Macros become the
-  // form's defaults over a blank form, and what the user typed or chose stays theirs, as does a barcode
-  // scanned, which is the form's default and not typed. The product's fill it takes down below.
+  // form's defaults over a blank form, and what the user typed or chose stays theirs. A barcode scanned
+  // goes, as the form's default and not typed: a Food from the catalog carries none (CONTEXT.md,
+  // **Common food**). The product's fill it takes down below.
   useEffect(() => {
     if (filledCommon) {
-      reset(
-        { ...BLANK, ...formOfFood(filledCommon), barcode: getValues('barcode') },
-        { keepDirtyValues: true },
-      );
+      reset({ ...BLANK, ...formOfFood(filledCommon) }, { keepDirtyValues: true });
     }
-  }, [filledCommon, reset, getValues]);
+  }, [filledCommon, reset]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
     form,
@@ -127,6 +131,11 @@ export default function AddFood() {
     // The barcode is the form's default, not something typed: a scan alone is not discarded (PRD #317).
     // It is kept at once, so a Save food pressed while the lookup runs keeps it.
     resetField('barcode', { defaultValue: read });
+    // One fill stands at a time: the scan's replaces a Common food's, and its link with it, at once,
+    // since a Food carrying the barcode is linked to no Common food. Cleared from the route, so the same
+    // Common food picked again is a new pick that fills again. With no link standing there is nothing to
+    // clear, and the route is left alone.
+    if (common) navigation.setParams({ common: undefined });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
     // The last lookup's note is about the last barcode, and says nothing of this one while it runs.
@@ -146,9 +155,6 @@ export default function AddFood() {
       const fill = filledAfter(was, read, outcome);
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(fill);
-      // One fill stands at a time: the scan's replaces a Common food's, and its link with it.
-      // Cleared from the route, so the same Common food picked again is a new pick that fills again.
-      if (common) router.setParams({ common: undefined });
     }
     setAnswer(outcome);
   };

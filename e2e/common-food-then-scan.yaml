@@ -1,0 +1,19 @@
+# A barcode scanned over a Common food replaces its fill and its link to the catalog (DESIGN.md, *One
+# fill stands at a time*): run on an emulator booted with Skyr's barcode on its camera,
+#   CAMERA_IMAGE=$PWD/e2e/images/skyr-5711953068881.png .claude/skills/drive-emulator/scripts/emulator.sh
+# Carrot is picked, Skyr is scanned over it while the scanner page closes on its own, and the food is
+# saved with the catalog's note gone and nothing refused. That it keeps the barcode and no link is
+# pinned in add-food-common.test.tsx.
+appId: com.skrymer.macropilot
+---
+- runFlow: steps/start.yaml
+- openLink: 'macropilot://foods'
+- tapOn: 'Add your first food'
+- runFlow: steps/fill-with-carrot.yaml
+- runFlow: steps/scan-skyr.yaml
+- assertNotVisible: 'Filled from a common food'
+# Saved, Add food closes onto Foods; a refused save would keep it open under Could not add food.
+- tapOn: 'Save food'
+- extendedWaitUntil:
+    notVisible: 'Save food'
+    timeout: 10000

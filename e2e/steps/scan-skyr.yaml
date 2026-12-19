@@ -1,0 +1,7 @@
+# Add food's first scan, on an emulator booted with Skyr's barcode on its camera: the camera allowed at
+# its first tap, then Skyr read and answered.
+appId: com.skrymer.macropilot
+---
+- tapOn: 'Scan barcode'
+- tapOn: 'While using the app'
+- runFlow: skyr-answered.yaml
