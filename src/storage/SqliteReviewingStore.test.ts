@@ -28,6 +28,21 @@ const setUp = async () => {
   return db;
 };
 
+/** Setup complete at 82 kg on the 28th, a typo of 72 kg on the 29th, and the 29th's review on 81 kg. */
+const withATypoReviewedToday = async () => {
+  const db = await setUp();
+  await writeWeighIn(db, { day: '2026-11-29', kg: 72 });
+  await writeReview(db, {
+    day: '2026-11-29',
+    basis: 'seed',
+    trendKg: 81,
+    maintenanceKcal: 2510,
+    budgetKcal: 2510,
+    proteinFloorG: 162,
+  });
+  return db;
+};
+
 describe('SqliteReviewingStore', () => {
   it('keeps a Goal and runs today’s review with it, the budget its deficit under maintenance', async () => {
     // Given Setup complete, with today's review at a maintenance of 2528.5 kcal
@@ -673,16 +688,7 @@ describe('SqliteReviewingStore', () => {
   it('runs today’s review again from the trend left when a weigh-in is removed on its day', async () => {
     // Given Setup complete at 82 kg on the 28th, a typo of 72 kg on the 29th, and the 29th's review
     // held on their trend of 81 kg
-    const db = await setUp();
-    await writeWeighIn(db, { day: '2026-11-29', kg: 72 });
-    await writeReview(db, {
-      day: '2026-11-29',
-      basis: 'seed',
-      trendKg: 81,
-      maintenanceKcal: 2510,
-      budgetKcal: 2510,
-      proteinFloorG: 162,
-    });
+    const db = await withATypoReviewedToday();
 
     // When, on the 29th, the typo is removed
     await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-11-29');
@@ -695,16 +701,7 @@ describe('SqliteReviewingStore', () => {
   it('keeps the weigh-ins when the removal’s review cannot be written, rejecting with its fault', async () => {
     // Given Setup complete at 82 kg on the 28th, 72 kg on the 29th, the 29th's review held on their
     // trend of 81 kg, and a reviews table that refuses a new row
-    const db = await setUp();
-    await writeWeighIn(db, { day: '2026-11-29', kg: 72 });
-    await writeReview(db, {
-      day: '2026-11-29',
-      basis: 'seed',
-      trendKg: 81,
-      maintenanceKcal: 2510,
-      budgetKcal: 2510,
-      proteinFloorG: 162,
-    });
+    const db = await withATypoReviewedToday();
     const weighIns = await new SqliteWeighInStore(db).list();
     await db.execAsync(
       "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",

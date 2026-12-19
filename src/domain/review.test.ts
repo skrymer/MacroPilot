@@ -151,7 +151,7 @@ describe('reviewDue', () => {
       removedFrom,
     });
 
-    // Then none runs: today's targets already stand on that trend
+    // Then none runs: the removal left today's trend where it was
     expect(due).toBeUndefined();
   });
 
