@@ -42,6 +42,12 @@ const pickCarrot = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.press(await screen.findByRole('button', { name: /^Fill with Carrot, \d/ }));
 };
 
+/** As `pickCarrot`, and waits for Carrot to fill the form; `pickCarrot` itself does not wait. */
+const fillWithCarrot = async (user: ReturnType<typeof userEvent.setup>) => {
+  await pickCarrot(user);
+  await screen.findByDisplayValue('Carrot');
+};
+
 /** Scans Nutella's barcode from Add food, and waits for Open Food Facts' Nutella to fill the form. */
 const scanNutella = async (user: ReturnType<typeof userEvent.setup>, scanner: ScriptedScanner) => {
   await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
@@ -233,8 +239,7 @@ describe('Add food, filled from a common food', () => {
     await openApp('/foods', new InMemoryFoodStore());
     const user = userEvent.setup();
     await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
-    await pickCarrot(user);
-    await screen.findByDisplayValue('Carrot');
+    await fillWithCarrot(user);
     await user.press(screen.getByRole('button', { name: 'Save food' }));
     await user.press(await screen.findByRole('button', { name: 'Add food' }));
 
@@ -254,8 +259,7 @@ describe('Add food, filled from a common food', () => {
     await openApp('/foods', new InMemoryFoodStore(), { ask });
     const user = userEvent.setup();
     await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
-    await pickCarrot(user);
-    await screen.findByDisplayValue('Carrot');
+    await fillWithCarrot(user);
 
     // When the user cancels
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
@@ -270,8 +274,7 @@ describe('Add food, filled from a common food', () => {
     const ask = new ScriptedAsk();
     await openApp('/add-food', new InMemoryFoodStore(), { ask });
     const user = userEvent.setup();
-    await pickCarrot(user);
-    await screen.findByDisplayValue('Carrot');
+    await fillWithCarrot(user);
     await user.clear(screen.getByLabelText('Protein per 100 g'));
     await user.type(screen.getByLabelText('Protein per 100 g'), '1');
 
@@ -424,8 +427,7 @@ describe('Add food, filled from a common food', () => {
     await openApp('/add-food', foods, { scanner, products });
     const user = userEvent.setup();
     await scanNutella(user, scanner);
-    await pickCarrot(user);
-    await screen.findByDisplayValue('Carrot');
+    await fillWithCarrot(user);
 
     // When it is saved
     await user.press(screen.getByRole('button', { name: 'Save food' }));
@@ -446,8 +448,7 @@ describe('Add food, filled from a common food', () => {
     await openApp('/add-food', new InMemoryFoodStore(), { scanner, products });
     const user = userEvent.setup();
     await scanNutella(user, scanner);
-    await pickCarrot(user);
-    await screen.findByDisplayValue('Carrot');
+    await fillWithCarrot(user);
     await user.press(screen.getByRole('button', { name: 'Save food' }));
     await user.press(await screen.findByRole('button', { name: 'Add food' }));
     await user.press(await screen.findByRole('button', { name: 'Scan barcode' }));
@@ -471,8 +472,7 @@ describe('Add food, filled from a common food', () => {
     const user = userEvent.setup();
     await user.press(await screen.findByRole('button', { name: 'Add your first food' }));
     await scanNutella(user, scanner);
-    await pickCarrot(user);
-    await screen.findByDisplayValue('Carrot');
+    await fillWithCarrot(user);
 
     // When the user cancels
     await user.press(screen.getByRole('button', { name: 'Cancel' }));
