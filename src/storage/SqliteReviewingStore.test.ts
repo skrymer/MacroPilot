@@ -641,7 +641,7 @@ describe('SqliteReviewingStore', () => {
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-30');
   });
 
-  it('runs no review and changes none held when a weigh-in is removed', async () => {
+  it('runs no review and changes none held when a weigh-in is removed with no review held today', async () => {
     // Given Setup complete at 82 kg on the 28th, with its review, and 80 kg on the 29th
     const db = await setUp();
     await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
