@@ -555,6 +555,7 @@ describe('Profile', () => {
     // Then it says nothing until the read comes back with the details
     expect(await screen.findByRole('header', { name: 'Profile' })).toBeOnTheScreen();
     expect(screen.queryByText('No details yet')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Where the food figures come from')).not.toBeOnTheScreen();
     await act(async () => release());
     expect(await screen.findByLabelText('Sex, Male')).toBeOnTheScreen();
   });

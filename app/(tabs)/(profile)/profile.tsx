@@ -160,13 +160,15 @@ export default function Profile() {
           onAction={() => router.navigate('/details')}
         />
       )}
-      <View className="overflow-hidden rounded-card bg-surface">
-        <PageRow
-          name="About"
-          detail="Where the food figures come from"
-          onPress={() => router.navigate('/about')}
-        />
-      </View>
+      {found === 'unread' ? null : (
+        <View className="overflow-hidden rounded-card bg-surface">
+          <PageRow
+            name="About"
+            detail="Where the food figures come from"
+            onPress={() => router.navigate('/about')}
+          />
+        </View>
+      )}
     </ScrollView>
   );
 }
