@@ -126,6 +126,28 @@ describe('sizes.sh', () => {
     );
   });
 
+  it('names the heading form when a screen runs past twenty pages', () => {
+    // Given a device whose every photo differs, as a list of 249 rows does
+    const counter = path.join(mkdtempSync(path.join(tmpdir(), 'pages-')), 'n');
+    const tools = {
+      ...DEVICE,
+      npx: [
+        `n=$(cat "${counter}" 2>/dev/null || echo 0)`,
+        `[ "$2" = screenshot ] && { echo $((n + 1)) >"${counter}"; echo "png $n" >"$3"; }`,
+        'exit 0',
+      ].join('\n'),
+    };
+
+    // When the screen is photographed whole
+    const { status, output } = stage(tools).run(SIZES, [OUT(), 'common-foods'], {
+      SIZES: 'default',
+    });
+
+    // Then it fails, saying how to photograph a section of it instead
+    expect(status).toBe(1);
+    expect(output).toContain('common-foods@<heading>');
+  });
+
   it('refuses a size there is not, before touching the device', () => {
     // Given a device
 

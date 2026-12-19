@@ -119,7 +119,8 @@ shoot() {
     last=$file
     ad scroll down 0.7 --settle || true
   done
-  miss "$route at $size is longer than 20 pages"
+  # A long list is photographed by its heading: on #560 the 249-row catalog took 40 photos and 513 s.
+  miss "$route at $size is longer than 20 pages; photograph a section by its heading: '$route@<heading>'"
 }
 
 for size in $sizes; do
