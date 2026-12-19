@@ -24,6 +24,9 @@ const openAbout = () =>
     },
   );
 
+// Each test's spy on the browser starts with no calls of an earlier test's.
+afterEach(() => jest.restoreAllMocks());
+
 describe('About', () => {
   it('is titled About', async () => {
     // Given the app
