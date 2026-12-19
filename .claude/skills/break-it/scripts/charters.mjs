@@ -1000,6 +1000,36 @@ function startOf(id) {
   return undefined;
 }
 
+/**
+ * Refuses a report naming a photo this checkout's latest session never opened with Read (the user's
+ * word, 19 December 2026: on #560 verify.md said its photos were looked at while one was opened only
+ * after the post-mortem's miner asked).
+ */
+function photosOpened(file) {
+  const named = [...readFileSync(file, 'utf8').matchAll(/[\w./-]+\.png\b/g)].map(([name]) => name);
+  if (named.length === 0) return;
+  const project = path.join(TRANSCRIPTS, process.cwd().replace(/[^A-Za-z0-9]/g, '-'));
+  const sessions = existsSync(project)
+    ? readdirSync(project)
+        .filter((name) => name.endsWith('.jsonl'))
+        .map((name) => path.join(project, name))
+    : [];
+  const [latest] = sessions.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  const opened = (latest ? readFileSync(latest, 'utf8').split('\n') : [])
+    .filter((line) => line.includes('"Read"') && line.includes('.png'))
+    .flatMap((line) => JSON.parse(line).message?.content ?? [])
+    .filter((part) => part?.type === 'tool_use' && part.name === 'Read')
+    .map((part) => part.input?.file_path ?? '');
+  const unopened = [...new Set(named)].filter(
+    (name) => !opened.some((read) => read === name || read.endsWith(`/${name}`)),
+  );
+  if (unopened.length > 0) {
+    throw new Stop(
+      `photos named but never opened: open each with Read\n  ${unopened.join('\n  ')}`,
+    );
+  }
+}
+
 const criteriaFile = (issue) => path.join(dirOf(issue), 'criteria.json');
 
 /**
@@ -1139,6 +1169,7 @@ function gate(issue, name, { photos, evidence: report }) {
       fourReviewers(file);
       criteriaFirst(issue, file);
     }
+    photosOpened(file);
     reReadOverProse(issue, name, file);
     sectionsKept(issue, name, file);
   }
