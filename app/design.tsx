@@ -16,6 +16,7 @@ import { MonthCalendar } from '@/components/MonthCalendar';
 import { MonthHeading } from '@/components/MonthHeading';
 import { MonthJump } from '@/components/MonthJump';
 import { PageRow } from '@/components/PageRow';
+import { Credits } from '@/components/Credit';
 import { TagRow } from '@/components/TagRow';
 import { ChangedCard } from '@/components/ChangedCard';
 import { DayChoice } from '@/components/DayChoice';
@@ -701,6 +702,16 @@ export default function Design() {
         <MonthJump month="2026-10" last="2026-10-16" onChoose={() => {}} />
         <DayWeight day="2026-11-24" today="2026-12-10" onLog={() => {}} />
         <DayWeight day="2026-12-11" today="2026-12-10" onLog={() => {}} />
+      </Section>
+
+      <Section
+        title="About"
+        note="A row at the foot of Profile opens it, once the profile is read: About over Where the food figures come from. One card a source, its heading in bold, its credit in ink-mid at the label size, and its link bold and underlined, opening the browser. No FSANZ logo, and nothing suggests FSANZ endorses the app."
+      >
+        <Card>
+          <PageRow name="About" detail="Where the food figures come from" onPress={() => {}} />
+        </Card>
+        <Credits />
       </Section>
 
       <Section

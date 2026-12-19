@@ -45,6 +45,7 @@ const openProfile = (
       '(tabs)/(foods)/foods': () => null,
       '(tabs)/(profile)/_layout': ProfileStack,
       '(tabs)/(profile)/profile': Profile,
+      '(tabs)/(profile)/about': () => null,
       '(tabs)/developer': () => null,
     },
     {
@@ -554,6 +555,7 @@ describe('Profile', () => {
     // Then it says nothing until the read comes back with the details
     expect(await screen.findByRole('header', { name: 'Profile' })).toBeOnTheScreen();
     expect(screen.queryByText('No details yet')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Where the food figures come from')).not.toBeOnTheScreen();
     await act(async () => release());
     expect(await screen.findByLabelText('Sex, Male')).toBeOnTheScreen();
   });
@@ -604,5 +606,62 @@ describe('Profile', () => {
     expect(screen.queryByText('Calorie tracking')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Change details' })).toBeOnTheScreen();
     expect(screen.queryByText('No details yet')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Profile’s About row', () => {
+  it('shows a row saying where the food figures come from', async () => {
+    // Given a profile saved
+    const profile = new InMemoryProfileStore();
+    await profile.save({ sex: 'male', born: '1984-03-14', heightCm: 181 });
+
+    // When the user opens Profile
+    await openProfile(profile);
+
+    // Then a row says About, over where the food figures come from
+    expect(await screen.findByText('Where the food figures come from')).toBeOnTheScreen();
+  });
+
+  it('opens the About page when its row is pressed', async () => {
+    // Given Profile open
+    const profile = new InMemoryProfileStore();
+    await openProfile(profile);
+
+    // When the user presses the About row
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'About, Where the food figures come from' }),
+    );
+
+    // Then the About page opens
+    expect(screen).toHavePathname('/about');
+  });
+
+  it('shows the About row before any details are saved', async () => {
+    // Given no profile saved
+    const profile = new InMemoryProfileStore();
+
+    // When the user opens Profile
+    await openProfile(profile);
+
+    // Then the way to add details stands, and the About row under it
+    expect(await screen.findByText('No details yet')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'About, Where the food figures come from' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the About row when the profile cannot be read', async () => {
+    // Given a profile in a store that cannot be read
+    const profile = new InMemoryProfileStore();
+    profile.unreadable = true;
+
+    // When the user opens Profile
+    await openProfile(profile);
+
+    // Then the failure stands, and the About row under it, since the credits rest on no read
+    expect(await screen.findByText('Couldn’t load your profile')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'About, Where the food figures come from' }),
+    ).toBeOnTheScreen();
   });
 });
