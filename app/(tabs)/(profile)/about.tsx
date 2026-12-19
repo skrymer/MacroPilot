@@ -25,6 +25,14 @@ export default function About() {
           The licence
         </Link>
       </View>
+      <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
+        <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
+          Product lookups
+        </Text>
+        <Text className="font-language text-label text-ink-mid">
+          Open Food Facts, available under the Open Database License.
+        </Text>
+      </View>
     </ScrollView>
   );
 }

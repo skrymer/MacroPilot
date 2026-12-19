@@ -73,4 +73,17 @@ describe('About', () => {
     // Then the browser is given Creative Commons' page for CC BY-SA 3.0 AU (ADR 0019)
     expect(browser).toHaveBeenCalledWith('https://creativecommons.org/licenses/by-sa/3.0/au/');
   });
+
+  it('credits Open Food Facts for the product lookups', async () => {
+    // Given the app
+
+    // When the user opens About
+    await openAbout();
+
+    // Then a card headed Product lookups gives Open Food Facts' credit, word for word
+    expect(await screen.findByRole('header', { name: 'Product lookups' })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Open Food Facts, available under the Open Database License.'),
+    ).toBeOnTheScreen();
+  });
 });
