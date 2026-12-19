@@ -32,6 +32,12 @@ export default function About() {
         <Text className="font-language text-label text-ink-mid">
           Open Food Facts, available under the Open Database License.
         </Text>
+        <Link
+          href="https://world.openfoodfacts.org"
+          className="font-language-bold text-body text-ink underline"
+        >
+          Open Food Facts
+        </Link>
       </View>
     </ScrollView>
   );

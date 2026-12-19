@@ -86,4 +86,16 @@ describe('About', () => {
       screen.getByText('Open Food Facts, available under the Open Database License.'),
     ).toBeOnTheScreen();
   });
+
+  it('opens Open Food Facts in the browser from its link', async () => {
+    // Given About open, the system's browser standing by
+    const browser = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await openAbout();
+
+    // When the user presses Open Food Facts
+    await userEvent.press(await screen.findByRole('link', { name: 'Open Food Facts' }));
+
+    // Then the browser is given Open Food Facts' own site
+    expect(browser).toHaveBeenCalledWith('https://world.openfoodfacts.org');
+  });
 });
