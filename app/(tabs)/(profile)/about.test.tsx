@@ -45,4 +45,19 @@ describe('About', () => {
     // Then Profile is shown
     expect(screen).toHavePathname('/profile');
   });
+
+  it('credits the Australian Food Composition Database for the Common foods', async () => {
+    // Given the app
+
+    // When the user opens About
+    await openAbout();
+
+    // Then a card headed Common foods gives the AFCD's credit, word for word
+    expect(await screen.findByRole('header', { name: 'Common foods' })).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Australian Food Composition Database, Release 3. © Food Standards Australia New Zealand. Licensed under CC BY-SA 3.0 AU.',
+      ),
+    ).toBeOnTheScreen();
+  });
 });

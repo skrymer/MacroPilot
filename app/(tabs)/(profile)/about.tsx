@@ -1,3 +1,23 @@
+import { ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/Text';
+
 export default function About() {
-  return null;
+  return (
+    // The page's root, or iOS's large title does not follow its scroll.
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName="gap-grid-2 px-page py-grid-2"
+    >
+      <View className="gap-grid-1 rounded-card bg-surface p-grid-2">
+        <Text accessibilityRole="header" className="font-language-bold text-body text-ink">
+          Common foods
+        </Text>
+        <Text className="font-language text-label text-ink-mid">
+          Australian Food Composition Database, Release 3. © Food Standards Australia New Zealand.
+          Licensed under CC BY-SA 3.0 AU.
+        </Text>
+      </View>
+    </ScrollView>
+  );
 }
