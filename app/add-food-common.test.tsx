@@ -392,7 +392,7 @@ describe('Add food, filled from a common food', () => {
     expect(screen.getByRole('button', { name: 'Scan barcode' })).toBeOnTheScreen();
   });
 
-  it('takes down the note on a product Open Food Facts does not know once a common food fills', async () => {
+  it('takes down the note on a product Open Food Facts does not know, and its barcode, once a common food fills', async () => {
     // Given a scanned barcode Open Food Facts does not know
     const scanner = new ScriptedScanner();
     const products = new ScriptedProductLookup();
