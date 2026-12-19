@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse on Bash, thirteen refusals (3 to 13 are below, beside their checks).
+# PreToolUse on Bash, fourteen refusals (3 to 14 are below, beside their checks).
 #
 # 1. A command that commits or pushes may not pipe a gate into tail, head or grep. The pipe's status is
 #    the filter's, so a failing suite commits, and a refused push loses the reason. `set -e` does not
@@ -150,6 +150,23 @@ if grep -Eq 'git[[:space:]]+(commit|push)[^;&|]*[[:space:]](--no-verify|-[A-Za-z
     echo "That is the user's call: ask them, or fix what the hook refuses."
   } >&2
   exit 2
+fi
+
+# 14. Code is committed through commit-green.sh, which runs its tests and both typechecks first: on
+#     #561 fourteen commits went in by hand, one with tsc known red. A commit by hand passes while
+#     only prose differs from HEAD, and so does the one that concludes a merge, whose code passed its
+#     own pull request's gates.
+if grep -Eq '(^|[;&|(])[[:space:]]*git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+commit\b' <<<"$code"; then
+  here="$(checkout)"
+  gitdir="$(git -C "$here" rev-parse --absolute-git-dir 2>/dev/null)"
+  if [[ -n "$gitdir" && ! -e "$gitdir/MERGE_HEAD" ]] &&
+    [[ -n "$(git -C "$here" status --porcelain -- app src e2e eslint-rules tests 2>/dev/null)" ]]; then
+    {
+      echo "Code differs from HEAD: commit it through commit-green.sh, which runs its tests and tsc first:"
+      echo "  git add <files> && .claude/hooks/commit-green.sh \"<message>\" <test path>..."
+    } >&2
+    exit 2
+  fi
 fi
 
 # 7. A post-mortem's pull request carries its rows in the ledger (post-mortem, step 5): #313 applied

@@ -2199,6 +2199,57 @@ describe('gate-pipe-guard.sh and worktrees', () => {
   });
 });
 
+describe('gate-pipe-guard.sh and a commit of code by hand', () => {
+  it('refuses a hand commit while code differs from HEAD, naming commit-green.sh', () => {
+    // Given a checkout whose source has changed, as on #561, where a green went in with tsc red
+    const root = guardedCheckout();
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+
+    // When it is about to be committed by hand
+    const { status, stderr } = runHook(
+      GATE,
+      [],
+      bashCall('git add -A && git commit -q -m x', root),
+      root,
+    );
+
+    // Then it is refused, and told to commit through commit-green.sh
+    expect(status).toBe(2);
+    expect(stderr).toContain('commit-green.sh');
+  });
+
+  it('lets a hand commit through while only prose differs from HEAD', () => {
+    // Given a checkout whose code is as committed and whose README has changed
+    const root = guardedCheckout();
+    writeFileSync(path.join(root, 'README.md'), '# x\n');
+
+    // When it is about to be committed by hand
+    const { status } = runHook(GATE, [], bashCall('git add -A && git commit -q -m x', root), root);
+
+    // Then it is let through: no test covers prose
+    expect(status).toBe(0);
+  });
+
+  it('lets through the commit that concludes a merge', () => {
+    // Given a checkout in the middle of a merge, its resolved source changed
+    const root = guardedCheckout();
+    writeFileSync(path.join(root, 'src/a.ts'), 'export const a = 2;\n');
+    const head = git(root, 'rev-parse', 'HEAD').stdout.trim();
+    writeFileSync(path.join(root, '.git', 'MERGE_HEAD'), `${head}\n`);
+
+    // When the merge is committed
+    const { status } = runHook(
+      GATE,
+      [],
+      bashCall('git add -A && git commit -q --no-edit', root),
+      root,
+    );
+
+    // Then it is let through: the merge's code passed its own pull request's gates
+    expect(status).toBe(0);
+  });
+});
+
 describe('commit-green.sh', () => {
   const COMMIT_GREEN = path.join(__dirname, 'commit-green.sh');
 
