@@ -73,6 +73,10 @@ appId: com.skrymer.macropilot
     element: 'Breakfast'
     direction: DOWN
 - tapOn: 'Breakfast'
+# Fill from a common food stands above the fields, so New tag may sit below the fold.
+- scrollUntilVisible:
+    element: 'New tag'
+    direction: DOWN
 - retry:
     maxRetries: 2
     commands:

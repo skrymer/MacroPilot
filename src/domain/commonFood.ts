@@ -71,10 +71,7 @@ export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKe
   }
   const kept = foods.filter(({ id }) => !leaveOut?.has(id));
   const filter = logFilter(kept, query, tagId);
-  const made = new Set(foods.map(({ commonKey }) => commonKey));
-  const common = offeredCommonFoods(catalog, filter.query, filter.tag?.id).filter(
-    ({ key }) => !made.has(key),
-  );
+  const common = notYetFoods(foods, offeredCommonFoods(catalog, filter.query, filter.tag?.id));
   return {
     ...filter,
     offered: kept,
@@ -82,6 +79,29 @@ export function logOffer<F extends Pick<Food, 'id' | 'name' | 'tags' | 'commonKe
     nothingMatched: filter.listed.length === 0 && common.length === 0,
     findable: kept.length > 0 || catalog.length > 0,
   };
+}
+
+/**
+ * The Common foods Add food's catalog offers: every one not already made one of `foods`, the user's
+ * Foods less those Retired, which then fill from it no second time. Over Foods not read (`null`), what
+ * it offers is unknown (`null`): any Common food may already be one of them.
+ */
+export function catalogOffer(
+  foods: Pick<Food, 'commonKey'>[] | null,
+  catalog: readonly CommonFood[],
+  query: string,
+): CommonFood[] | null {
+  if (foods === null) return null;
+  return inNameOrder(notYetFoods(foods, narrowFoods(catalog, query)));
+}
+
+/** The Common foods of `commons` that none of `foods` was made from. */
+function notYetFoods<C extends Pick<CommonFood, 'key'>>(
+  foods: Pick<Food, 'commonKey'>[],
+  commons: C[],
+): C[] {
+  const made = new Set(foods.map(({ commonKey }) => commonKey));
+  return commons.filter(({ key }) => !made.has(key));
 }
 
 /** The Food a Common food is made as when it is first logged: its name and Macros, linked by its key. */

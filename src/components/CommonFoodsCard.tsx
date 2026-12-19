@@ -12,10 +12,13 @@ import type { CommonFood } from '@/domain/commonFood';
  * ground between two of them, which a FlatList's rows do not.
  */
 export function CommonFoodsCard({
+  title = 'Common foods',
   foods,
   onPick,
   verb,
 }: {
+  /** The card's heading: *Common foods* below Log's Foods. */
+  title?: string;
   foods: readonly CommonFood[];
   /** What pressing one does, by its AFCD key. */
   onPick: (key: string) => void;
@@ -23,7 +26,7 @@ export function CommonFoodsCard({
 }) {
   return (
     <View className="rounded-card bg-surface">
-      <ListHeading title="Common foods" icon={HEADING_ICON.common} />
+      <ListHeading title={title} icon={HEADING_ICON.common} />
       {foods.map((food, index) => (
         <CardSlice key={food.key} first={false} last={index === foods.length - 1}>
           {index > 0 ? <Hairline /> : null}

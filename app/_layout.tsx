@@ -128,6 +128,9 @@ export default function RootLayout() {
                                         {/* DESIGN.md, Forms: every form is iOS's page sheet and Android's page
                                 rising over the last (the user's word, 26 November 2026). */}
                                         <Stack.Screen name="add-food" options={form} />
+                                        {/* A form over Add food, as Add ingredient is over New recipe (the
+                                user's word, 19 December 2026, #560). */}
+                                        <Stack.Screen name="common-foods" options={form} />
                                         <Stack.Screen name="correct-entry" options={form} />
                                         <Stack.Screen name="edit-food" options={form} />
                                         <Stack.Screen name="add-recipe" options={form} />

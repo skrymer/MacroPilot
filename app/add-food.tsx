@@ -6,17 +6,25 @@ import { z } from 'zod';
 
 import { AlreadyInFoods } from '@/components/AlreadyInFoods';
 import { Button } from '@/components/Button';
+import { HEADING_ICON } from '@/components/CardHeading';
 import { CameraOffNote } from '@/components/CameraOffNote';
 import {
   FOOD_FIELD_NAMES,
   FOOD_FIELDS,
   foodOf,
   formOf,
+  formOfFood,
   taggedFoodForm,
 } from '@/components/foodForm';
 import { FormField } from '@/components/FormField';
 import { FormPage } from '@/components/FormPage';
-import { FilledNote, LookingUp, LookupNote, StatedKcal } from '@/components/LookupLines';
+import {
+  CommonFilledNote,
+  FilledNote,
+  LookingUp,
+  LookupNote,
+  StatedKcal,
+} from '@/components/LookupLines';
 import { FormTags } from '@/components/FormTags';
 import { NO_TAGS } from '@/components/tagFields';
 import { Text } from '@/components/Text';
@@ -25,6 +33,7 @@ import { useTrimForm } from '@/components/useTrimForm';
 import { lookUp, type LookupOutcome } from '@/device/lookUp';
 import { useProductLookup } from '@/device/ProductLookupContext';
 import { useScanner } from '@/device/ScannerContext';
+import { commonFoodByKey } from '@/domain/commonFood';
 import { filledAfter } from '@/domain/openFoodFacts';
 import type { ProductOffered } from '@/domain/product';
 import { useFoodStore } from '@/storage/FoodStoreContext';
@@ -50,18 +59,40 @@ export default function AddFood() {
   const products = useProductLookup();
   const router = useRouter();
   const form = useTrimForm(addFoodForm, BLANK, FOOD_FIELD_NAMES);
-  const { control, resetField, reset, fault, scroll, onLayoutOf } = form;
+  const { control, resetField, reset, getValues, fault, scroll, onLayoutOf } = form;
   const {
     field: { value: barcode },
   } = useController({ control, name: 'barcode' });
-  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods.
-  const { then } = useLocalSearchParams<{ then?: string }>();
+  // Opened from Add ingredient, it is left back to that list; opened from Foods, to Foods. `common` is
+  // the AFCD key of the Common food picked on the catalog page.
+  const { then, common } = useLocalSearchParams<{ then?: string; common?: string }>();
+  // The Common food the form stands filled from, whose key the Food is saved with.
+  const filledCommon = commonFoodByKey(common);
+  // The Common food picked fills the form as a product found does: its name and Macros become the
+  // form's defaults over a blank form, and what the user typed or chose stays theirs, as does a barcode
+  // scanned, which is the form's default and not typed. The product's fill it takes down below.
+  useEffect(() => {
+    if (filledCommon) {
+      reset(
+        { ...BLANK, ...formOfFood(filledCommon), barcode: getValues('barcode') },
+        { keepDirtyValues: true },
+      );
+    }
+  }, [filledCommon, reset, getValues]);
   const leave = () => (then === 'back' ? router.back() : router.dismissTo('/foods'));
   const save = useFormSave({
     form,
     discard: 'Discard this food?',
     write: (said) =>
-      store.add({ ...foodOf(said), barcode: said.barcode || undefined }, said.chosen),
+      store.add(
+        {
+          ...foodOf(said),
+          barcode: said.barcode || undefined,
+          // The Common food it was filled from, which the catalog then leaves out.
+          commonKey: filledCommon?.key,
+        },
+        said.chosen,
+      ),
     failed: 'Could not add food. What you typed is still here.',
     leave,
   });
@@ -72,6 +103,16 @@ export default function AddFood() {
   const [answer, setAnswer] = useState<LookupOutcome>();
   // The product the form stands filled from, which an outage on its own barcode leaves (`filledAfter`).
   const [filledFrom, setFilledFrom] = useState<ProductOffered>();
+  // One fill stands at a time: a Common food picked takes down the product's fill and the last
+  // lookup's note, set as the pick arrives rather than in an effect, which fills the form above.
+  const [pickSeen, setPickSeen] = useState(common);
+  if (common !== pickSeen) {
+    setPickSeen(common);
+    if (filledCommon) {
+      setFilledFrom(undefined);
+      setAnswer(undefined);
+    }
+  }
   // Leaving Add food cancels a lookup in flight, so a late answer fills no form (ADR 0015).
   const lookingUp = useRef<AbortController>(undefined);
   useEffect(() => () => lookingUp.current?.abort(), []);
@@ -105,6 +146,9 @@ export default function AddFood() {
       const fill = filledAfter(was, read, outcome);
       reset({ ...BLANK, ...(fill ? formOf(fill) : {}), barcode: read }, { keepDirtyValues: true });
       setFilledFrom(fill);
+      // One fill stands at a time: the scan's replaces a Common food's, and its link with it.
+      // Cleared from the route, so the same Common food picked again is a new pick that fills again.
+      if (common) router.setParams({ common: undefined });
     }
     setAnswer(outcome);
   };
@@ -132,18 +176,31 @@ export default function AddFood() {
       {looking ? (
         <LookingUp />
       ) : (
-        <Button
-          label={barcode ? 'Scan again' : 'Scan barcode'}
-          sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
-          secondary
-          onPress={() => void scan()}
-        />
+        <>
+          <Button
+            label={barcode ? 'Scan again' : 'Scan barcode'}
+            sign={{ ios: 'barcode.viewfinder', android: 'barcode_scanner' }}
+            secondary
+            onPress={() => void scan()}
+          />
+          {/* Stands aside while a lookup runs, whose answer would replace the Common food picked. */}
+          <Button
+            label="Fill from a common food"
+            sign={HEADING_ICON.common}
+            secondary
+            // Not `push`, which opens a second page over the first when it is pressed twice.
+            // `then` goes with it and comes back with the pick, which the catalog's return to Add food
+            // would otherwise drop.
+            onPress={() => router.navigate({ pathname: '/common-foods', params: { then } })}
+          />
+        </>
       )}
       {cameraOff ? <CameraOffNote onOpenSettings={() => void scanner.openSettings()} /> : null}
       {barcode ? (
         <Text className="font-language text-label text-ink-mid">{`Barcode ${barcode}`}</Text>
       ) : null}
       {filledFrom ? <FilledNote product={filledFrom} /> : null}
+      {filledCommon ? <CommonFilledNote /> : null}
       {FOOD_FIELDS.map(([name, label]) => (
         <View key={name} onLayout={onLayoutOf(name)}>
           <FormField

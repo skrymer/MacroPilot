@@ -1,4 +1,10 @@
-import { COMMON_FOODS, commonFoodOf, logOffer, offeredCommonFoods } from './commonFood';
+import {
+  catalogOffer,
+  COMMON_FOODS,
+  commonFoodOf,
+  logOffer,
+  offeredCommonFoods,
+} from './commonFood';
 import { newFood } from './food';
 import { fold } from './foodFilter';
 
@@ -293,5 +299,51 @@ describe('logOffer', () => {
       nothingMatched: false,
       findable: false,
     });
+  });
+});
+
+describe('catalogOffer', () => {
+  it('leaves out a Common food made a Food', () => {
+    // Given the user's Food made from the catalog's broccoli, renamed Broccoli (Coles)
+    const made = { commonKey: BROCCOLI.key };
+
+    // When Add food's catalog lists the Common foods with nothing typed
+    const offered = catalogOffer([made], [BROCCOLI, CARROT], '');
+
+    // Then only the carrot is offered
+    expect(offered).toEqual([CARROT]);
+  });
+
+  it('narrows to the Common foods whose name holds the query', () => {
+    // Given no Foods, and a catalog of broccoli and carrot
+    const catalog = [BROCCOLI, CARROT];
+
+    // When "carr" is typed in the catalog's filter
+    const offered = catalogOffer([], catalog, 'carr');
+
+    // Then only the carrot is offered
+    expect(offered).toEqual([CARROT]);
+  });
+
+  it('offers them in name order, whatever order the catalog holds them in', () => {
+    // Given no Foods, and a catalog holding carrot before broccoli
+    const catalog = [CARROT, BROCCOLI];
+
+    // When the catalog lists them with nothing typed
+    const offered = catalogOffer([], catalog, '');
+
+    // Then broccoli comes first
+    expect(offered).toEqual([BROCCOLI, CARROT]);
+  });
+
+  it('offers nothing it can claim over Foods not read', () => {
+    // Given the user's Foods unknown, being unread, and a catalog of broccoli and carrot
+    const catalog = [BROCCOLI, CARROT];
+
+    // When the catalog lists them with nothing typed
+    const offered = catalogOffer(null, catalog, '');
+
+    // Then what it offers is unknown, since any Common food may already be a Food
+    expect(offered).toBeNull();
   });
 });
