@@ -689,8 +689,7 @@ const FAKE = /^\s*[-*]\s*Fake:(?:.*\.test\.tsx?\b|\s*none owed\W+\w)/i;
  */
 const OVER_A_READ = /\bArray\.isArray\(|'unread(?:able)?'/;
 const STATES = /^\s*[-*]\s*States:.*\.test\.tsx?\b/i;
-// A path's segments, an Expo Router group's `(tabs)` among them, so app/(tabs)/(profile)/ reads whole.
-const TEST_NAMED = /(?:[\w.-]+|\([\w-]+\))(?:\/(?:[\w.-]+|\([\w-]+\)))*\.test\.tsx?\b/g;
+const TEST_NAMED = /[\w./-]+\.test\.tsx?\b/g;
 const READ_STATES = {
   'not read': /\bnot read\b/i,
   unreadable: /\bunreadable\b/i,
