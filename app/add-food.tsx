@@ -127,7 +127,8 @@ export default function AddFood() {
     resetField('barcode', { defaultValue: read });
     // One fill stands at a time: the scan's replaces a Common food's, and its link with it, at once,
     // since a Food carrying the barcode is linked to no Common food. Cleared from the route, so the same
-    // Common food picked again is a new pick that fills again.
+    // Common food picked again is a new pick that fills again. With no link standing there is nothing to
+    // clear, and the route is left alone.
     if (common) router.setParams({ common: undefined });
     // The Foods first, then Open Food Facts (ADR 0015): a barcode a Food carries adds nothing.
     setLooking(true);
