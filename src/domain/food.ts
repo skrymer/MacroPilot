@@ -33,6 +33,7 @@ export const isAmount = (figure: number) => Number.isFinite(figure) && figure >=
 /** The name is kept as typed. */
 export function newFood(food: NewFood): NewFood {
   if (!isFoodName(food.name)) throw new Error('A food needs a name');
+  if (food.commonKey && food.barcode) throw new Error('A food from the catalog carries no barcode');
   // Not stated is judged as nothing wrong for these two alone: the others are always stated.
   const { fibre = 0, alcohol = 0 } = food.macros;
   for (const [macro, grams] of Object.entries({ ...food.macros, fibre, alcohol })) {

@@ -93,6 +93,22 @@ describe('newFood', () => {
     expect(making).toThrow(`${macro} must be 0 or more`);
   });
 
+  it('refuses a food made from a common food that carries a barcode', () => {
+    // Given Carrot from the catalog, with a scanned barcode beside its key
+    const carrot = {
+      name: 'Carrot',
+      macros: { protein: 0.6, carbohydrate: 6.6, fat: 0, fibre: 3.2 },
+      barcode: '3017620422003',
+      commonKey: 'F002276',
+    };
+
+    // When a food is made of it
+    const making = () => newFood(carrot);
+
+    // Then it is refused, naming the fault
+    expect(making).toThrow('A food from the catalog carries no barcode');
+  });
+
   it('takes fibre and alcohol not stated, and adds nothing for them', () => {
     // Given a food that states neither
     const macros = { protein: 10, carbohydrate: 20, fat: 5, fibre: undefined, alcohol: undefined };
