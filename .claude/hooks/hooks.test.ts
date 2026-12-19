@@ -2217,6 +2217,18 @@ describe('gate-pipe-guard.sh and a commit of code by hand', () => {
     expect(status).toBe(2);
     expect(stderr).toContain('commit-green.sh');
   });
+
+  it('lets a hand commit through while only prose differs from HEAD', () => {
+    // Given a checkout whose code is as committed and whose README has changed
+    const root = guardedCheckout();
+    writeFileSync(path.join(root, 'README.md'), '# x\n');
+
+    // When it is about to be committed by hand
+    const { status } = runHook(GATE, [], bashCall('git add -A && git commit -q -m x', root), root);
+
+    // Then it is let through: no test covers prose
+    expect(status).toBe(0);
+  });
 });
 
 describe('commit-green.sh', () => {
