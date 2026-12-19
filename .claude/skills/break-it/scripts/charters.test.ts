@@ -453,6 +453,30 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('5 gates, every one on this code');
   });
 
+  it('refuses a gate whose report names a photo nobody in the session opened, naming it', () => {
+    // Given this checkout's session, which opened one of the two photos its verify report names
+    const { root, shot } = repo();
+    const unopened = path.join(path.dirname(shot), 'unopened.png');
+    writeFileSync(unopened, 'png');
+    const session = path.join(TRANSCRIPTS, root.replace(/[^A-Za-z0-9]/g, '-'));
+    mkdirSync(session, { recursive: true });
+    const read = { type: 'tool_use', name: 'Read', input: { file_path: shot } };
+    writeFileSync(
+      path.join(session, 'session.jsonl'),
+      `${JSON.stringify({ type: 'assistant', message: { content: [read] } })}\n`,
+    );
+    const report = path.join(mkdtempSync(path.join(tmpdir(), 'report-')), 'verify.md');
+    writeFileSync(report, `AC1 looked at in ${shot} and ${unopened}\n`);
+
+    // When verify is recorded on it
+    const { status, output } = run(root, 'gate', '8', 'verify', '--evidence', report);
+
+    // Then it is refused, naming the photo not opened and not the one opened
+    expect(status).toBe(1);
+    expect(output).toContain('unopened.png');
+    expect(output).not.toContain('shot.png');
+  });
+
   it('fails a gate recorded before the code changed, naming it', () => {
     // Given five gates recorded, then a fix made after them
     const { root } = gated();
@@ -865,6 +889,21 @@ describe('charters.mjs gates', () => {
     // Then the first is refused, naming its line, and the second passes
     expect([unbacked.status, mapped.status]).toEqual([1, 0]);
     expect(unbacked.output).toContain('The torch is filled in accent when on');
+  });
+
+  it('refuses criteria.md citing a photo nobody in the session opened, naming it', () => {
+    // Given a checkout with no session, and criteria.md backing a line by a photo
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- The button sits under the field: shots/add-food-default-2.png\n');
+
+    // When it is checked
+    const { status, output } = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then it is refused, naming the photo
+    expect(status).toBe(1);
+    expect(output).toContain('shots/add-food-default-2.png');
   });
 
   it('refuses criteria.md while a test’s name or Given still holds a phrase it retires, and passes once none does', () => {
