@@ -2101,6 +2101,31 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('The card fits at double text');
   });
 
+  it('refuses an acceptance line with no screen test that does not say Jest cannot, and records one that names its screen test', () => {
+    // Given criteria.md whose AC line names a store test alone and leaves the screen to the walk (#544)
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      "- #544 AC (log 75 from Today, 157 g): src/storage/SqliteReviewingStore.test.ts; the 157 g on Today is verify's walk\n",
+    );
+
+    // When simplify is recorded on it, then again after the line names its screen test
+    const unheld = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- #544 AC (log 75 from Today, 157 g): src/storage/SqliteReviewingStore.test.ts and app/history.test.tsx\n',
+    );
+    const held = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused naming the line (Jest can stage the screen), and the second is recorded
+    expect(unheld.status).toBe(1);
+    expect(unheld.output).toContain('log 75 from Today');
+    expect(held.status).toBe(0);
+  });
+
   it('refuses a code review that answers a finding not reproducible without naming what tried', () => {
     // Given a code-review report whose finding is answered on reasoning alone
     const { root } = repo();

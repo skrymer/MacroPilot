@@ -395,6 +395,14 @@ const JEST_BACKED = /[\w./-]+\.test\.tsx?\b/;
 const FLOW_OWNS = /\bhappy path\b|\bJest cannot\b/i;
 
 /**
+ * An issue's acceptance line names the screen test that drives it, or says what Jest cannot: on #544
+ * the AC's figure on Today was left to verify's walk, and code review wrote both screen tests after the
+ * code, at the cost of four simplify rounds (the post-mortem of #544 and #545).
+ */
+const AC_LINE = /^\s*[-*]\s*#\d+ AC\b/;
+const SCREEN_TEST = /[\w./-]+\.test\.tsx\b/;
+
+/**
  * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
  * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
  * PRD story the issue names to its test or measurement (feature-sign-off's entry). On #323 a
@@ -422,6 +430,7 @@ function criteriaMapped(file) {
         !RETIRES.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
+          (AC_LINE.test(line) && !SCREEN_TEST.test(line) && !/\bJest cannot\b/i.test(line)) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
           (ADR_CITED.test(line) && !A_TEST.test(line))),
     );
