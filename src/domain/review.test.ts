@@ -155,7 +155,7 @@ describe('reviewDue', () => {
     expect(due).toBeUndefined();
   });
 
-  it('runs none on a removal when the review stands from a day before', () => {
+  it('runs today’s again on a removal when the review stands from a day before', () => {
     // Given yesterday's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and
     // the 28th
     const reviews = [{ ...REVIEW, day: '2026-11-27' }];
@@ -178,8 +178,8 @@ describe('reviewDue', () => {
       removedFrom,
     });
 
-    // Then none runs: the week's review stands
-    expect(due).toBeUndefined();
+    // Then a review dated today runs, set from the trend without the typo, 82 kg
+    expect(due).toMatchObject({ day: '2026-11-28', trendKg: 82 });
   });
 
   it('runs none without a weigh-in, though the review today is held to waits for one', () => {

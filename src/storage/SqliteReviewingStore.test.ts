@@ -672,7 +672,7 @@ describe('SqliteReviewingStore', () => {
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-30');
   });
 
-  it('runs no review and changes none held when a weigh-in is removed with no review held today', async () => {
+  it('runs a review dated today on the trend left, keeping those held before, when a weigh-in is removed on a later day', async () => {
     // Given Setup complete at 82 kg on the 28th, with its review, and 80 kg on the 29th
     const db = await setUp();
     await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
@@ -681,8 +681,11 @@ describe('SqliteReviewingStore', () => {
     // When, on 1 December, the 29th's is removed
     await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
 
-    // Then the reviews are as they were: none dated before today, none rewritten (CONTEXT.md, *Weigh-in*)
-    expect(await new SqliteReviewStore(db).list()).toEqual(reviews);
+    // Then the 28th's review stands as it was, and 1 December's is held on the trend left, 82 kg:
+    // none dated before today, none rewritten (CONTEXT.md, *Weigh-in*)
+    const after = await new SqliteReviewStore(db).list();
+    expect(after.filter((review) => review.day !== '2026-12-01')).toEqual(reviews);
+    expect(after.find((review) => review.day === '2026-12-01')?.trendKg).toBe(82);
   });
 
   it('runs today’s review again from the trend left when a weigh-in is removed on its day', async () => {
