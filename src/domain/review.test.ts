@@ -101,7 +101,7 @@ describe('reviewDue', () => {
     expect(due).toBeUndefined();
   });
 
-  it('runs today’s again on a removal when a review is held today', () => {
+  it('runs today’s again on a removal when a review is dated today', () => {
     // Given today's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and the
     // 28th
     const reviews = [{ ...REVIEW, day: '2026-11-28' }];
