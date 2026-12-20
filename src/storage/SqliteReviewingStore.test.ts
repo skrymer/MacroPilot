@@ -209,7 +209,7 @@ describe('SqliteReviewingStore', () => {
     expect(today?.trendKg).toBeGreaterThan(82);
   });
 
-  it('runs today’s review again on a new weigh-in for today where a review is held today', async () => {
+  it('runs today’s review again on a new weigh-in for today where a review is dated today', async () => {
     // Given Setup complete at 82 kg on the 28th with that day's review, and the 28th's weigh-in since
     // deleted beside 80 kg on the 27th
     const db = await setUp();
