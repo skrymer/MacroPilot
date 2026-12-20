@@ -2126,6 +2126,24 @@ describe('charters.mjs gates', () => {
     expect(held.status).toBe(0);
   });
 
+  it('records an acceptance line with no screen test that says what Jest cannot drive', () => {
+    // Given criteria.md whose AC line names a store test and says Jest cannot draw the system's dialog
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      "- #488 AC (Delete asks first): src/storage/SqliteReviewingStore.test.ts; Jest cannot draw the system's dialog, e2e/delete-weigh-in.yaml\n",
+    );
+
+    // When simplify is recorded on it
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded: code review's Flow-only answer judges the claim
+    expect(status).toBe(0);
+  });
+
   it('refuses a code review that answers a finding not reproducible without naming what tried', () => {
     // Given a code-review report whose finding is answered on reasoning alone
     const { root } = repo();
