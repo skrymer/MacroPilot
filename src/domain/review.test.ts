@@ -105,23 +105,14 @@ describe('reviewDue', () => {
     // Given today's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and the
     // 28th
     const reviews = [{ ...REVIEW, day: '2026-11-28' }];
-    const removedFrom = [
-      { day: '2026-11-01', kg: 82 },
-      { day: '2026-11-27', kg: 50 },
-      { day: '2026-11-28', kg: 82 },
-    ];
-    const weighIns = [
-      { day: '2026-11-01', kg: 82 },
-      { day: '2026-11-28', kg: 82 },
-    ];
 
     // When it is asked whether a review is due, the typo just removed
     const due = reviewDue({
       profile: PROFILE,
-      weighIns,
+      weighIns: TYPO_REMOVED,
       reviews,
       today: '2026-11-28',
-      removedFrom,
+      removedFrom: WITH_TYPO,
     });
 
     // Then today's runs again, set from the trend without the typo, 82 kg
@@ -159,23 +150,14 @@ describe('reviewDue', () => {
     // Given yesterday's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and
     // the 28th
     const reviews = [{ ...REVIEW, day: '2026-11-27' }];
-    const removedFrom = [
-      { day: '2026-11-01', kg: 82 },
-      { day: '2026-11-27', kg: 50 },
-      { day: '2026-11-28', kg: 82 },
-    ];
-    const weighIns = [
-      { day: '2026-11-01', kg: 82 },
-      { day: '2026-11-28', kg: 82 },
-    ];
 
     // When it is asked whether a review is due, the typo just removed
     const due = reviewDue({
       profile: PROFILE,
-      weighIns,
+      weighIns: TYPO_REMOVED,
       reviews,
       today: '2026-11-28',
-      removedFrom,
+      removedFrom: WITH_TYPO,
     });
 
     // Then a review dated today runs, set from the trend without the typo, 82 kg
@@ -498,6 +480,19 @@ const REVIEW = {
   budgetKcal: 2400,
   proteinFloorG: 164,
 };
+
+/** 82 kg on the 1st and the 28th, with a typo of 50 kg on the 27th between them. */
+const WITH_TYPO = [
+  { day: '2026-11-01', kg: 82 },
+  { day: '2026-11-27', kg: 50 },
+  { day: '2026-11-28', kg: 82 },
+];
+
+/** The same, the typo removed. */
+const TYPO_REMOVED = [
+  { day: '2026-11-01', kg: 82 },
+  { day: '2026-11-28', kg: 82 },
+];
 
 describe('reviewFor', () => {
   it('holds a day to the latest review on or before it, and none before the first', () => {
