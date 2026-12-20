@@ -61,7 +61,7 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
-  it('runs today’s again on a new weigh-in for today when a review is held today', () => {
+  it('runs today’s again on a new weigh-in for today when a review is dated today', () => {
     // Given today's review, set from 82 kg, and today's weigh-in of 75 kg saved after today's own
     // was deleted
     const reviews = [{ ...REVIEW, day: '2026-11-28' }];
