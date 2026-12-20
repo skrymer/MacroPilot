@@ -73,20 +73,40 @@ const deleteThe27th = async ({ unwritable = false, held = false } = {}) => {
   return { weighIns, ask, release };
 };
 
+/** The user's details: a man born on 28 November 1996, 181 cm tall. */
+const withDetails = async () => {
+  const profile = new InMemoryProfileStore();
+  await profile.save({ sex: 'male', born: '1996-11-28', heightCm: 181 });
+  return profile;
+};
+
+/** What `openHistoryOverLogWeight` takes beside the weigh-ins; each one left out is a quiet default. */
+type OverLogWeight = {
+  goals?: InMemoryGoalStore;
+  profile?: InMemoryProfileStore;
+  reviews?: InMemoryReviewStore;
+  ask?: ScriptedAsk;
+  clock?: ScriptedClock;
+};
+
 /**
  * Opens History over a Goal of 81.95 kg reached on the 28th, by 71.0 kg that day after 82.0 kg on
  * the 27th, and presses the 28th's Delete, the system's question left up; at noon on the 28th
- * unless another clock is given.
+ * unless another clock is given, the Goal since ended when asked, with whatever else given.
  */
-const deleteTheReachingWeighIn = async (clock = onTheDay()) => {
+const deleteTheReachingWeighIn = async ({
+  ended = false,
+  ...more
+}: { ended?: boolean } & Omit<OverLogWeight, 'goals' | 'ask'> = {}) => {
   const goals = new InMemoryGoalStore();
   await goals.save({ setOn: '2026-11-01', startKg: 90, targetKg: 81.95, rateKgPerWeek: 0.5 });
   await goals.markReached('2026-11-28');
+  if (ended) await goals.end();
   const weighIns = new InMemoryWeighInStore();
   await weighIns.save({ day: '2026-11-27', kg: 82 });
   await weighIns.save({ day: '2026-11-28', kg: 71 });
   const ask = new ScriptedAsk();
-  await openHistoryOverLogWeight(weighIns, { goals, ask, clock });
+  await openHistoryOverLogWeight(weighIns, { goals, ask, ...more });
   await userEvent.press(await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }));
   return { goals, weighIns, ask };
 };
@@ -97,12 +117,7 @@ const deleteTheReachingWeighIn = async (clock = onTheDay()) => {
  */
 const openHistoryOverLogWeight = (
   weighIns = new InMemoryWeighInStore(),
-  more: {
-    goals?: InMemoryGoalStore;
-    reviews?: InMemoryReviewStore;
-    ask?: ScriptedAsk;
-    clock?: ScriptedClock;
-  } = {},
+  more: OverLogWeight = {},
 ) =>
   renderRouter(
     {
@@ -1161,6 +1176,98 @@ describe('History', () => {
     expect(await screen.findByText(/^83\.2\skg$/)).toBeOnTheScreen();
   });
 
+  it('shows today’s review run again on the trend left once a deleted weigh-in lands after the user went back', async () => {
+    // Given details, today's review on a trend of 84.5 kg, 86.0 kg on the 27th and 83.2 kg today,
+    // over weigh-ins slow to write, and the 27th's Delete pressed on History
+    const profile = await withDetails();
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-28',
+      trendKg: 84.5,
+      maintenanceKcal: 2500,
+      budgetKcal: 2500,
+      proteinFloorG: 169,
+      basis: 'seed',
+    });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-27', kg: 86 });
+    await weighIns.save({ day: '2026-11-28', kg: 83.2 });
+    const release = weighIns.holdWrites();
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { profile, reviews, ask });
+    await userEvent.press(await screen.findByRole('button', { name: 'Fri 27 Nov, weighed' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Delete weight on Fri 27 Nov' }));
+
+    // When the user answers Delete, goes back to Progress at once, and then the delete lands
+    await act(async () => ask.answer(true));
+    await act(() => router.back());
+    await act(async () => release());
+
+    // Then the Weekly Review ledger reads today's review on 83.2 kg, the one weigh-in left
+    expect(await screen.findByText(/^83\.2\skg trend/)).toBeOnTheScreen();
+  });
+
+  it('shows today’s review run again on a fresh weight for today saved after today’s was deleted', async () => {
+    // Given details, 82.0 kg on the 21st with its review, and 81.0 kg today with today's review on
+    // their trend, today's picked on History and its Delete answered
+    const profile = await withDetails();
+    const reviews = new InMemoryReviewStore();
+    const review = { maintenanceKcal: 2500, budgetKcal: 2500, basis: 'seed' } as const;
+    await reviews.save({ ...review, day: '2026-11-21', trendKg: 82, proteinFloorG: 164 });
+    await reviews.save({ ...review, day: '2026-11-28', trendKg: 81.48, proteinFloorG: 162.96 });
+    const weighIns = new InMemoryWeighInStore();
+    await weighIns.save({ day: '2026-11-21', kg: 82 });
+    await weighIns.save({ day: '2026-11-28', kg: 81 });
+    const ask = new ScriptedAsk();
+    await openHistoryOverLogWeight(weighIns, { profile, reviews, ask });
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Delete weight on Sat 28 Nov' }),
+    );
+    await act(async () => ask.answer(true));
+    await screen.findByText('No weight');
+
+    // When the user adds 75.0 kg for today, saves, and goes back to Progress
+    await userEvent.press(screen.getByRole('button', { name: 'Add weight' }));
+    await userEvent.type(await screen.findByLabelText('Weight (kg)'), '75');
+    await userEvent.press(screen.getByRole('button', { name: 'Save weight' }));
+    await screen.findByText(/^75\.0\skg$/);
+    await act(() => router.back());
+
+    // Then the ledger reads today's review on the trend with 75.0 kg: 82 moved 1 − 0.9⁷ of the way
+    // to 75 over the seven days, 78.3 kg, and a floor of twice that, 157 g
+    expect(await screen.findByText(/^78\.3\skg trend · .* · 157\sg protein$/)).toBeOnTheScreen();
+  });
+
+  it('keeps the Goal ended and shows today’s review on the trend left when the typo that reached it is deleted in Maintenance Mode', async () => {
+    // Given details, a Goal of 81.95 kg reached today by a typo of 71.0 kg after 82.0 kg on the 27th
+    // and since ended for Maintenance Mode, and today's review on their trend of 80.9 kg
+    const reviews = new InMemoryReviewStore();
+    await reviews.save({
+      day: '2026-11-28',
+      trendKg: 80.9,
+      maintenanceKcal: 2490,
+      budgetKcal: 2490,
+      proteinFloorG: 161.8,
+      basis: 'seed',
+    });
+    const { goals, ask } = await deleteTheReachingWeighIn({
+      ended: true,
+      profile: await withDetails(),
+      reviews,
+    });
+
+    // When the user answers Delete and goes back to Progress
+    await act(async () => ask.answer(true));
+    await screen.findByText('No weight');
+    await act(() => router.back());
+
+    // Then the ledger reads today's review on 82.0 kg, the weigh-in left, and the Goal stays ended
+    // among the past Goals
+    expect(await screen.findByText(/^82\.0\skg trend/)).toBeOnTheScreen();
+    expect(await goals.read()).toBeUndefined();
+    expect(await goals.listPast()).toHaveLength(1);
+  });
+
   it('clears a Goal reached today once the weigh-in that reached it is deleted', async () => {
     // Given a Goal of 81.95 kg reached today, by 71.0 kg today after 82.0 kg on the 27th, with
     // Delete pressed on today's
@@ -1179,7 +1286,7 @@ describe('History', () => {
     // and ten seconds to midnight, with Delete pressed on the 28th's
     const clock = new ScriptedClock();
     clock.advance(Date.UTC(2026, 10, 28, 23, 59, 50));
-    const { goals, weighIns, ask } = await deleteTheReachingWeighIn(clock);
+    const { goals, weighIns, ask } = await deleteTheReachingWeighIn({ clock });
 
     // When midnight passes with the question up, and the user then answers Delete
     await act(async () => clock.advance(20_000));

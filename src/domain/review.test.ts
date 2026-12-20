@@ -61,6 +61,109 @@ describe('reviewDue', () => {
     expect(due?.day).toBe('2026-11-28');
   });
 
+  it('runs today’s again on a new weigh-in for today when a review is dated today', () => {
+    // Given today's review, set from 82 kg, and today's weigh-in of 75 kg saved after today's own
+    // was deleted
+    const reviews = [{ ...REVIEW, day: '2026-11-28' }];
+    const weighIns = [{ day: '2026-11-28', kg: 75 }];
+
+    // When it is asked whether a review is due, today's weigh-in just saved
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      weighedIn: 'today',
+    });
+
+    // Then today's runs again, set from 75 kg
+    expect(due?.trendKg).toBe(75);
+  });
+
+  it('runs none on a new weigh-in for today when the review stands from a day before', () => {
+    // Given yesterday's review, set from the seed, and today's first weigh-in of 82 kg
+    const reviews = [{ ...REVIEW, day: '2026-11-27' }];
+    const weighIns = [
+      { day: '2026-11-01', kg: 84 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+
+    // When it is asked whether a review is due, today's weigh-in just saved
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      weighedIn: 'today',
+    });
+
+    // Then none runs: the week's review stands
+    expect(due).toBeUndefined();
+  });
+
+  it('runs today’s again on a removal when a review is dated today', () => {
+    // Given today's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and the
+    // 28th
+    const reviews = [{ ...REVIEW, day: '2026-11-28' }];
+
+    // When it is asked whether a review is due, the typo just removed
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: TYPO_REMOVED,
+      reviews,
+      today: '2026-11-28',
+      removedFrom: WITH_TYPO,
+    });
+
+    // Then today's runs again, set from the trend without the typo, 82 kg
+    expect(due?.trendKg).toBe(82);
+  });
+
+  it('runs none on a removal that leaves today’s trend where it was', () => {
+    // Given today's review, and 82 kg on the 20th removed from 82 kg on the 1st, the 20th and the
+    // 28th: the trend is 82 kg with it and without it
+    const reviews = [{ ...REVIEW, day: '2026-11-28' }];
+    const removedFrom = [
+      { day: '2026-11-01', kg: 82 },
+      { day: '2026-11-20', kg: 82 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+    const weighIns = [
+      { day: '2026-11-01', kg: 82 },
+      { day: '2026-11-28', kg: 82 },
+    ];
+
+    // When it is asked whether a review is due, the 20th's just removed
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns,
+      reviews,
+      today: '2026-11-28',
+      removedFrom,
+    });
+
+    // Then none runs: the removal left today's trend where it was
+    expect(due).toBeUndefined();
+  });
+
+  it('runs today’s again on a removal when the review stands from a day before', () => {
+    // Given yesterday's review, and a typo of 50 kg on the 27th removed from 82 kg on the 1st and
+    // the 28th
+    const reviews = [{ ...REVIEW, day: '2026-11-27' }];
+
+    // When it is asked whether a review is due, the typo just removed
+    const due = reviewDue({
+      profile: PROFILE,
+      weighIns: TYPO_REMOVED,
+      reviews,
+      today: '2026-11-28',
+      removedFrom: WITH_TYPO,
+    });
+
+    // Then a review dated today runs, set from the trend without the typo, 82 kg
+    expect(due).toMatchObject({ day: '2026-11-28', trendKg: 82 });
+  });
+
   it('runs none without a weigh-in, though the review today is held to waits for one', () => {
     // Given yesterday's review, held for no weigh-in, and a weigh-in on 1 November
     const reviews = [
@@ -377,6 +480,19 @@ const REVIEW = {
   budgetKcal: 2400,
   proteinFloorG: 164,
 };
+
+/** 82 kg on the 1st and the 28th, with a typo of 50 kg on the 27th between them. */
+const WITH_TYPO = [
+  { day: '2026-11-01', kg: 82 },
+  { day: '2026-11-27', kg: 50 },
+  { day: '2026-11-28', kg: 82 },
+];
+
+/** The same, the typo removed. */
+const TYPO_REMOVED = [
+  { day: '2026-11-01', kg: 82 },
+  { day: '2026-11-28', kg: 82 },
+];
 
 describe('reviewFor', () => {
   it('holds a day to the latest review on or before it, and none before the first', () => {

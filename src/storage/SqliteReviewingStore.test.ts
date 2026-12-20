@@ -28,6 +28,21 @@ const setUp = async () => {
   return db;
 };
 
+/** Setup complete at 82 kg on the 28th, a typo of 72 kg on the 29th, and the 29th's review on 81 kg. */
+const withATypoReviewedToday = async () => {
+  const db = await setUp();
+  await writeWeighIn(db, { day: '2026-11-29', kg: 72 });
+  await writeReview(db, {
+    day: '2026-11-29',
+    basis: 'seed',
+    trendKg: 81,
+    maintenanceKcal: 2510,
+    budgetKcal: 2510,
+    proteinFloorG: 162,
+  });
+  return db;
+};
+
 describe('SqliteReviewingStore', () => {
   it('keeps a Goal and runs today’s review with it, the budget its deficit under maintenance', async () => {
     // Given Setup complete, with today's review at a maintenance of 2528.5 kcal
@@ -192,6 +207,22 @@ describe('SqliteReviewingStore', () => {
     // Then today's review is run again, from a trend moved toward 90 kg
     const [today] = await new SqliteReviewStore(db).list();
     expect(today?.trendKg).toBeGreaterThan(82);
+  });
+
+  it('runs today’s review again on a new weigh-in for today where a review is dated today', async () => {
+    // Given Setup complete at 82 kg on the 28th with that day's review, and the 28th's weigh-in since
+    // deleted beside 80 kg on the 27th
+    const db = await setUp();
+    await writeWeighIn(db, { day: '2026-11-27', kg: 80 });
+    const store = new SqliteReviewingStore(db);
+    await store.removeWeighIn('2026-11-28', '2026-11-28');
+
+    // When, on the 28th, 75 kg is saved for the 28th
+    await store.saveWeighIn({ day: '2026-11-28', kg: 75 }, '2026-11-28');
+
+    // Then the 28th's review stands on the trend with it: 80 moved a tenth of the way to 75, 79.5 kg
+    const reviews = await new SqliteReviewStore(db).list();
+    expect(reviews.find((review) => review.day === '2026-11-28')?.trendKg).toBeCloseTo(79.5, 9);
   });
 
   it('keeps neither details nor review when the review cannot be written', async () => {
@@ -641,7 +672,7 @@ describe('SqliteReviewingStore', () => {
     expect((await new SqliteGoalStore(db).read())?.reachedOn).toBe('2026-11-30');
   });
 
-  it('runs no review and changes none held when a weigh-in is removed', async () => {
+  it('runs a review dated today on the trend left, keeping those held before, when a weigh-in is removed on a later day', async () => {
     // Given Setup complete at 82 kg on the 28th, with its review, and 80 kg on the 29th
     const db = await setUp();
     await writeWeighIn(db, { day: '2026-11-29', kg: 80 });
@@ -650,8 +681,41 @@ describe('SqliteReviewingStore', () => {
     // When, on 1 December, the 29th's is removed
     await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-12-01');
 
-    // Then the reviews are as they were: none dated before today, none rewritten (CONTEXT.md, *Weigh-in*)
-    expect(await new SqliteReviewStore(db).list()).toEqual(reviews);
+    // Then the 28th's review stands as it was, and 1 December's is held on the trend left, 82 kg:
+    // none dated before today, none rewritten (CONTEXT.md, *Weigh-in*)
+    const after = await new SqliteReviewStore(db).list();
+    expect(after.filter((review) => review.day !== '2026-12-01')).toEqual(reviews);
+    expect(after.find((review) => review.day === '2026-12-01')?.trendKg).toBe(82);
+  });
+
+  it('runs today’s review again from the trend left when a weigh-in is removed on its day', async () => {
+    // Given Setup complete at 82 kg on the 28th, a typo of 72 kg on the 29th, and the 29th's review
+    // held on their trend of 81 kg
+    const db = await withATypoReviewedToday();
+
+    // When, on the 29th, the typo is removed
+    await new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-11-29');
+
+    // Then the 29th's review stands on the trend without it, 82 kg
+    const reviews = await new SqliteReviewStore(db).list();
+    expect(reviews.find((review) => review.day === '2026-11-29')?.trendKg).toBe(82);
+  });
+
+  it('keeps the weigh-ins when the removal’s review cannot be written, rejecting with its fault', async () => {
+    // Given Setup complete at 82 kg on the 28th, 72 kg on the 29th, the 29th's review held on their
+    // trend of 81 kg, and a reviews table that refuses a new row
+    const db = await withATypoReviewedToday();
+    const weighIns = await new SqliteWeighInStore(db).list();
+    await db.execAsync(
+      "CREATE TRIGGER refuse BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    );
+
+    // When, on the 29th, the 72 kg is removed
+    const removing = new SqliteReviewingStore(db).removeWeighIn('2026-11-29', '2026-11-29');
+
+    // Then it fails with that fault, and the weigh-ins are as they were
+    await expect(removing).rejects.toThrow('refused');
+    expect(await new SqliteWeighInStore(db).list()).toEqual(weighIns);
   });
 
   it('keeps the weigh-in when Reached cannot be cleared, rejecting with its fault', async () => {

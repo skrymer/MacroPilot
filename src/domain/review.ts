@@ -34,8 +34,9 @@ export { reviewFor };
 
 /**
  * The review to run now, if one is due: none before Setup; the first once Setup completes, whichever
- * came second; and today's again when today's weigh-in has been replaced or a Goal set, the budget
- * taking the Goal in force, or when a weigh-in comes to a day whose review waits for one. A change
+ * came second; and today's again when today's weigh-in has been replaced or a Goal set or ended, the
+ * budget taking the Goal in force, when a weigh-in comes to a day whose review waits for one, on
+ * today's first weigh-in where a review is dated today, and on a removal that moves the trend. A change
  * of height or birth date runs none (ADR 0012), and neither do details whose seeded maintenance is
  * not above 0.
  */
@@ -45,6 +46,7 @@ export function reviewDue({
   reviews,
   today,
   weighedIn,
+  removedFrom,
   goal,
   goalSet = false,
   goalEnded = false,
@@ -57,11 +59,13 @@ export function reviewDue({
   reviews: readonly Review[];
   today: string;
   /**
-   * A weigh-in was just saved: `replaced` when it replaced the day judged's own, `first` for any
-   * other, a past day's included. A replaced one runs that day's review again; either does when the
-   * review the day is held to waits for one.
+   * A weigh-in was just saved: `replaced` when it replaced the day judged's own, `today` when it is
+   * the day judged's first, `first` for a past day's. A replaced one runs that day's review again, and
+   * so does today's first; any does when the review the day is held to waits for one.
    */
-  weighedIn?: 'first' | 'replaced';
+  weighedIn?: 'first' | 'today' | 'replaced';
+  /** A weigh-in was just removed: the weigh-ins as they were before it. */
+  removedFrom?: readonly WeighIn[];
   /** The Goal in force, whose deficit the budget takes. */
   goal?: Goal;
   /** A Goal was just set. */
@@ -77,13 +81,16 @@ export function reviewDue({
 }): Review | undefined {
   if (profile === undefined || !weighIns.some((weighIn) => weighIn.day <= today)) return undefined;
   const heldTo = reviewFor(reviews, today);
+  const heldToday = heldTo?.day === today;
   const asked =
     weighedIn === 'replaced' ||
+    (weighedIn === 'today' && heldToday) ||
+    (removedFrom !== undefined && trendWeight(removedFrom) !== trendWeight(weighIns)) ||
     (weighedIn !== undefined && heldTo?.heldReason === 'no weigh-in') ||
     goalSet ||
     goalEnded ||
     (catchUp && heldTo !== undefined && daysBetween(heldTo.day, today) >= 7) ||
-    (byHand && !reviews.some((review) => review.day === today));
+    (byHand && !heldToday);
   if (reviews.length > 0 && !asked) return undefined;
   const review = newReview(profile, weighIns, today, goal, { reviews, entries });
   return setsTargets(review.maintenanceKcal) ? review : undefined;

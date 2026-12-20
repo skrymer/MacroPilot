@@ -58,8 +58,11 @@ export class InMemoryReviewingStore implements ReviewingStore {
     const left = weighIns.filter((weighIn) => weighIn.day !== day);
     // As the SQL store's: removing moves the trend, so Reached is judged again.
     const change = reachedChange(await this.stores.goals.read(), left, today);
-    await this.stores.weighIns.remove(day);
-    if (change) await this.stores.goals.markReached(change.reachedOn);
+    const due = await this.due(today, { weighIns: left, removedFrom: weighIns });
+    await this.keep(due, async () => {
+      await this.stores.weighIns.remove(day);
+      if (change) await this.stores.goals.markReached(change.reachedOn);
+    });
   }
 
   async saveProfile(profile: Profile, today: string): Promise<void> {

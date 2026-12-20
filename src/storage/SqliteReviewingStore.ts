@@ -20,7 +20,7 @@ async function runReview(
   today: string,
   why: Pick<
     Parameters<typeof reviewDue>[0],
-    'weighedIn' | 'goalSet' | 'goalEnded' | 'byHand' | 'catchUp'
+    'weighedIn' | 'removedFrom' | 'goalSet' | 'goalEnded' | 'byHand' | 'catchUp'
   >,
 ): Promise<void> {
   const due = reviewDue({
@@ -69,11 +69,13 @@ export class SqliteReviewingStore implements ReviewingStore {
   async removeWeighIn(day: string, today: string): Promise<void> {
     const db = await withSchema(this.db);
     await db.withTransactionAsync(async (tx) => {
-      if (!isRemovable(await listWeighIns(tx))) {
+      const removedFrom = await listWeighIns(tx);
+      if (!isRemovable(removedFrom)) {
         throw new Error('The last weigh-in is corrected, never removed');
       }
       await deleteWeighIn(tx, day);
       await judgeReached(tx, today);
+      await runReview(tx, today, { removedFrom });
     });
   }
 

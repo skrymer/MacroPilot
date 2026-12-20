@@ -12,10 +12,13 @@ export interface ReviewingStore {
   /**
    * Keeps `weighIn`, on any day up to `today` (as `2026-11-28`), replacing any on its day, and runs
    * the review due on `today`, never one dated before it: the first, when it completes Setup, or
-   * today's again when it replaces today's weigh-in.
+   * today's again when it replaces today's weigh-in, or is today's first where a review is dated today.
    */
   saveWeighIn(weighIn: WeighIn, today: string): Promise<void>;
-  /** Removes the weigh-in of `day`, as `2026-11-28`, judged on `today`. */
+  /**
+   * Removes the weigh-in of `day`, as `2026-11-28`, judged on `today`, and runs a review dated
+   * `today` when the removal moves today's Trend Weight, whatever day the review in force is dated.
+   */
   removeWeighIn(day: string, today: string): Promise<void>;
   /**
    * Keeps `profile`, replacing the one before, and runs the review due on `today`, as `2026-11-28`:
