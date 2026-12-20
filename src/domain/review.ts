@@ -35,8 +35,8 @@ export { reviewFor };
 /**
  * The review to run now, if one is due: none before Setup; the first once Setup completes, whichever
  * came second; and today's again when today's weigh-in has been replaced or a Goal set or ended, the
- * budget taking the Goal in force, when a weigh-in comes to a day whose review waits for one, and,
- * where a review is held today, on today's first weigh-in or a removal that moves the trend. A change
+ * budget taking the Goal in force, when a weigh-in comes to a day whose review waits for one, on
+ * today's first weigh-in where a review is dated today, and on a removal that moves the trend. A change
  * of height or birth date runs none (ADR 0012), and neither do details whose seeded maintenance is
  * not above 0.
  */
