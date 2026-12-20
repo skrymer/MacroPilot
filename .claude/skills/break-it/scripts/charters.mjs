@@ -1391,6 +1391,21 @@ function decisionChecked(criteria) {
       `this change writes CONTEXT.md: have the adr-checker read each new sentence against the decision it cites, at the first red, and write ${check}`,
     );
   }
+  const checker = /^Checker:\s*(\S+)/m.exec(readFileSync(check, 'utf8'))?.[1];
+  if (!checker || agentTypeOf(checker) !== 'adr-checker') {
+    throw new Stop(`${check} names no adr-checker's run: a line "Checker: <its agent id>"`);
+  }
+}
+
+/** The type of agent an id ran as, from its transcript's meta; none for an id no session holds. */
+function agentTypeOf(id) {
+  for (const project of readdirSync(TRANSCRIPTS)) {
+    for (const session of readdirSync(path.join(TRANSCRIPTS, project))) {
+      const meta = path.join(TRANSCRIPTS, project, session, 'subagents', `agent-${id}.meta.json`);
+      if (existsSync(meta)) return JSON.parse(readFileSync(meta, 'utf8')).agentType;
+    }
+  }
+  return undefined;
 }
 
 /**

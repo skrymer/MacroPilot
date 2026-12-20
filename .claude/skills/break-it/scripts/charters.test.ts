@@ -925,6 +925,35 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('decision-check.md');
   });
 
+  it('refuses a decision check that names no adr-checker, and records one that does', () => {
+    // Given a change to CONTEXT.md, and a decision check naming a simplify-reviewer, then an adr-checker
+    const { root } = repo();
+    writeFileSync(
+      path.join(root, 'CONTEXT.md'),
+      '**Weigh-in**: today’s first runs today’s review again.\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- New recipe opens (happy path): e2e/new-recipe.yaml\n');
+    const subagents = path.join(TRANSCRIPTS, 'project', 'session', 'subagents');
+    const reviewer = REVIEWERS.replace('Reviewers:', '').trim().split(' ')[0];
+    writeFileSync(path.join(gates, 'decision-check.md'), `Checker: ${reviewer}\n0 FAIL\n`);
+
+    // When it is checked, then again naming an adr-checker's run
+    const unchecked = run(root, 'criteria', '8', '--evidence', criteria);
+    writeFileSync(
+      path.join(subagents, 'agent-adrchecker0000000001.meta.json'),
+      JSON.stringify({ agentType: 'adr-checker' }),
+    );
+    writeFileSync(path.join(gates, 'decision-check.md'), 'Checker: adrchecker0000000001\n0 FAIL\n');
+    const checked = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then the first is refused, naming the agent it wants, and the second passes
+    expect(unchecked.status).toBe(1);
+    expect(unchecked.output).toContain('adr-checker');
+    expect(checked.status).toBe(0);
+  });
+
   it('refuses criteria.md on a feature that also changes the sign-off tooling, naming the tool', () => {
     // Given a change to a screen and to a hook, as on #561, where a charters.mjs fix rode the feature
     const { root } = repo();
