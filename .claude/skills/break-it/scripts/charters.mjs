@@ -395,6 +395,14 @@ const JEST_BACKED = /[\w./-]+\.test\.tsx?\b/;
 const FLOW_OWNS = /\bhappy path\b|\bJest cannot\b/i;
 
 /**
+ * An issue's acceptance line names the screen test that drives it, or says what Jest cannot: on #544
+ * the AC's figure on Today was left to verify's walk, and code review wrote both screen tests after the
+ * code, at the cost of four simplify rounds (the post-mortem of #544 and #545).
+ */
+const AC_LINE = /^\s*[-*]\s*#\d+ AC\b/;
+const SCREEN_TEST = /[\w./-]+\.test\.tsx\b/;
+
+/**
  * Refuses simplify's report, at its usual name `gates/simplify.md`, without a `criteria.md` beside
  * it whose every line maps one of the issue's criteria, a DESIGN.md sentence the change writes or a
  * PRD story the issue names to its test or measurement (feature-sign-off's entry). On #323 a
@@ -422,6 +430,7 @@ function criteriaMapped(file) {
         !RETIRES.test(line) &&
         (!BACKED.test(line) ||
           STILL_TO_COME.test(line) ||
+          (AC_LINE.test(line) && !SCREEN_TEST.test(line) && !/\bJest cannot\b/i.test(line)) ||
           (DOMAIN_RULE.test(line) && !DOMAIN_TEST.test(line)) ||
           (ADR_CITED.test(line) && !A_TEST.test(line))),
     );
@@ -1349,12 +1358,17 @@ const SIGN_OFF_TOOLING =
  * its own, merged first (feature-sign-off). On #561 a charters.mjs fix was committed on the feature,
  * then moved by a worktree, a cherry-pick, a revert and a merge of main back in.
  */
-function toolingApart() {
+/** The files the branch changed since it left main, those not yet tracked included, deletions left out. */
+function changedFiles() {
   const top = git(['rev-parse', '--show-toplevel']);
-  const changed = [
+  return [
     ...git(['diff', '--name-only', branchPoint(), '--', ':/']).split('\n'),
     ...git(['ls-files', '--others', '--exclude-standard', '--full-name', '--', ':/']).split('\n'),
   ].filter((file) => file && existsSync(path.join(top, file)));
+}
+
+function toolingApart() {
+  const changed = changedFiles();
   const tooling = changed.filter((file) => SIGN_OFF_TOOLING.test(file));
   if (tooling.length > 0 && changed.some((file) => /^(?:app|src)\//.test(file))) {
     throw new Stop(
@@ -1364,12 +1378,44 @@ function toolingApart() {
 }
 
 /**
+ * A change that writes CONTEXT.md has the sentence read against the user's decision it cites before the
+ * gates: `decision-check.md` beside criteria.md. On #544 and #545 the build added a condition neither
+ * decision stated, found by code review and check-adrs at sign-off, at the cost of three rounds of every
+ * gate (the user's word, 20 December 2026, their post-mortem).
+ */
+function decisionChecked(criteria) {
+  if (!changedFiles().includes('CONTEXT.md')) return;
+  const check = path.join(path.dirname(path.resolve(criteria)), 'decision-check.md');
+  if (!existsSync(check)) {
+    throw new Stop(
+      `this change writes CONTEXT.md: have the adr-checker read each new sentence against the decision it cites, at the first red, and write ${check}`,
+    );
+  }
+  const checker = /^Checker:\s*(\S+)/m.exec(readFileSync(check, 'utf8'))?.[1];
+  if (!checker || agentTypeOf(checker) !== 'adr-checker') {
+    throw new Stop(`${check} names no adr-checker's run: a line "Checker: <its agent id>"`);
+  }
+}
+
+/** The type of agent an id ran as, from its transcript's meta; none for an id no session holds. */
+function agentTypeOf(id) {
+  for (const project of readdirSync(TRANSCRIPTS)) {
+    for (const session of readdirSync(path.join(TRANSCRIPTS, project))) {
+      const meta = path.join(TRANSCRIPTS, project, session, 'subagents', `agent-${id}.meta.json`);
+      if (existsSync(meta)) return JSON.parse(readFileSync(meta, 'utf8')).agentType;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Runs simplify's stamp's checks on criteria.md alone, at sign-off's entry, so a line backed by
  * nothing is found before the reviewers' rounds are paid for (on #491 two rounds, eight reviewers).
  */
 function criteria(issue, { evidence: file }) {
   if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
   toolingApart();
+  decisionChecked(file);
   criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
   photosOpened(file);
   mkdirSync(dirOf(issue), { recursive: true });

@@ -906,6 +906,54 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('shots/add-food-default-2.png');
   });
 
+  it('refuses criteria.md on a change to CONTEXT.md with no decision check beside it, naming the file it wants', () => {
+    // Given a change that writes a CONTEXT.md sentence, as #544 and #545 did, and no decision check
+    const { root } = repo();
+    writeFileSync(
+      path.join(root, 'CONTEXT.md'),
+      '**Weigh-in**: today’s first runs today’s review again.\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- New recipe opens (happy path): e2e/new-recipe.yaml\n');
+
+    // When it is checked
+    const { status, output } = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then it is refused, naming the decision check it wants beside criteria.md
+    expect(status).toBe(1);
+    expect(output).toContain('decision-check.md');
+  });
+
+  it('refuses a decision check that names no adr-checker, and records one that does', () => {
+    // Given a change to CONTEXT.md, and a decision check naming a simplify-reviewer, then an adr-checker
+    const { root } = repo();
+    writeFileSync(
+      path.join(root, 'CONTEXT.md'),
+      '**Weigh-in**: today’s first runs today’s review again.\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- New recipe opens (happy path): e2e/new-recipe.yaml\n');
+    const subagents = path.join(TRANSCRIPTS, 'project', 'session', 'subagents');
+    const reviewer = REVIEWERS.replace('Reviewers:', '').trim().split(' ')[0];
+    writeFileSync(path.join(gates, 'decision-check.md'), `Checker: ${reviewer}\n0 FAIL\n`);
+
+    // When it is checked, then again naming an adr-checker's run
+    const unchecked = run(root, 'criteria', '8', '--evidence', criteria);
+    writeFileSync(
+      path.join(subagents, 'agent-adrchecker0000000001.meta.json'),
+      JSON.stringify({ agentType: 'adr-checker' }),
+    );
+    writeFileSync(path.join(gates, 'decision-check.md'), 'Checker: adrchecker0000000001\n0 FAIL\n');
+    const checked = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then the first is refused, naming the agent it wants, and the second passes
+    expect(unchecked.status).toBe(1);
+    expect(unchecked.output).toContain('adr-checker');
+    expect(checked.status).toBe(0);
+  });
+
   it('refuses criteria.md on a feature that also changes the sign-off tooling, naming the tool', () => {
     // Given a change to a screen and to a hook, as on #561, where a charters.mjs fix rode the feature
     const { root } = repo();
@@ -2099,6 +2147,49 @@ describe('charters.mjs gates', () => {
     // Then it is refused, naming the line: a measurement not yet taken backs nothing
     expect(status).toBe(1);
     expect(output).toContain('The card fits at double text');
+  });
+
+  it('refuses an acceptance line with no screen test that does not say Jest cannot, and records one that names its screen test', () => {
+    // Given criteria.md whose AC line names a store test alone and leaves the screen to the walk (#544)
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      "- #544 AC (log 75 from Today, 157 g): src/storage/SqliteReviewingStore.test.ts; the 157 g on Today is verify's walk\n",
+    );
+
+    // When simplify is recorded on it, then again after the line names its screen test
+    const unheld = run(root, 'gate', '8', 'simplify', '--evidence', report);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      '- #544 AC (log 75 from Today, 157 g): src/storage/SqliteReviewingStore.test.ts and app/history.test.tsx\n',
+    );
+    const held = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then the first is refused naming the line (Jest can stage the screen), and the second is recorded
+    expect(unheld.status).toBe(1);
+    expect(unheld.output).toContain('log 75 from Today');
+    expect(held.status).toBe(0);
+  });
+
+  it('records an acceptance line with no screen test that says what Jest cannot drive', () => {
+    // Given criteria.md whose AC line names a store test and says Jest cannot draw the system's dialog
+    const { root } = repo();
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const report = path.join(gates, 'simplify.md');
+    writeFileSync(report, `# /simplify\nNothing to clean.\n${REVIEWERS}`);
+    writeFileSync(
+      path.join(gates, 'criteria.md'),
+      "- #488 AC (Delete asks first): src/storage/SqliteReviewingStore.test.ts; Jest cannot draw the system's dialog, e2e/delete-weigh-in.yaml\n",
+    );
+
+    // When simplify is recorded on it
+    const { status } = run(root, 'gate', '8', 'simplify', '--evidence', report);
+
+    // Then it is recorded: code review's Flow-only answer judges the claim
+    expect(status).toBe(0);
   });
 
   it('refuses a code review that answers a finding not reproducible without naming what tried', () => {
