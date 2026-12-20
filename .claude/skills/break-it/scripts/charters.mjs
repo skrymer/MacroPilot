@@ -1358,16 +1358,37 @@ const SIGN_OFF_TOOLING =
  * its own, merged first (feature-sign-off). On #561 a charters.mjs fix was committed on the feature,
  * then moved by a worktree, a cherry-pick, a revert and a merge of main back in.
  */
-function toolingApart() {
+/** The files the branch changed since it left main, those not yet tracked included, deletions left out. */
+function changedFiles() {
   const top = git(['rev-parse', '--show-toplevel']);
-  const changed = [
+  return [
     ...git(['diff', '--name-only', branchPoint(), '--', ':/']).split('\n'),
     ...git(['ls-files', '--others', '--exclude-standard', '--full-name', '--', ':/']).split('\n'),
   ].filter((file) => file && existsSync(path.join(top, file)));
+}
+
+function toolingApart() {
+  const changed = changedFiles();
   const tooling = changed.filter((file) => SIGN_OFF_TOOLING.test(file));
   if (tooling.length > 0 && changed.some((file) => /^(?:app|src)\//.test(file))) {
     throw new Stop(
       `this feature changes the sign-off's tooling; fix it on a branch of its own, merged first:\n  ${tooling.join('\n  ')}`,
+    );
+  }
+}
+
+/**
+ * A change that writes CONTEXT.md has the sentence read against the user's decision it cites before the
+ * gates: `decision-check.md` beside criteria.md. On #544 and #545 the build added a condition neither
+ * decision stated, found by code review and check-adrs at sign-off, at the cost of three rounds of every
+ * gate (the user's word, 20 December 2026, their post-mortem).
+ */
+function decisionChecked(criteria) {
+  if (!changedFiles().includes('CONTEXT.md')) return;
+  const check = path.join(path.dirname(path.resolve(criteria)), 'decision-check.md');
+  if (!existsSync(check)) {
+    throw new Stop(
+      `this change writes CONTEXT.md: have the adr-checker read each new sentence against the decision it cites, at the first red, and write ${check}`,
     );
   }
 }
@@ -1379,6 +1400,7 @@ function toolingApart() {
 function criteria(issue, { evidence: file }) {
   if (!file) throw new Stop('criteria is checked on its file: --evidence <gates>/criteria.md');
   toolingApart();
+  decisionChecked(file);
   criteriaMapped(path.join(path.dirname(path.resolve(file)), 'simplify.md'));
   photosOpened(file);
   mkdirSync(dirOf(issue), { recursive: true });

@@ -906,6 +906,25 @@ describe('charters.mjs gates', () => {
     expect(output).toContain('shots/add-food-default-2.png');
   });
 
+  it('refuses criteria.md on a change to CONTEXT.md with no decision check beside it, naming the file it wants', () => {
+    // Given a change that writes a CONTEXT.md sentence, as #544 and #545 did, and no decision check
+    const { root } = repo();
+    writeFileSync(
+      path.join(root, 'CONTEXT.md'),
+      '**Weigh-in**: today’s first runs today’s review again.\n',
+    );
+    const gates = mkdtempSync(path.join(tmpdir(), 'gates-'));
+    const criteria = path.join(gates, 'criteria.md');
+    writeFileSync(criteria, '- New recipe opens (happy path): e2e/new-recipe.yaml\n');
+
+    // When it is checked
+    const { status, output } = run(root, 'criteria', '8', '--evidence', criteria);
+
+    // Then it is refused, naming the decision check it wants beside criteria.md
+    expect(status).toBe(1);
+    expect(output).toContain('decision-check.md');
+  });
+
   it('refuses criteria.md on a feature that also changes the sign-off tooling, naming the tool', () => {
     // Given a change to a screen and to a hook, as on #561, where a charters.mjs fix rode the feature
     const { root } = repo();
